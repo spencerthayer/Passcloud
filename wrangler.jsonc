@@ -1,0 +1,10 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "passcloud",
+	"compatibility_date": "2026-11-01",
+	// Static assets only: no Worker script, no server-side state. Headers (CSP etc.) come from public/_headers.
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "single-page-application"
+	}
+}
