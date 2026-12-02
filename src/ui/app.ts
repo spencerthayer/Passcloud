@@ -3,6 +3,7 @@ import {
 	EMPTY_VAULT,
 	GenerateError,
 	LENGTHS,
+	PWDGEN_SET_SIZE,
 	VaultError,
 	deriveMasterKey,
 	find,
@@ -11,6 +12,7 @@ import {
 	merge,
 	normalizeSite,
 	parseSealed,
+	pwdgenCandidates,
 	remove,
 	seal,
 	unseal,
@@ -40,6 +42,7 @@ const TYPE_LABELS: Record<PassType, string> = {
 	phrase: "Phrase",
 	noun: "Pronounceable word",
 	diceware: "Diceware words",
+	pwdgen: "RFC 972 word (PWDGEN)",
 };
 
 const POOL_OPTIONS = [
@@ -80,6 +83,11 @@ const TEMPLATE = `
 			<label class="field" id="length-field">Length <select id="length"></select></label>
 			<label class="field narrow">Counter <input id="counter" type="number" min="1" step="1" inputmode="numeric"></label>
 		</div>
+
+		<fieldset id="choices" class="choices" hidden>
+			<legend>RFC 972 offers six words (about 24 bits each: weak). Pick one you can remember:</legend>
+			${Array.from({ length: PWDGEN_SET_SIZE }, (_, i) => `<label class="check"><input type="radio" name="choice" value="${i + 1}"> <span class="candidate"></span></label>`).join("")}
+		</fieldset>
 
 		<details class="options">
 			<summary>Options</summary>
@@ -126,6 +134,9 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 	const type = el<HTMLSelectElement>("type");
 	const length = el<HTMLSelectElement>("length");
 	const lengthField = el<HTMLLabelElement>("length-field");
+	const choices = el<HTMLFieldSetElement>("choices");
+	const choiceInputs = [...choices.querySelectorAll<HTMLInputElement>("input")];
+	const candidates = [...choices.querySelectorAll<HTMLSpanElement>(".candidate")];
 	const counter = el("counter");
 	const pool = el<HTMLFieldSetElement>("pool");
 	const yearly = el("yearly");
@@ -161,6 +172,7 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 			counter: Number(counter.value),
 			type: type.value as PassType,
 			length: Number(length.value),
+			choice: Number(choiceInputs.find((input) => input.checked)?.value),
 			yearly: yearly.checked,
 			unique: flags.unique.checked,
 			alpha: flags.alpha.checked,
@@ -179,6 +191,7 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		syncTypeFields(config.length);
 		yearly.checked = config.yearly;
 		for (const [id, input] of Object.entries(flags)) input.checked = config[id as keyof typeof flags];
+		for (const input of choiceInputs) input.checked = input.value === String(config.choice);
 	}
 
 	/** Rebuilds the length choices for the selected type, keeping `preferred` when it is valid. */
@@ -186,6 +199,7 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		const spec = LENGTHS[type.value as PassType];
 		lengthField.hidden = !spec;
 		pool.disabled = type.value !== "password";
+		choices.hidden = type.value !== "pwdgen";
 		if (!spec) return;
 		const value = spec.options.includes(preferred) ? preferred : spec.default;
 		length.replaceChildren(...spec.options.map((n) => new Option(String(n), String(n), false, n === value)));
@@ -196,9 +210,19 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		const normalized = normalizeSite(site.value);
 		siteHint.textContent = normalized && normalized !== site.value.trim() ? `Generating for ${normalized}` : "";
 		output.value = "";
+		for (const span of candidates) span.textContent = "";
 		if (!key) return;
 		try {
-			output.value = generate(key, readConfig(), Number(year.value));
+			const config = readConfig();
+			const yearValue = Number(year.value);
+			output.value = generate(key, config, yearValue);
+			if (config.type === "pwdgen") {
+				const words = pwdgenCandidates(key, config, yearValue);
+				const shown = output.type === "text";
+				candidates.forEach((span, i) => {
+					span.textContent = shown ? words[i]! : "••••••••";
+				});
+			}
 			if (status.dataset.kind === "error") say("");
 			delete status.dataset.kind;
 		} catch (error) {
@@ -314,12 +338,14 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		});
 	}
 	for (const input of [length, counter, yearly, year, ...Object.values(flags)]) input.addEventListener("input", render);
+	for (const input of choiceInputs) input.addEventListener("change", render);
 	el<HTMLFormElement>("form").addEventListener("submit", (event) => event.preventDefault());
 
 	reveal.addEventListener("click", () => {
 		const hidden = output.type === "password";
 		output.type = hidden ? "text" : "password";
 		reveal.textContent = hidden ? "Hide" : "Show";
+		render();
 	});
 
 	el<HTMLButtonElement>("copy").addEventListener("click", async () => {
