@@ -1,7 +1,5 @@
-body {
-	width: 380px;
-}
+/* Hallmark · checked: 2026-12-03 · genre: modern-minimal · popup width for the shared app screen
+ * built: Hallmark · theme: Rim · shape: app screen · redesign: full · v2.0.0 */
+html, body { overflow-x: clip; }
 
-.pc {
-	padding: 0.5rem;
-}
+body { width: 380px; }

@@ -20,7 +20,7 @@ Below the master password field, Passcloud shows two **fingerprint words** deriv
 
 | Type | Output |
 |---|---|
-| Password | 8–64 characters from the sets you enable: letters, digits, symbols, extended characters. Options: no repeated characters, avoid look-alikes (`_ i I l L 1 \| o O 0`) |
+| Password | 8–64 characters from the sets you enable: letters, digits, symbols, extended characters. Options: no repeated characters; keep look-alikes apart, so no two of `_ i I l L 1 \| o O 0` ever sit side by side |
 | PIN | 4, 6, or 8 digits |
 | Username | 12–16 lowercase letters and digits, starting with a letter |
 | Phrase | 4–8 pronounceable pseudo-words, as a sentence |
@@ -82,6 +82,8 @@ The test vectors in `test/core.test.ts` define the v3 algorithm. If a change mak
 Passcloud is free software (GPLv3). You can read the code on [GitHub](https://github.com/spencerthayer/Passcloud) and send feedback, file issues, or contribute there.
 
 The diceware and fingerprint words come from the EFF large wordlist by the Electronic Frontier Foundation, licensed [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/).
+
+The interface is set in [Switzer](https://www.fontshare.com/fonts/switzer) by Indian Type Foundry (ITF Free Font License). Passwords and numbers use [Atkinson Hyperlegible Mono](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open Font License), chosen because it keeps look-alike characters such as `l`, `1`, `I`, `O` and `0` distinct. Both are bundled so the app works offline.
 
 ## Terms of Service
 

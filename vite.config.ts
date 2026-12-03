@@ -7,13 +7,13 @@ export default defineConfig({
 		VitePWA({
 			registerType: "autoUpdate",
 			injectRegister: false,
-			includeAssets: ["favicon.ico", "apple-touch-icon.png", "icons/*.png"],
+			includeAssets: ["apple-touch-icon.png", "icons/*.png", "icons/*.svg"],
 			manifest: {
 				name: "Passcloud",
 				short_name: "Passcloud",
 				description: "Stateless password generator. Passwords are derived on your device and never stored.",
-				theme_color: "#37474f",
-				background_color: "#12171c",
+				theme_color: "#030201",
+				background_color: "#030201",
 				display: "standalone",
 				start_url: "/",
 				icons: [
@@ -22,7 +22,7 @@ export default defineConfig({
 				],
 			},
 			// Set explicitly: vite-plugin-pwa only enables these for autoUpdate when it injects the registration itself.
-			workbox: { globPatterns: ["**/*.{js,css,html,png,ico,svg}"], skipWaiting: true, clientsClaim: true },
+			workbox: { globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2}"], skipWaiting: true, clientsClaim: true },
 		}),
 	],
 });

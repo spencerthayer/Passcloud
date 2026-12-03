@@ -1,0 +1,28 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "rim",
+  "axes": "dark/grotesk-sans/warm",
+  "hero": "none (app screen)",
+  "nav": "top bar, mark and wordmark",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "src/ui/styles.css",
+  "fingerprint": "controls-left readout-right; phone dock",
+  "sections": [
+   "controls",
+   "readout",
+   "saved sites"
+  ],
+  "signature": "the readout: derived password in Geist Mono on a well with corner ticks, docked on phones",
+  "waived": [
+   "39b"
+  ],
+  "prompt": "stateless password generator tool, utilitarian, bold modern palette, cloud and padlock",
+  "date": "2026-12-03"
+ }
+]

@@ -37,13 +37,13 @@ describe("v3 spec vectors", () => {
 
 	test("fingerprint and every password type", () => {
 		expect(fingerprint(key)).toBe("maroon outsmart");
-		expect(generate(key, { ...base, type: "password", length: 16 })).toBe("J]Vpg[ubtsY2:AU4");
+		expect(generate(key, { ...base, type: "password", length: 16 })).toBe("|7[0!n>V6&/MD9u8");
 		expect(generate(key, { ...base, type: "pin", length: 6 })).toBe("889855");
 		expect(generate(key, { ...base, type: "username" })).toBe("o25dp5862hrk6q");
 		expect(generate(key, { ...base, type: "phrase" })).toBe("Cros eepu pledrar iora.");
 		expect(generate(key, { ...base, type: "noun" })).toBe("Stoustee Roozose");
 		expect(generate(key, { ...base, type: "diceware", length: 6 })).toBe("verdict humble egging drench tiptoeing pleading");
-		expect(generate(key, { ...base, login: "", yearly: true }, 2026)).toBe('{8U"4+cGygqk/ESn');
+		expect(generate(key, { ...base, login: "", yearly: true }, 2026)).toBe("$6CBpnY;Uk_TFzsG");
 	});
 });
 
@@ -61,19 +61,38 @@ describe("password type", () => {
 	const all: SiteConfig = { ...base, length: 8, extended: true };
 	const classes = [CHARSETS.lower, CHARSETS.upper, CHARSETS.digits, CHARSETS.special, CHARSETS.extended];
 
-	test("always contains every enabled class, no repeats, no look-alikes", () => {
+	const touching = (value: string) => [...value].some((c, i, a) => i > 0 && CHARSETS.lookalikes.includes(c) && CHARSETS.lookalikes.includes(a[i - 1]!));
+
+	test("always contains every enabled class, no repeats, no two look-alikes side by side", () => {
+		let lookalikesSeen = 0;
 		for (let counter = 1; counter <= 300; counter++) {
-			const chars = [...generate(KEY, { ...all, counter })];
+			const value = generate(KEY, { ...all, counter });
+			const chars = [...value];
 			expect(chars).toHaveLength(8);
 			for (const set of classes) expect(chars.some((c) => set.includes(c))).toBe(true);
 			expect(new Set(chars).size).toBe(8);
-			expect(chars.filter((c) => CHARSETS.ambiguous.includes(c))).toEqual([]);
+			expect(touching(value)).toBe(false);
+			lookalikesSeen += chars.filter((c) => CHARSETS.lookalikes.includes(c)).length;
 		}
+		// Look-alikes are kept apart, not removed.
+		expect(lookalikesSeen).toBeGreaterThan(0);
+	});
+
+	test("look-alikes stay apart in long passwords with repeats, and may touch when the option is off", () => {
+		const long: SiteConfig = { ...all, length: 64, unique: false };
+		let touchedWhenOff = false;
+		for (let counter = 1; counter <= 100; counter++) {
+			expect(touching(generate(KEY, { ...long, counter }))).toBe(false);
+			touchedWhenOff ||= touching(generate(KEY, { ...long, counter, separateLookalikes: false }));
+		}
+		expect(touchedWhenOff).toBe(true);
 	});
 
 	test("repeats allowed when unique is off; impossible unique request is an error", () => {
 		const digits = { ...base, alpha: false, special: false, length: 16 };
-		expect(generate(KEY, { ...digits, unique: false })).toMatch(/^[2-9]{16}$/);
+		const value = generate(KEY, { ...digits, unique: false });
+		expect(value).toMatch(/^[0-9]{16}$/);
+		expect(touching(value)).toBe(false);
 		expect(() => generate(KEY, digits)).toThrow(GenerateError);
 	});
 

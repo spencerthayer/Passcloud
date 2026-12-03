@@ -48,74 +48,106 @@ const POOL_OPTIONS = [
 	["numeric", "Digits (0–9)"],
 	["special", "Symbols (! @ # $ % …)"],
 	["extended", "Extended (¡ ¢ £ © ® …)"],
-	["avoidAmbiguous", "Avoid look-alikes (_ i I l L 1 | o O 0)"],
+	["separateLookalikes", "Keep look-alikes apart (_ i I l L 1 | o O 0)"],
 ] as const;
 
 const TEMPLATE = `
-<main class="pc">
-	<header class="pc-header">
-		<img src="/icons/icon-192.png" alt="" width="40" height="40">
-		<h1>Passcloud</h1>
+<div class="shell">
+	<header class="bar">
+		<h1 class="brand">
+			<svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+				<path class="mark__shackle" d="M11.5 15V10.5a4.5 4.5 0 0 1 9 0V15"/>
+				<path class="mark__body" d="M9 27h14.5a5 5 0 0 0 .9-9.92A7 7 0 0 0 10.9 15.4 5.8 5.8 0 0 0 9 27z"/>
+				<path class="mark__hole" d="M16 18.5a2 2 0 0 1 1 3.73V24.5h-2v-2.27a2 2 0 0 1 1-3.73z"/>
+			</svg>
+			Passcloud
+		</h1>
 	</header>
-	<form id="form" autocomplete="off" novalidate>
-		<label class="field">Master password
-			<input id="master" type="password" autocomplete="off" spellcheck="false" required>
-		</label>
-		<p id="fingerprint" class="fingerprint" aria-live="polite"></p>
 
-		<label class="field">Site
-			<input id="site" type="text" inputmode="url" list="saved-sites" autocapitalize="off" spellcheck="false" placeholder="github.com">
-		</label>
-		<datalist id="saved-sites"></datalist>
-		<p id="site-hint" class="hint"></p>
-
-		<label class="field"><span>Login <span class="muted">(optional)</span></span>
-			<input id="login" type="text" autocapitalize="off" spellcheck="false" placeholder="username or email">
-		</label>
-
-		<div class="row">
-			<label class="field grow">Type
-				<select id="type">${Object.entries(TYPE_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+	<main class="app" id="main">
+		<form id="form" class="controls" autocomplete="off" novalidate>
+			<label class="field">
+				<span class="label">Master password</span>
+				<input id="master" class="input" type="password" autocomplete="off" spellcheck="false" required>
 			</label>
-			<label class="field" id="length-field">Length <select id="length"></select></label>
-			<label class="field narrow">Counter <input id="counter" type="number" min="1" step="1" inputmode="numeric"></label>
-		</div>
+			<p id="fingerprint" class="fingerprint" aria-live="polite"></p>
 
-		<details class="options">
-			<summary>Options</summary>
-			<fieldset id="pool">
-				${POOL_OPTIONS.map(([id, label]) => `<label class="check"><input type="checkbox" id="${id}"> ${label}</label>`).join("")}
-			</fieldset>
-			<div class="row">
-				<label class="check grow"><input type="checkbox" id="yearly"> Change every year</label>
-				<label class="field narrow">Year <input id="year" type="number" step="1" inputmode="numeric"></label>
+			<div class="pair">
+				<div class="field">
+					<label class="field">
+						<span class="label">Site</span>
+						<input id="site" class="input" type="text" inputmode="url" list="saved-sites" autocapitalize="off" spellcheck="false" placeholder="github.com">
+					</label>
+					<p id="site-hint" class="hint"></p>
+				</div>
+				<label class="field">
+					<span class="label">Login <span class="label__note">(optional)</span></span>
+					<input id="login" class="input" type="text" autocapitalize="off" spellcheck="false" placeholder="username or email">
+				</label>
 			</div>
-		</details>
+			<datalist id="saved-sites"></datalist>
 
-		<div class="output">
-			<input id="password" type="password" readonly aria-label="Generated password" placeholder="Generated password">
-			<button type="button" id="reveal">Show</button>
-			<button type="button" id="copy" class="primary">Copy</button>
-			<button type="button" id="fill" class="primary" hidden>Fill</button>
-		</div>
-		<p id="status" class="status" role="status"></p>
+			<div class="trio">
+				<label class="field">
+					<span class="label">Type</span>
+					<select id="type" class="select">${Object.entries(TYPE_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+				</label>
+				<label class="field" id="length-field">
+					<span class="label">Length</span>
+					<select id="length" class="select"></select>
+				</label>
+				<label class="field">
+					<span class="label">Counter</span>
+					<input id="counter" class="input input--measure" type="number" min="1" step="1" inputmode="numeric">
+				</label>
+			</div>
 
-		<section class="saved" aria-labelledby="saved-title">
-			<h2 id="saved-title">Saved sites</h2>
-			<p class="hint">Saves this site's settings, never the password, encrypted with your master password.</p>
-			<div class="row">
-				<button type="button" id="save">Save settings</button>
-				<button type="button" id="forget">Remove</button>
-			</div>
-			<ul id="sites" class="sites"></ul>
-			<div class="row">
-				<button type="button" id="export">Export backup</button>
-				<label class="button">Import backup<input type="file" id="import" accept=".json,application/json" hidden></label>
-			</div>
-			<button type="button" id="discard" class="danger" hidden>Discard saved sites from another master password</button>
-		</section>
-	</form>
-</main>`;
+			<details class="options">
+				<summary>Options</summary>
+				<fieldset id="pool" class="pool">
+					<legend class="visually-hidden">Characters</legend>
+					${POOL_OPTIONS.map(([id, label]) => `<label class="check"><input type="checkbox" id="${id}"> ${label}</label>`).join("")}
+				</fieldset>
+				<div class="yearly">
+					<label class="check"><input type="checkbox" id="yearly"> Change every year</label>
+					<label class="field">
+						<span class="label">Year</span>
+						<input id="year" class="input input--measure" type="number" step="1" inputmode="numeric">
+					</label>
+				</div>
+			</details>
+		</form>
+
+		<aside class="side" aria-label="Password and saved sites">
+			<section class="readout ticks" aria-label="Generated password">
+				<label class="label" for="password">Password</label>
+				<input id="password" class="input readout__value" type="password" form="form" readonly placeholder="Generated password">
+				<div class="readout__actions">
+					<button type="button" form="form" id="reveal" class="btn">Show</button>
+					<button type="button" form="form" id="copy" class="btn btn--primary">Copy</button>
+					<button type="button" form="form" id="fill" class="btn btn--primary" hidden>Fill</button>
+				</div>
+				<p id="status" class="status" role="status"></p>
+			</section>
+
+			<section class="saved" aria-labelledby="saved-title">
+				<h2 id="saved-title">Saved sites</h2>
+				<p class="hint">Saves this site's settings, never the password, encrypted with your master password.</p>
+				<ul id="sites" class="sites"></ul>
+				<p id="sites-empty" class="empty"></p>
+				<div class="actions">
+					<button type="button" form="form" id="save" class="btn">Save settings</button>
+					<button type="button" form="form" id="forget" class="btn">Remove</button>
+				</div>
+				<div class="actions">
+					<button type="button" form="form" id="export" class="btn">Export backup</button>
+					<label class="btn">Import backup<input type="file" form="form" id="import" class="visually-hidden" accept=".json,application/json"></label>
+				</div>
+				<button type="button" form="form" id="discard" class="btn btn--danger" hidden>Discard locked sites</button>
+			</section>
+		</aside>
+	</main>
+</div>`;
 
 export function mountApp(root: HTMLElement, host: Host = {}): void {
 	root.innerHTML = TEMPLATE;
@@ -133,12 +165,14 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 	const output = el("password");
 	const reveal = el<HTMLButtonElement>("reveal");
 	const fillButton = el<HTMLButtonElement>("fill");
+	const copyButton = el<HTMLButtonElement>("copy");
 	const status = el<HTMLParagraphElement>("status");
 	const fp = el<HTMLParagraphElement>("fingerprint");
 	const siteHint = el<HTMLParagraphElement>("site-hint");
 	const sitesList = el<HTMLUListElement>("sites");
 	const datalist = el<HTMLDataListElement>("saved-sites");
 	const discard = el<HTMLButtonElement>("discard");
+	const sitesEmpty = el<HTMLParagraphElement>("sites-empty");
 	const flags = Object.fromEntries(POOL_OPTIONS.map(([id]) => [id, el(id)])) as Record<(typeof POOL_OPTIONS)[number][0], HTMLInputElement>;
 
 	let key: Uint8Array | null = null;
@@ -165,7 +199,7 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 			unique: flags.unique.checked,
 			alpha: flags.alpha.checked,
 			numeric: flags.numeric.checked,
-			avoidAmbiguous: flags.avoidAmbiguous.checked,
+			separateLookalikes: flags.separateLookalikes.checked,
 			special: flags.special.checked,
 			extended: flags.extended.checked,
 		};
@@ -196,26 +230,44 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		const normalized = normalizeSite(site.value);
 		siteHint.textContent = normalized && normalized !== site.value.trim() ? `Generating for ${normalized}` : "";
 		output.value = "";
-		if (!key) return;
-		try {
-			output.value = generate(key, readConfig(), Number(year.value));
-			if (status.dataset.kind === "error") say("");
-			delete status.dataset.kind;
-		} catch (error) {
-			if (!(error instanceof GenerateError)) throw error;
-			say(error.message);
-			status.dataset.kind = "error";
+		if (key) {
+			try {
+				output.value = generate(key, readConfig(), Number(year.value));
+				if (status.dataset.kind === "error") say("");
+				delete status.dataset.kind;
+			} catch (error) {
+				if (!(error instanceof GenerateError)) throw error;
+				say(error.message);
+				status.dataset.kind = "error";
+			}
 		}
+		for (const button of [reveal, copyButton, fillButton]) button.disabled = output.value === "";
 	}
 
 	function renderSites(): void {
 		discard.hidden = !locked;
 		datalist.replaceChildren(...[...new Set(vault.sites.map((s) => s.site))].map((s) => new Option(s)));
+		sitesEmpty.textContent = !key
+			? "Enter your master password to open saved sites."
+			: locked
+				? "These saved sites belong to another master password."
+				: vault.sites.length === 0
+					? "No saved sites yet. Fill in a site, then save its settings."
+					: "";
 		sitesList.replaceChildren(
 			...vault.sites.map((entry) => {
 				const button = document.createElement("button");
 				button.type = "button";
-				button.textContent = entry.login ? `${entry.site} · ${entry.login}` : entry.site;
+				button.className = "site-row";
+				const name = document.createElement("span");
+				name.textContent = entry.site;
+				button.append(name);
+				if (entry.login) {
+					const who = document.createElement("span");
+					who.className = "site-row__login";
+					who.textContent = entry.login;
+					button.append(who);
+				}
 				button.addEventListener("click", () => {
 					writeConfig(entry);
 					render();
@@ -298,6 +350,9 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 	writeConfig({ ...DEFAULT_CONFIG, site: host.site ? normalizeSite(host.site) : "", login: "" });
 	year.value = String(new Date().getFullYear());
 	fillButton.hidden = !host.fill;
+	// One filled primary: in the extension, filling the page is the main action.
+	if (host.fill) copyButton.classList.remove("btn--primary");
+	renderSites();
 	render();
 	master.focus();
 
@@ -322,7 +377,7 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		reveal.textContent = hidden ? "Hide" : "Show";
 	});
 
-	el<HTMLButtonElement>("copy").addEventListener("click", async () => {
+	copyButton.addEventListener("click", async () => {
 		if (!output.value) return;
 		await navigator.clipboard.writeText(output.value);
 		say("Copied. The clipboard clears in 30 seconds while Passcloud stays open.");

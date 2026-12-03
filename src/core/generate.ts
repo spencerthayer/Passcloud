@@ -23,7 +23,8 @@ export interface SiteConfig {
 	unique: boolean;
 	alpha: boolean;
 	numeric: boolean;
-	avoidAmbiguous: boolean;
+	/** No two look-alike characters (CHARSETS.lookalikes) side by side. */
+	separateLookalikes: boolean;
 	special: boolean;
 	extended: boolean;
 }
@@ -36,7 +37,7 @@ export const DEFAULT_CONFIG: Omit<SiteConfig, "site" | "login"> = {
 	unique: true,
 	alpha: true,
 	numeric: true,
-	avoidAmbiguous: true,
+	separateLookalikes: true,
 	special: true,
 	extended: false,
 };
@@ -47,7 +48,7 @@ export const CHARSETS = {
 	digits: "0123456789",
 	special: "!@#$%^&*_-=+`~()[]{};:'\",.<>?/\\|",
 	extended: "¡¢£¤¥¦§¨™©®ª°±µ¿×÷",
-	ambiguous: "_iIlL1|oO0",
+	lookalikes: "_iIlL1|oO0",
 } as const;
 
 /** Pronounceable-word units. Words alternate consonant and vowel units. */
@@ -81,7 +82,7 @@ export function generate(masterKey: Uint8Array, config: SiteConfig, year: number
 		context.push(len);
 	}
 	if (config.type === "password") {
-		context.push(config.unique, config.alpha, config.numeric, config.avoidAmbiguous, config.special, config.extended);
+		context.push(config.unique, config.alpha, config.numeric, config.separateLookalikes, config.special, config.extended);
 	}
 
 	const s = new Stream(subkey(masterKey, JSON.stringify(context)));
@@ -112,14 +113,17 @@ export function generate(masterKey: Uint8Array, config: SiteConfig, year: number
 	}
 }
 
-/** One character from every enabled class, the rest from the union, then shuffled. */
+/**
+ * One character from every enabled class, the rest from the union, then shuffled.
+ * With `separateLookalikes`, at most half the characters (rounded up) are look-alikes, and each one
+ * is placed in its own gap between the others so no two touch.
+ */
 function password(s: Stream, len: number, o: SiteConfig): string {
-	const strip = (set: string) => [...set].filter((c) => !(o.avoidAmbiguous && CHARSETS.ambiguous.includes(c)));
 	const classes: string[][] = [];
-	if (o.alpha) classes.push(strip(CHARSETS.lower), strip(CHARSETS.upper));
-	if (o.numeric) classes.push(strip(CHARSETS.digits));
-	if (o.special) classes.push(strip(CHARSETS.special));
-	if (o.extended) classes.push(strip(CHARSETS.extended));
+	if (o.alpha) classes.push([...CHARSETS.lower], [...CHARSETS.upper]);
+	if (o.numeric) classes.push([...CHARSETS.digits]);
+	if (o.special) classes.push([...CHARSETS.special]);
+	if (o.extended) classes.push([...CHARSETS.extended]);
 	if (classes.length === 0) throw new GenerateError("Enable at least one character set.");
 	if (len < classes.length) throw new GenerateError(`Length must be at least ${classes.length} for the enabled character sets.`);
 	const pool = classes.flat();
@@ -127,16 +131,37 @@ function password(s: Stream, len: number, o: SiteConfig): string {
 		throw new GenerateError(`Only ${pool.length} distinct characters are enabled; turn off "No repeats" or enable more sets.`);
 	}
 
+	const isLookalike = (c: string) => CHARSETS.lookalikes.includes(c);
+	// Look-alikes fit between the others only while there are no more of them than gaps.
+	const maxLookalikes = o.separateLookalikes ? Math.ceil(len / 2) : len;
+	let lookalikes = 0;
 	const used = new Set<string>();
 	const out: string[] = [];
 	const take = (set: string[]) => {
-		const c = s.pick(o.unique ? set.filter((x) => !used.has(x)) : set);
+		let options = o.unique ? set.filter((x) => !used.has(x)) : set;
+		if (lookalikes >= maxLookalikes) options = options.filter((x) => !isLookalike(x));
+		const c = s.pick(options);
+		if (isLookalike(c)) lookalikes++;
 		used.add(c);
 		out.push(c);
 	};
 	for (const set of classes) take(set);
 	while (out.length < len) take(pool);
-	return s.shuffle(out).join("");
+	s.shuffle(out);
+	if (!o.separateLookalikes) return out.join("");
+
+	const others = out.filter((c) => !isLookalike(c));
+	const alikes = out.filter(isLookalike);
+	const gaps = s
+		.shuffle(Array.from({ length: others.length + 1 }, (_, i) => i))
+		.slice(0, alikes.length)
+		.sort((a, b) => a - b);
+	const result: string[] = [];
+	for (let i = 0, next = 0; i <= others.length; i++) {
+		if (gaps[next] === i) result.push(alikes[next++]!);
+		if (i < others.length) result.push(others[i]!);
+	}
+	return result.join("");
 }
 
 /**
