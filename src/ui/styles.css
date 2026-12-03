@@ -197,16 +197,72 @@ body { font-synthesis: none; }
 .select option:checked { color: var(--color-accent); }
 .select option::checkmark { color: var(--color-accent); }
 
-.fingerprint,
 .hint {
 	margin: calc(-1 * var(--space-sm)) 0 0;
 	font-size: var(--text-sm);
 	color: var(--color-muted);
 }
 
-.fingerprint:empty,
 .hint:empty,
 .status:empty { display: none; }
+
+/* Fingerprint: the words are a button that copies them; the tooltip explains them. */
+.fingerprint {
+	position: relative;
+	margin: calc(-1 * var(--space-sm)) 0 0;
+	font-size: var(--text-sm);
+}
+
+.fingerprint__words {
+	min-height: 32px;
+	/* Padding is always there (offset by the margin) so the hover fill doesn't shift the text. */
+	padding: 0 var(--space-xs);
+	margin-inline-start: calc(-1 * var(--space-xs));
+	border: 0;
+	background: transparent;
+	color: var(--color-muted);
+	font: inherit;
+	text-decoration: underline dotted var(--color-muted-2);
+	text-underline-offset: 0.25em;
+	cursor: copy;
+	transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+
+@media (hover: hover) {
+	.fingerprint__words:hover:not(:disabled) { background: var(--color-accent); color: var(--color-accent-ink); text-decoration-color: transparent; }
+}
+
+.fingerprint__words:active:not(:disabled) { background: var(--color-focus); color: var(--color-accent-ink); text-decoration-color: transparent; }
+.fingerprint__words:disabled { color: var(--color-muted); text-decoration: none; cursor: progress; opacity: 1; }
+
+.tip {
+	position: absolute;
+	left: 0;
+	top: 100%;
+	z-index: var(--z-tooltip);
+	width: max-content;
+	max-width: min(40ch, 100%);
+	margin-top: var(--space-2xs);
+	padding: var(--space-xs) var(--space-sm);
+	border: var(--rule-hair) solid var(--color-rule);
+	background: var(--color-paper-2);
+	color: var(--color-ink-2);
+	font-size: var(--text-sm);
+	line-height: 1.45;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition: opacity var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short);
+}
+
+/* Hover waits 800ms so passing pointers don't trigger it; keyboard focus shows it at once. */
+@media (hover: hover) {
+	.fingerprint__words:not(:disabled):hover + .tip { opacity: 1; visibility: visible; transition-delay: 800ms, 800ms; }
+}
+
+.fingerprint__words:not(:disabled):focus-visible + .tip { opacity: 1; visibility: visible; transition: none; }
+
+.fingerprint__words[hidden] + .tip { display: none; }
 
 .field .hint { margin: 0; }
 
@@ -486,5 +542,5 @@ body { font-synthesis: none; }
 .saved .btn--danger { justify-self: start; }
 
 @media (prefers-reduced-motion: reduce) {
-	.btn, .input, .select, .site-row, .options summary::before { transition: none; }
+	.btn, .input, .select, .site-row, .options summary::before, .fingerprint__words { transition: none; }
 }

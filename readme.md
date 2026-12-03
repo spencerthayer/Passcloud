@@ -12,9 +12,9 @@ If one site leaks its password, your other sites are unaffected: each password i
 2. **Site key.** `HMAC-SHA256(master key, ["passcloud-v3", type, site, login, counter, year, …type options])`. The site is normalized (`https://www.GitHub.com/login` → `github.com`) and the login is trimmed and lowercased, so small typing differences don't change the password.
 3. **Characters.** An HMAC-SHA256 byte stream keyed by the site key is turned into characters by unbiased rejection sampling. Character passwords always contain at least one character from every enabled set.
 
-The salt is a fixed constant so that your master password is the only thing you need to remember. The consequence is that two people with the same master password get the same passwords, and one precomputed attack applies to all Passcloud users. **Use a long, unique master password**, such as five or more random diceware words.
+The salt is a fixed constant so that your master password is the only thing you need to remember. The consequence is that two people with the same master password get the same passwords, and one precomputed attack applies to all Passcloud users. **Use a long, unique master password**, such as five or more diceware words rolled with real dice. Don't use Passcloud's own Diceware type for this: its words come from your master password, so they can't protect it.
 
-Below the master password field, Passcloud shows two **fingerprint words** derived from your master key. Learn yours: if they look different, you mistyped the master password.
+Below the master password field, Passcloud shows two **fingerprint words** derived from your master key alone, picked from the same EFF wordlist as the Diceware type. The same master password always shows the same two words. Learn yours: if they look different, you mistyped the master password. Hover over them for an explanation; click them to copy. About 26 bits is plenty to catch a typo (roughly a 1 in 60 million chance that a typo shows the same words), but the words are derived from your key, so treat them like a site password and don't post them publicly.
 
 ## For Any Purpose
 
@@ -25,11 +25,15 @@ Below the master password field, Passcloud shows two **fingerprint words** deriv
 | Username | 12–16 lowercase letters and digits, starting with a letter |
 | Phrase | 4–8 pronounceable pseudo-words, as a sentence |
 | Pronounceable | Two capitalized pseudo-words joined by one space, 16 characters total, e.g. `Stoustee Roozose` (about 48 bits) |
-| Diceware words | 4–8 words from the [EFF large wordlist](https://www.eff.org/dice) |
+| Diceware words | 4–8 words from the [EFF large wordlist](https://www.eff.org/dice), repeatable (see below) |
 
 Pronounceable words alternate consonant and vowel sounds (`tr`, `ch`, `ea`, `ou`, …) so they're easy to say and type. That costs strength: at about 48 bits, the Pronounceable type is far stronger than an 8-letter word, but weaker than a 16-character Password (about 100 bits) or 6 diceware words (about 77 bits).
 
 The **counter** gives you a new password for the same site (for example after a breach). **Change every year** mixes the year into the password, so it changes each January; set the year field back to get last year's password.
+
+### Diceware words are repeatable
+
+Classic diceware picks each word by rolling five physical dice, so every roll is new and can never be reproduced. **Passcloud's Diceware type does not roll dice.** It uses the same 7,776-word EFF list, but picks the words from your master key and the site's settings (site, login, counter, year, length), exactly like every other type. Enter the same details on any device and you get the same words; change any of them and you get different ones. Each word still carries about 12.9 bits, so 6 words are about 77 bits.
 
 ## Saved Sites and Backups
 

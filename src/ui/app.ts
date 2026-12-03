@@ -70,7 +70,10 @@ const TEMPLATE = `
 				<span class="label">Master password</span>
 				<input id="master" class="input" type="password" autocomplete="off" spellcheck="false" required>
 			</label>
-			<p id="fingerprint" class="fingerprint" aria-live="polite"></p>
+			<p class="fingerprint" aria-live="polite">
+				<button type="button" id="fingerprint" class="fingerprint__words" aria-describedby="fingerprint-tip" hidden></button>
+				<span id="fingerprint-tip" class="tip" role="tooltip">Your fingerprint: two words made from your master password. They're the same every time you type it correctly, so if they look different, you mistyped it. Click to copy.</span>
+			</p>
 
 			<div class="pair">
 				<div class="field">
@@ -167,7 +170,7 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 	const fillButton = el<HTMLButtonElement>("fill");
 	const copyButton = el<HTMLButtonElement>("copy");
 	const status = el<HTMLParagraphElement>("status");
-	const fp = el<HTMLParagraphElement>("fingerprint");
+	const fp = el<HTMLButtonElement>("fingerprint");
 	const siteHint = el<HTMLParagraphElement>("site-hint");
 	const sitesList = el<HTMLUListElement>("sites");
 	const datalist = el<HTMLDataListElement>("saved-sites");
@@ -324,12 +327,15 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 		const run = ++deriveRun;
 		const value = master.value;
 		fp.textContent = value ? "Deriving key…" : "";
+		fp.hidden = !value;
+		fp.disabled = true;
 		if (!value) return;
 		deriveTimer = window.setTimeout(async () => {
 			const derived = await deriveMasterKey(value);
 			if (run !== deriveRun) return;
 			key = derived;
-			fp.textContent = `Fingerprint: ${fingerprint(derived)}`;
+			fp.textContent = fingerprint(derived);
+			fp.disabled = false;
 			await loadVault(derived);
 			if (run !== deriveRun) return;
 			applySaved();
@@ -370,6 +376,11 @@ export function mountApp(root: HTMLElement, host: Host = {}): void {
 	}
 	for (const input of [length, counter, yearly, year, ...Object.values(flags)]) input.addEventListener("input", render);
 	el<HTMLFormElement>("form").addEventListener("submit", (event) => event.preventDefault());
+
+	fp.addEventListener("click", async () => {
+		await navigator.clipboard.writeText(fp.textContent ?? "");
+		say("Copied the fingerprint words.");
+	});
 
 	reveal.addEventListener("click", () => {
 		const hidden = output.type === "password";
