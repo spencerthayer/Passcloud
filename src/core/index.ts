@@ -5,10 +5,8 @@ export {
 	DEFAULT_CONFIG,
 	GenerateError,
 	LENGTHS,
-	PWDGEN_SET_SIZE,
 	TYPES,
 	generate,
-	pwdgenCandidates,
 	type PassType,
 	type SiteConfig,
 } from "./generate";

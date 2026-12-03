@@ -24,21 +24,12 @@ Below the master password field, Passcloud shows two **fingerprint words** deriv
 | PIN | 4, 6, or 8 digits |
 | Username | 12–16 lowercase letters and digits, starting with a letter |
 | Phrase | 4–8 pronounceable pseudo-words, as a sentence |
-| Pronounceable word | One capitalized pseudo-word |
+| Pronounceable | Two capitalized pseudo-words joined by one space, 16 characters total, e.g. `Stoustee Roozose` (about 48 bits) |
 | Diceware words | 4–8 words from the [EFF large wordlist](https://www.eff.org/dice) |
-| RFC 972 word (PWDGEN) | One of six eight-letter pronounceable lowercase words; you pick which (see below) |
+
+Pronounceable words alternate consonant and vowel sounds (`tr`, `ch`, `ea`, `ou`, …) so they're easy to say and type. That costs strength: at about 48 bits, the Pronounceable type is far stronger than an 8-letter word, but weaker than a 16-character Password (about 100 bits) or 6 diceware words (about 77 bits).
 
 The **counter** gives you a new password for the same site (for example after a breach). **Change every year** mixes the year into the password, so it changes each January; set the year field back to get last year's password.
-
-### RFC 972 (PWDGEN)
-
-[RFC 972](https://www.rfc-editor.org/info/rfc972/) (1986) defines a Password Generator Protocol: a server offers a set of six randomly generated, pronounceable eight-character words, and the user picks the one they can remember, or asks for another set. Passcloud implements the password format, not the network service:
-
-- The six words are derived from your master key and the site, like every other type, instead of coming from a server on TCP/UDP port 129. A browser page can't run that service, and a server handing out passwords is the opposite of Passcloud's model.
-- Your pick (1–6) is saved with the site's settings. The counter selects "another set".
-- Words alternate consonant and vowel units (`tr`, `ch`, `ea`, `ou`, …), producing words like `pucropra`.
-
-Each word carries only about 24 bits of entropy, which is weak by modern standards (the RFC predates GPUs). Use it only for systems that need a short pronounceable lowercase password.
 
 ## Saved Sites and Backups
 
@@ -110,7 +101,7 @@ Passcloud collects nothing. It has no server-side component, no analytics, and n
  - Master-password fingerprint words, site normalization, guaranteed character classes, clipboard auto-clear.
  - TypeScript progressive web app deployed on Cloudflare; jQuery, Materialize, CryptoJS, Cordova, and Heroku removed.
  - Browser extension.
- - RFC 972 (PWDGEN) password type.
+ - Pronounceable type: 16 characters, two words and one space.
  - Fixed: the master password, generated passwords, and encryption key were logged to the browser console; the sync key was kept unencrypted in local storage.
 - v2.0.3 - General fixes.
 - v2.0.2 - Updates to the Material CSS interface.

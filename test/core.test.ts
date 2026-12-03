@@ -12,7 +12,6 @@ import {
 	merge,
 	normalizeSite,
 	parseSealed,
-	pwdgenCandidates,
 	remove,
 	seal,
 	unseal,
@@ -41,34 +40,20 @@ describe("v3 spec vectors", () => {
 		expect(generate(key, { ...base, type: "password", length: 16 })).toBe("J]Vpg[ubtsY2:AU4");
 		expect(generate(key, { ...base, type: "pin", length: 6 })).toBe("889855");
 		expect(generate(key, { ...base, type: "username" })).toBe("o25dp5862hrk6q");
-		expect(generate(key, { ...base, type: "phrase" })).toBe("Muses telanre bal nontivo.");
-		expect(generate(key, { ...base, type: "noun" })).toBe("Viro");
+		expect(generate(key, { ...base, type: "phrase" })).toBe("Cros eepu pledrar iora.");
+		expect(generate(key, { ...base, type: "noun" })).toBe("Stoustee Roozose");
 		expect(generate(key, { ...base, type: "diceware", length: 6 })).toBe("verdict humble egging drench tiptoeing pleading");
 		expect(generate(key, { ...base, login: "", yearly: true }, 2026)).toBe('{8U"4+cGygqk/ESn');
-		const pwdgen: SiteConfig = { ...base, type: "pwdgen" };
-		expect(pwdgenCandidates(key, pwdgen)).toEqual(["uphounow", "noclaslo", "eechekee", "uwooflaj", "ezaislou", "pucropra"]);
-		expect(generate(key, { ...pwdgen, choice: 4 })).toBe("uwooflaj");
 	});
 });
 
-describe("RFC 972 (PWDGEN) type", () => {
-	const pwdgen: SiteConfig = { ...base, type: "pwdgen" };
-
-	test("a set of six eight-letter lowercase words; choice picks one of them", () => {
-		for (let counter = 1; counter <= 100; counter++) {
-			const words = pwdgenCandidates(KEY, { ...pwdgen, counter });
-			expect(words).toHaveLength(6);
-			for (const [i, word] of words.entries()) {
-				expect(word).toMatch(/^[a-z]{8}$/);
-				expect(generate(KEY, { ...pwdgen, counter, choice: i + 1 })).toBe(word);
-			}
+describe("pronounceable type", () => {
+	test("16 characters: two capitalized words of 5–10 letters, one space", () => {
+		for (let counter = 1; counter <= 300; counter++) {
+			const value = generate(KEY, { ...base, type: "noun", counter });
+			expect(value).toHaveLength(16);
+			expect(value).toMatch(/^[A-Z][a-z]{4,9} [A-Z][a-z]{4,9}$/);
 		}
-	});
-
-	test("the counter selects another set; out-of-range choice is an error", () => {
-		expect(pwdgenCandidates(KEY, { ...pwdgen, counter: 2 })).not.toEqual(pwdgenCandidates(KEY, pwdgen));
-		expect(() => generate(KEY, { ...pwdgen, choice: 0 })).toThrow(GenerateError);
-		expect(() => generate(KEY, { ...pwdgen, choice: 7 })).toThrow(GenerateError);
 	});
 });
 
@@ -119,7 +104,6 @@ describe("generation inputs", () => {
 		expect(generate(KEY, { ...pin, special: false, unique: false, extended: true })).toBe(generate(KEY, pin));
 		expect(generate(KEY, base, 2020)).toBe(generate(KEY, base, 2030));
 		expect(generate(KEY, { ...base, yearly: true }, 2020)).not.toBe(generate(KEY, { ...base, yearly: true }, 2030));
-		expect(generate(KEY, { ...base, choice: 3 })).toBe(generate(KEY, base));
 	});
 });
 

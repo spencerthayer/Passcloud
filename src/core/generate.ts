@@ -2,7 +2,7 @@ import { normalizeLogin, normalizeSite } from "./site";
 import { Stream, subkey } from "./stream";
 import { WORDS } from "./wordlist";
 
-export const TYPES = ["password", "pin", "username", "phrase", "noun", "diceware", "pwdgen"] as const;
+export const TYPES = ["password", "pin", "username", "phrase", "noun", "diceware"] as const;
 export type PassType = (typeof TYPES)[number];
 
 /** Selectable lengths per type (characters, or words for diceware). Types absent here have no length. */
@@ -19,8 +19,6 @@ export interface SiteConfig {
 	counter: number;
 	type: PassType;
 	length: number;
-	/** Which of the six RFC 972 candidates (1–6) is the password. Only used by "pwdgen". */
-	choice: number;
 	yearly: boolean;
 	unique: boolean;
 	alpha: boolean;
@@ -34,7 +32,6 @@ export const DEFAULT_CONFIG: Omit<SiteConfig, "site" | "login"> = {
 	counter: 1,
 	type: "password",
 	length: 16,
-	choice: 1,
 	yearly: false,
 	unique: true,
 	alpha: true,
@@ -53,17 +50,13 @@ export const CHARSETS = {
 	ambiguous: "_iIlL1|oO0",
 } as const;
 
-const ONSETS = [..."bcdfghjklmnprstvwz"];
-const VOWELS = [..."aeiou"];
-const CODAS = [..."lmnrst"];
-
-/** RFC 972 PWDGEN: a set of this many eight-letter words, from which the user picks one. */
-export const PWDGEN_SET_SIZE = 6;
-const PWDGEN_LENGTH = 8;
-const PWDGEN_VOWELS = [..."aeiou", "ai", "ea", "ee", "oo", "ou", "io"];
-const PWDGEN_CONSONANTS = [..."bcdfghjklmnprstvwz", "ch", "sh", "th", "ph", "st"];
+/** Pronounceable-word units. Words alternate consonant and vowel units. */
+const VOWEL_UNITS = [..."aeiou", "ai", "ea", "ee", "oo", "ou", "io"];
+const CONSONANT_UNITS = [..."bcdfghjklmnprstvwz", "ch", "sh", "th", "ph", "st"];
 /** Clusters that only sound right before a vowel, so never end a word. */
-const PWDGEN_ONSETS = ["br", "cr", "dr", "fr", "gr", "pr", "tr", "bl", "cl", "fl", "pl", "sl"];
+const ONSET_CLUSTERS = ["br", "cr", "dr", "fr", "gr", "pr", "tr", "bl", "cl", "fl", "pl", "sl"];
+/** The "noun" type: two capitalized words joined by one space, this many characters in total. */
+const PRONOUNCEABLE_LENGTH = 16;
 
 /** User-correctable input problem (shown in the UI instead of a password). */
 export class GenerateError extends Error {}
@@ -76,8 +69,22 @@ export class GenerateError extends Error {}
  * so e.g. toggling "special" never changes a PIN.
  */
 export function generate(masterKey: Uint8Array, config: SiteConfig, year: number = new Date().getFullYear()): string {
-	const s = siteStream(masterKey, config, year);
+	const site = normalizeSite(config.site);
+	if (site === "") throw new GenerateError("Enter a site.");
+	if (!Number.isInteger(config.counter) || config.counter < 1) throw new GenerateError("Counter must be a whole number ≥ 1.");
+	if (config.yearly && !Number.isInteger(year)) throw new GenerateError("Enter a year.");
+
+	const context: unknown[] = ["passcloud-v3", config.type, site, normalizeLogin(config.login), config.counter, config.yearly ? year : null];
 	const len = config.length;
+	if (LENGTHS[config.type]) {
+		if (!Number.isInteger(len) || len < 1) throw new GenerateError("Pick a length.");
+		context.push(len);
+	}
+	if (config.type === "password") {
+		context.push(config.unique, config.alpha, config.numeric, config.avoidAmbiguous, config.special, config.extended);
+	}
+
+	const s = new Stream(subkey(masterKey, JSON.stringify(context)));
 	switch (config.type) {
 		case "password":
 			return password(s, len, config);
@@ -89,61 +96,20 @@ export function generate(masterKey: Uint8Array, config: SiteConfig, year: number
 			return head + Array.from({ length: 11 + s.int(5) }, () => s.pick(tail)).join("");
 		}
 		case "noun": {
-			const w = word(s, 2 + s.int(3));
-			return w.charAt(0).toUpperCase() + w.slice(1);
+			// One space splits the letters into two words of 5–10 letters; a single 15-letter word is unpronounceable.
+			const first = 5 + s.int(6);
+			return [first, PRONOUNCEABLE_LENGTH - 1 - first]
+				.map((n) => word(s, n))
+				.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+				.join(" ");
 		}
 		case "phrase": {
-			const text = Array.from({ length: 4 + s.int(5) }, () => word(s, 1 + s.int(3))).join(" ");
+			const text = Array.from({ length: 4 + s.int(5) }, () => word(s, 3 + s.int(6))).join(" ");
 			return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 		}
 		case "diceware":
 			return Array.from({ length: len }, () => s.pick(WORDS)).join(" ");
-		case "pwdgen": {
-			if (!Number.isInteger(config.choice) || config.choice < 1 || config.choice > PWDGEN_SET_SIZE) {
-				throw new GenerateError(`Pick one of the ${PWDGEN_SET_SIZE} words.`);
-			}
-			return pwdgenCandidates(masterKey, config, year)[config.choice - 1]!;
-		}
 	}
-}
-
-/** The whole RFC 972 set for a site: six eight-letter words. `generate` returns the `choice`-th one. */
-export function pwdgenCandidates(masterKey: Uint8Array, config: SiteConfig, year: number = new Date().getFullYear()): string[] {
-	const s = siteStream(masterKey, { ...config, type: "pwdgen" }, year);
-	return Array.from({ length: PWDGEN_SET_SIZE }, () => pwdgenWord(s));
-}
-
-function siteStream(masterKey: Uint8Array, config: SiteConfig, year: number): Stream {
-	const site = normalizeSite(config.site);
-	if (site === "") throw new GenerateError("Enter a site.");
-	if (!Number.isInteger(config.counter) || config.counter < 1) throw new GenerateError("Counter must be a whole number ≥ 1.");
-	if (config.yearly && !Number.isInteger(year)) throw new GenerateError("Enter a year.");
-
-	const context: unknown[] = ["passcloud-v3", config.type, site, normalizeLogin(config.login), config.counter, config.yearly ? year : null];
-	if (LENGTHS[config.type]) {
-		if (!Number.isInteger(config.length) || config.length < 1) throw new GenerateError("Pick a length.");
-		context.push(config.length);
-	}
-	if (config.type === "password") {
-		context.push(config.unique, config.alpha, config.numeric, config.avoidAmbiguous, config.special, config.extended);
-	}
-	return new Stream(subkey(masterKey, JSON.stringify(context)));
-}
-
-/**
- * One RFC 972 word: eight lowercase letters built from alternating consonant and vowel units
- * (single letters, digraphs like "ch"/"ea", and onset clusters like "tr" that are always followed by a vowel).
- */
-function pwdgenWord(s: Stream): string {
-	let w = "";
-	let vowel = s.int(2) === 0;
-	while (w.length < PWDGEN_LENGTH) {
-		const room = PWDGEN_LENGTH - w.length;
-		const units = vowel ? PWDGEN_VOWELS : room > 2 ? [...PWDGEN_CONSONANTS, ...PWDGEN_ONSETS] : PWDGEN_CONSONANTS;
-		w += s.pick(units.filter((u) => u.length <= room));
-		vowel = !vowel;
-	}
-	return w;
 }
 
 /** One character from every enabled class, the rest from the union, then shuffled. */
@@ -173,12 +139,18 @@ function password(s: Stream, len: number, o: SiteConfig): string {
 	return s.shuffle(out).join("");
 }
 
-/** Pronounceable pseudo-word: syllables of onset + vowel, with a coda one time in three. */
-function word(s: Stream, syllables: number): string {
+/**
+ * Pronounceable lowercase pseudo-word of exactly `length` letters: alternating consonant and vowel units
+ * (single letters, digraphs like "ch"/"ea", and onset clusters like "tr" that are always followed by a vowel).
+ */
+function word(s: Stream, length: number): string {
 	let w = "";
-	for (let i = 0; i < syllables; i++) {
-		w += s.pick(ONSETS) + s.pick(VOWELS);
-		if (s.int(3) === 0) w += s.pick(CODAS);
+	let vowel = s.int(2) === 0;
+	while (w.length < length) {
+		const room = length - w.length;
+		const units = vowel ? VOWEL_UNITS : room > 2 ? [...CONSONANT_UNITS, ...ONSET_CLUSTERS] : CONSONANT_UNITS;
+		w += s.pick(units.filter((u) => u.length <= room));
+		vowel = !vowel;
 	}
 	return w;
 }

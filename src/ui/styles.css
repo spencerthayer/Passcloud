@@ -180,26 +180,6 @@ fieldset:disabled {
 	gap: 0.35rem;
 }
 
-.choices {
-	border: 0;
-	padding: 0;
-	margin: 0;
-	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 0.35rem 1rem;
-}
-
-.choices legend {
-	font-size: 0.9rem;
-	font-weight: 600;
-	padding: 0;
-	margin-bottom: 0.35rem;
-}
-
-.candidate {
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
 .check {
 	display: flex;
 	align-items: center;
