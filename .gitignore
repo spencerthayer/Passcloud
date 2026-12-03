@@ -4,3 +4,4 @@ dist-ext/
 .wrangler/
 *.log
 .DS_Store
+.preview.*

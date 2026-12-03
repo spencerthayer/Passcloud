@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Build Passcloud and serve it locally for review, detached from the terminal.
+# Stop it with ./stop. Usage: ./start   (PORT=9000 ./start to change the port)
+#
+# Serves dist/ with `wrangler dev`, the same runtime as production, so
+# public/_headers (CSP etc.) and the SPA fallback apply exactly as deployed.
+# Localhost only: service workers, WebCrypto (saved sites) and the clipboard
+# need a secure context, which a plain-http LAN address is not.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+PID_FILE=".preview.pid"
+PORT_FILE=".preview.port"
+LOG_FILE=".preview.log"
+WRANGLER="node_modules/.bin/wrangler"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "node is required." >&2
+  exit 1
+fi
+[ -x "$WRANGLER" ] || npm install
+
+# Rebuild every time; a running preview picks up the new dist/ on its own,
+# and the service worker updates the open page on the next load.
+npm run build
+
+if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+  PORT="$(cat "$PORT_FILE" 2>/dev/null || echo "?")"
+  echo "Already running (pid $(cat "$PID_FILE")), rebuilt."
+  echo "  Local: http://localhost:$PORT/"
+  echo "  Stop with: ./stop"
+  exit 0
+fi
+rm -f "$PID_FILE" "$PORT_FILE"
+
+PORT="${PORT:-8787}"
+
+# Never terminate another process to start a preview.
+if lsof -nP -tiTCP:"$PORT" -sTCP:LISTEN &>/dev/null; then
+  echo "Port $PORT is in use. Choose another port with PORT=<port> ./start." >&2
+  exit 1
+fi
+
+echo "$PORT" > "$PORT_FILE"
+nohup "$WRANGLER" dev --port "$PORT" --ip 127.0.0.1 --show-interactive-dev-session=false \
+  > "$LOG_FILE" 2>&1 < /dev/null &
+echo $! > "$PID_FILE"
+
+# Wait for the listener rather than assuming the bind succeeded.
+for _ in $(seq 1 150); do
+  curl -fsS -o /dev/null "http://localhost:$PORT/" 2>/dev/null && break
+  kill -0 "$(cat "$PID_FILE")" 2>/dev/null || break
+  sleep 0.2
+done
+if ! curl -fsS -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then
+  echo "Server failed to start. Log:" >&2
+  cat "$LOG_FILE" >&2
+  ./stop >/dev/null
+  exit 1
+fi
+
+echo
+echo "  PASSCLOUD — preview is running (pid $(cat "$PID_FILE"))"
+echo "  ------------------------------------------------------"
+echo "  Local:     http://localhost:$PORT/"
+echo "  Extension: npm run build:ext, then load dist-ext/ unpacked"
+echo "  Log:       $LOG_FILE"
+echo "  Stop with: ./stop"
+echo
+
+open -a "Firefox Developer Edition" "http://localhost:$PORT/" 2>/dev/null ||
+  open "http://localhost:$PORT/" 2>/dev/null || true

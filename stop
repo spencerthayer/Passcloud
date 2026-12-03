@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Stop the detached preview started by ./start.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+PID_FILE=".preview.pid"
+PORT_FILE=".preview.port"
+
+# wrangler runs workerd as child processes; stop the whole tree, children first.
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null || true); do kill_tree "$child"; done
+  kill "$1" 2>/dev/null || true
+}
+
+stopped=0
+
+if [ -f "$PID_FILE" ]; then
+  PID="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+    kill_tree "$PID"
+    for _ in $(seq 1 30); do
+      kill -0 "$PID" 2>/dev/null || break
+      sleep 0.1
+    done
+    kill -0 "$PID" 2>/dev/null && kill -9 "$PID" 2>/dev/null || true
+    echo "Stopped preview (pid $PID)."
+    stopped=1
+  fi
+  rm -f "$PID_FILE"
+fi
+
+# Fallback: a stray wrangler/workerd from this checkout still holding the recorded port.
+PORT="$(cat "$PORT_FILE" 2>/dev/null || echo 8787)"
+rm -f "$PORT_FILE"
+while read -r pid; do
+  [ -z "$pid" ] && continue
+  cmd="$(ps -o command= -p "$pid" 2>/dev/null || true)"
+  case "$cmd" in
+    *"$(pwd)"*wrangler*|*"$(pwd)"*workerd*)
+      kill_tree "$pid"
+      echo "Stopped stray server on port $PORT (pid $pid)."
+      stopped=1
+      ;;
+  esac
+done < <(lsof -nP -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null || true)
+
+rm -f .preview.log
+if [ "$stopped" -eq 0 ]; then
+  echo "No preview running."
+fi
