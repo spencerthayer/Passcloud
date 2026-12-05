@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — GitHub</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#490013",
+            "on-secondary-fixed": "#6e002a",
+            "error": "#ff6e84",
+            "on-tertiary-fixed": "#004b2e",
+            "tertiary-container": "#73ffb7",
+            "on-primary": "#340091",
+            "on-secondary-container": "#ffd0d6",
+            "tertiary-fixed-dim": "#63f0aa",
+            "secondary-dim": "#ff6c8f",
+            "surface-container-high": "#1f1f28",
+            "on-surface": "#f5f2fc",
+            "primary-dim": "#7d55f6",
+            "secondary-container": "#9b0b40",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary-fixed-variant": "#31008b",
+            "tertiary-dim": "#63f0aa",
+            "on-tertiary": "#006a42",
+            "secondary": "#ff6c8f",
+            "on-surface-variant": "#acaab3",
+            "surface-container": "#191921",
+            "surface-dim": "#0d0e14",
+            "primary-container": "#a88fff",
+            "surface-container-lowest": "#000000",
+            "surface": "#0d0e14",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary": "#b5a0ff",
+            "on-primary-container": "#270072",
+            "outline": "#76747d",
+            "inverse-primary": "#673cdf",
+            "inverse-surface": "#fcf8ff",
+            "on-background": "#f5f2fc",
+            "error-dim": "#d73357",
+            "surface-bright": "#2b2b36",
+            "tertiary": "#ceffdf",
+            "on-secondary": "#480019",
+            "secondary-fixed": "#ffc2cb",
+            "primary-fixed-dim": "#9c7eff",
+            "on-primary-fixed": "#000000",
+            "surface-container-low": "#13131a",
+            "secondary-fixed-dim": "#ffadbb",
+            "inverse-on-surface": "#55545d",
+            "tertiary-fixed": "#73ffb7",
+            "on-tertiary-container": "#00603c",
+            "surface-container-highest": "#25252f",
+            "surface-tint": "#b5a0ff",
+            "background": "#0d0e14",
+            "error-container": "#a70138",
+            "surface-variant": "#25252f",
+            "on-error-container": "#ffb2b9",
+            "primary-fixed": "#a88fff",
+            "outline-variant": "#48474f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    html, body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 16px;
+      line-height: 1;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased overflow-x-hidden">
+<!-- 390x844 Mobile PWA Container -->
+<div class="w-full max-w-[390px] min-h-[844px] mx-auto bg-surface flex flex-col p-3 gap-2.5 box-border">
+<!-- Compact Breadcrumb Header -->
+<header class="flex items-center justify-between gap-2 pb-1">
+<div class="flex items-center gap-1.5 min-w-0">
+<a class="min-h-[44px] px-2.5 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium shrink-0" href="#vault">
+          ← Vault
+        </a>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-[10px] font-bold tracking-tight shrink-0">
+              Passcloud
+            </span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate mt-0.5">
+            Personal › GitHub
+          </span>
+</div>
+</div>
+<button class="min-h-[44px] px-3 flex items-center justify-center rounded border border-outline-variant text-primary hover:border-primary active:scale-95 transition-transform duration-150 text-xs font-medium shrink-0" onclick="showToast('Opening editor…')" type="button">
+        Edit
+      </button>
+</header>
+<!-- Top Item Header -->
+<section class="rounded border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<h1 class="text-base font-bold text-on-surface truncate"># GitHub</h1>
+<span class="text-secondary text-sm leading-none shrink-0" title="Favorite">★</span>
+</div>
+<span class="text-xs text-primary truncate shrink-0">github.com</span>
+</div>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[11px] text-on-surface-variant">#dev</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[11px] text-on-surface-variant">#work</span>
+</div>
+</section>
+<!-- Stacked Intrinsic-Height Fields -->
+<main class="flex flex-col gap-2.5">
+<!-- 1. Username Field -->
+<div class="rounded border border-outline-variant bg-surface-container-low p-3 flex items-center justify-between gap-2">
+<div class="flex flex-col min-w-0">
+<span class="text-[11px] text-on-surface-variant uppercase tracking-wider">Username</span>
+<span class="text-sm text-on-surface font-medium truncate mt-0.5">spencer</span>
+</div>
+<button class="min-h-[44px] px-3 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium shrink-0" onclick="copyText('spencer', 'Username copied')" type="button">
+          Copy
+        </button>
+</div>
+<!-- 2. Password Field -->
+<div class="rounded border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="text-[11px] text-on-surface-variant uppercase tracking-wider">Password</span>
+<span class="px-1.5 py-0.5 rounded border border-tertiary-fixed-dim text-tertiary-fixed text-[10px] font-bold tracking-tight">
+              DERIVED
+            </span>
+</div>
+</div>
+<div class="text-sm text-on-surface font-medium tracking-wider break-all py-0.5" id="password-display">
+          ••••••••••••••••
+        </div>
+<div class="grid grid-cols-3 gap-2 pt-0.5">
+<button class="min-h-[44px] px-2 flex items-center justify-center rounded border border-primary text-primary hover:bg-surface-container-high active:scale-95 transition-transform duration-150 text-xs font-medium" onclick="copyText('k9#mP2$vL8!qR4xZ', 'Password copied')" type="button">
+            Copy
+          </button>
+<button class="min-h-[44px] px-2 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium" id="reveal-btn" onclick="toggleReveal()" type="button">
+            Reveal
+          </button>
+<button class="min-h-[44px] px-2 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium" onclick="toggleLargeModal(true)" type="button">
+            Large
+          </button>
+</div>
+</div>
+<!-- 3. Compact Recipe Snapshot -->
+<div class="rounded border border-outline-variant bg-surface-container px-3 py-2 flex items-center gap-2">
+<span class="text-[11px] text-on-surface-variant leading-relaxed">
+          v3 · site: <span class="text-on-surface">github.com</span> · login: <span class="text-on-surface">spencer</span> · 16 chars · counter 1
+        </span>
+</div>
+<!-- 4. One-Time Code (TOTP) -->
+<div class="rounded border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="text-[11px] text-on-surface-variant uppercase tracking-wider">One-time code</span>
+<span class="px-1.5 py-0.5 rounded border border-secondary text-secondary text-[10px] font-bold tracking-tight">
+              STORED SECRET
+            </span>
+</div>
+<span class="text-[11px] text-on-surface-variant" id="totp-timer-text">19s left</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<div class="flex flex-col flex-1 min-w-0 gap-1.5">
+<span class="text-lg font-bold text-on-surface tracking-widest" id="totp-code">482 913</span>
+<div class="w-full h-1 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary transition-all duration-1000 ease-linear" id="totp-progress" style="width: 63%;"></div>
+</div>
+</div>
+<button class="min-h-[44px] px-3 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium shrink-0" onclick="copyText('482913', 'One-time code copied')" type="button">
+            Copy
+          </button>
+</div>
+</div>
+<!-- 5. Notes (Encrypted Metadata) -->
+<div class="rounded border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-[11px] text-on-surface-variant uppercase tracking-wider">Notes</span>
+<span class="text-[10px] text-on-surface-variant">encrypted</span>
+</div>
+<p class="text-xs text-on-surface leading-relaxed">Recovery codes in safe</p>
+</div>
+<!-- Metadata Immediately Following Fields -->
+<div class="px-1 py-1 text-[11px] text-on-surface-variant">
+        v3 · changed 3 days ago · 2 previous versions
+      </div>
+</main>
+<!-- Compact Footer Action Bar (Max 4 actions, 44px min height, full-word labels) -->
+<footer class="mt-2 pt-2 border-t border-outline-variant grid grid-cols-4 gap-1.5">
+<button class="col-span-1 min-h-[44px] px-1.5 flex items-center justify-center rounded border border-primary bg-surface-container-high text-primary hover:bg-surface-bright active:scale-95 transition-transform duration-150 text-[11px] font-bold text-center leading-tight" onclick="copyText('k9#mP2$vL8!qR4xZ', 'Password copied')" type="button">
+        Copy password
+      </button>
+<button class="min-h-[44px] px-2 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium" onclick="showToast('Opening editor…')" type="button">
+        Edit
+      </button>
+<button class="min-h-[44px] px-2 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium" onclick="showToast('More options: History, Export, Delete')" type="button">
+        More
+      </button>
+<button class="min-h-[44px] px-2 flex items-center justify-center rounded border border-outline-variant text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 text-xs font-medium" onclick="showToast('Command palette: :copy, :edit, :totp')" type="button">
+        Commands
+      </button>
+</footer>
+</div>
+<!-- Large Password Modal -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-container-lowest/90 p-4" id="large-modal">
+<div class="w-full max-w-[360px] rounded border border-primary bg-surface-container-low p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">GitHub · Large View</span>
+<button class="min-h-[44px] px-3 flex items-center justify-center rounded border border-outline-variant text-on-surface text-xs" onclick="toggleLargeModal(false)" type="button">
+          Close
+        </button>
+</div>
+<div class="p-3 rounded border border-outline-variant bg-surface text-base font-bold text-on-surface tracking-widest break-all text-center">
+        k9#mP2$vL8!qR4xZ
+      </div>
+<div class="text-[11px] text-on-surface-variant text-center">
+        16 chars · derived v3
+      </div>
+</div>
+</div>
+<!-- TUI Toast Notification -->
+<div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-3 py-2 rounded border border-tertiary-fixed-dim bg-surface-container-high text-tertiary-fixed text-xs font-medium" id="tui-toast">
+    Copied
+  </div>
+<script>
+    let isRevealed = false;
+    const derivedPass = 'k9#mP2$vL8!qR4xZ';
+    const maskedPass = '••••••••••••••••';
+
+    function toggleReveal() {
+      isRevealed = !isRevealed;
+      const display = document.getElementById('password-display');
+      const btn = document.getElementById('reveal-btn');
+      display.textContent = isRevealed ? derivedPass : maskedPass;
+      btn.textContent = isRevealed ? 'Hide' : 'Reveal';
+    }
+
+    function toggleLargeModal(show) {
+      const modal = document.getElementById('large-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('tui-toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2000);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(label);
+    }
+
+    // Live TOTP countdown simulation
+    let secondsLeft = 19;
+    setInterval(() => {
+      secondsLeft = secondsLeft > 1 ? secondsLeft - 1 : 30;
+      const timerText = document.getElementById('totp-timer-text');
+      const progress = document.getElementById('totp-progress');
+      if (timerText && progress) {
+        timerText.textContent = secondsLeft + 's left';
+        progress.style.width = Math.round((secondsLeft / 30) * 100) + '%';
+      }
+    }, 1000);
+  </script>
+</body></html>

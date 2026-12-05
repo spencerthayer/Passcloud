@@ -1,0 +1,117 @@
+{
+  "projectId": "15698330418037271002",
+  "designSystem": "assets/10759095372904188261",
+  "title": "Compact Charm app design suite",
+  "shared": "Passcloud, a TypeScript/Svelte web PWA with Tauri desktop/mobile shells, is a password manager with per-field Derived or Stored modes. Reuse the EXISTING project design system without changing its visual language. This is the approved Charm/Bubble Tea/Lip Gloss/Huh/Glamour design, not a generic web dashboard. These are product design screens, not actual shell terminals. Existing v3 outputs stay frozen. Always-master unlock, no biometrics or remembered key. Never put secret values in terminal logs, command history, or autocomplete. Demo data only; no real user credentials. Stored confidential fields get a Stored secret warning; metadata need not. Git/folder/Google Drive sync and encrypted backups are optional. Every action has a visible touch/click route. Maintain consistent navigation and terminology across this suite. Focus on layout and actual content; no marketing hero, illustrations, empty KPI tiles or decorative cards.",
+  "desktopRules": "PLATFORM: desktop web app, target exactly 1440x900 logical pixels. Dense workbench, 8px outer gutter, 8-12px pane padding, 28-32px desktop rows, 12px section gaps. Use top-aligned intrinsic-height groups; NEVER stretch a small field list to the full viewport or push metadata to the bottom. Use the remaining width for meaningful adjacent data (recipe controls, history, sync details), not empty filler. One 34px header (Passcloud, Personal switcher, Vault / Generate / Health / Sync / Settings, Lock). Work area ends above a persistent 150px terminal dock: last 3-4 sanitized activity lines (no fake shell or AI chat), then a REAL EDITABLE command prompt 'personal >' with completion and history hints and a run control. The prompt accepts app commands like open github, copy password, generate example.com, sync, help. A short help/status row under it. Locked screens show a disabled prompt with 'Unlock to use commands' and NO decrypted data. The command dock must remain visible in every desktop design; overlays stay above it. For modal flows keep a compact underlying workbench; no giant blank box.",
+  "mobileRules": "PLATFORM: phone PWA, exactly 390x844 logical pixels, a purpose-built narrow TUI, NOT a shrunken desktop. 12px outer inset, intrinsic-height content, 44px minimum tap targets, readable labels, 8-12px vertical gaps. One task per full screen with a named Back route, compact breadcrumb header, independently scrolling body and at most TWO rows of footer actions, each at most FOUR actions. Full-word tap labels; optional key hints must not replace labels. NO horizontal page overflow, sideways data tables, desktop split panes, permanent terminal log, clipped help-key row, or half-screen sheet over another list. List -> detail -> edit are separate routes. 'Commands' opens a dedicated input/search view on request; system keyboard can appear without covering the active input or primary action. Respect safe-area insets. Metadata immediately follows fields, not pinned after empty space. Never fake OS status bars or keyboard shortcuts as required mobile gestures.",
+  "flows": [
+    {
+      "id": "01-first-run",
+      "title": "First run & connect existing vault",
+      "content": "First-run screen: 'Create vault' or 'Open encrypted backup'. A compact Huh-style setup form: vault name Personal, master password and confirmation (masked), guidance 'Use a long unique master password. Changing it changes every derived password.', checkbox acknowledging no master recovery. Optional sync choice Later / Folder / Git / Google Drive with no login forced. Existing backup route asks for file plus its existing master; don't create over it. Show no fields below the fold on phone; use numbered steps."
+    },
+    {
+      "id": "02-unlock",
+      "title": "Unlock & deriving",
+      "content": "Unlock existing Personal vault. A compact master-password form with Unlock and Show password, vault picker, fingerprint words 'maroon outsmart' with 'Compare with your known words; not an unlock proof'. Show Argon2id deriving spinner as a small inline state and useful offline-ready status. On desktop only a 440px compact unlock panel near top-left alongside vault metadata (2 vaults, last local backup yesterday); no full-page hero. No sync credentials until unlocked. Lock settings link. No remember-me or biometrics."
+    },
+    {
+      "id": "03-vault",
+      "title": "Vault browser",
+      "content": "Main vault browser. All 128 / Favorites 12 / Recent / Stored 3 / Rotation 5 / Weak 2 views and a tag filter work, finance, social, dev. Show at least 15 believable rows desktop, 8-10 phone with 44px rows. Filter is EMPTY so the complete list is correct. Desktop compact left navigation 170px, central dense list 340px (title/login/kind), right 1fr short GitHub field inspector above compact recipe summary and recent revisions; keep everything visible, meaningful use of width. Mobile list only, no inspector. GitHub selected, spencer; Google; Cloudflare; Fastmail; Chase Bank stored; Figma; Stripe; AWS; Netflix; Home Wi-Fi. New, search, sort, filters all accessible."
+    },
+    {
+      "id": "04-item",
+      "title": "Item detail",
+      "content": "GitHub detail: site github.com, tags dev work, favorite, Edit. Username spencer, masked Password Derived; compact snapshot recipe site github.com, login spencer, v3 password 16 chars, counter 1; TOTP demo 482 913 with countdown, Stored secret; note 'Recovery codes in safe' encrypted metadata. Copy/reveal/large-type available per relevant field, keyboard shortcuts secondary. Version and updated metadata below fields. Desktop label/value/action grid, adjacent compact recipe/history region; phone stacked single route with Copy password primary footer, Edit and More. No big isolated password card."
+    },
+    {
+      "id": "05-editor",
+      "title": "Item editor & templates",
+      "content": "Edit Login item, in-place on desktop/full route phone. Title GitHub, site github.com, tags work dev, favorite. Ordered fields with label, kind, Derived or Stored control (only feasible combinations), secret checkbox where stored, add/remove/reorder. Username stored metadata; Password derived; TOTP stored seed secret; Note stored. Show template chooser Login / PIN / Security questions / Identity / SSH key / Token / Seed / Note / Card / Custom. Add field and Save/Cancel. Warn 'Changing title won't change recipes; recipe inputs are snapshotted'. Unsaved state and validation inline. Phone template selector is a compact drawer/selector, editor body scrolls, Save footer stays usable."
+    },
+    {
+      "id": "06-recipes",
+      "title": "Legacy generator settings",
+      "content": "Full recipe editor preserving all six v3 types: Password / PIN / Username / Phrase / Pronounceable / Diceware. Pick Password selected; lengths 8,12,16,24,32,64; counter 1 with rotate +1; annual change toggle and Year 2026 override. Toggles letters, digits, symbols, extended, no repeated chars, separate look-alikes. Literal recipe site 'https://www.GitHub.com/login', hint 'Generating for github.com'; login spencer. Live preview masked and no-repeat constraint error example shown inline if applicable, not contradictory defaults. List type-specific alternatives compactly: PIN 4/6/8, Diceware 4-8 words; fixed length types marked automatic. Frozen algorithm v3 badge. Desktop three compact groups side by side (inputs/options/preview); phone progressive disclosure of advanced options, all controls reachable. Save recipe/Cancel."
+    },
+    {
+      "id": "07-field-types",
+      "title": "Advanced fields & secure values",
+      "content": "Field-library editor showing custom record 'Developer identity'. Type selector with text/url/email/password/PIN/words/security answer/SSH key/token/BIP39 seed/TOTP/note/number/card. Select SSH key Derived; label deploy, counter 1; show public key fingerprint but mask private key, export private/public separately, advanced warning for seed. Adjacent compact Identity fields (derived username/email local part/birthday), security-question question stored and answer Derived, token hex/base32/base64url 128-512 bits, and a TOTP Stored seed setup disclosure. Desktop use short sections in two columns; phone shows SSH configuration and a grouped field-type picker, not every advanced form expanded. Never offer to derive a site's externally assigned TOTP seed or arbitrary card number. Derived/Stored conversion explicitly states storing needs a warning and generated output not saved unless chosen."
+    },
+    {
+      "id": "08-generate",
+      "title": "Quick generate without saving",
+      "content": "Ephemeral generate-for example.com flow. Site and optional login, all six v3 type selector, password settings summary, masked output, reveal, Copy and Save as item (optional). No saved item required; no state that implies secret saved. Normalization hint, fingerprint tiny. Desktop quick generator upper area with compact two-column settings and preview; command dock 'personal > generate example.com' completed, only result status in activity log not secret. Mobile single focused form, preview then Copy, Save item secondary; type selector with advanced options collapsed. Offline badge. Show 'Same master + same recipe = same output'."
+    },
+    {
+      "id": "09-commands",
+      "title": "Command search & help",
+      "content": "App command palette/view with query 'git', MATCHING results GitHub and GitLab ONLY, and action 'Generate for git.example.com'. Group actions New item / Sync / Lock / Settings. Supported commands open, copy, generate, rotate, sync, help with completion, recent sanitized history and a short explanation 'App commands, not a system shell'. Secrets never appear in typed command examples or history. Desktop open palette ABOVE terminal dock, selected result compact preview. Phone dedicated Commands screen with Back, 44px result actions and input above illustrated safe keyboard inset (no fake keyboard required). Full-word Open / Copy / Generate affordances."
+    },
+    {
+      "id": "10-vaults",
+      "title": "Vaults, tags & organization",
+      "content": "Manage vaults Personal and Work, switch/create/rename; each can choose separate repo OR folder in shared repo. Tags work/dev/finance with counts, favorites, recent, smart lists, assign item tags without changing derivation. Compact create form 'Travel', same-master or different-master clearly prompts master on switch (don't auto-unlock a different master); sync mapping 'Personal -> private/passwords/personal-id/', 'Work -> private/work-vault'. Device-local recent usage explicitly local. Mobile one route with Vaults and Tags segments, Personal details active with repo-layout selector, no cramped split pane."
+    },
+    {
+      "id": "11-history",
+      "title": "History, rotation & confirmation",
+      "content": "GitHub recipe history: current counter 2 (not yet applied at site), previous counter 1, two timestamps. Show side-by-side compact previous/new MASKED values desktop; phone vertical rows with Reveal/Copy old and Copy new. Explicit confirmation 'Have you changed the password on github.com?' with 'Mark changed' and Cancel; never assume a site password was changed by the app. Explain retaining old recipe history, not storing a generated plaintext secret. Offer delete item via confirmation with tombstone notice, not primary action. Version recovery preview, restore confirmation (does not change site automatically)."
+    },
+    {
+      "id": "12-health",
+      "title": "Local security health",
+      "content": "Local-only vault health. Compact findings table/list: 3 stored secrets, 5 yearly rotations due, 2 weak recipes, duplicate stored passwords if detected locally. Selected 'Chase Bank - stored password' with explanation and Convert to derived / Open site. No artificial 100% security score, no breached-password API and no claim counters get stale by age. Derivation strength estimates labeled estimates, Pronounceable weaker than long Password/Diceware. Desktop findings adjacent detail; phone category list then finding detail subsection. Action Rotation queue and filter tags."
+    },
+    {
+      "id": "13-migration-queue",
+      "title": "Imported password rotation queue",
+      "content": "Import migration work queue (8 remaining of 12). Selected Chase Bank imported STORED password masked; new DERIVED candidate masked. Steps: Open site's change-password page, Copy old, Copy new, 'I changed it on the site', remove stored value ONLY after explicit confirmation (explain history may still contain it). Never automatic external submission or silent deletion. Other items queue with ready/blocked/done. Desktop two short columns; phone wizard step 2/3 and one primary action. Never log plaintext values."
+    },
+    {
+      "id": "14-sync",
+      "title": "Sync destinations & status",
+      "content": "Optional sync manager across Local / Folder / Git / Google Drive. Personal git connected (last synced 2m, 2 pending local changes); Work folder chosen; Google Drive disconnected Connect button (OAuth via external browser, not password form). Schedule on unlock/change/every 5min while unlocked, no background key persistence. Offline pending queue and retry, encrypted files only, plain hosted web git availability note where needed. Desktop compact destination list plus activity/output and Sync now. Phone segment destinations/status, expanded Git, Folder/Drive choices reachable. Errors actionable and local edits safe."
+    },
+    {
+      "id": "15-git",
+      "title": "Git & folder setup",
+      "content": "Git connection form: HTTPS remote https://git.example.com/me/vault.git, branch main, auth Token masked or SSH (native desktop supported), Test connection. Layout shared repository per-vault folders OR separate repository. Show only opaque item IDs in a short tree: vault-id/vault.json and items/opaque-id.pc. Sync credentials stored encrypted on THIS device, never in URL or shared repo. Commit metadata disclosure 'item counts, file sizes, timing and git history remain visible; item contents encrypted'. Keep file-size/count leakage truthful. Folder alternative choose existing encrypted vault folder / create new, no password destructive overwrite. Phone sequential setup step, visible Test/Save and auth validation."
+    },
+    {
+      "id": "16-conflicts",
+      "title": "Sync conflict resolution",
+      "content": "Resolve competing edits to GitHub after offline changes. Desktop local vs remote compact field diff with recipe differences (counter local2 vs remote1), modified timestamps, device labels; phone stacked Local / Remote switcher then differences. Keep local / Keep remote / Merge non-conflicting fields / Cancel, preview before commit. Secret values remain masked; loser revision preserved encrypted. Deletion-versus-edit conflict: local edit vs remote deleted shown as an extra case row. Status '1 unresolved; local data safe'. Do not silently choose by time and call it resolved; do not fake merging ciphertext text."
+    },
+    {
+      "id": "17-backups",
+      "title": "Encrypted backups & import review",
+      "content": "Data transfer page: encrypted .passcloud export, selectable vaults, destination file/folder, no plaintext export default. Import sources Passcloud v3 encrypted backup, Passcloud archive, 1Password 1PUX/CSV, Bitwarden JSON, browser CSV. Import review 24 records: 18 stored passwords, 6 metadata records; duplicates 3 merge/review, warn plaintext CSV is sensitive and excluded from sync. Master required for encrypted file; wrong master leaves existing data untouched. 'Import and add to rotation queue' action plus cancel. Backup requires recipes/settings for exact restore; no false claim master alone restores stored secrets. Phone separate Import review task with source selector/summary and conflicts list, export reachable via segment."
+    },
+    {
+      "id": "18-settings",
+      "title": "Security, appearance & app settings",
+      "content": "Settings: Security tab/section includes auto-lock 5min, lock when hidden/background, clipboard clear 30sec with 'best effort while page open and permitted; never overwrite unrelated clipboard', reveal behavior, no remember key/biometrics. Appearance System/Light/Dark and Compact/Comfortable, reduced motion follow OS, contrast. Shortcuts/help, offline/install/self-host, algorithm compatibility v3, fingerprint display caution, accessibility. Master-password change warning 'changes all derived passwords; stored data can be re-encrypted but sites must be rotated' with review migration action not unsafe immediate change. Danger zone discard wrong-master legacy data confirm. Desktop short categories left and two columns of controls, phone accordions with Security expanded, Appearance collapsed and visible, keyboard-safe footer."
+    },
+    {
+      "id": "19-autofill",
+      "title": "Browser extension & system autofill",
+      "content": "Contextual credential picker for github.com. Username spencer and matching alternate work account, host/domain prominently verified. Select account then Fill username/password; derived password masked, Fill explicit. Locked state requires master password; no key persisted and no promise continuous background fill. Browser extension uses activeTab and scripting on user action, OS autofill native integration distinct. Desktop present 380x600 browser popup in compact working canvas with contextual URL and Open full app, persistent command dock only in surrounding desktop host if shown. Mobile OS credential-provider full narrow view with Back/Cancel, account rows and Fill (one action) no unrelated settings chrome. No cross-origin autofill or auto-submit."
+    },
+    {
+      "id": "20-recovery",
+      "title": "Error recovery & empty states",
+      "content": "Recovery view for unreadable encrypted vault. Clear message 'Wrong master password or damaged file; existing data has not been changed'. Fingerprint words compare only, Retry master, Import known backup, Choose another vault. Dangerous Discard locked data kept behind explicit destructive confirmation listing exactly which device-local data would be removed; never default. Include compact inline state samples for first empty vault New item/Import, no search results Clear filter/Generate for site, offline sync Local edits kept, invalid recipe message. Desktop main recovery at top with short adjacent state-reference strip; phone ONLY recovery task, inline 'Other help states' disclosure not multi-state wall. No suggestion reset master will recover existing derived passwords."
+    },
+    {
+      "id": "21-secret-tools",
+      "title": "Large type, secret export & deletion safeguards",
+      "content": "Large-type reveal screen scoped to demo GitHub password, show synthetic value 'Ab3!Cd4@Ef5#Gh6$' in readable groups and sequential position markers, labels explain grouping is display-only and never copied with spaces. Copy, Hide now, Back. Auto-hide timer status, no secret output in command dock. Desktop centered compact reveal above disabled-to-secrets activity region, avoid giant full-page filler. Phone one screen with wrapping groups never horizontal scroll, one primary Hide action. More disclosure: export SSH private key masked requires confirm, stored seed warning, delete stored field confirmation says history/backups may retain it. These are distinct contextual actions, not a combined destructive main button."
+    }
+  ],
+  "screens": [],
+  "failures": []
+}

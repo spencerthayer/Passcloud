@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "3228498501831655350",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/b9ea11093b57493aae0fb97f269cb6d3",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/b9ea11093b57493aae0fb97f269cb6d3:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/912208ac7f294cd5bc707079e77acdd3",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/912208ac7f294cd5bc707079e77acdd3:download",
+              "mimeType": "text/html"
+            },
+            "id": "2399c9bf47c349f1976657e669119aa1",
+            "generatedBy": "HatterAgent",
+            "width": "2560",
+            "height": "2048",
+            "title": "Item editor & templates (Compact)",
+            "prompt": "Correct density without changing the approved Charm TUI color scheme, JetBrains Mono font, or functionality.\n\n1. COMPACT INTRINSIC-HEIGHT WINDOW:\n- Remove fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers so there is NO unused vertical void between the main content and the terminal dock.\n- Compose the app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall:\n  - Header: 32px (Passcloud badge, Personal vault switcher, Vault / Generate / Health / Sync / Settings, synced via git • 2m ago, Lock).\n  - Main useful content: ~420-500px tall, compactly enclosing only the content.\n  - Terminal dock: 140px immediately BELOW the main content, not stuck to the bottom of the screen.\n\n2. PRESERVE COMPLETE CONTENT & PURPOSE OF THIS SCREEN:\n- Keep the compact left views/tags sidebar and 28px-row account list (GitHub selected) alongside the Item Editor, OR keep the exact same 3-pane layout compacted to intrinsic height with no empty space.\n- Edit Item: GitHub, Unsaved changes badge, Cancel / Save buttons.\n- Template chooser: Login (active) / PIN / Security questions / Identity / SSH key / Token / Seed / Note / Card / Custom.\n- Title: GitHub, Site: github.com, Tags: #work #dev, Favorite star button.\n- Inline warning: \"Changing title won't change recipes; recipe inputs are snapshotted\".\n- Ordered fields (4) with reorder arrows, label, kind, Derived/Stored controls (only feasible combinations), Secret checkbox where stored, and remove button:\n  1. Username (kind: Login) — Stored (metadata), \"spencer\"\n  2. Password (kind: Password) — Derived, \"v3 frozen, 16 chars • a-Z 0-9 !@# • counter 1\", \"configure recipe\"\n  3. TOTP (kind: One-time code) — Stored secret, Secret checked, masked value\n  4. Note (kind: Note) — Stored, \"Recovery codes printed, in safe.\"\n- Bottom editor bar: \"+ Add field\", \"1 unsaved modification (TOTP secret)\", Cancel / Save.\n\n3. CONTRAST, TERMINOLOGY & COMMAND DOCK:\n- Brighten secondary copy for readable contrast without changing hues.\n- App command dock: 3 sanitized activity lines, visible editable input labelled \"App command\" with \"personal > edit github\", completion/history hints, and \"Run\" button.\n- Remove \"q quit\" from the footer/status row (use \"L lock\" instead). Ensure no counter 0 (start at 1) and no fake version labels.",
+            "name": "projects/15698330418037271002/screens/2399c9bf47c349f1976657e669119aa1",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "secondary": "#ff6c8f",
+                "inverse_on_surface": "#55545d",
+                "outline": "#76747d",
+                "on_error_container": "#ffb2b9",
+                "on_tertiary_container": "#00603c",
+                "error_container": "#a70138",
+                "secondary_fixed": "#ffc2cb",
+                "primary_container": "#a88fff",
+                "surface_dim": "#0d0e14",
+                "surface": "#0d0e14",
+                "secondary_container": "#9b0b40",
+                "primary_dim": "#7d55f6",
+                "on_primary_container": "#270072",
+                "primary": "#b5a0ff",
+                "on_primary_fixed": "#000000",
+                "on_surface": "#f5f2fc",
+                "on_secondary_fixed_variant": "#9f1042",
+                "surface_container_high": "#1f1f28",
+                "tertiary_dim": "#63f0aa",
+                "secondary_fixed_dim": "#ffadbb",
+                "surface_tint": "#b5a0ff",
+                "on_secondary_container": "#ffd0d6",
+                "primary_fixed_dim": "#9c7eff",
+                "on_primary": "#340091",
+                "on_tertiary_fixed": "#004b2e",
+                "tertiary_fixed": "#73ffb7",
+                "tertiary": "#ceffdf",
+                "surface_container_highest": "#25252f",
+                "on_background": "#f5f2fc",
+                "background": "#0d0e14",
+                "surface_container": "#191921",
+                "tertiary_container": "#73ffb7",
+                "surface_container_low": "#13131a",
+                "on_tertiary_fixed_variant": "#006b43",
+                "surface_container_lowest": "#000000",
+                "on_secondary_fixed": "#6e002a",
+                "secondary_dim": "#ff6c8f",
+                "error_dim": "#d73357",
+                "primary_fixed": "#a88fff",
+                "on_secondary": "#480019",
+                "on_surface_variant": "#acaab3",
+                "surface_bright": "#2b2b36",
+                "on_primary_fixed_variant": "#31008b",
+                "inverse_surface": "#fcf8ff",
+                "surface_variant": "#25252f",
+                "outline_variant": "#48474f",
+                "tertiary_fixed_dim": "#63f0aa",
+                "error": "#ff6e84",
+                "on_error": "#490013",
+                "inverse_primary": "#673cdf",
+                "on_tertiary": "#006a42"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "DESKTOP",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "primary_container": "#a88fff",
+                    "on_background": "#f5f2fc",
+                    "tertiary": "#ceffdf",
+                    "on_error_container": "#ffb2b9",
+                    "surface_container_high": "#1f1f28",
+                    "inverse_on_surface": "#55545d",
+                    "on_primary": "#340091",
+                    "surface_bright": "#2b2b36",
+                    "on_primary_fixed_variant": "#31008b",
+                    "primary_fixed": "#a88fff",
+                    "secondary": "#ff6c8f",
+                    "on_secondary_container": "#ffd0d6",
+                    "error": "#ff6e84",
+                    "secondary_dim": "#ff6c8f",
+                    "background": "#0d0e14",
+                    "on_primary_container": "#270072",
+                    "surface_variant": "#25252f",
+                    "outline_variant": "#48474f",
+                    "on_tertiary": "#006a42",
+                    "surface_container_lowest": "#000000",
+                    "on_tertiary_container": "#00603c",
+                    "primary_fixed_dim": "#9c7eff",
+                    "tertiary_fixed": "#73ffb7",
+                    "inverse_surface": "#fcf8ff",
+                    "surface_tint": "#b5a0ff",
+                    "on_error": "#490013",
+                    "tertiary_dim": "#63f0aa",
+                    "inverse_primary": "#673cdf",
+                    "surface_container": "#191921",
+                    "surface_container_highest": "#25252f",
+                    "surface_dim": "#0d0e14",
+                    "secondary_fixed": "#ffc2cb",
+                    "error_container": "#a70138",
+                    "primary_dim": "#7d55f6",
+                    "error_dim": "#d73357",
+                    "surface": "#0d0e14",
+                    "outline": "#76747d",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_tertiary_fixed": "#004b2e",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "tertiary_container": "#73ffb7",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "on_surface": "#f5f2fc",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_low": "#13131a",
+                    "secondary_container": "#9b0b40",
+                    "primary": "#b5a0ff",
+                    "on_primary_fixed": "#000000",
+                    "on_secondary": "#480019"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have compacted **Item editor & templates** into **Item editor & templates (Compact)** (`Item editor & templates (Compact)`), preserving the Charm TUI design system (`[Design_System]`).\n\n### Key Changes\n- **Compact Intrinsic-Height Terminal Window**: Removed fixed `900px`/`100vh` heights, `flex:1` spacers, and full-height border wrappers so the 32px header, main editor workbench, and 140px command dock sit together in a tight ~1280px-wide window with no unused vertical void.\n- **Complete Editor Functionality Preserved**:\n  - **Template Chooser**: `Login` (active), `PIN`, `Security questions`, `Identity`, `SSH key`, `Token`, `Seed`, `Note`, `Card`, `Custom`.\n  - **Item Metadata & Warning**: `Title` (`GitHub`), `Site` (`github.com`), `Tags` (`#work #dev`), favorite star, `Unsaved changes` badge, and the inline warning *\"Changing title won't change recipes; recipe inputs are snapshotted\"*.\n  - **Ordered Fields (4)**: `Username` (Stored metadata), `Password` (Derived `v3 frozen, 16 chars • a-Z 0-9 !@# • counter 1`), `TOTP` (Stored secret with `Secret` checked), and `Note` (Stored), with reorder, mode, and `+ Add field` / `Save` / `Cancel` controls.\n- **Contrast & Command Dock**: Brightened secondary copy for readable contrast, removed `q quit` (using `L lock`), and kept the 3 sanitized activity lines, `App command` input (`personal > edit github`), completion/history hints, and `Run` button directly below the content."
+    },
+    {
+      "suggestion": "Compact the mobile Item editor & templates screen"
+    },
+    {
+      "suggestion": "Review contrast across all form labels"
+    },
+    {
+      "suggestion": "Adjust field spacing or template layout"
+    }
+  ]
+}

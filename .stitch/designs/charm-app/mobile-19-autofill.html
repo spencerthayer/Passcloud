@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — OS Autofill</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#55545d",
+            "outline-variant": "#48474f",
+            "secondary": "#ff6c8f",
+            "error-dim": "#d73357",
+            "on-secondary-fixed": "#6e002a",
+            "on-surface-variant": "#acaab3",
+            "primary-container": "#a88fff",
+            "tertiary-dim": "#63f0aa",
+            "on-tertiary-container": "#00603c",
+            "tertiary-fixed": "#73ffb7",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary-dim": "#7d55f6",
+            "on-primary-fixed-variant": "#31008b",
+            "on-tertiary": "#006a42",
+            "surface-dim": "#0d0e14",
+            "on-primary": "#340091",
+            "on-error": "#490013",
+            "on-background": "#f5f2fc",
+            "background": "#0d0e14",
+            "secondary-fixed": "#ffc2cb",
+            "on-secondary": "#480019",
+            "surface-container-high": "#1f1f28",
+            "secondary-container": "#9b0b40",
+            "tertiary-container": "#73ffb7",
+            "surface-container-low": "#13131a",
+            "surface": "#0d0e14",
+            "secondary-dim": "#ff6c8f",
+            "on-primary-container": "#270072",
+            "primary-fixed-dim": "#9c7eff",
+            "on-surface": "#f5f2fc",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-tertiary-fixed": "#004b2e",
+            "outline": "#76747d",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-error-container": "#ffb2b9",
+            "inverse-primary": "#673cdf",
+            "surface-container-lowest": "#000000",
+            "error-container": "#a70138",
+            "surface-container": "#191921",
+            "inverse-surface": "#fcf8ff",
+            "surface-variant": "#25252f",
+            "surface-bright": "#2b2b36",
+            "primary": "#b5a0ff",
+            "surface-tint": "#b5a0ff",
+            "error": "#ff6e84",
+            "on-primary-fixed": "#000000",
+            "on-secondary-container": "#ffd0d6",
+            "surface-container-highest": "#25252f",
+            "primary-fixed": "#a88fff",
+            "tertiary": "#ceffdf",
+            "secondary-fixed-dim": "#ffadbb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary selection:text-on-primary overflow-x-hidden">
+<div class="w-full max-w-sm mx-auto min-h-screen p-3 flex flex-col gap-2.5">
+<!-- Header -->
+<header class="flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-3 inline-flex items-center gap-1.5 border border-outline-variant rounded text-xs text-on-surface-variant hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="handleCancel()" type="button">
+<span>← Cancel</span>
+</button>
+<div class="px-2.5 py-1 rounded border border-primary/40 bg-gradient-to-r from-secondary/20 to-primary/20">
+<span class="font-bold text-xs tracking-tight text-primary">Passcloud</span>
+</div>
+</div>
+<div class="px-2.5 py-1.5 rounded border border-outline-variant/60 bg-surface-container-low text-xs text-on-surface-variant truncate">
+<span>Personal › Autofill › <span class="text-on-surface font-medium">github.com</span></span>
+</div>
+</header>
+<!-- Verified Host Banner -->
+<section aria-label="Host verification" class="p-2.5 rounded border border-tertiary-dim/60 bg-surface-container-low flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 text-xs font-semibold text-tertiary-dim">
+<span>✓ Verified host: github.com</span>
+</div>
+<span class="px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-[10px] text-tertiary bg-tertiary-dim/10 shrink-0">
+          OS Autofill
+        </span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">
+        No cross-origin autofill or auto-submit
+      </p>
+</section>
+<!-- Account Picker -->
+<section aria-label="Account picker" class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-0.5">
+<h2 class="text-[11px] font-semibold tracking-wider text-on-surface-variant">
+          MATCHING CREDENTIALS (2)
+        </h2>
+</div>
+<div class="flex flex-col gap-2" id="credential-list">
+<!-- Row 1 (Selected/Active) -->
+<button class="credential-row w-full text-left p-2.5 rounded border border-primary bg-surface-container flex flex-col gap-1.5 active:scale-[0.99] transition-transform duration-150" data-row="0" onclick="selectAccount(0)" type="button">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-primary text-xs font-bold">›</span>
+<span class="text-xs font-bold text-on-surface truncate">GitHub</span>
+</div>
+<span class="px-1.5 py-0.5 rounded border border-tertiary-dim/60 text-[10px] text-tertiary-dim shrink-0">
+              DERIVED v3
+            </span>
+</div>
+<div class="flex items-center justify-between gap-2 text-xs">
+<span class="text-on-surface-variant truncate">spencer</span>
+<span class="password-mask text-on-surface font-medium tracking-wider shrink-0" data-secret="k9#mP2$vL8xQ">••••••••••••</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-outline">
+<span>Personal vault</span>
+<span class="row-status text-primary">[selected]</span>
+</div>
+</button>
+<!-- Row 2 -->
+<button class="credential-row w-full text-left p-2.5 rounded border border-outline-variant bg-surface-container-low hover:border-outline flex flex-col gap-1.5 active:scale-[0.99] transition-transform duration-150" data-row="1" onclick="selectAccount(1)" type="button">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-outline text-xs font-bold"> </span>
+<span class="text-xs font-bold text-on-surface truncate">GitHub (Work)</span>
+</div>
+<span class="px-1.5 py-0.5 rounded border border-tertiary-dim/60 text-[10px] text-tertiary-dim shrink-0">
+              DERIVED v3
+            </span>
+</div>
+<div class="flex items-center justify-between gap-2 text-xs">
+<span class="text-on-surface-variant truncate">spencer@acme.dev</span>
+<span class="password-mask text-on-surface-variant font-medium tracking-wider shrink-0" data-secret="w4@tR7!nZ3qB">••••••••••••</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-outline">
+<span>Work vault</span>
+<span class="row-status text-outline"></span>
+</div>
+</button>
+</div>
+</section>
+<!-- Primary Action -->
+<button class="w-full min-h-[44px] px-3 py-2 rounded border border-primary bg-primary/15 text-primary font-bold text-xs hover:bg-primary/25 active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="handleFill()" type="button">
+      Fill username &amp; password
+    </button>
+<!-- Security & State Notes -->
+<section aria-label="Security and state notes" class="p-2.5 rounded border border-outline-variant bg-surface-container-low flex flex-col gap-1.5">
+<p class="text-[11px] text-on-surface-variant leading-snug">
+        Locked state requires master password; no key persisted and no continuous background fill.
+      </p>
+<p class="text-[11px] text-outline leading-snug">
+        OS autofill native integration • activeTab/scripting on user action only.
+      </p>
+</section>
+<!-- Status Feedback Line (hidden until action) -->
+<div class="hidden px-2.5 py-1.5 rounded border border-primary/50 bg-surface-container text-[11px] text-primary text-center" id="tui-status"></div>
+<!-- Footer Actions (1 row, 3 full-word tap buttons, 44px min height) -->
+<footer class="grid grid-cols-3 gap-2 pt-1">
+<button class="min-h-[44px] px-2 rounded border border-primary text-primary font-semibold text-xs hover:bg-primary/10 active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="handleFill()" type="button">
+        Fill
+      </button>
+<button class="min-h-[44px] px-2 rounded border border-outline text-on-surface font-semibold text-xs hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150 flex items-center justify-center" id="reveal-btn" onclick="toggleReveal()" type="button">
+        Reveal
+      </button>
+<button class="min-h-[44px] px-2 rounded border border-outline-variant text-on-surface-variant font-semibold text-xs hover:border-secondary hover:text-secondary active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="handleCancel()" type="button">
+        Cancel
+      </button>
+</footer>
+</div>
+<script>
+    let selectedIndex = 0;
+    let isRevealed = false;
+
+    function selectAccount(index) {
+      selectedIndex = index;
+      const rows = document.querySelectorAll('.credential-row');
+      rows.forEach((row, i) => {
+        const indicator = row.querySelector('span:first-child');
+        const status = row.querySelector('.row-status');
+        if (i === index) {
+          row.classList.remove('border-outline-variant', 'bg-surface-container-low');
+          row.classList.add('border-primary', 'bg-surface-container');
+          indicator.textContent = '›';
+          indicator.classList.remove('text-outline');
+          indicator.classList.add('text-primary');
+          status.textContent = '[selected]';
+          status.classList.remove('text-outline');
+          status.classList.add('text-primary');
+        } else {
+          row.classList.remove('border-primary', 'bg-surface-container');
+          row.classList.add('border-outline-variant', 'bg-surface-container-low');
+          indicator.textContent = ' ';
+          indicator.classList.remove('text-primary');
+          indicator.classList.add('text-outline');
+          status.textContent = '';
+          status.classList.remove('text-primary');
+          status.classList.add('text-outline');
+        }
+      });
+    }
+
+    function toggleReveal() {
+      isRevealed = !isRevealed;
+      const masks = document.querySelectorAll('.password-mask');
+      const btn = document.getElementById('reveal-btn');
+      masks.forEach((mask) => {
+        mask.textContent = isRevealed ? mask.dataset.secret : '••••••••••••';
+      });
+      btn.textContent = isRevealed ? 'Hide' : 'Reveal';
+    }
+
+    function showStatus(msg) {
+      const el = document.getElementById('tui-status');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function handleFill() {
+      const account = selectedIndex === 0 ? 'spencer' : 'spencer@acme.dev';
+      showStatus(`✓ Filled ${account} for github.com`);
+    }
+
+    function handleCancel() {
+      showStatus('✕ Autofill cancelled');
+    }
+  </script>
+</body></html>

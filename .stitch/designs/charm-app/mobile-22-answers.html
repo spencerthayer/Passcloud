@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Security questions editor — Passcloud</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#673cdf",
+            "surface-container": "#191921",
+            "surface": "#0d0e14",
+            "primary-fixed": "#a88fff",
+            "secondary-fixed": "#ffc2cb",
+            "on-tertiary-fixed": "#004b2e",
+            "background": "#0d0e14",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-secondary-fixed": "#6e002a",
+            "on-error-container": "#ffb2b9",
+            "tertiary-container": "#73ffb7",
+            "surface-bright": "#2b2b36",
+            "outline-variant": "#48474f",
+            "primary-dim": "#7d55f6",
+            "outline": "#76747d",
+            "primary-fixed-dim": "#9c7eff",
+            "on-primary-fixed": "#000000",
+            "surface-tint": "#b5a0ff",
+            "surface-container-low": "#13131a",
+            "secondary": "#ff6c8f",
+            "secondary-container": "#9b0b40",
+            "inverse-surface": "#fcf8ff",
+            "on-surface": "#f5f2fc",
+            "error-dim": "#d73357",
+            "on-tertiary-container": "#00603c",
+            "on-primary-container": "#270072",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary": "#340091",
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-container-high": "#1f1f28",
+            "surface-variant": "#25252f",
+            "on-secondary": "#480019",
+            "tertiary": "#ceffdf",
+            "on-surface-variant": "#acaab3",
+            "surface-container-lowest": "#000000",
+            "inverse-on-surface": "#55545d",
+            "primary": "#b5a0ff",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-dim": "#0d0e14",
+            "primary-container": "#a88fff",
+            "surface-container-highest": "#25252f",
+            "tertiary-dim": "#63f0aa",
+            "on-error": "#490013",
+            "secondary-dim": "#ff6c8f",
+            "error": "#ff6e84",
+            "on-tertiary": "#006a42",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-secondary-container": "#ffd0d6",
+            "on-background": "#f5f2fc",
+            "error-container": "#a70138"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    html, body {
+      overflow-x: hidden;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-dim selection:text-on-surface">
+<div class="w-full max-w-[390px] mx-auto min-h-screen flex flex-col justify-between px-3 py-2.5 gap-2.5">
+<!-- Main Content -->
+<div class="flex flex-col gap-2.5">
+<!-- Top Header -->
+<header class="flex items-center justify-between w-full">
+<button class="min-h-[44px] px-3 inline-flex items-center gap-1.5 border border-outline-variant rounded-lg bg-surface-container-low text-on-surface hover:border-primary active:scale-95 transition-transform duration-150 text-xs font-medium" type="button">
+<span>← GitHub</span>
+</button>
+<div class="px-2.5 py-1 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </div>
+</header>
+<!-- Compact Breadcrumb -->
+<nav aria-label="Breadcrumb" class="text-[11px] text-on-surface-variant px-0.5 truncate">
+<span>Personal</span>
+<span class="text-outline mx-1">›</span>
+<span>GitHub</span>
+<span class="text-outline mx-1">›</span>
+<span class="text-on-surface">Security questions</span>
+</nav>
+<!-- Screen Title -->
+<div class="flex items-baseline justify-between gap-2 px-0.5">
+<h1 class="text-base font-bold text-on-surface tracking-tight">Security questions editor</h1>
+<span class="text-[11px] text-on-surface-variant shrink-0">3 questions</span>
+</div>
+<!-- Questions List -->
+<div class="flex flex-col gap-2" id="questions-list">
+<!-- Question 1: EXPANDED -->
+<section class="border border-primary rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5" data-question="1">
+<!-- Header Row -->
+<button class="w-full min-h-[44px] flex items-center justify-between gap-2 text-left" onclick="toggleQuestion(1)" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-primary text-xs shrink-0">▼</span>
+<span class="text-xs font-semibold text-on-surface truncate">What was your first school?</span>
+</div>
+<span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border border-tertiary-dim text-tertiary-dim bg-surface">
+              DERIVED
+            </span>
+</button>
+<!-- Expanded Body -->
+<div class="flex flex-col gap-2.5" data-body="1">
+<!-- Mode Toggle -->
+<div class="grid grid-cols-2 gap-1.5">
+<button class="min-h-[44px] px-2 rounded-lg border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform duration-150" id="q1-mode-derived" onclick="setMode(1, 'derived')" type="button">[Derived (Answers v1)]</button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface text-on-surface-variant text-xs font-medium flex items-center justify-center hover:border-outline active:scale-95 transition-transform duration-150" id="q1-mode-stored" onclick="setMode(1, 'stored')" type="button">
+                [Stored secret]
+              </button>
+</div>
+<!-- Question Text Input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="q1-input">Question text</label>
+<input class="w-full min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-xs focus:outline-none focus:border-primary" id="q1-input" type="text" value="What was your first school?"/>
+</div>
+<!-- Derived Mode Panel -->
+<div class="flex flex-col gap-2.5" id="q1-derived-panel">
+<!-- Snapshotted Recipe Context -->
+<div class="border border-outline-variant rounded-lg bg-surface p-2 flex flex-col gap-1 text-[11px]">
+<div class="text-on-surface-variant font-medium">Snapshotted recipe context</div>
+<div class="grid grid-cols-2 gap-x-2 gap-y-1 text-on-surface">
+<div class="truncate"><span class="text-on-surface-variant">site:</span> github.com/login</div>
+<div class="truncate"><span class="text-on-surface-variant">login:</span> spencer</div>
+<div class="truncate"><span class="text-on-surface-variant">counter:</span> 1</div>
+<div class="truncate"><span class="text-on-surface-variant">type:</span> Pronounceable</div>
+</div>
+</div>
+<!-- Masked Answer Field + Copy / Reveal -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Pronounceable answer</span>
+<div class="flex items-center gap-1.5">
+<div class="flex-1 min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface flex items-center text-xs text-tertiary-dim tracking-wider overflow-hidden" id="q1-answer">
+                    ••••••••••••
+                  </div>
+<button class="min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface-container text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-transform duration-150" onclick="copyAnswer(this)" type="button">
+                    Copy
+                  </button>
+<button class="min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface-container text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-transform duration-150" onclick="toggleReveal(this)" type="button">
+                    Reveal
+                  </button>
+</div>
+</div>
+<!-- Recipe Disclosure & Warning Box -->
+<div class="border border-outline-variant rounded-lg bg-surface p-2 text-[11px] text-on-surface-variant leading-relaxed">
+                Changing question text in its derivation recipe changes the answer; renaming only the field label does not.
+              </div>
+</div>
+<!-- Stored Secret Mode Panel (hidden by default) -->
+<div class="hidden flex-col gap-2" id="q1-stored-panel">
+<div class="border border-error rounded-lg bg-surface p-2 text-[11px] text-error leading-relaxed">
+                Stored secret: Switching to Stored secret stores a custom answer encrypted in the vault instead of deriving it.
+              </div>
+<input class="w-full min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-xs focus:outline-none focus:border-error" placeholder="Enter custom secret answer" type="password"/>
+</div>
+<!-- Note on switching -->
+<div class="text-[10px] text-on-surface-variant leading-snug px-0.5">
+              Note: Switching to <span class="text-error">Stored secret</span> stores a custom answer encrypted in the vault.
+            </div>
+</div>
+</section>
+<!-- Question 2: COLLAPSED -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low px-2.5" data-question="2">
+<button class="w-full min-h-[44px] flex items-center justify-between gap-2 text-left" onclick="toggleQuestion(2)" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface-variant text-xs shrink-0">▶</span>
+<span class="text-xs text-on-surface truncate">Question 2: What is your mother's maiden name?</span>
+</div>
+<span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border border-tertiary-dim text-tertiary-dim bg-surface">
+              DERIVED
+            </span>
+</button>
+</section>
+<!-- Question 3: COLLAPSED -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low px-2.5" data-question="3">
+<button class="w-full min-h-[44px] flex items-center justify-between gap-2 text-left" onclick="toggleQuestion(3)" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface-variant text-xs shrink-0">▶</span>
+<span class="text-xs text-on-surface truncate">Question 3: What street did you grow up on?</span>
+</div>
+<span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border border-tertiary-dim text-tertiary-dim bg-surface">
+              DERIVED
+            </span>
+</button>
+</section>
+</div>
+<!-- + Add question button -->
+<button class="w-full min-h-[44px] rounded-lg border border-dashed border-outline text-primary text-xs font-medium hover:border-primary hover:bg-surface-container-low active:scale-95 transition-transform duration-150 flex items-center justify-center" type="button">
+        + Add question
+      </button>
+</div>
+<!-- Sticky/Compact Footer -->
+<footer class="sticky bottom-0 bg-background pt-2 pb-1 flex items-center gap-2">
+<button class="flex-1 min-h-[44px] rounded-lg border border-outline-variant bg-surface-container-low text-on-surface text-xs font-medium hover:border-outline active:scale-95 transition-transform duration-150" type="button">
+        Cancel
+      </button>
+<button class="flex-1 min-h-[44px] rounded-lg bg-primary-dim text-on-surface text-xs font-bold hover:bg-primary hover:text-on-primary active:scale-95 transition-transform duration-150" type="button">
+        Save
+      </button>
+</footer>
+</div>
+<script>
+    let revealed = false;
+    const sampleAnswer = "bramble-kestrel-94";
+
+    function toggleReveal(btn) {
+      revealed = !revealed;
+      const answerEl = document.getElementById("q1-answer");
+      answerEl.textContent = revealed ? sampleAnswer : "••••••••••••";
+      btn.textContent = revealed ? "Hide" : "Reveal";
+    }
+
+    function copyAnswer(btn) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(sampleAnswer).catch(() => {});
+      }
+      const original = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1200);
+    }
+
+    function setMode(qId, mode) {
+      const derivedBtn = document.getElementById(`q${qId}-mode-derived`);
+      const storedBtn = document.getElementById(`q${qId}-mode-stored`);
+      const derivedPanel = document.getElementById(`q${qId}-derived-panel`);
+      const storedPanel = document.getElementById(`q${qId}-stored-panel`);
+
+      if (mode === "derived") {
+        derivedBtn.className = "min-h-[44px] px-2 rounded-lg border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform duration-150";
+        storedBtn.className = "min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface text-on-surface-variant text-xs font-medium flex items-center justify-center hover:border-outline active:scale-95 transition-transform duration-150";
+        derivedPanel.classList.remove("hidden");
+        storedPanel.classList.add("hidden");
+      } else {
+        storedBtn.className = "min-h-[44px] px-2 rounded-lg border border-error bg-surface-container text-error text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform duration-150";
+        derivedBtn.className = "min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface text-on-surface-variant text-xs font-medium flex items-center justify-center hover:border-outline active:scale-95 transition-transform duration-150";
+        derivedPanel.classList.add("hidden");
+        storedPanel.classList.remove("hidden");
+        storedPanel.classList.add("flex");
+      }
+    }
+
+    function toggleQuestion(qId) {
+      // Visual feedback for single-expanded-at-a-time behavior
+      const sections = document.querySelectorAll("[data-question]");
+      sections.forEach(sec => {
+        const id = Number(sec.getAttribute("data-question"));
+        if (id === 1 && qId !== 1) {
+          // Keep Question 1 interactive, or allow collapsing
+        }
+      });
+    }
+  </script>
+</body></html>

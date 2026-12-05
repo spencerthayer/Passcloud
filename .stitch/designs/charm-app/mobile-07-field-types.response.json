@@ -1,0 +1,193 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "14345110138784851737",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/fcc19524d12c490ca343a570759fc9b4",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/fcc19524d12c490ca343a570759fc9b4:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/3decadf24f204038858546002f615cc3",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/3decadf24f204038858546002f615cc3:download",
+              "mimeType": "text/html"
+            },
+            "id": "4346fa30149841aebaccb05563080b65",
+            "generatedBy": "HatterAgent",
+            "width": "780",
+            "height": "2356",
+            "title": "Passcloud — Advanced fields & secure values (Mobile)",
+            "prompt": "Correct version terminology without changing the compact layout, colors, text face, or actions:\n1. Replace any 'v3' or 'v3 frozen' or 'Derived v3' labels on new recipe types (SSH key, Identity fields, Security question, Token, BIP39 seed) with 'Derived · versioned recipe' or 'SSH v1' / 'Answers v1' / 'Identity v1' / 'Token v1' / 'Seed v1' as appropriate. Specifically, update the footer line 'v3 · Developer identity · output not saved until chosen' to 'SSH v1 · Derived · versioned recipe · output not saved until chosen'.\n2. Ensure no 'scrypt' appears anywhere (master derivation is Argon2id followed by HMAC-SHA256).\n3. Keep all safeguards and full content: TOTP seeds and bank card numbers are stored secrets (never derived), and externally provided recovery seeds are distinguishable from derived mnemonics.\n4. Keep the top-aligned single phone task layout with scrollable body and bottom padding so the pinned bottom action bar never covers content, and maintain 44px minimum touch targets.",
+            "name": "projects/15698330418037271002/screens/4346fa30149841aebaccb05563080b65",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "primary_fixed": "#a88fff",
+                "surface_container_low": "#13131a",
+                "background": "#0d0e14",
+                "surface_container": "#191921",
+                "tertiary_fixed_dim": "#63f0aa",
+                "surface_container_lowest": "#000000",
+                "on_primary": "#340091",
+                "on_tertiary_fixed_variant": "#006b43",
+                "outline_variant": "#48474f",
+                "secondary_fixed_dim": "#ffadbb",
+                "on_secondary": "#480019",
+                "on_error": "#490013",
+                "surface_tint": "#b5a0ff",
+                "surface_variant": "#25252f",
+                "on_primary_fixed_variant": "#31008b",
+                "surface_bright": "#2b2b36",
+                "surface": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "secondary_fixed": "#ffc2cb",
+                "primary_container": "#a88fff",
+                "tertiary": "#ceffdf",
+                "primary_dim": "#7d55f6",
+                "secondary_dim": "#ff6c8f",
+                "error": "#ff6e84",
+                "tertiary_dim": "#63f0aa",
+                "on_primary_fixed": "#000000",
+                "inverse_primary": "#673cdf",
+                "tertiary_container": "#73ffb7",
+                "inverse_surface": "#fcf8ff",
+                "on_background": "#f5f2fc",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary_container": "#ffd0d6",
+                "surface_container_high": "#1f1f28",
+                "on_primary_container": "#270072",
+                "error_dim": "#d73357",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_surface_variant": "#acaab3",
+                "primary": "#b5a0ff",
+                "on_surface": "#f5f2fc",
+                "secondary": "#ff6c8f",
+                "surface_container_highest": "#25252f",
+                "secondary_container": "#9b0b40",
+                "outline": "#76747d",
+                "tertiary_fixed": "#73ffb7",
+                "on_secondary_fixed": "#6e002a",
+                "on_tertiary": "#006a42",
+                "on_tertiary_container": "#00603c",
+                "surface_dim": "#0d0e14",
+                "inverse_on_surface": "#55545d",
+                "on_error_container": "#ffb2b9",
+                "error_container": "#a70138"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "surface_container_lowest": "#000000",
+                    "on_primary": "#340091",
+                    "tertiary_fixed": "#73ffb7",
+                    "error_container": "#a70138",
+                    "surface_container_highest": "#25252f",
+                    "primary_fixed_dim": "#9c7eff",
+                    "outline": "#76747d",
+                    "secondary_container": "#9b0b40",
+                    "primary_container": "#a88fff",
+                    "background": "#0d0e14",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "secondary_dim": "#ff6c8f",
+                    "surface_tint": "#b5a0ff",
+                    "primary_fixed": "#a88fff",
+                    "primary": "#b5a0ff",
+                    "on_secondary": "#480019",
+                    "inverse_primary": "#673cdf",
+                    "error": "#ff6e84",
+                    "inverse_surface": "#fcf8ff",
+                    "on_tertiary_container": "#00603c",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_container": "#191921",
+                    "primary_dim": "#7d55f6",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_error": "#490013",
+                    "surface_container_low": "#13131a",
+                    "surface_bright": "#2b2b36",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_primary_fixed": "#000000",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "tertiary_container": "#73ffb7",
+                    "surface": "#0d0e14",
+                    "surface_variant": "#25252f",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_high": "#1f1f28",
+                    "on_surface": "#f5f2fc",
+                    "inverse_on_surface": "#55545d",
+                    "on_background": "#f5f2fc",
+                    "on_error_container": "#ffb2b9",
+                    "outline_variant": "#48474f",
+                    "error_dim": "#d73357",
+                    "on_primary_container": "#270072",
+                    "secondary": "#ff6c8f",
+                    "tertiary": "#ceffdf",
+                    "tertiary_dim": "#63f0aa",
+                    "on_tertiary": "#006a42",
+                    "on_tertiary_fixed": "#004b2e",
+                    "surface_dim": "#0d0e14",
+                    "on_secondary_fixed": "#6e002a"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated **Passcloud — Advanced fields & secure values (Mobile)** (`Passcloud — Advanced fields & secure values (Mobile)`) with the corrected version terminology while preserving the compact Charm TUI layout, colors, JetBrains Mono typography, and all safeguards.\n\n### Key Changes\n- **Corrected Version Terminology**: Replaced `v3` on the new SSH key recipe footer with `SSH v1 · Derived · versioned recipe · output not saved until chosen`, reserving `v3` strictly for legacy Password/PIN/Username/Phrase/Pronounceable/Diceware recipes.\n- **Safeguards & Layout Preserved**: Kept all TOTP stored-secret disclosures, BIP39/private-key export warnings, top-aligned scrollable body with bottom padding above the pinned action bar, and 44px touch targets."
+    },
+    {
+      "suggestion": "Update another screen's terminology"
+    },
+    {
+      "suggestion": "Review mobile touch targets"
+    }
+  ]
+}

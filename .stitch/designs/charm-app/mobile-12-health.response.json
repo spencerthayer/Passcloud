@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "7795188121091150283",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/7a17025b57f74d8aabecc82437f3bb69",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/7a17025b57f74d8aabecc82437f3bb69:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/e71d622878b144a7ad512c06dab92d77",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/e71d622878b144a7ad512c06dab92d77:download",
+              "mimeType": "text/html"
+            },
+            "id": "3b2531183c544443ac96910baa40d0e3",
+            "generatedBy": "HatterAgent",
+            "width": "780",
+            "height": "2048",
+            "title": "Local security health",
+            "prompt": "1. In the \"Yearly rotations due\" section, replace the subtitle \"Items flagged for annual counter rotation\" with \"This item uses a yearly derivation; review active year before updating its website.\"\n2. In the \"Chase Bank — stored password\" detail card near the bottom, update the description text to clarify that converting to a v3 derived recipe does not instantly change the external site (e.g., \"This password is stored encrypted in the vault rather than derived from your master key. Converting to a v3 derived recipe removes the stored secret, but does not instantly change the external site.\").\n3. Keep all other sections, including local-only weak recipe findings, stored secret findings, duplicate stored passwords, and the Charm TUI styling unchanged. Avoid any recovery or no-risk promises.",
+            "name": "projects/15698330418037271002/screens/3b2531183c544443ac96910baa40d0e3",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "outline": "#76747d",
+                "secondary_fixed": "#ffc2cb",
+                "primary_container": "#a88fff",
+                "on_secondary_container": "#ffd0d6",
+                "tertiary_container": "#73ffb7",
+                "on_tertiary_fixed_variant": "#006b43",
+                "error_dim": "#d73357",
+                "secondary_container": "#9b0b40",
+                "primary_dim": "#7d55f6",
+                "on_error": "#490013",
+                "surface_container_lowest": "#000000",
+                "on_secondary_fixed": "#6e002a",
+                "on_primary_fixed_variant": "#31008b",
+                "surface_variant": "#25252f",
+                "error_container": "#a70138",
+                "surface": "#0d0e14",
+                "background": "#0d0e14",
+                "primary": "#b5a0ff",
+                "surface_dim": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "on_primary_fixed": "#000000",
+                "on_tertiary": "#006a42",
+                "secondary_dim": "#ff6c8f",
+                "tertiary_fixed": "#73ffb7",
+                "surface_tint": "#b5a0ff",
+                "tertiary": "#ceffdf",
+                "surface_container_high": "#1f1f28",
+                "on_secondary": "#480019",
+                "primary_fixed": "#a88fff",
+                "surface_container_low": "#13131a",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_primary_container": "#270072",
+                "on_surface": "#f5f2fc",
+                "secondary_fixed_dim": "#ffadbb",
+                "inverse_on_surface": "#55545d",
+                "on_surface_variant": "#acaab3",
+                "secondary": "#ff6c8f",
+                "on_error_container": "#ffb2b9",
+                "surface_container": "#191921",
+                "on_background": "#f5f2fc",
+                "surface_bright": "#2b2b36",
+                "error": "#ff6e84",
+                "on_tertiary_container": "#00603c",
+                "inverse_surface": "#fcf8ff",
+                "on_primary": "#340091",
+                "on_tertiary_fixed": "#004b2e",
+                "outline_variant": "#48474f",
+                "tertiary_dim": "#63f0aa",
+                "inverse_primary": "#673cdf",
+                "surface_container_highest": "#25252f",
+                "on_secondary_fixed_variant": "#9f1042"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "primary_fixed_dim": "#9c7eff",
+                    "surface_container_lowest": "#000000",
+                    "outline_variant": "#48474f",
+                    "on_primary": "#340091",
+                    "inverse_surface": "#fcf8ff",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "primary_fixed": "#a88fff",
+                    "surface_dim": "#0d0e14",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "outline": "#76747d",
+                    "tertiary_container": "#73ffb7",
+                    "secondary": "#ff6c8f",
+                    "inverse_primary": "#673cdf",
+                    "surface_container_low": "#13131a",
+                    "primary_dim": "#7d55f6",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_container": "#191921",
+                    "secondary_dim": "#ff6c8f",
+                    "on_tertiary_container": "#00603c",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_tertiary_fixed": "#004b2e",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_error": "#490013",
+                    "on_surface": "#f5f2fc",
+                    "primary": "#b5a0ff",
+                    "on_background": "#f5f2fc",
+                    "surface": "#0d0e14",
+                    "inverse_on_surface": "#55545d",
+                    "on_error_container": "#ffb2b9",
+                    "on_primary_fixed": "#000000",
+                    "on_surface_variant": "#acaab3",
+                    "tertiary": "#ceffdf",
+                    "primary_container": "#a88fff",
+                    "surface_bright": "#2b2b36",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "background": "#0d0e14",
+                    "error_dim": "#d73357",
+                    "on_primary_container": "#270072",
+                    "surface_container_high": "#1f1f28",
+                    "tertiary_dim": "#63f0aa",
+                    "error_container": "#a70138",
+                    "surface_variant": "#25252f",
+                    "tertiary_fixed": "#73ffb7",
+                    "error": "#ff6e84",
+                    "secondary_fixed": "#ffc2cb",
+                    "surface_tint": "#b5a0ff",
+                    "secondary_container": "#9b0b40",
+                    "surface_container_highest": "#25252f",
+                    "on_tertiary": "#006a42",
+                    "on_secondary": "#480019"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated the **Local security health** mobile screen (`Local security health`) while preserving the Charm TUI design system and all local-only security findings:\n\n- **Yearly Derivation Language**: Replaced *\"Items flagged for annual counter rotation\"* under **Yearly rotations due** with *\"This item uses a yearly derivation; review active year before updating its website.\"*\n- **Convert-to-Derived Clarification**: Updated the **Chase Bank — stored password** card to explicitly state that converting to a v3 derived recipe removes the stored secret, but does not instantly change the external site.\n- **Preserved Findings**: Kept the local-only **Stored secrets**, **Weak recipes (estimate)**, and **Duplicate stored passwords** sections intact without any recovery or no-risk promises."
+    },
+    {
+      "suggestion": "Apply the same wording update to the desktop Local security health screen"
+    },
+    {
+      "suggestion": "Review the Imported password rotation queue screen"
+    },
+    {
+      "suggestion": "Inspect the Item detail screen"
+    }
+  ]
+}

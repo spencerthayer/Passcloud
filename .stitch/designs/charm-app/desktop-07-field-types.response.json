@@ -1,0 +1,193 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "10491102826937390940",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/2bf226f07880421383c7c23994176815",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/2bf226f07880421383c7c23994176815:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/ee1d3abf29944100a1922cc83f5dca9c",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/ee1d3abf29944100a1922cc83f5dca9c:download",
+              "mimeType": "text/html"
+            },
+            "id": "d3e2b971df66435db9310e060432ee77",
+            "generatedBy": "HatterAgent",
+            "width": "2560",
+            "height": "2048",
+            "title": "Passcloud — Advanced Fields & Secure Values (Compact)",
+            "prompt": "Correct version terminology without changing the compact layout, colors, text face, or actions:\n1. In the item header, replace 'v3 · derived + stored' with 'versioned recipes · derived + stored'.\n2. In the SSH key section, replace 'v3 frozen' with 'SSH v1' (keeping 'DERIVED' and 'ed25519').\n3. In the Identity fields section, update 'DERIVED' badges on Derived username and Email local part to 'DERIVED · Identity v1'.\n4. In the Security question section, update 'DERIVED' to 'DERIVED · Answers v1'.\n5. In the Token generator section, update 'DERIVED' to 'DERIVED · Token v1'.\n6. In the BIP39 seed section, add 'Seed v1' badge and note that derived mnemonics are distinct from externally provided stored recovery seeds.\n7. In the terminal activity log, replace 'ready · v3 derivation engine' with 'ready · versioned derivation engine'.\n8. Ensure no 'v3', 'v3 frozen', or 'scrypt' labels remain on these new recipe types. Keep all safeguards, TOTP stored secret notice, compact intrinsic-height layout, and controls intact.",
+            "name": "projects/15698330418037271002/screens/d3e2b971df66435db9310e060432ee77",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "secondary_fixed_dim": "#ffadbb",
+                "surface_container_high": "#1f1f28",
+                "on_tertiary": "#006a42",
+                "on_primary_container": "#270072",
+                "inverse_surface": "#fcf8ff",
+                "on_error": "#490013",
+                "on_tertiary_fixed_variant": "#006b43",
+                "tertiary_dim": "#63f0aa",
+                "on_tertiary_container": "#00603c",
+                "secondary_container": "#9b0b40",
+                "surface": "#0d0e14",
+                "tertiary_fixed": "#73ffb7",
+                "on_error_container": "#ffb2b9",
+                "tertiary_fixed_dim": "#63f0aa",
+                "primary_container": "#a88fff",
+                "on_primary_fixed_variant": "#31008b",
+                "primary_fixed": "#a88fff",
+                "on_primary": "#340091",
+                "tertiary_container": "#73ffb7",
+                "on_secondary_fixed": "#6e002a",
+                "surface_tint": "#b5a0ff",
+                "on_surface": "#f5f2fc",
+                "surface_container_low": "#13131a",
+                "background": "#0d0e14",
+                "error_dim": "#d73357",
+                "error_container": "#a70138",
+                "surface_container_highest": "#25252f",
+                "secondary": "#ff6c8f",
+                "secondary_fixed": "#ffc2cb",
+                "surface_variant": "#25252f",
+                "on_tertiary_fixed": "#004b2e",
+                "surface_dim": "#0d0e14",
+                "tertiary": "#ceffdf",
+                "inverse_primary": "#673cdf",
+                "outline_variant": "#48474f",
+                "surface_container_lowest": "#000000",
+                "on_background": "#f5f2fc",
+                "primary_fixed_dim": "#9c7eff",
+                "primary": "#b5a0ff",
+                "error": "#ff6e84",
+                "on_secondary_container": "#ffd0d6",
+                "on_secondary": "#480019",
+                "inverse_on_surface": "#55545d",
+                "surface_container": "#191921",
+                "primary_dim": "#7d55f6",
+                "surface_bright": "#2b2b36",
+                "on_secondary_fixed_variant": "#9f1042",
+                "secondary_dim": "#ff6c8f",
+                "on_primary_fixed": "#000000",
+                "outline": "#76747d",
+                "on_surface_variant": "#acaab3"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "DESKTOP",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_surface_variant": "#acaab3",
+                    "on_error": "#490013",
+                    "on_background": "#f5f2fc",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_tertiary": "#006a42",
+                    "on_primary_fixed": "#000000",
+                    "secondary_dim": "#ff6c8f",
+                    "on_secondary_container": "#ffd0d6",
+                    "inverse_on_surface": "#55545d",
+                    "on_tertiary_container": "#00603c",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface": "#0d0e14",
+                    "on_primary_container": "#270072",
+                    "on_secondary": "#480019",
+                    "secondary_container": "#9b0b40",
+                    "background": "#0d0e14",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "primary_container": "#a88fff",
+                    "inverse_surface": "#fcf8ff",
+                    "surface_container_low": "#13131a",
+                    "surface_container_lowest": "#000000",
+                    "tertiary": "#ceffdf",
+                    "tertiary_container": "#73ffb7",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_primary": "#340091",
+                    "primary_fixed": "#a88fff",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "tertiary_dim": "#63f0aa",
+                    "on_surface": "#f5f2fc",
+                    "on_error_container": "#ffb2b9",
+                    "surface_dim": "#0d0e14",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "error": "#ff6e84",
+                    "surface_container": "#191921",
+                    "primary": "#b5a0ff",
+                    "inverse_primary": "#673cdf",
+                    "surface_container_highest": "#25252f",
+                    "outline_variant": "#48474f",
+                    "secondary_fixed": "#ffc2cb",
+                    "surface_variant": "#25252f",
+                    "surface_bright": "#2b2b36",
+                    "secondary": "#ff6c8f",
+                    "primary_fixed_dim": "#9c7eff",
+                    "outline": "#76747d",
+                    "surface_tint": "#b5a0ff",
+                    "surface_container_high": "#1f1f28",
+                    "primary_dim": "#7d55f6",
+                    "error_container": "#a70138",
+                    "error_dim": "#d73357"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated **Passcloud — Advanced Fields & Secure Values (Compact)** with accurate versioned recipe terminology while preserving the compact intrinsic-height layout, Charm TUI color scheme, JetBrains Mono typography, and all safeguards.\n\n### Key Updates\n- **Versioned Recipe Labels**: Replaced `v3` / `v3 frozen` on non-legacy recipes with `versioned recipes · derived + stored` in the header and specific recipe badges (`SSH v1`, `Identity v1`, `Answers v1`, `Token v1`, and `Seed v1`).\n- **Clear Origin Distinction**: Kept `STORED SECRET` on externally assigned TOTP seeds and added explicit distinction in the BIP39 seed section between derived mnemonics and externally provided stored recovery seeds.\n- **Activity Log & Controls**: Updated the terminal activity line to `ready · versioned derivation engine` and preserved all compact layout proportions, safeguards, and actions."
+    },
+    {
+      "suggestion": "Review another screen for v3 terminology"
+    },
+    {
+      "suggestion": "Check mobile Advanced Fields screen"
+    }
+  ]
+}

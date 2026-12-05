@@ -1,0 +1,193 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "403511162123759559",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/6855c2589e174dbc8fdc7b6607600645",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/6855c2589e174dbc8fdc7b6607600645:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/26a38f01fca246f1ad73f3265ef29730",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/26a38f01fca246f1ad73f3265ef29730:download",
+              "mimeType": "text/html"
+            },
+            "id": "ac3275a112824bcba4c44b8605cfa3b9",
+            "generatedBy": "HatterAgent",
+            "width": "2560",
+            "height": "2048",
+            "title": "Quick generate without saving",
+            "prompt": "Replace ONLY the text \"algorithm: scrypt + hmac-sha256\" with \"Argon2id → HMAC-SHA256 · v3 frozen\". Do NOT change anything else — keep all six types (Password, PIN, Username, Phrase, Pronounceable, Diceware), the compact layout, colors, typography, command dock, and all other options completely unchanged.",
+            "name": "projects/15698330418037271002/screens/ac3275a112824bcba4c44b8605cfa3b9",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "surface_container": "#191921",
+                "primary_container": "#a88fff",
+                "on_background": "#f5f2fc",
+                "on_primary": "#340091",
+                "primary_dim": "#7d55f6",
+                "on_tertiary_fixed_variant": "#006b43",
+                "on_secondary": "#480019",
+                "surface_container_high": "#1f1f28",
+                "primary": "#b5a0ff",
+                "surface_container_highest": "#25252f",
+                "surface_variant": "#25252f",
+                "secondary_container": "#9b0b40",
+                "tertiary_fixed": "#73ffb7",
+                "inverse_surface": "#fcf8ff",
+                "inverse_on_surface": "#55545d",
+                "on_tertiary_container": "#00603c",
+                "secondary": "#ff6c8f",
+                "primary_fixed": "#a88fff",
+                "surface_bright": "#2b2b36",
+                "outline": "#76747d",
+                "secondary_fixed_dim": "#ffadbb",
+                "outline_variant": "#48474f",
+                "tertiary_container": "#73ffb7",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_surface": "#f5f2fc",
+                "error_container": "#a70138",
+                "surface_dim": "#0d0e14",
+                "tertiary": "#ceffdf",
+                "primary_fixed_dim": "#9c7eff",
+                "on_tertiary_fixed": "#004b2e",
+                "on_primary_fixed_variant": "#31008b",
+                "secondary_fixed": "#ffc2cb",
+                "inverse_primary": "#673cdf",
+                "error_dim": "#d73357",
+                "background": "#0d0e14",
+                "secondary_dim": "#ff6c8f",
+                "on_tertiary": "#006a42",
+                "on_secondary_container": "#ffd0d6",
+                "on_secondary_fixed_variant": "#9f1042",
+                "surface_tint": "#b5a0ff",
+                "on_error_container": "#ffb2b9",
+                "on_primary_fixed": "#000000",
+                "on_primary_container": "#270072",
+                "on_secondary_fixed": "#6e002a",
+                "on_error": "#490013",
+                "tertiary_dim": "#63f0aa",
+                "surface_container_lowest": "#000000",
+                "surface": "#0d0e14",
+                "surface_container_low": "#13131a",
+                "on_surface_variant": "#acaab3",
+                "error": "#ff6e84"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "DESKTOP",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "primary_container": "#a88fff",
+                    "error_container": "#a70138",
+                    "surface_dim": "#0d0e14",
+                    "surface_container": "#191921",
+                    "surface_container_lowest": "#000000",
+                    "tertiary_dim": "#63f0aa",
+                    "primary_fixed": "#a88fff",
+                    "inverse_on_surface": "#55545d",
+                    "error_dim": "#d73357",
+                    "outline_variant": "#48474f",
+                    "surface_container_low": "#13131a",
+                    "secondary_container": "#9b0b40",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_variant": "#25252f",
+                    "on_error": "#490013",
+                    "on_secondary_container": "#ffd0d6",
+                    "background": "#0d0e14",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface": "#0d0e14",
+                    "inverse_surface": "#fcf8ff",
+                    "tertiary_container": "#73ffb7",
+                    "on_background": "#f5f2fc",
+                    "primary_dim": "#7d55f6",
+                    "surface_tint": "#b5a0ff",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "on_surface": "#f5f2fc",
+                    "surface_bright": "#2b2b36",
+                    "primary": "#b5a0ff",
+                    "primary_fixed_dim": "#9c7eff",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_error_container": "#ffb2b9",
+                    "on_primary_container": "#270072",
+                    "on_tertiary": "#006a42",
+                    "secondary_dim": "#ff6c8f",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "surface_container_highest": "#25252f",
+                    "on_secondary": "#480019",
+                    "on_secondary_fixed": "#6e002a",
+                    "outline": "#76747d",
+                    "on_primary": "#340091",
+                    "error": "#ff6e84",
+                    "secondary": "#ff6c8f",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "on_primary_fixed": "#000000",
+                    "on_tertiary_container": "#00603c",
+                    "tertiary_fixed": "#73ffb7",
+                    "surface_container_high": "#1f1f28",
+                    "secondary_fixed": "#ffc2cb",
+                    "inverse_primary": "#673cdf",
+                    "on_surface_variant": "#acaab3",
+                    "tertiary": "#ceffdf"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated **Quick generate without saving** (`Quick generate without saving`) to replace `algorithm: scrypt + hmac-sha256` with `Argon2id → HMAC-SHA256 · v3 frozen`.\n\nAll six recipe types (`Password`, `PIN`, `Username`, `Phrase`, `Pronounceable`, `Diceware`), the compact layout, Charm TUI visual system, command dock, and all other options remain unchanged."
+    },
+    {
+      "suggestion": "Check mobile Quick Generate screen"
+    },
+    {
+      "suggestion": "Review other screens for scrypt references"
+    }
+  ]
+}

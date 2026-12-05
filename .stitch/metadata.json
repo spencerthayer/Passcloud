@@ -210,6 +210,11 @@
       "projectId": "15698330418037271002",
       "designSystem": "assets/10759095372904188261",
       "url": "https://stitch.withgoogle.com/projects/15698330418037271002",
+      "designSuite": {
+        "title": "Compact Charm app: 26 desktop/mobile workflow pairs",
+        "manifest": "designs/charm-app/manifest.json",
+        "review": "designs/charm-app/design-review.pdf"
+      },
       "screens": [
         {
           "slug": "charm-desktop",

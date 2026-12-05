@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Security questions editor</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#ffd0d6",
+            "background": "#0d0e14",
+            "secondary-dim": "#ff6c8f",
+            "tertiary-dim": "#63f0aa",
+            "outline": "#76747d",
+            "inverse-on-surface": "#55545d",
+            "primary": "#b5a0ff",
+            "inverse-surface": "#fcf8ff",
+            "secondary": "#ff6c8f",
+            "on-error": "#490013",
+            "on-background": "#f5f2fc",
+            "on-surface": "#f5f2fc",
+            "surface-variant": "#25252f",
+            "primary-fixed-dim": "#9c7eff",
+            "on-tertiary": "#006a42",
+            "error": "#ff6e84",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary": "#340091",
+            "outline-variant": "#48474f",
+            "surface-container-low": "#13131a",
+            "inverse-primary": "#673cdf",
+            "on-primary-fixed": "#000000",
+            "secondary-container": "#9b0b40",
+            "on-error-container": "#ffb2b9",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-dim": "#0d0e14",
+            "surface-container": "#191921",
+            "on-tertiary-fixed": "#004b2e",
+            "secondary-fixed-dim": "#ffadbb",
+            "tertiary": "#ceffdf",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary-container": "#270072",
+            "primary-fixed": "#a88fff",
+            "on-tertiary-container": "#00603c",
+            "on-secondary-fixed-variant": "#9f1042",
+            "surface": "#0d0e14",
+            "surface-container-high": "#1f1f28",
+            "error-container": "#a70138",
+            "secondary-fixed": "#ffc2cb",
+            "on-secondary": "#480019",
+            "on-secondary-fixed": "#6e002a",
+            "surface-container-lowest": "#000000",
+            "surface-container-highest": "#25252f",
+            "tertiary-container": "#73ffb7",
+            "primary-container": "#a88fff",
+            "surface-bright": "#2b2b36",
+            "primary-dim": "#7d55f6",
+            "surface-tint": "#b5a0ff",
+            "on-surface-variant": "#acaab3",
+            "error-dim": "#d73357",
+            "tertiary-fixed-dim": "#63f0aa"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "JetBrains Mono", "Space Grotesk", "monospace"
+            ],
+            "display": [
+              "JetBrains Mono", "Space Grotesk", "monospace"
+            ],
+            "body": [
+              "JetBrains Mono", "monospace"
+            ],
+            "label": [
+              "JetBrains Mono", "monospace"
+            ],
+            "mono": [
+              "JetBrains Mono", "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      margin: 0;
+      padding: 0;
+    }
+    .tui-box {
+      border: 1px solid #48474f;
+      border-radius: 0.25rem;
+    }
+    .tui-box-active {
+      border: 1px solid #b5a0ff;
+      border-radius: 0.25rem;
+    }
+    .gradient-pill {
+      background: linear-gradient(90deg, #ff6c8f 0%, #7d55f6 100%);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-mono text-xs antialiased selection:bg-primary selection:text-on-primary">
+<div class="max-w-[1440px] mx-auto flex flex-col">
+<!-- 1. Top Header (34px) -->
+<header class="h-[34px] bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 shrink-0">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs tracking-normal">Passcloud</span>
+<button class="text-on-surface-variant hover:text-primary transition-none text-xs flex items-center gap-1" type="button">
+<span>vault:</span>
+<span class="text-on-surface font-semibold">Personal ▾</span>
+</button>
+<nav class="hidden md:flex items-center gap-4 text-xs">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-dim flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-dim inline-block"></span>
+          synced via git • 2m ago
+        </span>
+<button class="border border-outline-variant px-2 py-0.5 rounded text-on-surface-variant hover:text-secondary hover:border-secondary transition-none" type="button">
+          [Lock]
+        </button>
+</div>
+</header>
+<!-- 2. Main Work Area (8px outer gutter, 8-12px pane padding, 12px section gaps) -->
+<main class="p-2 grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+<!-- Left/Main Column — Security Questions Editor (GitHub) -->
+<section class="lg:col-span-8 tui-box bg-surface-container-low p-3 flex flex-col gap-3">
+<!-- Header bar -->
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="gradient-pill text-on-primary-fixed font-bold px-2 py-0.5 rounded-full text-xs"># GitHub</span>
+<h1 class="text-on-surface font-bold text-sm">Security questions editor</h1>
+<span class="text-on-surface-variant text-xs">(github.com)</span>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<button class="border border-outline-variant px-2 py-0.5 rounded text-primary hover:border-primary transition-none" id="btn-add-q" type="button">[+ Add question]</button>
+<button class="border border-tertiary-dim px-2 py-0.5 rounded text-tertiary-dim hover:bg-surface-container-high transition-none" id="btn-save" type="button">[Save]</button>
+<button class="border border-outline-variant px-2 py-0.5 rounded text-on-surface-variant hover:text-secondary hover:border-secondary transition-none" type="button">[Cancel]</button>
+</div>
+</div>
+<!-- Three compact question rows (28-32px row height) -->
+<div class="flex flex-col gap-1" id="question-list">
+<!-- Q1 Active -->
+<div class="q-row h-[30px] px-2.5 flex items-center justify-between border border-primary bg-surface-container-high rounded cursor-pointer" data-q="1">
+<div class="flex items-center gap-2 truncate">
+<span class="text-secondary font-bold">&gt;</span>
+<span class="text-on-surface font-bold">Q1: What was your first school?</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">DERIVED • Pronounceable • counter 1</span>
+</div>
+<!-- Q2 -->
+<div class="q-row h-[30px] px-2.5 flex items-center justify-between border border-outline-variant bg-surface-container rounded cursor-pointer hover:border-primary" data-q="2">
+<div class="flex items-center gap-2 truncate">
+<span class="text-on-surface-variant opacity-0">&gt;</span>
+<span class="text-on-surface-variant">Q2: What is your favorite city?</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">DERIVED • Pronounceable • counter 1</span>
+</div>
+<!-- Q3 -->
+<div class="q-row h-[30px] px-2.5 flex items-center justify-between border border-outline-variant bg-surface-container rounded cursor-pointer hover:border-primary" data-q="3">
+<div class="flex items-center gap-2 truncate">
+<span class="text-on-surface-variant opacity-0">&gt;</span>
+<span class="text-on-surface-variant">Q3: Name of first pet?</span>
+</div>
+<span class="text-secondary text-[11px] shrink-0">STORED SECRET</span>
+</div>
+</div>
+<!-- Selected Question Detail Form -->
+<div class="tui-box-active bg-surface-container p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-primary font-bold text-xs">Selected Question Detail</span>
+<span class="text-tertiary-dim text-[11px]" id="detail-badge">Answers v1 • deterministic</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+<label class="md:col-span-3 text-on-surface-variant text-xs">Field Label:</label>
+<div class="md:col-span-9 flex items-center gap-2">
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded px-2 py-1 text-xs text-on-surface focus:border-primary focus:outline-none" id="input-label" type="text" value="Security Question 1"/>
+<span class="text-[11px] text-on-surface-variant shrink-0">(label only)</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+<label class="md:col-span-3 text-on-surface-variant text-xs">Question Context:</label>
+<div class="md:col-span-9">
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded px-2 py-1 text-xs text-on-surface focus:border-primary focus:outline-none" id="input-question" type="text" value="What was your first school?"/>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+<span class="md:col-span-3 text-on-surface-variant text-xs">Answer Mode:</span>
+<div class="md:col-span-9 flex items-center gap-2">
+<button class="px-2.5 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold text-xs transition-none" id="mode-derived" type="button">[Derived (Answers v1)]</button>
+<button class="px-2.5 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:border-secondary hover:text-secondary text-xs transition-none" id="mode-stored" type="button">[Stored custom]</button>
+<span class="hidden text-secondary text-[11px]" id="stored-warning">⚠ Stored secret (non-deterministic)</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+<span class="md:col-span-3 text-on-surface-variant text-xs">Derivation Recipe:</span>
+<div class="md:col-span-9 text-xs text-on-surface bg-surface-container-lowest border border-outline-variant rounded px-2 py-1">
+<span class="text-on-surface-variant">site:</span> <span class="text-primary">github.com/login</span>
+<span class="text-outline-variant mx-1">•</span>
+<span class="text-on-surface-variant">login:</span> <span class="text-primary">spencer</span>
+<span class="text-outline-variant mx-1">•</span>
+<span class="text-on-surface-variant">type:</span> <span class="text-tertiary-dim">Pronounceable</span>
+<span class="text-outline-variant mx-1">•</span>
+<span class="text-on-surface-variant">counter:</span> <span class="text-tertiary-dim">1</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+<span class="md:col-span-3 text-on-surface-variant text-xs">Pronounceable Answer:</span>
+<div class="md:col-span-9 flex items-center justify-between gap-2 bg-surface-container-lowest border border-outline-variant rounded px-2 py-1">
+<span class="text-on-surface font-bold tracking-widest" id="answer-display">••••••••••••</span>
+<div class="flex items-center gap-2">
+<button class="text-primary hover:text-secondary text-xs transition-none" id="btn-reveal" type="button">[Reveal]</button>
+<button class="text-tertiary-dim hover:text-primary text-xs transition-none" id="btn-copy" type="button">[Copy]</button>
+</div>
+</div>
+</div>
+<!-- Warning banner -->
+<div class="border border-secondary-dim bg-surface-container-lowest rounded px-2.5 py-1.5 text-[11px] text-secondary flex items-start gap-2">
+<span class="font-bold shrink-0">[!]</span>
+<span>Changing question text in its derivation recipe changes the answer; renaming only the field label does not.</span>
+</div>
+</div>
+</section>
+<!-- Right Column — Preview & Revision History -->
+<aside class="lg:col-span-4 flex flex-col gap-3">
+<!-- Derived Answer Preview & Recipe Disclosure -->
+<div class="tui-box bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-primary font-bold text-xs">Derived Answer Preview</span>
+<span class="text-tertiary-dim text-[11px]">Answers v1 • deterministic</span>
+</div>
+<div class="text-xs flex flex-col gap-1 bg-surface-container-lowest border border-outline-variant rounded p-2">
+<div class="flex justify-between">
+<span class="text-on-surface-variant">site:</span>
+<span class="text-on-surface">github.com/login</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">login:</span>
+<span class="text-on-surface">spencer</span>
+</div>
+<div class="flex justify-between gap-2">
+<span class="text-on-surface-variant shrink-0">question:</span>
+<span class="text-on-surface text-right truncate" id="preview-question">What was your first school?</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">counter:</span>
+<span class="text-tertiary-dim">Answers v1 • deterministic</span>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant">
+            Stored custom answer remains an alternative (marked <span class="text-secondary">Stored secret</span>).
+          </p>
+<p class="text-[11px] text-outline">
+            Demo data only; no actual childhood identity data.
+          </p>
+</div>
+<!-- Recent Revisions -->
+<div class="tui-box bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-primary font-bold text-xs">Recent Revisions</span>
+<span class="text-on-surface-variant text-[11px]">git history</span>
+</div>
+<div class="flex flex-col gap-1.5 text-xs">
+<div class="flex items-center justify-between px-2 py-1 border border-primary bg-surface-container-high rounded">
+<div class="flex items-center gap-2 truncate">
+<span class="text-primary font-bold">v3</span>
+<span class="text-on-surface truncate">current, 3 questions (counter 1)</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">active</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 border border-outline-variant bg-surface-container rounded">
+<div class="flex items-center gap-2 truncate">
+<span class="text-on-surface-variant font-bold">v2</span>
+<span class="text-on-surface-variant truncate">added Q3 recovery question</span>
+</div>
+<button class="text-primary hover:text-secondary text-[11px] shrink-0" type="button">[Restore]</button>
+</div>
+<div class="flex items-center justify-between px-2 py-1 border border-outline-variant bg-surface-container rounded">
+<div class="flex items-center gap-2 truncate">
+<span class="text-on-surface-variant font-bold">v1</span>
+<span class="text-on-surface-variant truncate">initial GitHub entry</span>
+</div>
+<button class="text-primary hover:text-secondary text-[11px] shrink-0" type="button">[Restore]</button>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- 3. Persistent Terminal Dock (~150px, immediately below work area) -->
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline px-4 py-2 flex flex-col gap-1.5 shrink-0">
+<!-- 3 sanitized activity lines -->
+<div class="text-[11px] text-on-surface-variant flex flex-col gap-0.5 leading-tight" id="terminal-log">
+<div>• opened security questions editor for <span class="text-on-surface">github.com</span> (3 fields)</div>
+<div>• selected Q1: derived pronounceable answer (counter 1, masked)</div>
+<div>• synced vault personal via git (main)</div>
+</div>
+<!-- Real editable command prompt -->
+<form class="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-1" id="cmd-form">
+<span class="text-primary font-bold text-xs shrink-0">App command</span>
+<span class="text-outline-variant">|</span>
+<span class="text-secondary font-bold text-xs shrink-0">personal &gt;</span>
+<input class="flex-1 bg-transparent border-none p-0 text-xs text-on-surface focus:ring-0 focus:outline-none" id="cmd-input" type="text" value="edit github --questions"/>
+<span class="hidden sm:inline text-[11px] text-outline shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="border border-primary px-2 py-0.5 rounded text-primary hover:bg-surface-container-high text-xs shrink-0 transition-none" type="submit">[Run]</button>
+</form>
+<!-- Short help/status row -->
+<div class="flex flex-wrap justify-between items-center text-[11px] text-on-surface-variant pt-0.5">
+<div>
+<span class="text-on-surface">a</span> add question •
+          <span class="text-on-surface">c</span> copy •
+          <span class="text-on-surface">r</span> reveal •
+          <span class="text-on-surface">Ctrl+S</span> save •
+          <span class="text-on-surface">?</span> help •
+          <span class="text-on-surface">L</span> lock
+        </div>
+<div class="text-primary font-bold">
+          passcloud • git: main (synced) • ? help • L lock
+        </div>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const questions = {
+        1: {
+          label: 'Security Question 1',
+          text: 'What was your first school?',
+          mode: 'derived',
+          answer: 'kora-milo-74'
+        },
+        2: {
+          label: 'Security Question 2',
+          text: 'What is your favorite city?',
+          mode: 'derived',
+          answer: 'velo-tarn-29'
+        },
+        3: {
+          label: 'Security Question 3',
+          text: 'Name of first pet?',
+          mode: 'stored',
+          answer: 'baxter-oak-01'
+        }
+      };
+
+      let activeQ = 1;
+      let revealed = false;
+
+      const rows = document.querySelectorAll('.q-row');
+      const inputLabel = document.getElementById('input-label');
+      const inputQuestion = document.getElementById('input-question');
+      const previewQuestion = document.getElementById('preview-question');
+      const answerDisplay = document.getElementById('answer-display');
+      const btnReveal = document.getElementById('btn-reveal');
+      const btnCopy = document.getElementById('btn-copy');
+      const modeDerived = document.getElementById('mode-derived');
+      const modeStored = document.getElementById('mode-stored');
+      const storedWarning = document.getElementById('stored-warning');
+      const detailBadge = document.getElementById('detail-badge');
+      const terminalLog = document.getElementById('terminal-log');
+      const cmdForm = document.getElementById('cmd-form');
+      const cmdInput = document.getElementById('cmd-input');
+
+      function logLine(text) {
+        const div = document.createElement('div');
+        div.textContent = '• ' + text;
+        terminalLog.appendChild(div);
+        while (terminalLog.children.length > 3) {
+          terminalLog.removeChild(terminalLog.firstChild);
+        }
+      }
+
+      function renderAnswer() {
+        const q = questions[activeQ];
+        answerDisplay.textContent = revealed ? q.answer : '••••••••••••';
+        btnReveal.textContent = revealed ? '[Hide]' : '[Reveal]';
+      }
+
+      function renderMode(mode) {
+        if (mode === 'derived') {
+          modeDerived.className = 'px-2.5 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold text-xs transition-none';
+          modeStored.className = 'px-2.5 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:border-secondary hover:text-secondary text-xs transition-none';
+          storedWarning.classList.add('hidden');
+          detailBadge.textContent = 'v3 derived • deterministic';
+          detailBadge.className = 'text-tertiary-dim text-[11px]';
+        } else {
+          modeStored.className = 'px-2.5 py-0.5 rounded border border-secondary bg-surface-container-high text-secondary font-bold text-xs transition-none';
+          modeDerived.className = 'px-2.5 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs transition-none';
+          storedWarning.classList.remove('hidden');
+          detailBadge.textContent = 'Stored secret • custom';
+          detailBadge.className = 'text-secondary text-[11px]';
+        }
+      }
+
+      function selectQuestion(id) {
+        activeQ = id;
+        revealed = false;
+        const q = questions[id];
+
+        rows.forEach((row) => {
+          const rowId = Number(row.getAttribute('data-q'));
+          const arrow = row.querySelector('span:first-child');
+          const title = row.querySelector('span:nth-child(2)');
+          if (rowId === id) {
+            row.className = 'q-row h-[30px] px-2.5 flex items-center justify-between border border-primary bg-surface-container-high rounded cursor-pointer';
+            arrow.className = 'text-secondary font-bold';
+            title.className = 'text-on-surface font-bold';
+          } else {
+            row.className = 'q-row h-[30px] px-2.5 flex items-center justify-between border border-outline-variant bg-surface-container rounded cursor-pointer hover:border-primary';
+            arrow.className = 'text-on-surface-variant opacity-0';
+            title.className = 'text-on-surface-variant';
+          }
+        });
+
+        inputLabel.value = q.label;
+        inputQuestion.value = q.text;
+        previewQuestion.textContent = q.text;
+        renderMode(q.mode);
+        renderAnswer();
+        logLine(`selected Q${id}: ${q.mode === 'derived' ? 'derived pronounceable' : 'stored secret'} answer (masked)`);
+      }
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          selectQuestion(Number(row.getAttribute('data-q')));
+        });
+      });
+
+      btnReveal.addEventListener('click', () => {
+        revealed = !revealed;
+        renderAnswer();
+      });
+
+      btnCopy.addEventListener('click', () => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(questions[activeQ].answer).catch(() => {});
+        }
+        logLine(`copied Q${activeQ} answer to clipboard (auto-clear in 30s)`);
+      });
+
+      modeDerived.addEventListener('click', () => {
+        questions[activeQ].mode = 'derived';
+        renderMode('derived');
+      });
+
+      modeStored.addEventListener('click', () => {
+        questions[activeQ].mode = 'stored';
+        renderMode('stored');
+      });
+
+      cmdForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = cmdInput.value.trim();
+        if (val) {
+          logLine(`executed: ${val}`);
+        }
+      });
+    })();
+  </script>
+</body></html>

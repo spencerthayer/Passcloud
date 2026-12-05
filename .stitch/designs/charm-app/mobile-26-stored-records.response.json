@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "16402556328020765081",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/50fe8c09e52c440f98f7e575d1b5128e",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/50fe8c09e52c440f98f7e575d1b5128e:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/3f87379f973343fd8f3b95cef40d6019",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/3f87379f973343fd8f3b95cef40d6019:download",
+              "mimeType": "text/html"
+            },
+            "id": "9e8d9060ec8046ea95026c086142a5f5",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1768",
+            "title": "Stored cards, encrypted notes & custom records",
+            "prompt": "Purpose-built 390x844 mobile TUI screen for Passcloud: \"Stored cards, encrypted notes & custom records\" — editing \"Travel card\".\nUse the Charm/Bubble Tea/Lip Gloss dark TUI aesthetic with JetBrains Mono, crisp 1px borders, 12px outer inset, 8-12px vertical gaps, 44px minimum tap targets, intrinsic-height cards (no full-height spacers), and zero horizontal overflow.\n\nHeader:\n- Top bar with \"← Vault\" back button, \"Passcloud\" purple pill badge, and compact breadcrumb: \"Personal › Travel card › Edit\".\n\nBody (independently scrolling, stacked single-column):\n1. Record Type Chooser (full-word tabs, no sideways scroll):\n   - [Card] (active, highlighted border/fill) | [Secure note] | [Custom]\n   - Subtle helper text: \"Card active • Secure note & Custom reachable via tabs\"\n\n2. Card Details Group (Lip Gloss bordered box):\n   - Title: \"Travel card\" (text input)\n   - Cardholder: \"Spencer Thayer\" (text input)\n   - Card number: masked \"•••• •••• •••• 4829\" with \"STORED SECRET\" badge, [Reveal] and [Copy] buttons. Note: \"Externally assigned — stored encrypted in vault. Never derived.\"\n   - Two-column compact row: Expiry (\"09/28\") and CVC (masked \"•••\", \"STORED SECRET\" badge, [Reveal] button).\n\n3. User-Set PIN Group (Lip Gloss bordered box):\n   - Header: \"User-set PIN\" with \"DERIVED v3 • PIN4\" green badge\n   - Masked value \"••••\" with [Reveal] and [Copy] buttons\n   - Independent label: \"Travel card PIN\" | Counter: \"1\" with [+1 Rotate] button\n   - Note: \"Requires confirmation after changing PIN at bank.\"\n\n4. Safeguard Disclosure & Field Management:\n   - Warning box: \"History and encrypted backups may retain previous stored values after field deletion.\"\n   - Secondary button: \"Remove field...\" (triggers confirmation only on explicit tap)\n\nFooter (compact, single row, 44px tap targets, full-word labels):\n- [Save] (primary) | [Cancel] | [Commands] | [Help]",
+            "name": "projects/15698330418037271002/screens/9e8d9060ec8046ea95026c086142a5f5",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "background": "#0d0e14",
+                "on_tertiary_container": "#00603c",
+                "surface_container_high": "#1f1f28",
+                "surface_variant": "#25252f",
+                "on_primary_container": "#270072",
+                "primary_dim": "#7d55f6",
+                "surface_container": "#191921",
+                "surface_container_lowest": "#000000",
+                "on_surface": "#f5f2fc",
+                "primary": "#b5a0ff",
+                "surface_tint": "#b5a0ff",
+                "on_primary_fixed_variant": "#31008b",
+                "inverse_primary": "#673cdf",
+                "primary_container": "#a88fff",
+                "error_dim": "#d73357",
+                "outline_variant": "#48474f",
+                "secondary_fixed": "#ffc2cb",
+                "on_tertiary_fixed_variant": "#006b43",
+                "surface": "#0d0e14",
+                "tertiary_dim": "#63f0aa",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_primary": "#340091",
+                "tertiary_container": "#73ffb7",
+                "inverse_surface": "#fcf8ff",
+                "surface_bright": "#2b2b36",
+                "tertiary_fixed_dim": "#63f0aa",
+                "secondary": "#ff6c8f",
+                "surface_container_low": "#13131a",
+                "on_primary_fixed": "#000000",
+                "secondary_container": "#9b0b40",
+                "tertiary": "#ceffdf",
+                "primary_fixed": "#a88fff",
+                "on_tertiary": "#006a42",
+                "surface_dim": "#0d0e14",
+                "inverse_on_surface": "#55545d",
+                "on_error": "#490013",
+                "secondary_dim": "#ff6c8f",
+                "on_surface_variant": "#acaab3",
+                "outline": "#76747d",
+                "on_secondary": "#480019",
+                "primary_fixed_dim": "#9c7eff",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary_fixed": "#6e002a",
+                "on_error_container": "#ffb2b9",
+                "error": "#ff6e84",
+                "surface_container_highest": "#25252f",
+                "tertiary_fixed": "#73ffb7",
+                "secondary_fixed_dim": "#ffadbb",
+                "error_container": "#a70138",
+                "on_background": "#f5f2fc",
+                "on_secondary_container": "#ffd0d6"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "surface": "#0d0e14",
+                    "secondary_fixed": "#ffc2cb",
+                    "outline_variant": "#48474f",
+                    "surface_bright": "#2b2b36",
+                    "primary_fixed": "#a88fff",
+                    "on_error": "#490013",
+                    "inverse_primary": "#673cdf",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_primary": "#340091",
+                    "surface_container_high": "#1f1f28",
+                    "inverse_surface": "#fcf8ff",
+                    "error_dim": "#d73357",
+                    "on_primary_container": "#270072",
+                    "inverse_on_surface": "#55545d",
+                    "surface_container": "#191921",
+                    "on_surface_variant": "#acaab3",
+                    "tertiary": "#ceffdf",
+                    "background": "#0d0e14",
+                    "surface_variant": "#25252f",
+                    "on_background": "#f5f2fc",
+                    "secondary_container": "#9b0b40",
+                    "primary_container": "#a88fff",
+                    "on_secondary": "#480019",
+                    "surface_container_highest": "#25252f",
+                    "surface_dim": "#0d0e14",
+                    "primary": "#b5a0ff",
+                    "on_error_container": "#ffb2b9",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_tertiary_container": "#00603c",
+                    "secondary_dim": "#ff6c8f",
+                    "on_tertiary": "#006a42",
+                    "on_surface": "#f5f2fc",
+                    "outline": "#76747d",
+                    "surface_container_lowest": "#000000",
+                    "tertiary_fixed": "#73ffb7",
+                    "error_container": "#a70138",
+                    "on_primary_fixed": "#000000",
+                    "error": "#ff6e84",
+                    "surface_tint": "#b5a0ff",
+                    "on_tertiary_fixed": "#004b2e",
+                    "primary_fixed_dim": "#9c7eff",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_secondary_container": "#ffd0d6",
+                    "tertiary_dim": "#63f0aa",
+                    "tertiary_container": "#73ffb7",
+                    "surface_container_low": "#13131a",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "primary_dim": "#7d55f6",
+                    "secondary": "#ff6c8f",
+                    "on_primary_fixed_variant": "#31008b",
+                    "on_tertiary_fixed_variant": "#006b43"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the mobile **Stored cards, encrypted notes & custom records** editor (`Travel card`) using the Charm TUI design system (`390×844` phone PWA layout).\n\n### Key Design & Functional Highlights\n- **Mobile TUI Structure**: Built with a `12px` outer inset, `44px` minimum tap targets, intrinsic-height Lip Gloss bordered groups, and a compact breadcrumb header (`← Vault`, `Passcloud`, `Personal › Travel card › Edit`).\n- **Full-Word Type Chooser**: Top tabs for **Card** (active), **Secure note**, and **Custom** with no sideways scrolling.\n- **Card Details (`STORED SECRET`)**: Includes `Title` (`Travel card`), `Cardholder` (`Spencer Thayer`), masked `Card number` (`•••• •••• •••• 4829`) with `Reveal`/`Copy` and the disclosure that it is externally assigned and never derived, plus `Expiry` (`09/28`) and masked `CVC` (`•••`).\n- **User-Set PIN (`DERIVED v3 • PIN4`)**: Supports an independent label (`Travel card PIN`), `Counter: 1`, `+1 Rotate`, and a reminder that changing the PIN requires confirmation after updating it at the bank.\n- **Safeguards & Footer**: Includes the history/backup retention warning for deleted stored fields, an explicit `Remove field...` action, and a single-row footer (`Save`, `Cancel`, `Commands`, `Help`)."
+    },
+    {
+      "suggestion": "Show the Secure note tab view"
+    },
+    {
+      "suggestion": "Show the Custom record tab view"
+    },
+    {
+      "suggestion": "Create the desktop two-column version"
+    }
+  ]
+}

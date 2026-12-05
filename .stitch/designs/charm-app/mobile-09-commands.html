@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Command search &amp; help</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#a88fff",
+            "surface-container-high": "#1f1f28",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-container-lowest": "#000000",
+            "on-secondary": "#480019",
+            "error-dim": "#d73357",
+            "on-primary-container": "#270072",
+            "surface-container-highest": "#25252f",
+            "tertiary-container": "#73ffb7",
+            "surface-dim": "#0d0e14",
+            "on-error-container": "#ffb2b9",
+            "primary": "#b5a0ff",
+            "surface-container": "#191921",
+            "outline-variant": "#48474f",
+            "on-error": "#490013",
+            "on-primary": "#340091",
+            "primary-container": "#a88fff",
+            "tertiary": "#ceffdf",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary-fixed": "#000000",
+            "on-secondary-container": "#ffd0d6",
+            "error-container": "#a70138",
+            "tertiary-fixed-dim": "#63f0aa",
+            "primary-fixed-dim": "#9c7eff",
+            "tertiary-fixed": "#73ffb7",
+            "on-secondary-fixed": "#6e002a",
+            "surface": "#0d0e14",
+            "on-surface-variant": "#acaab3",
+            "inverse-primary": "#673cdf",
+            "secondary-container": "#9b0b40",
+            "error": "#ff6e84",
+            "outline": "#76747d",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-surface": "#f5f2fc",
+            "surface-container-low": "#13131a",
+            "primary-dim": "#7d55f6",
+            "secondary-dim": "#ff6c8f",
+            "background": "#0d0e14",
+            "tertiary-dim": "#63f0aa",
+            "on-tertiary-container": "#00603c",
+            "surface-bright": "#2b2b36",
+            "secondary": "#ff6c8f",
+            "on-secondary-fixed-variant": "#9f1042",
+            "inverse-surface": "#fcf8ff",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-background": "#f5f2fc",
+            "surface-tint": "#b5a0ff",
+            "surface-variant": "#25252f",
+            "inverse-on-surface": "#55545d",
+            "on-tertiary": "#006a42",
+            "on-tertiary-fixed": "#004b2e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    @keyframes blink-cursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .tui-cursor {
+      animation: blink-cursor 1s infinite;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary selection:text-on-primary">
+<div class="w-full max-w-[390px] mx-auto p-3 flex flex-col gap-2.5">
+<!-- Compact Header -->
+<header class="flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-3 flex items-center gap-1.5 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" type="button">
+<span>← Vault</span>
+</button>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded text-xs font-bold bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed tracking-tight">
+            Passcloud
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between px-1 text-xs text-on-surface-variant">
+<span>Personal › Commands</span>
+<span class="text-outline">Command search &amp; help</span>
+</div>
+</header>
+<!-- 1. App Command Input -->
+<section class="border border-primary rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-1.5">
+<label class="text-xs font-semibold text-primary tracking-tight" for="app-command-input">
+        App command
+      </label>
+<div class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded bg-surface">
+<div class="flex items-center gap-1 text-sm text-on-surface w-full overflow-hidden">
+<span class="text-secondary font-bold shrink-0">&gt;</span>
+<input aria-label="App command" class="w-full bg-transparent border-0 p-0 text-sm text-on-surface focus:ring-0 focus:outline-none" id="app-command-input" type="text" value="personal &gt; git"/>
+<span aria-hidden="true" class="tui-cursor inline-block w-2 h-4 bg-primary shrink-0"></span>
+</div>
+<span class="text-[11px] text-outline shrink-0 ml-2" id="completion-hint">tab: git*</span>
+</div>
+<p class="text-[11px] text-on-surface-variant">
+        App commands, not a system shell
+      </p>
+</section>
+<!-- 2. Matching Results -->
+<section class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-1">
+<h2 class="text-xs font-semibold text-on-surface-variant">Matching items (2)</h2>
+<span class="text-[11px] text-outline">2 of 2</span>
+</div>
+<!-- Row 1: GitHub -->
+<div class="border border-outline rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<div class="text-sm font-semibold text-on-surface">GitHub</div>
+<div class="text-xs text-on-surface-variant truncate">github.com • spencer</div>
+</div>
+<span class="shrink-0 px-2 py-0.5 border border-tertiary-dim rounded text-[10px] font-semibold text-tertiary-fixed tracking-wide">
+            DERIVED
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 border border-primary rounded text-xs font-medium text-primary hover:bg-surface-container-high active:scale-95 transition-transform duration-150" data-action="open" data-target="GitHub" type="button">
+            Open
+          </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" data-action="copy" data-target="GitHub" type="button">
+            Copy
+          </button>
+</div>
+</div>
+<!-- Row 2: GitLab -->
+<div class="border border-outline rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<div class="text-sm font-semibold text-on-surface">GitLab</div>
+<div class="text-xs text-on-surface-variant truncate">gitlab.com • spencer</div>
+</div>
+<span class="shrink-0 px-2 py-0.5 border border-tertiary-dim rounded text-[10px] font-semibold text-tertiary-fixed tracking-wide">
+            DERIVED
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 border border-primary rounded text-xs font-medium text-primary hover:bg-surface-container-high active:scale-95 transition-transform duration-150" data-action="open" data-target="GitLab" type="button">
+            Open
+          </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" data-action="copy" data-target="GitLab" type="button">
+            Copy
+          </button>
+</div>
+</div>
+</section>
+<!-- 3. Quick Action -->
+<section class="border border-secondary-dim rounded-lg p-2.5 bg-surface-container-low flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="text-[11px] text-secondary font-medium">Quick action</div>
+<div class="text-xs text-on-surface truncate">Generate for git.example.com</div>
+</div>
+<button class="min-h-[44px] px-4 shrink-0 border border-secondary rounded text-xs font-semibold text-secondary hover:bg-surface-container-high active:scale-95 transition-transform duration-150" data-action="generate" type="button">
+        Generate
+      </button>
+</section>
+<!-- 4. Group Actions -->
+<section class="flex flex-col gap-1.5">
+<h2 class="text-xs font-semibold text-on-surface-variant px-1">Group actions</h2>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" type="button">
+          New item
+        </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" type="button">
+          Sync
+        </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" type="button">
+          Lock
+        </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" type="button">
+          Settings
+        </button>
+</div>
+</section>
+<!-- 5. Supported Commands & Recent Sanitized History -->
+<section class="border border-outline-variant rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-2.5" id="help-panel">
+<div class="flex flex-col gap-1.5">
+<h2 class="text-xs font-semibold text-primary">Supported commands</h2>
+<div class="grid grid-cols-1 gap-1 text-xs">
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="open " type="button">
+<span class="text-on-surface font-semibold">open</span>
+<span class="text-on-surface-variant text-[11px]">open &lt;item&gt;</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="copy " type="button">
+<span class="text-on-surface font-semibold">copy</span>
+<span class="text-on-surface-variant text-[11px]">copy [user|pass] &lt;item&gt;</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="generate " type="button">
+<span class="text-on-surface font-semibold">generate</span>
+<span class="text-on-surface-variant text-[11px]">generate &lt;domain&gt;</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="rotate " type="button">
+<span class="text-on-surface font-semibold">rotate</span>
+<span class="text-on-surface-variant text-[11px]">rotate &lt;item&gt;</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="sync " type="button">
+<span class="text-on-surface font-semibold">sync</span>
+<span class="text-on-surface-variant text-[11px]">sync [remote] [branch]</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="help" type="button">
+<span class="text-on-surface font-semibold">help</span>
+<span class="text-on-surface-variant text-[11px]">show command reference</span>
+</button>
+</div>
+</div>
+<div class="border-t border-outline-variant pt-2 flex flex-col gap-1.5">
+<h2 class="text-xs font-semibold text-on-surface-variant">Recent sanitized history</h2>
+<div class="flex flex-col gap-1 text-xs">
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="open github" type="button">
+<span class="text-on-surface">open github</span>
+<span class="text-outline text-[11px]">hist</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="copy user github.com" type="button">
+<span class="text-on-surface">copy user github.com</span>
+<span class="text-outline text-[11px]">hist</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="generate example.com" type="button">
+<span class="text-on-surface">generate example.com</span>
+<span class="text-outline text-[11px]">hist</span>
+</button>
+<button class="min-h-[44px] px-2.5 flex items-center justify-between border border-outline-variant rounded text-left hover:border-primary active:scale-95 transition-transform duration-150" data-cmd="sync git main" type="button">
+<span class="text-on-surface">sync git main</span>
+<span class="text-outline text-[11px]">hist</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Footer (Safe-area bottom inset above keyboard) -->
+<footer class="pt-1 pb-[env(safe-area-inset-bottom,12px)]">
+<div class="grid grid-cols-3 gap-2">
+<button class="min-h-[44px] px-3 border border-primary rounded text-xs font-semibold text-primary hover:bg-surface-container-high active:scale-95 transition-transform duration-150" id="btn-run" type="button">
+          Run
+        </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" id="btn-clear" type="button">
+          Clear
+        </button>
+<button class="min-h-[44px] px-3 border border-outline rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" id="btn-help" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const input = document.getElementById('app-command-input');
+      const btnClear = document.getElementById('btn-clear');
+      const btnHelp = document.getElementById('btn-help');
+      const btnRun = document.getElementById('btn-run');
+      const helpPanel = document.getElementById('help-panel');
+
+      document.querySelectorAll('[data-cmd]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          input.value = 'personal > ' + el.getAttribute('data-cmd');
+          input.focus();
+        });
+      });
+
+      document.querySelectorAll('[data-action="copy"]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          const original = el.textContent.trim();
+          el.textContent = 'Copied';
+          setTimeout(function () {
+            el.textContent = original;
+          }, 1200);
+        });
+      });
+
+      btnClear.addEventListener('click', function () {
+        input.value = 'personal > ';
+        input.focus();
+      });
+
+      btnHelp.addEventListener('click', function () {
+        helpPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      btnRun.addEventListener('click', function () {
+        const original = btnRun.textContent.trim();
+        btnRun.textContent = 'Running...';
+        setTimeout(function () {
+          btnRun.textContent = original;
+        }, 800);
+      });
+    })();
+  </script>
+</body></html>

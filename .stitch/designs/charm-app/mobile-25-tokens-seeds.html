@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Token and recovery-seed recipes</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#ffadbb",
+            "on-primary-container": "#270072",
+            "on-primary-fixed-variant": "#31008b",
+            "on-surface-variant": "#acaab3",
+            "surface-variant": "#25252f",
+            "surface": "#0d0e14",
+            "error-dim": "#d73357",
+            "primary": "#b5a0ff",
+            "tertiary-dim": "#63f0aa",
+            "error-container": "#a70138",
+            "surface-tint": "#b5a0ff",
+            "on-secondary": "#480019",
+            "secondary-container": "#9b0b40",
+            "secondary-dim": "#ff6c8f",
+            "surface-container-low": "#13131a",
+            "surface-dim": "#0d0e14",
+            "error": "#ff6e84",
+            "outline-variant": "#48474f",
+            "on-tertiary": "#006a42",
+            "background": "#0d0e14",
+            "surface-container-highest": "#25252f",
+            "secondary-fixed": "#ffc2cb",
+            "on-error-container": "#ffb2b9",
+            "on-error": "#490013",
+            "on-secondary-fixed": "#6e002a",
+            "secondary": "#ff6c8f",
+            "primary-dim": "#7d55f6",
+            "inverse-surface": "#fcf8ff",
+            "inverse-on-surface": "#55545d",
+            "tertiary-fixed": "#73ffb7",
+            "on-secondary-container": "#ffd0d6",
+            "surface-container-high": "#1f1f28",
+            "on-surface": "#f5f2fc",
+            "on-background": "#f5f2fc",
+            "tertiary": "#ceffdf",
+            "primary-container": "#a88fff",
+            "tertiary-container": "#73ffb7",
+            "surface-container-lowest": "#000000",
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-primary-fixed": "#000000",
+            "surface-container": "#191921",
+            "outline": "#76747d",
+            "inverse-primary": "#673cdf",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary": "#340091",
+            "primary-fixed-dim": "#9c7eff",
+            "primary-fixed": "#a88fff",
+            "surface-bright": "#2b2b36",
+            "on-tertiary-fixed": "#004b2e",
+            "on-tertiary-container": "#00603c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-ligatures: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container overflow-x-hidden">
+<div class="w-full max-w-[390px] min-h-screen mx-auto p-3 flex flex-col justify-between gap-2.5">
+<!-- Top Section: Header + Title + Tabs + Form + Disclosure -->
+<div class="flex flex-col gap-2.5">
+<!-- Compact Header -->
+<header class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 -ml-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center gap-1.5 text-xs font-medium" onclick="showToast('Navigating back to Developer identity')" type="button">
+<span>← Back</span>
+</button>
+<span class="px-2.5 py-1 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+            Passcloud
+          </span>
+</div>
+<div class="text-[11px] text-on-surface-variant truncate px-0.5">
+          Personal › Developer identity › <span class="text-on-surface">Token &amp; seed</span>
+</div>
+</header>
+<!-- Screen Title & Status Badge -->
+<section class="flex flex-col gap-1 px-0.5">
+<h1 class="text-base font-bold tracking-tight text-on-surface leading-snug">
+          Token and recovery-seed recipes
+        </h1>
+<div class="flex items-center gap-2 text-[11px]"><span class="text-on-surface-variant">Token v1</span><span class="text-outline-variant">•</span><span class="px-1.5 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-low text-tertiary-dim font-semibold tracking-wide">Derived</span><span class="text-outline-variant">·</span><span class="text-on-surface-variant">versioned recipe</span></div>
+</section>
+<!-- Mode Selector Tabs -->
+<div aria-label="Recipe mode" class="grid grid-cols-2 gap-2" role="tablist">
+<button aria-selected="true" class="min-h-[44px] px-3 rounded-lg border border-primary bg-primary-container text-on-primary-container text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-token" onclick="switchMode('token')" role="tab" type="button">
+          [Token]
+        </button>
+<button aria-selected="false" class="min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-variant hover:text-on-surface text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-bip39" onclick="switchMode('bip39')" role="tab" type="button">
+          [BIP39 seed]
+        </button>
+</div>
+<!-- Active Token Derivation Form (Lip Gloss Box) -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-3" id="token-form">
+<!-- Label Input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant font-medium" for="token-label">
+            Label
+          </label>
+<input class="w-full min-h-[44px] px-3 rounded border border-outline-variant bg-surface text-on-surface text-xs focus:border-primary focus:ring-0 focus:outline-none" id="token-label" spellcheck="false" type="text" value="staging-api"/>
+</div>
+<!-- Counter Control -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant font-medium">Counter</span>
+<div class="flex items-center gap-2">
+<button aria-label="Decrease counter" class="min-h-[44px] min-w-[44px] rounded border border-outline-variant bg-surface text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center justify-center text-sm font-bold" onclick="stepCounter(-1)" type="button">
+              -
+            </button>
+<div class="flex-1 min-h-[44px] rounded border border-outline-variant bg-surface text-on-surface text-xs font-bold flex items-center justify-center" id="counter-value">
+              1
+            </div>
+<button aria-label="Increase counter" class="min-h-[44px] min-w-[44px] rounded border border-outline-variant bg-surface text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center justify-center text-sm font-bold" onclick="stepCounter(1)" type="button">
+              +
+            </button>
+</div>
+</div>
+<!-- Encoding Segmented Selector -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant font-medium">Encoding</span>
+<div class="grid grid-cols-3 gap-1.5" id="encoding-group">
+<button class="seg-btn min-h-[44px] px-2 rounded border border-primary bg-primary-container text-on-primary-container text-xs font-bold active:scale-95 transition-transform duration-150" onclick="selectSegment('encoding-group', this)" type="button">
+              [hex]
+            </button>
+<button class="seg-btn min-h-[44px] px-2 rounded border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform duration-150" onclick="selectSegment('encoding-group', this)" type="button">
+              [base32]
+            </button>
+<button class="seg-btn min-h-[44px] px-2 rounded border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform duration-150" onclick="selectSegment('encoding-group', this)" type="button">
+              [base64url]
+            </button>
+</div>
+</div>
+<!-- Bits Segmented Selector -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant font-medium">Bits</span>
+<div class="grid grid-cols-4 gap-1.5" id="bits-group">
+<button class="seg-btn min-h-[44px] px-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform duration-150" onclick="selectSegment('bits-group', this)" type="button">
+              [128]
+            </button>
+<button class="seg-btn min-h-[44px] px-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform duration-150" onclick="selectSegment('bits-group', this)" type="button">
+              [192]
+            </button>
+<button class="seg-btn min-h-[44px] px-1.5 rounded border border-primary bg-primary-container text-on-primary-container text-xs font-bold active:scale-95 transition-transform duration-150" onclick="selectSegment('bits-group', this)" type="button">
+              [256]
+            </button>
+<button class="seg-btn min-h-[44px] px-1.5 rounded border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform duration-150" onclick="selectSegment('bits-group', this)" type="button">
+              [512]
+            </button>
+</div>
+</div>
+<!-- Masked Output Field -->
+<div class="flex flex-col gap-1.5">
+<span class="text-[11px] text-on-surface-variant font-medium">Derived output</span>
+<div class="w-full min-h-[44px] px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest text-on-surface text-xs tracking-wider flex items-center break-all select-all" id="output-field">
+            ••••••••••••••••••••••••••••••••
+          </div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 rounded border border-outline-variant bg-surface text-secondary hover:bg-surface-variant text-xs font-medium active:scale-95 transition-transform duration-150" id="reveal-btn" onclick="handleReveal()" type="button">
+              [Reveal]
+            </button>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant bg-surface text-tertiary-dim hover:bg-surface-variant text-xs font-medium active:scale-95 transition-transform duration-150" onclick="handleCopy()" type="button">
+              [Copy]
+            </button>
+</div>
+</div>
+<!-- Compact Metadata Line -->
+<p class="text-[11px] text-on-surface-variant leading-tight pt-0.5">Token v1 • deterministic • never logged to terminal or history</p>
+</section>
+<!-- Separate Compact BIP39 Recipe Disclosure (Collapsed by default) -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low overflow-hidden">
+<button aria-expanded="false" class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-surface-variant/50 transition-colors" id="bip39-toggle" onclick="toggleBip39()" type="button">
+<span class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+<span class="text-primary" id="bip39-arrow">▶</span>
+<span>BIP39 recovery seed recipe</span>
+</span>
+<span class="text-[11px] text-on-surface-variant shrink-0" id="bip39-status">
+            12 / 24 words • Collapsed
+          </span>
+</button>
+<div class="px-3 pb-3 pt-0.5 flex flex-col gap-2">
+<p class="text-[11px] text-on-surface-variant leading-relaxed">Derived mnemonic (Seed v1) vs Stored recovery seed (separate origin). Anyone with the master password and this recipe can recreate this seed; changing the master changes it. This is NOT an account-recovery method for Passcloud.</p>
+<div class="hidden pt-2 border-t border-outline-variant/60 flex flex-col gap-2" id="bip39-content">
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-on-surface-variant">Word count</span>
+<span class="text-primary font-bold">24 words (256-bit entropy)</span>
+</div>
+<div class="p-2.5 rounded border border-outline-variant bg-surface-container-lowest text-[11px] text-on-surface-variant">
+              [••••••••••••••••••••••••••••••••••••]
+            </div>
+</div>
+</div>
+</section>
+</div>
+<!-- Compact 1-Row Footer (4 actions, 44px tap targets) -->
+<footer class="grid grid-cols-4 gap-1.5 pt-1">
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant text-xs font-medium active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="showToast('Recipe saved to vault')" type="button">
+        [Save]
+      </button>
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant text-xs font-medium active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="handleCopy()" type="button">
+        [Copy]
+      </button>
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant text-xs font-medium active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="showToast('Commands: ^S Save • ^C Copy • ^R Reveal')" type="button">
+        [Commands]
+      </button>
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant text-xs font-medium active:scale-95 transition-transform duration-150 flex items-center justify-center" onclick="showToast('Help: v3 derived tokens are stateless')" type="button">
+        [Help]
+      </button>
+</footer>
+</div>
+<!-- Transient TUI Status Toast (auto-hides, not a permanent log) -->
+<div class="fixed bottom-16 left-1/2 -translate-x-1/2 max-w-[366px] w-[calc(100%-24px)] px-3 py-2 rounded-lg border border-primary bg-surface-container-high text-on-surface text-xs text-center opacity-0 pointer-events-none transition-opacity duration-150 z-50" id="tui-toast">
+</div>
+<script>
+    let counter = 1;
+    let isRevealed = false;
+    let revealTimer = null;
+    let toastTimer = null;
+    const sampleDerived = "9f86d081884c7d659a2feaa0c55ad015";
+    const maskedOutput = "••••••••••••••••••••••••••••••••";
+
+    function showToast(msg) {
+      const toast = document.getElementById('tui-toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function stepCounter(delta) {
+      counter = Math.max(1, counter + delta);
+      document.getElementById('counter-value').textContent = counter;
+    }
+
+    function selectSegment(groupId, btn) {
+      const group = document.getElementById(groupId);
+      const buttons = group.querySelectorAll('.seg-btn');
+      buttons.forEach(b => {
+        b.classList.remove('border-primary', 'bg-primary-container', 'text-on-primary-container', 'font-bold');
+        b.classList.add('border-outline-variant', 'bg-surface', 'text-on-surface-variant', 'font-medium');
+      });
+      btn.classList.remove('border-outline-variant', 'bg-surface', 'text-on-surface-variant', 'font-medium');
+      btn.classList.add('border-primary', 'bg-primary-container', 'text-on-primary-container', 'font-bold');
+    }
+
+    function handleReveal() {
+      const output = document.getElementById('output-field');
+      const btn = document.getElementById('reveal-btn');
+      if (!isRevealed) {
+        if (btn.dataset.confirm !== "true") {
+          btn.dataset.confirm = "true";
+          btn.textContent = "[Confirm?]";
+          showToast("Tap again to reveal secret for 8s");
+          setTimeout(() => {
+            if (!isRevealed) {
+              btn.dataset.confirm = "false";
+              btn.textContent = "[Reveal]";
+            }
+          }, 3000);
+          return;
+        }
+        isRevealed = true;
+        btn.dataset.confirm = "false";
+        output.textContent = sampleDerived;
+        btn.textContent = "[Hide]";
+        clearTimeout(revealTimer);
+        revealTimer = setTimeout(() => {
+          hideOutput();
+        }, 8000);
+      } else {
+        hideOutput();
+      }
+    }
+
+    function hideOutput() {
+      isRevealed = false;
+      clearTimeout(revealTimer);
+      document.getElementById('output-field').textContent = maskedOutput;
+      document.getElementById('reveal-btn').textContent = "[Reveal]";
+    }
+
+    function handleCopy() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(sampleDerived).catch(() => {});
+      }
+      showToast("Copied derived token to clipboard");
+    }
+
+    function toggleBip39() {
+      const content = document.getElementById('bip39-content');
+      const arrow = document.getElementById('bip39-arrow');
+      const status = document.getElementById('bip39-status');
+      const toggle = document.getElementById('bip39-toggle');
+      const isHidden = content.classList.contains('hidden');
+      if (isHidden) {
+        content.classList.remove('hidden');
+        arrow.textContent = "▼";
+        status.textContent = "12 / 24 words • Expanded";
+        toggle.setAttribute('aria-expanded', 'true');
+      } else {
+        content.classList.add('hidden');
+        arrow.textContent = "▶";
+        status.textContent = "12 / 24 words • Collapsed";
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function switchMode(mode) {
+      const tabToken = document.getElementById('tab-token');
+      const tabBip39 = document.getElementById('tab-bip39');
+      if (mode === 'token') {
+        tabToken.classList.add('border-primary', 'bg-primary-container', 'text-on-primary-container', 'font-bold');
+        tabToken.classList.remove('border-outline-variant', 'bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+        tabBip39.classList.remove('border-primary', 'bg-primary-container', 'text-on-primary-container', 'font-bold');
+        tabBip39.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+      } else {
+        tabBip39.classList.add('border-primary', 'bg-primary-container', 'text-on-primary-container', 'font-bold');
+        tabBip39.classList.remove('border-outline-variant', 'bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+        tabToken.classList.remove('border-primary', 'bg-primary-container', 'text-on-primary-container', 'font-bold');
+        tabToken.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+        showToast("BIP39 seed mode selected");
+      }
+    }
+  </script>
+</body></html>

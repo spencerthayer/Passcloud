@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Advanced fields &amp; secure values</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#006a42",
+            "primary-dim": "#7d55f6",
+            "on-secondary-container": "#ffd0d6",
+            "on-secondary-fixed": "#6e002a",
+            "error": "#ff6e84",
+            "on-background": "#f5f2fc",
+            "surface-dim": "#0d0e14",
+            "surface-tint": "#b5a0ff",
+            "on-surface": "#f5f2fc",
+            "on-primary": "#340091",
+            "outline-variant": "#48474f",
+            "secondary-dim": "#ff6c8f",
+            "secondary": "#ff6c8f",
+            "on-surface-variant": "#acaab3",
+            "on-primary-container": "#270072",
+            "outline": "#76747d",
+            "surface-bright": "#2b2b36",
+            "tertiary": "#ceffdf",
+            "on-primary-fixed": "#000000",
+            "surface": "#0d0e14",
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary-fixed-dim": "#63f0aa",
+            "tertiary-fixed": "#73ffb7",
+            "surface-variant": "#25252f",
+            "primary": "#b5a0ff",
+            "tertiary-container": "#73ffb7",
+            "surface-container": "#191921",
+            "background": "#0d0e14",
+            "on-error-container": "#ffb2b9",
+            "surface-container-low": "#13131a",
+            "tertiary-dim": "#63f0aa",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-highest": "#25252f",
+            "primary-container": "#a88fff",
+            "error-dim": "#d73357",
+            "secondary-fixed": "#ffc2cb",
+            "inverse-primary": "#673cdf",
+            "primary-fixed": "#a88fff",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-container-high": "#1f1f28",
+            "surface-container-lowest": "#000000",
+            "on-tertiary-fixed": "#004b2e",
+            "on-error": "#490013",
+            "error-container": "#a70138",
+            "on-secondary": "#480019",
+            "inverse-surface": "#fcf8ff",
+            "inverse-on-surface": "#55545d",
+            "on-tertiary-fixed-variant": "#006b43",
+            "secondary-container": "#9b0b40",
+            "on-tertiary-container": "#00603c",
+            "secondary-fixed-dim": "#ffadbb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center selection:bg-primary-container selection:text-on-primary-container">
+<div class="w-full max-w-[390px] min-h-screen flex flex-col p-3 gap-2.5 overflow-x-hidden">
+<!-- 1. COMPACT HEADER -->
+<header class="bg-surface-container-low rounded-lg px-2.5 py-2 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2 -ml-1 flex items-center gap-1 text-xs font-medium text-on-surface hover:text-primary active:scale-95 transition-transform rounded" type="button">
+<span>← Back</span>
+</button>
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold text-xs px-2.5 py-0.5 rounded-full tracking-tight">
+          Passcloud
+        </span>
+</div>
+<div class="flex items-center justify-between text-[11px] leading-tight">
+<span class="text-on-surface-variant truncate">Personal › <span class="text-on-surface font-medium">Developer identity</span></span>
+</div>
+<h1 class="text-sm font-bold text-primary tracking-tight pt-0.5">
+        Advanced fields &amp; secure values
+      </h1>
+</header>
+<!-- 2. GROUPED FIELD-TYPE PICKER -->
+<section class="border border-outline-variant rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Add / Edit Field Type</span>
+<span class="text-[11px] text-on-surface-variant">14 types</span>
+</div>
+<!-- Basic -->
+<div class="flex flex-col gap-1">
+<span class="text-[10px] text-on-surface-variant">Basic</span>
+<div class="flex flex-wrap gap-1.5">
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">text</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">url</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">email</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">note</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">number</button>
+</div>
+</div>
+<!-- Auth & Secrets -->
+<div class="flex flex-col gap-1">
+<span class="text-[10px] text-on-surface-variant">Auth &amp; Secrets</span>
+<div class="flex flex-wrap gap-1.5">
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">password</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">PIN</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">words</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">security answer</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">TOTP</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">card</button>
+</div>
+</div>
+<!-- Keys & Tokens -->
+<div class="flex flex-col gap-1">
+<span class="text-[10px] text-on-surface-variant">Keys &amp; Tokens</span>
+<div class="flex flex-wrap gap-1.5">
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-primary bg-surface-container-high text-primary font-bold active:scale-95 transition-transform" type="button">SSH key</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">token</button>
+<button class="field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">BIP39 seed</button>
+</div>
+</div>
+</section>
+<!-- 3. ACTIVE CONFIGURATION: SSH KEY (DERIVED) -->
+<section class="border border-primary rounded-lg p-2.5 bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-bold text-primary">SSH key</span>
+<div class="flex items-center gap-1 border border-outline-variant rounded p-0.5 bg-surface-container-low">
+<button class="px-2 py-0.5 text-[11px] font-bold rounded bg-on-tertiary text-tertiary" id="mode-derived" type="button">DERIVED</button>
+<button class="px-2 py-0.5 text-[11px] rounded text-on-surface-variant hover:text-on-surface" id="mode-stored" type="button">STORED</button>
+</div>
+</div>
+<p class="text-[11px] leading-snug text-on-surface-variant">
+        Storing a confidential value requires a Stored secret warning; generated output is not saved unless chosen.
+      </p>
+<!-- Label & Counter -->
+<div class="grid grid-cols-12 gap-2 items-end">
+<div class="col-span-7 flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="ssh-label">Label</label>
+<input class="w-full min-h-[44px] px-2.5 text-xs bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="ssh-label" type="text" value="deploy"/>
+</div>
+<div class="col-span-5 flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Counter</span>
+<div class="flex items-center justify-between border border-outline-variant rounded bg-surface-container-lowest min-h-[44px]">
+<button aria-label="Decrease counter" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-sm font-bold text-on-surface hover:text-primary active:scale-95 transition-transform" id="counter-dec" type="button">-</button>
+<span class="text-xs font-bold text-on-surface" id="counter-val">1</span>
+<button aria-label="Increase counter" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-sm font-bold text-on-surface hover:text-primary active:scale-95 transition-transform" id="counter-inc" type="button">+</button>
+</div>
+</div>
+</div>
+<!-- Public key fingerprint -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Public key fingerprint</span>
+<div class="px-2.5 py-2 bg-surface-container-lowest border border-outline-variant rounded text-[11px] text-tertiary-dim break-all leading-relaxed">
+          SHA256:k9xP2mQ8vL4rT7wN1zB5cY9jF3hD6sA0eR2uV8yM4mQ
+        </div>
+</div>
+<!-- Private key -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Private key</span>
+<div class="px-2.5 py-2 bg-surface-container-lowest border border-outline-variant rounded text-xs text-on-surface-variant tracking-widest">
+          ••••••••••••••••••••••••••••
+        </div>
+</div>
+<!-- Separate export buttons -->
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-2 border border-outline-variant rounded text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform" type="button">
+          Export Public
+        </button>
+<button class="min-h-[44px] px-2 border border-secondary-dim rounded text-xs font-medium text-secondary hover:bg-surface-container-high active:scale-95 transition-transform" type="button">
+          Export Private
+        </button>
+</div>
+<!-- Compact warning banner -->
+<div class="border border-error-dim bg-surface-container-lowest rounded px-2.5 py-2 text-[11px] leading-snug text-on-error-container">
+<span class="font-bold text-error">!</span> Advanced: BIP39 seed &amp; private keys require careful backup; never stored in logs.
+      </div>
+</section>
+<!-- 4. COLLAPSED / COMPACT DISCLOSURES FOR OTHER ADVANCED TYPES -->
+<section class="flex flex-col gap-2">
+<button class="disclosure-row min-h-[44px] w-full px-2.5 py-2 border border-outline-variant rounded-lg bg-surface-container-low flex items-center justify-between text-left hover:border-outline active:scale-[0.99] transition-transform" type="button">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Identity fields</span>
+<span class="text-[11px] text-on-surface-variant">derived username / email local part / birthday</span>
+</div>
+<span class="text-xs text-on-surface-variant pl-2">▸</span>
+</button>
+<button class="disclosure-row min-h-[44px] w-full px-2.5 py-2 border border-outline-variant rounded-lg bg-surface-container-low flex items-center justify-between text-left hover:border-outline active:scale-[0.99] transition-transform" type="button">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Security question</span>
+<span class="text-[11px] text-on-surface-variant">question stored · answer Derived</span>
+</div>
+<span class="text-xs text-on-surface-variant pl-2">▸</span>
+</button>
+<button class="disclosure-row min-h-[44px] w-full px-2.5 py-2 border border-outline-variant rounded-lg bg-surface-container-low flex items-center justify-between text-left hover:border-outline active:scale-[0.99] transition-transform" type="button">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Token</span>
+<span class="text-[11px] text-on-surface-variant">hex / base32 / base64url · 128–512 bits</span>
+</div>
+<span class="text-xs text-on-surface-variant pl-2">▸</span>
+</button>
+<button class="disclosure-row min-h-[44px] w-full px-2.5 py-2 border border-outline-variant rounded-lg bg-surface-container-low flex items-center justify-between text-left hover:border-outline active:scale-[0.99] transition-transform" type="button">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">TOTP setup</span>
+<span class="text-[11px] text-on-surface-variant">Stored seed only · never derived</span>
+</div>
+<span class="text-xs text-on-surface-variant pl-2">▸</span>
+</button>
+</section>
+<!-- 5. METADATA (Immediately follows fields, no empty spacer) -->
+<div class="text-[11px] text-on-surface-variant px-0.5">SSH v1 · Derived · versioned recipe · output not saved until chosen</div>
+<!-- 6. FOOTER ACTIONS (1 row, max 4 actions, full-word tap labels, 44px height) -->
+<footer class="grid grid-cols-4 gap-1.5 pt-0.5">
+<button class="min-h-[44px] px-1 border border-primary rounded text-[11px] font-bold text-primary hover:bg-surface-container-high active:scale-95 transition-transform" type="button">
+        Save field
+      </button>
+<button class="min-h-[44px] px-1 border border-tertiary-dim rounded text-[11px] font-bold text-tertiary-dim hover:bg-surface-container-high active:scale-95 transition-transform" type="button">
+        Derive
+      </button>
+<button class="min-h-[44px] px-1 border border-outline-variant rounded text-[11px] text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">
+        Commands
+      </button>
+<button class="min-h-[44px] px-1 border border-outline-variant rounded text-[11px] text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform" type="button">
+        Cancel
+      </button>
+</footer>
+</div>
+<script>
+    (function () {
+      const decBtn = document.getElementById('counter-dec');
+      const incBtn = document.getElementById('counter-inc');
+      const valEl = document.getElementById('counter-val');
+      let count = 1;
+
+      decBtn.addEventListener('click', () => {
+        if (count > 0) {
+          count -= 1;
+          valEl.textContent = String(count);
+        }
+      });
+
+      incBtn.addEventListener('click', () => {
+        count += 1;
+        valEl.textContent = String(count);
+      });
+
+      const derivedBtn = document.getElementById('mode-derived');
+      const storedBtn = document.getElementById('mode-stored');
+
+      derivedBtn.addEventListener('click', () => {
+        derivedBtn.className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-on-tertiary text-tertiary';
+        storedBtn.className = 'px-2 py-0.5 text-[11px] rounded text-on-surface-variant hover:text-on-surface';
+      });
+
+      storedBtn.addEventListener('click', () => {
+        storedBtn.className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-secondary-container text-on-secondary-container';
+        derivedBtn.className = 'px-2 py-0.5 text-[11px] rounded text-on-surface-variant hover:text-on-surface';
+      });
+
+      const chips = document.querySelectorAll('.field-chip');
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          chips.forEach((c) => {
+            c.className = 'field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline active:scale-95 transition-transform';
+          });
+          chip.className = 'field-chip min-h-[32px] px-2 py-1 text-xs rounded border border-primary bg-surface-container-high text-primary font-bold active:scale-95 transition-transform';
+        });
+      });
+    })();
+  </script>
+</body></html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Quick generate without saving — Passcloud</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ceffdf",
+            "surface-container-lowest": "#000000",
+            "inverse-on-surface": "#55545d",
+            "surface-variant": "#25252f",
+            "on-tertiary": "#006a42",
+            "on-error-container": "#ffb2b9",
+            "surface-dim": "#0d0e14",
+            "on-error": "#490013",
+            "secondary-fixed": "#ffc2cb",
+            "primary": "#b5a0ff",
+            "secondary-dim": "#ff6c8f",
+            "error": "#ff6e84",
+            "outline-variant": "#48474f",
+            "on-primary": "#340091",
+            "primary-fixed": "#a88fff",
+            "tertiary-fixed": "#73ffb7",
+            "surface-container-high": "#1f1f28",
+            "outline": "#76747d",
+            "on-primary-fixed": "#000000",
+            "on-surface": "#f5f2fc",
+            "surface-container-low": "#13131a",
+            "tertiary-dim": "#63f0aa",
+            "secondary": "#ff6c8f",
+            "inverse-primary": "#673cdf",
+            "on-primary-fixed-variant": "#31008b",
+            "on-background": "#f5f2fc",
+            "tertiary-container": "#73ffb7",
+            "inverse-surface": "#fcf8ff",
+            "surface-container": "#191921",
+            "on-secondary-container": "#ffd0d6",
+            "primary-fixed-dim": "#9c7eff",
+            "on-secondary-fixed": "#6e002a",
+            "secondary-container": "#9b0b40",
+            "on-tertiary-container": "#00603c",
+            "primary-container": "#a88fff",
+            "secondary-fixed-dim": "#ffadbb",
+            "error-dim": "#d73357",
+            "error-container": "#a70138",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-tertiary-fixed": "#004b2e",
+            "tertiary-fixed-dim": "#63f0aa",
+            "primary-dim": "#7d55f6",
+            "on-surface-variant": "#acaab3",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary-container": "#270072",
+            "on-secondary": "#480019",
+            "surface-tint": "#b5a0ff",
+            "background": "#0d0e14",
+            "surface-bright": "#2b2b36",
+            "surface-container-highest": "#25252f",
+            "surface": "#0d0e14"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "JetBrains Mono",
+              "Space Grotesk"
+            ],
+            "label": [
+              "JetBrains Mono",
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-mono antialiased selection:bg-secondary selection:text-on-secondary p-4">
+<div class="w-[1280px] max-w-full mx-auto flex flex-col bg-surface border border-outline rounded-lg overflow-hidden">
+<!-- 1. Top Header (32px) -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs leading-none">Passcloud</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-container text-on-surface text-xs hover:border-primary transition-none" type="button">
+<span class="text-tertiary-dim">●</span>
+<span>Personal</span>
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<nav class="flex items-center gap-3 font-body font-mono text-xs tracking-normal ml-1">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<span class="text-outline-variant">/</span>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Generate</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+          Offline
+        </span>
+<button class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded border border-outline bg-surface-container text-on-surface hover:border-secondary hover:text-secondary transition-none" type="button">
+<span class="material-symbols-outlined text-[14px]" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- 2. Work Area (Compact Two-Column Quick Generator, top-aligned intrinsic height) -->
+<main class="p-3">
+<div class="grid grid-cols-12 gap-3 items-start">
+<!-- Left Column: Generator Settings (7 cols) -->
+<section class="col-span-7 border border-outline rounded-lg bg-surface-container-low p-3">
+<div class="flex items-baseline justify-between border-b border-outline-variant pb-2 mb-3">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed">Quick Generate (Ephemeral)</span>
+</div>
+<span class="text-xs text-on-surface-variant">Same master + same recipe = same output</span>
+</div>
+<div class="space-y-3">
+<!-- Site Input -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-semibold text-on-surface" for="site-input">Site</label>
+<span class="text-xs text-tertiary-dim" id="normalization-hint">normalized: example.com</span>
+</div>
+<input class="w-full px-2.5 py-1.5 text-sm font-mono bg-surface-container-lowest border border-outline rounded text-on-surface focus:outline-none focus:border-primary focus:ring-0" id="site-input" type="text" value="example.com"/>
+</div>
+<!-- Optional Login Input -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-semibold text-on-surface" for="login-input">Login (optional)</label>
+<span class="text-xs text-on-surface-variant">included in v3 salt</span>
+</div>
+<input class="w-full px-2.5 py-1.5 text-sm font-mono bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary focus:ring-0" id="login-input" type="text" value="spencer"/>
+</div>
+<!-- v3 Type Selector (6 Passcloud types) -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-semibold text-on-surface">v3 Type</span>
+<span class="text-xs text-on-surface-variant">Argon2id → HMAC-SHA256 · v3 frozen</span>
+</div>
+<div class="grid grid-cols-6 gap-1.5" id="type-selector">
+<button class="type-chip px-2 py-1.5 rounded border border-primary bg-surface-container-high text-primary font-bold text-xs text-center transition-none" data-length="16" data-summary="v3 • Password • 16 chars • a-Z 0-9 !@# • counter 1" data-type="Password" type="button">
+                  Password
+                </button>
+<button class="type-chip px-2 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-center hover:border-primary hover:text-on-surface transition-none" data-length="4" data-summary="v3 • PIN • 4 digits • 0-9 • counter 1" data-type="PIN" type="button">
+                  PIN
+                </button>
+<button class="type-chip px-2 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-center hover:border-primary hover:text-on-surface transition-none" data-length="12" data-summary="v3 • Username • 12 chars • a-z 0-9 • counter 1" data-type="Username" type="button">
+                  Username
+                </button>
+<button class="type-chip px-2 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-center hover:border-primary hover:text-on-surface transition-none" data-length="4" data-summary="v3 • Phrase • 4 words • lowercase • counter 1" data-type="Phrase" type="button">
+                  Phrase
+                </button>
+<button class="type-chip px-2 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-center hover:border-primary hover:text-on-surface transition-none" data-length="12" data-summary="v3 • Pronounceable • 12 chars • a-Z • counter 1" data-type="Pronounceable" type="button">
+                  Pronounceable
+                </button>
+<button class="type-chip px-2 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-center hover:border-primary hover:text-on-surface transition-none" data-length="6" data-summary="v3 • Diceware • 6 words • eff-long • counter 1" data-type="Diceware" type="button">
+                  Diceware
+                </button>
+</div>
+</div>
+<!-- Length / Parameter Controls -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-xs font-semibold text-on-surface">Length / Parameters</span>
+<span class="text-xs text-on-surface-variant">PIN: 4 / 6 / 8 • Diceware: 4–8 words</span>
+</div>
+<div class="flex items-center gap-1.5" id="length-selector">
+<button class="len-chip px-2.5 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs hover:border-primary hover:text-on-surface transition-none" data-len="8" type="button">8</button>
+<button class="len-chip px-2.5 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs hover:border-primary hover:text-on-surface transition-none" data-len="12" type="button">12</button>
+<button class="len-chip px-2.5 py-1 rounded border border-primary bg-surface-container-high text-primary font-bold text-xs transition-none" data-len="16" type="button">16</button>
+<button class="len-chip px-2.5 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs hover:border-primary hover:text-on-surface transition-none" data-len="24" type="button">24</button>
+<button class="len-chip px-2.5 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs hover:border-primary hover:text-on-surface transition-none" data-len="32" type="button">32</button>
+<button class="len-chip px-2.5 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs hover:border-primary hover:text-on-surface transition-none" data-len="64" type="button">64</button>
+</div>
+</div>
+<!-- Password Settings Summary Row -->
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant text-xs">
+<span class="text-tertiary-dim" id="settings-summary">v3 • Password • 16 chars • a-Z 0-9 !@# • counter 1</span>
+<span class="text-on-surface-variant">fingerprint: <span class="text-primary">maroon outsmart</span></span>
+</div>
+</div>
+</section>
+<!-- Right Column: Ephemeral Preview & Actions (5 cols) -->
+<section class="col-span-5 border border-outline rounded-lg bg-surface-container-low p-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2 mb-3">
+<span class="text-xs font-semibold text-on-surface">Ephemeral Output</span>
+<span class="px-2 py-0.5 rounded border border-secondary text-secondary text-xs font-bold tracking-tight">EPHEMERAL • NOT SAVED</span>
+</div>
+<!-- Masked Password Output in Lip Gloss box -->
+<div class="border border-primary rounded-lg bg-surface-container-lowest px-3 py-3 mb-3 flex items-center justify-between">
+<span class="text-lg font-mono tracking-widest text-on-surface select-all" id="password-output">••••••••••••••••</span>
+<span class="text-xs text-on-surface-variant" id="visibility-badge">masked</span>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-2 mb-3">
+<button class="px-3 py-1.5 rounded border border-primary bg-surface-container-high text-primary font-bold text-xs hover:bg-primary hover:text-on-primary transition-none" id="btn-copy" type="button">
+              [c] Copy
+            </button>
+<button class="px-3 py-1.5 rounded border border-outline text-on-surface text-xs hover:border-primary hover:text-primary transition-none" id="btn-reveal" type="button">
+              [r] Reveal
+            </button>
+<button class="px-3 py-1.5 rounded border border-outline-variant text-on-surface-variant text-xs hover:border-tertiary-dim hover:text-tertiary-dim transition-none" id="btn-save" type="button">
+              [s] Save as item
+            </button>
+</div>
+<!-- Compact Derivation Note -->
+<p class="text-xs text-on-surface-variant leading-relaxed border-t border-outline-variant pt-2">
+            Derived deterministically from master key + recipe. Clearing memory discards output.
+          </p>
+</section>
+</div>
+</main>
+<!-- 3. Persistent 140px Bottom Terminal / Command Dock -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2 font-body font-mono text-xs">
+<!-- 3 Sanitized Activity Lines -->
+<div class="space-y-0.5 text-xs leading-tight" id="activity-log">
+<div class="text-tertiary-dim">✓ derived ephemeral password for example.com (v3, Password 16) — not saved</div>
+<div class="text-on-surface-variant">• normalization: example.com • counter 1</div>
+<div class="text-on-surface-variant">• ready: press c to copy, r to reveal, or s to save as item</div>
+</div>
+<!-- Editable Command Prompt Row -->
+<div class="flex items-center gap-2 border border-outline-variant rounded bg-surface-container-lowest px-2.5 py-1">
+<span class="text-on-surface-variant shrink-0">App command</span>
+<span class="text-primary font-bold shrink-0">personal &gt;</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-xs font-mono text-on-surface focus:ring-0 focus:outline-none" id="command-input" type="text" value="generate example.com"/>
+<span class="text-on-surface-variant shrink-0">Tab: complete • ↑↓: history</span>
+<button class="px-2.5 py-0.5 rounded border border-primary text-primary font-bold hover:bg-primary hover:text-on-primary transition-none shrink-0" id="btn-run" type="button">
+          Run
+        </button>
+</div>
+<!-- Bottom Status / Help Row -->
+<div class="flex justify-between items-center text-xs text-on-surface-variant">
+<div>
+<span class="text-on-surface">c</span> copy •
+          <span class="text-on-surface">r</span> reveal •
+          <span class="text-on-surface">s</span> save as item •
+          <span class="text-on-surface">?</span> help
+        </div>
+<div>
+          passcloud • offline • ? help
+        </div>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const outputEl = document.getElementById('password-output');
+      const badgeEl = document.getElementById('visibility-badge');
+      const btnReveal = document.getElementById('btn-reveal');
+      const btnCopy = document.getElementById('btn-copy');
+      const summaryEl = document.getElementById('settings-summary');
+      const typeChips = document.querySelectorAll('.type-chip');
+      const lenChips = document.querySelectorAll('.len-chip');
+      const siteInput = document.getElementById('site-input');
+      const normHint = document.getElementById('normalization-hint');
+
+      let revealed = false;
+      const sampleSecret = 'k9#Pm2$vLx8!qR4w';
+
+      btnReveal.addEventListener('click', () => {
+        revealed = !revealed;
+        outputEl.textContent = revealed ? sampleSecret : '••••••••••••••••';
+        badgeEl.textContent = revealed ? 'visible' : 'masked';
+        btnReveal.textContent = revealed ? '[r] Hide' : '[r] Reveal';
+      });
+
+      btnCopy.addEventListener('click', () => {
+        btnCopy.textContent = '[c] Copied!';
+        setTimeout(() => {
+          btnCopy.textContent = '[c] Copy';
+        }, 1200);
+      });
+
+      typeChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          typeChips.forEach(c => {
+            c.classList.remove('border-primary', 'bg-surface-container-high', 'text-primary', 'font-bold');
+            c.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant');
+          });
+          chip.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant');
+          chip.classList.add('border-primary', 'bg-surface-container-high', 'text-primary', 'font-bold');
+          summaryEl.textContent = chip.getAttribute('data-summary');
+        });
+      });
+
+      lenChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          lenChips.forEach(c => {
+            c.classList.remove('border-primary', 'bg-surface-container-high', 'text-primary', 'font-bold');
+            c.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant');
+          });
+          chip.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant');
+          chip.classList.add('border-primary', 'bg-surface-container-high', 'text-primary', 'font-bold');
+        });
+      });
+
+      siteInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0] || '—';
+        normHint.textContent = 'normalized: ' + val;
+      });
+    })();
+  </script>
+</body></html>

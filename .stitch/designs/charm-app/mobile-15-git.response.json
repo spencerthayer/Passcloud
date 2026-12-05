@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "15805035680172070812",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/d822e42819df4334b38af3b31c9d7f7a",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/d822e42819df4334b38af3b31c9d7f7a:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/db9d0a930a4949d09314cfab39aa6223",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/db9d0a930a4949d09314cfab39aa6223:download",
+              "mimeType": "text/html"
+            },
+            "id": "67665af7d64d49d6a81ff1475e2c96c1",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "2446",
+            "title": "Git & folder setup",
+            "prompt": "Design a 390x844 mobile phone PWA screen titled \"Git & folder setup\" for Passcloud using the Charm TUI (Bubble Tea / Lip Gloss / Huh) dark monospace aesthetic.\n\nLayout & Constraints:\n- 12px outer inset, 8-12px vertical gaps, intrinsic-height content (no full-height spacers), 44px minimum tap targets, full-word tap labels, no horizontal overflow.\n- Top header: compact breadcrumb header with named Back route button \"← Sync\", \"Passcloud\" badge, and breadcrumb \"Personal › Sync › Git & folder\".\n- Main scrolling body with sequential setup sections:\n  1. Git Connection Form:\n     - HTTPS remote input: \"https://git.example.com/me/vault.git\"\n     - Branch input: \"main\"\n     - Auth selector: \"Token\" (selected, showing masked token input \"••••••••••••••\" and validation badge \"Valid format\") vs \"SSH (native desktop supported)\"\n     - \"Test connection\" button (44px height)\n     - Device-local credential note: \"Sync credentials stored encrypted on THIS device, never in URL or shared repo.\"\n  2. Repository Layout & Opaque Tree:\n     - Toggle/radio options: \"Shared repository (per-vault folders)\" (selected) vs \"Separate repository\"\n     - Short opaque file tree preview:\n       vault-id/\n         vault.json\n         items/\n           opaque-id.pc\n     - Commit metadata disclosure box: \"Item counts, file sizes, timing and git history remain visible; item contents encrypted.\"\n  3. Folder Alternative:\n     - \"Choose existing encrypted vault folder\" and \"Create new folder\" buttons\n     - Note: \"No password destructive overwrite.\"\n- Footer: single row of 44px tap-target action buttons: \"Test\", \"Save\", \"Commands\", \"Help\".",
+            "name": "projects/15698330418037271002/screens/67665af7d64d49d6a81ff1475e2c96c1",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "surface_dim": "#0d0e14",
+                "on_secondary_container": "#ffd0d6",
+                "surface_container_low": "#13131a",
+                "primary_fixed_dim": "#9c7eff",
+                "on_surface_variant": "#acaab3",
+                "on_primary_fixed": "#000000",
+                "surface_container_high": "#1f1f28",
+                "on_primary": "#340091",
+                "on_secondary_fixed_variant": "#9f1042",
+                "outline_variant": "#48474f",
+                "background": "#0d0e14",
+                "secondary_fixed_dim": "#ffadbb",
+                "secondary_container": "#9b0b40",
+                "secondary_fixed": "#ffc2cb",
+                "primary_dim": "#7d55f6",
+                "surface_container_highest": "#25252f",
+                "tertiary_container": "#73ffb7",
+                "primary_fixed": "#a88fff",
+                "inverse_surface": "#fcf8ff",
+                "surface_tint": "#b5a0ff",
+                "tertiary_dim": "#63f0aa",
+                "secondary_dim": "#ff6c8f",
+                "surface_container_lowest": "#000000",
+                "surface_bright": "#2b2b36",
+                "on_tertiary": "#006a42",
+                "on_primary_fixed_variant": "#31008b",
+                "on_secondary_fixed": "#6e002a",
+                "surface": "#0d0e14",
+                "error": "#ff6e84",
+                "on_surface": "#f5f2fc",
+                "on_background": "#f5f2fc",
+                "error_dim": "#d73357",
+                "on_error": "#490013",
+                "on_error_container": "#ffb2b9",
+                "on_tertiary_container": "#00603c",
+                "error_container": "#a70138",
+                "on_tertiary_fixed": "#004b2e",
+                "inverse_primary": "#673cdf",
+                "tertiary_fixed": "#73ffb7",
+                "on_secondary": "#480019",
+                "on_tertiary_fixed_variant": "#006b43",
+                "primary": "#b5a0ff",
+                "on_primary_container": "#270072",
+                "surface_variant": "#25252f",
+                "inverse_on_surface": "#55545d",
+                "tertiary_fixed_dim": "#63f0aa",
+                "outline": "#76747d",
+                "surface_container": "#191921",
+                "tertiary": "#ceffdf",
+                "primary_container": "#a88fff",
+                "secondary": "#ff6c8f"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "tertiary_dim": "#63f0aa",
+                    "surface_tint": "#b5a0ff",
+                    "on_error_container": "#ffb2b9",
+                    "surface_container_high": "#1f1f28",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_tertiary_container": "#00603c",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_secondary_fixed": "#6e002a",
+                    "inverse_surface": "#fcf8ff",
+                    "on_secondary_container": "#ffd0d6",
+                    "secondary_dim": "#ff6c8f",
+                    "error_dim": "#d73357",
+                    "primary_fixed": "#a88fff",
+                    "on_primary_fixed_variant": "#31008b",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "surface_container_lowest": "#000000",
+                    "on_primary_fixed": "#000000",
+                    "surface_bright": "#2b2b36",
+                    "primary_fixed_dim": "#9c7eff",
+                    "inverse_on_surface": "#55545d",
+                    "surface_container_highest": "#25252f",
+                    "on_tertiary": "#006a42",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_surface": "#f5f2fc",
+                    "outline_variant": "#48474f",
+                    "secondary": "#ff6c8f",
+                    "secondary_container": "#9b0b40",
+                    "background": "#0d0e14",
+                    "on_tertiary_fixed": "#004b2e",
+                    "inverse_primary": "#673cdf",
+                    "primary_dim": "#7d55f6",
+                    "on_error": "#490013",
+                    "on_primary_container": "#270072",
+                    "surface_container": "#191921",
+                    "surface_container_low": "#13131a",
+                    "on_surface_variant": "#acaab3",
+                    "primary_container": "#a88fff",
+                    "on_secondary": "#480019",
+                    "surface_variant": "#25252f",
+                    "surface": "#0d0e14",
+                    "surface_dim": "#0d0e14",
+                    "outline": "#76747d",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "tertiary_container": "#73ffb7",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_background": "#f5f2fc",
+                    "error": "#ff6e84",
+                    "tertiary": "#ceffdf",
+                    "on_primary": "#340091",
+                    "error_container": "#a70138",
+                    "primary": "#b5a0ff"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the **Git & folder setup** mobile screen (`Git & folder setup`) for Passcloud at **390×844** using the existing **Charm TUI** design system (`[Design_System]`).\n\n### Key Design Details\n- **Compact Breadcrumb Header**: Named back route (`← Sync`), `Passcloud` badge, and breadcrumb (`Personal › Sync › Git & folder`).\n- **1. Git Connection**:\n  - HTTPS remote (`https://git.example.com/me/vault.git`) and branch (`main`) inputs.\n  - Auth selector with **Token** (masked input + `Valid format` validation badge) and **SSH (native desktop supported)**.\n  - **Test connection** button and explicit device-local credential note (*\"Sync credentials stored encrypted on THIS device, never in URL or shared repo.\"*).\n- **2. Repository Layout & Opaque Tree**:\n  - Selector for **Shared repository (per-vault folders)** vs. **Separate repository**.\n  - Short opaque tree preview (`vault-id/vault.json` and `items/opaque-id.pc`) with no plaintext item names.\n  - Truthful metadata disclosure (*\"Item counts, file sizes, timing and git history remain visible; item contents encrypted.\"*).\n- **3. Folder Alternative**:\n  - **Choose existing encrypted vault folder** and **Create new folder** actions, with a *\"No password destructive overwrite\"* safeguard note.\n- **Footer Actions**: Single row of 44px tap targets (`Test`, `Save`, `Commands`, `Help`) with full-word labels."
+    },
+    {
+      "suggestion": "Show the SSH selected state on desktop"
+    },
+    {
+      "suggestion": "Design the Sync status & conflict resolution screen"
+    },
+    {
+      "suggestion": "Refine the validation error state"
+    }
+  ]
+}

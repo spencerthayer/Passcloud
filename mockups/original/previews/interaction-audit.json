@@ -1,0 +1,30 @@
+{
+  "passed": [
+    "Search preserves input and returns two matches",
+    "Favorites count",
+    "Stored filter preserves focus",
+    "No-results state",
+    "Terminal opens item",
+    "Command shortcut",
+    "Escape closes dialog",
+    "Editor escapes markup",
+    "Reload discards edits",
+    "Stored sample creation",
+    "v3 password output",
+    "v3 pin output",
+    "v3 username output",
+    "v3 phrase output",
+    "v3 noun output",
+    "v3 diceware output",
+    "Clipboard accepted write",
+    "URL normalization",
+    "Counter-zero error",
+    "No-charset error",
+    "Annual override",
+    "Unknown command error",
+    "Light theme",
+    "Separate mobile detail route",
+    "Mobile commands",
+    "Visual unlock clears input"
+  ]
+}

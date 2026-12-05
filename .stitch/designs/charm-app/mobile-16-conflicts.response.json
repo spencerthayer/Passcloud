@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "2362286748783070023",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/1a76fbdb4b5e4cca8431d573fe3f9161",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/1a76fbdb4b5e4cca8431d573fe3f9161:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/896aeee80e1b48b79e786b931bb75fb5",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/896aeee80e1b48b79e786b931bb75fb5:download",
+              "mimeType": "text/html"
+            },
+            "id": "3520c3c7fef645e68990f891f8bcfd34",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1938",
+            "title": "Sync conflict resolution",
+            "prompt": "Passcloud mobile PWA screen (390x844) in Charm TUI style (dark background, JetBrains Mono monospace typography, Lip Gloss rounded borders, purple/green/red semantic accents).\n\nTop header:\n- Named Back button '← Sync' (44px tap target) on the left, 'Passcloud' pill badge on the right, and compact breadcrumb 'Personal › Sync › Conflict'.\n- Screen title: 'Sync conflict resolution' with status badge '1 unresolved; local data safe'.\n\nMain scrolling body (12px outer inset, 10px vertical gaps, intrinsic-height cards, no full-height spacers):\n1. Item & Conflict Summary Card:\n   - '# GitHub' (github.com) with 'CONFLICT' badge.\n   - Stacked Local / Remote switcher: two 44px segmented buttons '[Local • Pixel 8]' (active) and '[Remote • MacBook Pro]'.\n   - Metadata row: 'Local: Today, 14:22' vs 'Remote: Today, 13:50'.\n\n2. Field Differences (stacked compact diff cards, secret values masked):\n   - 'Password' (DERIVED v3):\n     - Recipe diff highlighted: 'Counter: Local 2 vs Remote 1'\n     - '16 chars • a-Z 0-9 !@#'\n     - Masked value: '••••••••••••••••'\n   - 'One-time code (TOTP)' (STORED SECRET badge):\n     - 'Local: updated • Remote: unchanged'\n     - Masked value: '••••••' (never reveals or merges ciphertext)\n   - 'Notes' (Non-conflicting):\n     - 'Local: Recovery codes in safe (updated)'\n\n3. Deletion-vs-Edit Extra Case Row:\n   - Compact warning card: 'Deletion vs. edit: AWS Console'\n   - 'Local edited (Today, 14:05) vs Remote deleted. Requires explicit choice.'\n\n4. Preview & Safety Note:\n   - 'Loser revision preserved encrypted in history. Preview before commit; no silent time-based overwrite.'\n\nFooter Actions (two rows, 44px minimum tap targets, full-word labels, no clipped key hints):\n- Row 1: 'Keep local' (primary purple), 'Keep remote'\n- Row 2: 'Merge non-conflicting', 'Cancel'",
+            "name": "projects/15698330418037271002/screens/3520c3c7fef645e68990f891f8bcfd34",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "on_primary_fixed": "#000000",
+                "primary_dim": "#7d55f6",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_error": "#490013",
+                "on_secondary": "#480019",
+                "background": "#0d0e14",
+                "surface_container_high": "#1f1f28",
+                "on_background": "#f5f2fc",
+                "error_container": "#a70138",
+                "surface_dim": "#0d0e14",
+                "primary": "#b5a0ff",
+                "inverse_on_surface": "#55545d",
+                "inverse_primary": "#673cdf",
+                "on_primary_fixed_variant": "#31008b",
+                "secondary_dim": "#ff6c8f",
+                "on_tertiary_fixed_variant": "#006b43",
+                "surface_bright": "#2b2b36",
+                "outline_variant": "#48474f",
+                "on_primary_container": "#270072",
+                "primary_container": "#a88fff",
+                "outline": "#76747d",
+                "on_tertiary_container": "#00603c",
+                "on_surface_variant": "#acaab3",
+                "secondary_fixed": "#ffc2cb",
+                "surface_variant": "#25252f",
+                "surface_tint": "#b5a0ff",
+                "on_secondary_container": "#ffd0d6",
+                "on_tertiary_fixed": "#004b2e",
+                "surface": "#0d0e14",
+                "tertiary_fixed": "#73ffb7",
+                "tertiary": "#ceffdf",
+                "surface_container_lowest": "#000000",
+                "on_error_container": "#ffb2b9",
+                "on_surface": "#f5f2fc",
+                "tertiary_fixed_dim": "#63f0aa",
+                "primary_fixed_dim": "#9c7eff",
+                "on_primary": "#340091",
+                "secondary": "#ff6c8f",
+                "error": "#ff6e84",
+                "surface_container": "#191921",
+                "inverse_surface": "#fcf8ff",
+                "secondary_fixed_dim": "#ffadbb",
+                "tertiary_dim": "#63f0aa",
+                "surface_container_highest": "#25252f",
+                "surface_container_low": "#13131a",
+                "tertiary_container": "#73ffb7",
+                "on_secondary_fixed": "#6e002a",
+                "primary_fixed": "#a88fff",
+                "secondary_container": "#9b0b40",
+                "error_dim": "#d73357",
+                "on_tertiary": "#006a42"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_container": "#191921",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "surface": "#0d0e14",
+                    "background": "#0d0e14",
+                    "primary_fixed_dim": "#9c7eff",
+                    "on_primary_fixed": "#000000",
+                    "on_secondary": "#480019",
+                    "on_primary_container": "#270072",
+                    "on_tertiary": "#006a42",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "on_error_container": "#ffb2b9",
+                    "error_dim": "#d73357",
+                    "error_container": "#a70138",
+                    "error": "#ff6e84",
+                    "secondary": "#ff6c8f",
+                    "surface_variant": "#25252f",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_secondary_fixed": "#6e002a",
+                    "tertiary_fixed": "#73ffb7",
+                    "tertiary_container": "#73ffb7",
+                    "primary_fixed": "#a88fff",
+                    "on_error": "#490013",
+                    "surface_container_low": "#13131a",
+                    "on_tertiary_fixed": "#004b2e",
+                    "outline_variant": "#48474f",
+                    "surface_container_high": "#1f1f28",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "inverse_primary": "#673cdf",
+                    "surface_tint": "#b5a0ff",
+                    "surface_dim": "#0d0e14",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface_container_lowest": "#000000",
+                    "on_secondary_container": "#ffd0d6",
+                    "surface_container_highest": "#25252f",
+                    "secondary_container": "#9b0b40",
+                    "primary_container": "#a88fff",
+                    "surface_bright": "#2b2b36",
+                    "inverse_surface": "#fcf8ff",
+                    "on_background": "#f5f2fc",
+                    "tertiary_dim": "#63f0aa",
+                    "primary_dim": "#7d55f6",
+                    "inverse_on_surface": "#55545d",
+                    "outline": "#76747d",
+                    "on_tertiary_container": "#00603c",
+                    "secondary_dim": "#ff6c8f",
+                    "tertiary": "#ceffdf",
+                    "on_surface": "#f5f2fc",
+                    "primary": "#b5a0ff",
+                    "on_primary": "#340091",
+                    "on_surface_variant": "#acaab3"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the mobile **Sync conflict resolution** screen for Passcloud (`390×844` phone PWA) using the **Charm TUI** design system.\n\n### Key Design Highlights\n- **Header & Status**: Named `← Sync` back route, `Passcloud` badge, `Personal › Sync › Conflict` breadcrumb, and the `1 unresolved; local data safe` status indicator.\n- **Stacked Local / Remote Switcher**: Full-width 44px+ segmented controls comparing `[Local • Pixel 8]` (`Today, 14:22`) against `[Remote • MacBook Pro]` (`Today, 13:50`) for **GitHub** (`github.com`).\n- **Masked Field & Recipe Diffs**:\n  - **Password (`DERIVED v3`)**: Highlights `Counter: Local 2 vs Remote 1` with `16 chars • a-Z 0-9 !@#` and masked output (`••••••••••••••••`).\n  - **One-time code (TOTP) (`STORED SECRET`)**: Shows `Local: updated • Remote: unchanged` with masked ciphertext (`••••••`).\n  - **Notes (`Non-conflicting`)**: Shows `Local: Recovery codes in safe (updated)`.\n- **Deletion-vs.-Edit Case Row**: Dedicated warning card for `AWS Console` (`Local edited (Today, 14:05) vs Remote deleted. Requires explicit choice.`).\n- **Safety & Footer Actions**: Explicit note that the loser revision is preserved encrypted in history with preview before commit, paired with two-row 44px+ tap targets: **Keep local**, **Keep remote**, **Merge non-conflicting**, and **Cancel**."
+    },
+    {
+      "suggestion": "Design the desktop Sync conflict resolution view"
+    },
+    {
+      "suggestion": "Show the Preview before commit modal state"
+    },
+    {
+      "suggestion": "Adjust the Local vs Remote diff layout"
+    }
+  ]
+}

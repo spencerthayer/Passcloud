@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Token &amp; Recovery-Seed Recipes</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#b5a0ff",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-error-container": "#ffb2b9",
+            "primary-fixed": "#a88fff",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-container": "#191921",
+            "primary-container": "#a88fff",
+            "surface-container-lowest": "#000000",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-secondary": "#480019",
+            "on-surface": "#f5f2fc",
+            "error-dim": "#d73357",
+            "surface-container-low": "#13131a",
+            "tertiary-fixed": "#73ffb7",
+            "tertiary-container": "#73ffb7",
+            "tertiary-dim": "#63f0aa",
+            "tertiary": "#ceffdf",
+            "on-error": "#490013",
+            "error-container": "#a70138",
+            "inverse-primary": "#673cdf",
+            "on-tertiary": "#006a42",
+            "secondary-container": "#9b0b40",
+            "primary-dim": "#7d55f6",
+            "secondary-fixed": "#ffc2cb",
+            "surface-bright": "#2b2b36",
+            "outline": "#76747d",
+            "secondary": "#ff6c8f",
+            "on-background": "#f5f2fc",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-dim": "#0d0e14",
+            "surface-container-highest": "#25252f",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-secondary-fixed": "#6e002a",
+            "on-primary-container": "#270072",
+            "outline-variant": "#48474f",
+            "error": "#ff6e84",
+            "inverse-surface": "#fcf8ff",
+            "secondary-dim": "#ff6c8f",
+            "inverse-on-surface": "#55545d",
+            "on-surface-variant": "#acaab3",
+            "primary-fixed-dim": "#9c7eff",
+            "surface": "#0d0e14",
+            "on-primary-fixed": "#000000",
+            "on-primary": "#340091",
+            "surface-variant": "#25252f",
+            "on-tertiary-container": "#00603c",
+            "background": "#0d0e14",
+            "on-primary-fixed-variant": "#31008b",
+            "primary": "#b5a0ff",
+            "surface-container-high": "#1f1f28",
+            "on-secondary-container": "#ffd0d6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["JetBrains Mono", "monospace"],
+            "display": ["JetBrains Mono", "monospace"],
+            "body": ["JetBrains Mono", "monospace"],
+            "label": ["JetBrains Mono", "monospace"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-size: 15px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-mono antialiased p-3">
+<!-- Compact Intrinsic-Height Terminal Window (~1280px wide, ~680px tall) -->
+<div class="max-w-[1280px] mx-auto bg-surface border border-outline rounded-lg overflow-hidden">
+<!-- 1. HEADER (32-34px) -->
+<header class="bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto h-[34px] font-body font-mono text-sm tracking-normal">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="text-xs text-on-surface-variant hover:text-primary transition-none flex items-center gap-1 border border-outline-variant rounded px-2 py-0.5 bg-surface-container-low" type="button">
+<span class="text-on-surface-variant">vault:</span>
+<span class="text-tertiary font-semibold">Personal</span>
+<span class="text-on-surface-variant">▾</span>
+</button>
+</div>
+<nav class="hidden md:flex items-center gap-5 text-xs">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-dim flex items-center gap-1">
+<span class="material-symbols-outlined" data-icon="sync">sync</span>
+<span>synced via git</span>
+</span>
+<button class="text-secondary hover:text-on-surface border border-outline-variant rounded px-2 py-0.5 bg-surface-container-low transition-none font-semibold" type="button">
+          [Lock]
+        </button>
+</div>
+</header>
+<!-- 2. MAIN CONTENT (top-aligned intrinsic-height two-column layout, 8px outer gutter, 10px pane padding, 12px section gaps) -->
+<main class="p-2 flex flex-col gap-3">
+<!-- Top bar inside content -->
+<div class="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
+<div class="flex items-center gap-4">
+<h1 class="text-sm font-bold text-primary"># Token and recovery-seed recipes</h1>
+<div class="flex items-center gap-1.5 text-xs">
+<button class="px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none" id="tab-token" type="button">[Token]</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" id="tab-bip39" type="button">[BIP39 seed]</button>
+</div>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<button class="px-2.5 py-0.5 rounded border border-tertiary-dim text-tertiary hover:bg-surface-container-high transition-none font-semibold" id="btn-save-recipe" type="button">[Save recipe]</button>
+<button class="px-2.5 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface transition-none" type="button">[Cancel]</button>
+</div>
+</div>
+<!-- Two-column layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+<!-- LEFT COLUMN (Token Derivation Editor - active) -->
+<section class="lg:col-span-7 border border-primary rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<div class="flex items-center gap-2">
+<span class="text-primary font-bold text-xs">▼ Token Recipe</span>
+</div>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container">DERIVED · Token v1</span>
+</div>
+<!-- Label & Counter row -->
+<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+<div class="sm:col-span-7 flex flex-col gap-1">
+<label class="text-xs text-on-surface-variant" for="token-label">Label</label>
+<input class="w-full bg-surface border border-outline-variant focus:border-primary focus:ring-0 rounded px-2.5 py-1 text-xs text-on-surface font-mono" id="token-label" type="text" value="staging-api"/>
+</div>
+<div class="sm:col-span-5 flex flex-col gap-1">
+<label class="text-xs text-on-surface-variant">Counter</label>
+<div class="flex items-center gap-2">
+<span class="px-3 py-1 bg-surface border border-outline-variant rounded text-xs text-tertiary font-bold" id="counter-value">1</span>
+<button class="px-2.5 py-1 rounded border border-primary-dim text-primary hover:bg-surface-container-high text-xs font-semibold transition-none" id="btn-stage-counter" type="button">[+1 Stage]</button>
+</div>
+</div>
+</div>
+<!-- Encoding & Bits selectors -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div class="flex flex-col gap-1">
+<span class="text-xs text-on-surface-variant">Encoding</span>
+<div class="flex flex-wrap items-center gap-1.5 text-xs" id="encoding-group">
+<button class="encoding-btn px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none" data-encoding="hex" type="button">[hex]</button>
+<button class="encoding-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-encoding="base32" type="button">[base32]</button>
+<button class="encoding-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-encoding="base64url" type="button">[base64url]</button>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="text-xs text-on-surface-variant">Bits</span>
+<div class="flex flex-wrap items-center gap-1.5 text-xs" id="bits-group">
+<button class="bits-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-bits="128" type="button">[128]</button>
+<button class="bits-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-bits="192" type="button">[192]</button>
+<button class="bits-btn px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none" data-bits="256" type="button">[256]</button>
+<button class="bits-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-bits="512" type="button">[512]</button>
+</div>
+</div>
+</div>
+<!-- Output row -->
+<div class="border border-outline-variant rounded bg-surface p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<div class="flex flex-col gap-0.5">
+<span class="text-[11px] text-on-surface-variant">Derived Output</span>
+<code class="text-sm text-secondary font-bold tracking-wider" id="token-output">••••••••••••••••••••••••••••••••</code>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<button class="px-2.5 py-1 rounded border border-tertiary-dim text-tertiary hover:bg-surface-container-high transition-none font-semibold" id="btn-copy-token" type="button">[Copy]</button>
+<button class="px-2.5 py-1 rounded border border-secondary text-secondary hover:bg-surface-container-high transition-none font-semibold" id="btn-reveal-token" type="button">[Reveal (confirm)]</button>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant">
+              Reveal/export requires explicit confirmation and auto-hides.
+            </p>
+</div>
+</section>
+<!-- RIGHT COLUMN (Compact BIP39 Recipe Disclosure - closed/collapsed reference) -->
+<section class="lg:col-span-5 border border-outline-variant rounded-lg p-2.5 bg-surface-container-low flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2 border-b border-outline-variant pb-1.5 flex-wrap">
+<span class="text-xs font-bold text-on-surface">▶ BIP39 Recovery Seed (Closed Reference)</span>
+<div class="flex items-center gap-1.5">
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-tertiary-container text-on-tertiary-container">DERIVED · Seed v1</span>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container">STORED SECRET</span>
+</div>
+</div>
+<!-- Word count selector -->
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs text-on-surface-variant">Word count</span>
+<div class="flex items-center gap-1.5 text-xs">
+<button class="px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none" type="button">[12 words]</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" type="button">[24 words]</button>
+</div>
+</div>
+<!-- Masked word list preview -->
+<div class="border border-outline-variant rounded bg-surface p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<code class="text-xs text-on-surface-variant" id="bip39-output">•••• •••• •••• •••• •••• •••• (12 words masked)</code>
+<button class="px-2 py-0.5 rounded border border-secondary text-secondary hover:bg-surface-container-high text-xs font-semibold transition-none" id="btn-reveal-bip39" type="button">[Confirm &amp; Reveal]</button>
+</div>
+</div>
+<!-- Origin labels -->
+<div class="flex flex-col gap-1 text-[11px] border-t border-outline-variant pt-2">
+<div class="flex items-center gap-2">
+<span class="text-tertiary font-bold">●</span>
+<span class="text-on-surface">Derived mnemonic (Seed v1 · versioned recipe)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-secondary font-bold">●</span>
+<span class="text-on-surface-variant">Externally issued stored recovery seed (STORED SECRET)</span>
+</div>
+</div>
+<!-- Warning disclosure box -->
+<div class="border border-error-dim rounded bg-surface-container p-2 text-[11px] text-on-error-container leading-relaxed">
+            Anyone with the master password and this recipe can recreate this seed; changing the master changes it. This is NOT an account-recovery method for Passcloud.
+          </div>
+</section>
+</div>
+</main>
+<!-- 3. TERMINAL DOCK (140px, immediately below main content) -->
+<section class="border-t border-outline bg-surface-container-low px-4 py-2 flex flex-col justify-between h-[140px]">
+<!-- 3 sanitized activity lines -->
+<div class="flex flex-col gap-0.5 text-xs text-on-surface-variant leading-tight" id="activity-log">
+<div>• opened token &amp; recovery-seed recipes (staging-api, counter 1)</div>
+<div>• derived Token v1 ready (256-bit hex, masked)</div>
+<div>• synced vault personal via git (main)</div>
+</div>
+<!-- Editable input row -->
+<div class="flex items-center gap-2 border border-outline-variant rounded bg-surface px-2.5 py-1">
+<span class="text-[11px] text-on-surface-variant font-semibold shrink-0">App command</span>
+<span class="text-xs text-primary font-bold shrink-0">personal &gt;</span>
+<input aria-label="App command" class="flex-1 bg-transparent border-0 p-0 text-xs text-on-surface focus:ring-0 font-mono" id="cmd-input" type="text" value="generate token staging-api"/>
+<span class="hidden sm:inline text-[11px] text-on-surface-variant shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="px-2 py-0.5 rounded border border-primary text-primary hover:bg-surface-container-high text-xs font-bold transition-none shrink-0" id="btn-run-cmd" type="button">[Run]</button>
+</div>
+</section>
+<!-- Bottom status/help row (Footer) -->
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 font-body font-mono text-xs">
+<div class="text-on-surface-variant dark:text-on-surface-variant">
+        c copy • r reveal • ? help • L lock
+      </div>
+<div class="text-on-surface-variant dark:text-on-surface-variant">
+        passcloud • git: main (synced) • ? help • L lock
+      </div>
+</footer>
+</div>
+<script>
+    (function () {
+      const counterEl = document.getElementById('counter-value');
+      const stageBtn = document.getElementById('btn-stage-counter');
+      const encodingBtns = document.querySelectorAll('.encoding-btn');
+      const bitsBtns = document.querySelectorAll('.bits-btn');
+      const tokenOutput = document.getElementById('token-output');
+      const copyBtn = document.getElementById('btn-copy-token');
+      const revealTokenBtn = document.getElementById('btn-reveal-token');
+      const bip39Output = document.getElementById('bip39-output');
+      const revealBip39Btn = document.getElementById('btn-reveal-bip39');
+      const activityLog = document.getElementById('activity-log');
+
+      let counter = 1;
+      let currentEncoding = 'hex';
+      let currentBits = '256';
+      let tokenTimer = null;
+      let bip39Timer = null;
+
+      function pushLog(msg) {
+        const lines = Array.from(activityLog.children).slice(-2);
+        activityLog.innerHTML = '';
+        lines.forEach((el) => activityLog.appendChild(el));
+        const div = document.createElement('div');
+        div.textContent = '• ' + msg;
+        activityLog.appendChild(div);
+      }
+
+      stageBtn.addEventListener('click', () => {
+        counter += 1;
+        counterEl.textContent = String(counter);
+        pushLog(`staged counter ${counter} for staging-api (${currentBits}-bit ${currentEncoding})`);
+      });
+
+      encodingBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          encodingBtns.forEach((b) => {
+            b.className = 'encoding-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none';
+          });
+          btn.className = 'encoding-btn px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none';
+          currentEncoding = btn.dataset.encoding;
+          pushLog(`derived v3 token ready (${currentBits}-bit ${currentEncoding}, masked)`);
+        });
+      });
+
+      bitsBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bitsBtns.forEach((b) => {
+            b.className = 'bits-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none';
+          });
+          btn.className = 'bits-btn px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none';
+          currentBits = btn.dataset.bits;
+          pushLog(`derived v3 token ready (${currentBits}-bit ${currentEncoding}, masked)`);
+        });
+      });
+
+      copyBtn.addEventListener('click', () => {
+        pushLog(`copied derived token to clipboard (staging-api, masked)`);
+      });
+
+      revealTokenBtn.addEventListener('click', () => {
+        if (tokenTimer) clearTimeout(tokenTimer);
+        tokenOutput.textContent = '9f4a8c2e1b7d03e6a5c9f1208b4e7d3a';
+        pushLog('revealed derived token temporarily (auto-hides in 4s)');
+        tokenTimer = setTimeout(() => {
+          tokenOutput.textContent = '••••••••••••••••••••••••••••••••';
+        }, 4000);
+      });
+
+      revealBip39Btn.addEventListener('click', () => {
+        if (bip39Timer) clearTimeout(bip39Timer);
+        bip39Output.textContent = 'orbit velvet timber pulse canyon drift ... (auto-hides)';
+        pushLog('revealed BIP39 reference temporarily (auto-hides in 4s)');
+        bip39Timer = setTimeout(() => {
+          bip39Output.textContent = '•••• •••• •••• •••• •••• •••• (12 words masked)';
+        }, 4000);
+      });
+    })();
+  </script>
+</body></html>

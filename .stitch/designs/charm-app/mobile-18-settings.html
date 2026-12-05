@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Security, appearance &amp; app settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#490013",
+            "tertiary-fixed-dim": "#63f0aa",
+            "tertiary-fixed": "#73ffb7",
+            "primary-fixed-dim": "#9c7eff",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-container": "#191921",
+            "on-secondary-container": "#ffd0d6",
+            "error-container": "#a70138",
+            "on-background": "#f5f2fc",
+            "on-secondary": "#480019",
+            "surface-container-high": "#1f1f28",
+            "inverse-primary": "#673cdf",
+            "on-surface": "#f5f2fc",
+            "primary-fixed": "#a88fff",
+            "on-secondary-fixed": "#6e002a",
+            "on-tertiary-container": "#00603c",
+            "surface-container-highest": "#25252f",
+            "on-primary-container": "#270072",
+            "outline-variant": "#48474f",
+            "primary-dim": "#7d55f6",
+            "on-surface-variant": "#acaab3",
+            "secondary-dim": "#ff6c8f",
+            "on-error-container": "#ffb2b9",
+            "tertiary-container": "#73ffb7",
+            "background": "#0d0e14",
+            "error-dim": "#d73357",
+            "primary": "#b5a0ff",
+            "on-primary": "#340091",
+            "secondary": "#ff6c8f",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-tint": "#b5a0ff",
+            "surface-variant": "#25252f",
+            "surface-container-low": "#13131a",
+            "surface-bright": "#2b2b36",
+            "tertiary-dim": "#63f0aa",
+            "tertiary": "#ceffdf",
+            "outline": "#76747d",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-dim": "#0d0e14",
+            "inverse-surface": "#fcf8ff",
+            "surface-container-lowest": "#000000",
+            "error": "#ff6e84",
+            "on-tertiary": "#006a42",
+            "on-primary-fixed": "#000000",
+            "inverse-on-surface": "#55545d",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary-container": "#a88fff",
+            "surface": "#0d0e14",
+            "secondary-container": "#9b0b40",
+            "secondary-fixed-dim": "#ffadbb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar for TUI feel */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen overflow-x-hidden">
+<!-- 390x844 Mobile PWA Shell -->
+<div class="w-full max-w-[390px] h-[844px] max-h-screen flex flex-col bg-surface border-x border-outline-variant/40 overflow-hidden relative">
+<!-- Compact Top Header -->
+<header class="shrink-0 bg-surface-container-low px-3 py-2 border-b border-outline-variant flex flex-col gap-1">
+<div class="flex items-center justify-between min-h-[44px]">
+<a class="min-h-[44px] px-2 -ml-2 flex items-center text-xs font-medium text-primary hover:bg-surface-variant rounded transition-transform active:scale-95" href="#vault">
+          ← Vault
+        </a>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed tracking-tight">
+            Passcloud
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant pb-0.5">
+<span>Personal › Settings</span>
+</div>
+</header>
+<!-- Independently Scrolling Body -->
+<main class="flex-1 overflow-y-auto p-3 space-y-2.5 pb-24">
+<!-- Page Title -->
+<div class="px-1 pb-1">
+<h1 class="text-xs font-bold text-on-surface tracking-tight">Security, appearance &amp; app settings</h1>
+</div>
+<!-- 1. SECURITY (EXPANDED by default) -->
+<section class="border border-primary-dim/70 rounded-lg bg-surface-container-low overflow-hidden">
+<button class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-left hover:bg-surface-variant/50 transition-colors" onclick="toggleAccordion('sec-body', 'sec-arrow')" type="button">
+<div class="flex items-center gap-2">
+<span class="text-primary text-xs" id="sec-arrow">▾</span>
+<span class="text-xs font-bold text-primary">Security</span>
+</div>
+<span class="text-[11px] text-tertiary-dim">5m • Masked</span>
+</button>
+<div class="px-3 pb-3 pt-1 space-y-3 border-t border-outline-variant/50" id="sec-body">
+<!-- Auto-lock -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="text-on-surface">Auto-lock</span>
+<span class="text-primary font-semibold" id="autolock-val">5 min</span>
+</div>
+<div aria-label="Auto-lock duration" class="grid grid-cols-3 gap-1.5" role="group">
+<button class="autolock-pill min-h-[44px] border border-outline-variant rounded text-xs text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" onclick="selectPill('autolock', '1m', '1 min', this)" type="button">
+                1m
+              </button>
+<button class="autolock-pill min-h-[44px] border border-primary bg-primary/15 rounded text-xs font-bold text-primary transition-transform active:scale-95" onclick="selectPill('autolock', '5m', '5 min', this)" type="button">
+                [5m]
+              </button>
+<button class="autolock-pill min-h-[44px] border border-outline-variant rounded text-xs text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" onclick="selectPill('autolock', '15m', '15 min', this)" type="button">
+                15m
+              </button>
+</div>
+</div>
+<!-- Lock when hidden / background -->
+<div class="pt-1 border-t border-outline-variant/40">
+<button class="w-full min-h-[44px] flex items-center justify-between text-xs text-left hover:bg-surface-variant/40 rounded px-1 -mx-1 transition-colors" onclick="toggleCheckbox('lock-hidden-box', 'lock-hidden-label')" type="button">
+<span class="text-on-surface pr-2">Lock when hidden / background</span>
+<span class="shrink-0 text-tertiary-dim font-semibold" id="lock-hidden-label">
+<span id="lock-hidden-box">[x]</span> Enabled
+              </span>
+</button>
+</div>
+<!-- Clipboard clear -->
+<div class="space-y-1.5 pt-1 border-t border-outline-variant/40">
+<div class="flex items-center justify-between text-xs">
+<span class="text-on-surface">Clipboard clear</span>
+<span class="text-primary font-semibold" id="clipboard-val">30 sec</span>
+</div>
+<div aria-label="Clipboard clear duration" class="grid grid-cols-3 gap-1.5" role="group">
+<button class="clipboard-pill min-h-[44px] border border-outline-variant rounded text-xs text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" onclick="selectPill('clipboard', '15s', '15 sec', this)" type="button">
+                15s
+              </button>
+<button class="clipboard-pill min-h-[44px] border border-primary bg-primary/15 rounded text-xs font-bold text-primary transition-transform active:scale-95" onclick="selectPill('clipboard', '30s', '30 sec', this)" type="button">
+                [30s]
+              </button>
+<button class="clipboard-pill min-h-[44px] border border-outline-variant rounded text-xs text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" onclick="selectPill('clipboard', '60s', '60 sec', this)" type="button">
+                60s
+              </button>
+</div>
+<p class="text-[11px] leading-relaxed text-on-surface-variant">
+              Best effort while page open and permitted; never overwrite unrelated clipboard
+            </p>
+</div>
+<!-- Reveal behavior -->
+<div class="pt-1 border-t border-outline-variant/40 flex items-center justify-between min-h-[44px] text-xs">
+<span class="text-on-surface">Reveal behavior</span>
+<span class="text-on-surface-variant">Mask by default</span>
+</div>
+<!-- Always-master policy note -->
+<div class="px-2.5 py-2 rounded border border-outline-variant/60 bg-surface-container text-[11px] text-on-surface-variant leading-relaxed">
+            Always-master unlock • no biometrics or remembered key
+          </div>
+</div>
+</section>
+<!-- 2. APPEARANCE (COLLAPSED) -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low overflow-hidden">
+<button class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-left hover:bg-surface-variant/50 transition-colors" onclick="toggleAccordion('app-body', 'app-arrow')" type="button">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant text-xs" id="app-arrow">▸</span>
+<span class="text-xs font-bold text-on-surface">Appearance</span>
+</div>
+<span class="text-[11px] text-on-surface-variant">Dark • Compact • Motion: OS</span>
+</button>
+<div class="hidden px-3 pb-3 pt-2 border-t border-outline-variant/50 text-xs text-on-surface-variant space-y-2" id="app-body">
+<div class="flex justify-between"><span>Theme</span><span class="text-on-surface">Charm Dark</span></div>
+<div class="flex justify-between"><span>Density</span><span class="text-on-surface">Compact</span></div>
+<div class="flex justify-between"><span>Motion</span><span class="text-on-surface">Follow OS</span></div>
+</div>
+</section>
+<!-- 3. ADDITIONAL COLLAPSED ACCORDIONS -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low overflow-hidden">
+<button class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-left hover:bg-surface-variant/50 transition-colors" onclick="toggleAccordion('shortcuts-body', 'shortcuts-arrow')" type="button">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant text-xs" id="shortcuts-arrow">▸</span>
+<span class="text-xs font-bold text-on-surface">Shortcuts &amp; help</span>
+</div>
+</button>
+<div class="hidden px-3 pb-3 pt-2 border-t border-outline-variant/50 text-xs text-on-surface-variant space-y-1.5" id="shortcuts-body">
+<div class="flex justify-between"><span class="text-on-surface">/</span><span>Filter vault</span></div>
+<div class="flex justify-between"><span class="text-on-surface">?</span><span>Toggle help</span></div>
+</div>
+</section>
+<section class="border border-outline-variant rounded-lg bg-surface-container-low overflow-hidden">
+<button class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-left hover:bg-surface-variant/50 transition-colors" onclick="toggleAccordion('offline-body', 'offline-arrow')" type="button">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant text-xs" id="offline-arrow">▸</span>
+<span class="text-xs font-bold text-on-surface">Offline, install &amp; self-host</span>
+</div>
+</button>
+<div class="hidden px-3 pb-3 pt-2 border-t border-outline-variant/50 text-xs text-on-surface-variant" id="offline-body">
+          PWA service worker active. Local-first encrypted storage ready.
+        </div>
+</section>
+<section class="border border-outline-variant rounded-lg bg-surface-container-low overflow-hidden">
+<button class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-left hover:bg-surface-variant/50 transition-colors" onclick="toggleAccordion('algo-body', 'algo-arrow')" type="button">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant text-xs" id="algo-arrow">▸</span>
+<span class="text-xs font-bold text-on-surface">Algorithm compatibility (v3)</span>
+</div>
+<span class="text-[11px] text-on-surface-variant pl-4">v3 frozen • fingerprint display caution</span>
+</div>
+</button>
+<div class="hidden px-3 pb-3 pt-2 border-t border-outline-variant/50 text-xs text-on-surface-variant" id="algo-body">
+          Key derivation v3 parameters are frozen for deterministic cross-device compatibility.
+        </div>
+</section>
+<section class="border border-outline-variant rounded-lg bg-surface-container-low overflow-hidden">
+<button class="w-full min-h-[44px] px-3 py-2 flex items-center justify-between text-left hover:bg-surface-variant/50 transition-colors" onclick="toggleAccordion('a11y-body', 'a11y-arrow')" type="button">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant text-xs" id="a11y-arrow">▸</span>
+<span class="text-xs font-bold text-on-surface">Accessibility</span>
+</div>
+</button>
+<div class="hidden px-3 pb-3 pt-2 border-t border-outline-variant/50 text-xs text-on-surface-variant" id="a11y-body">
+          High-contrast monospace grid • 44px minimum touch targets.
+        </div>
+</section>
+<!-- 4. MASTER-PASSWORD CHANGE WARNING CARD -->
+<section class="border border-primary/60 rounded-lg bg-surface-container-low p-3 space-y-2.5">
+<div class="flex items-center gap-2 text-xs font-bold text-primary">
+<span>!</span>
+<span>Master-password change</span>
+</div>
+<p class="text-[11px] leading-relaxed text-on-surface-variant">
+          Changes all derived passwords; stored data can be re-encrypted but sites must be rotated.
+        </p>
+<button class="w-full min-h-[44px] border border-primary rounded text-xs font-bold text-primary hover:bg-primary/10 transition-transform active:scale-95" type="button">
+          Review migration
+        </button>
+</section>
+<!-- 5. DANGER ZONE CARD -->
+<section class="border border-error rounded-lg bg-surface-container-low p-3 space-y-2.5">
+<div class="flex items-center gap-2 text-xs font-bold text-error">
+<span>×</span>
+<span>Danger zone</span>
+</div>
+<p class="text-[11px] leading-relaxed text-on-surface-variant">
+          Discard wrong-master legacy data
+        </p>
+<button class="w-full min-h-[44px] border border-error rounded text-xs font-bold text-error hover:bg-error/10 transition-transform active:scale-95" type="button">
+          Confirm discard...
+        </button>
+</section>
+</main>
+<!-- Keyboard-safe Sticky Bottom Action Bar -->
+<footer class="shrink-0 bg-surface-container-low border-t border-outline-variant px-2 py-1.5">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] border border-tertiary-dim/70 rounded text-xs font-bold text-tertiary-dim hover:bg-tertiary-dim/10 transition-transform active:scale-95" onclick="flashStatus(this, 'Saved')" type="button">
+          Save
+        </button>
+<button class="min-h-[44px] border border-outline-variant rounded text-xs font-medium text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" type="button">
+          Reset
+        </button>
+<button class="min-h-[44px] border border-outline-variant rounded text-xs font-medium text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" type="button">
+          Commands
+        </button>
+<button class="min-h-[44px] border border-outline-variant rounded text-xs font-medium text-on-surface-variant hover:bg-surface-variant transition-transform active:scale-95" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    function toggleAccordion(bodyId, arrowId) {
+      const body = document.getElementById(bodyId);
+      const arrow = document.getElementById(arrowId);
+      const isHidden = body.classList.contains('hidden');
+      if (isHidden) {
+        body.classList.remove('hidden');
+        arrow.textContent = '▾';
+      } else {
+        body.classList.add('hidden');
+        arrow.textContent = '▸';
+      }
+    }
+
+    function selectPill(group, shortLabel, fullLabel, btn) {
+      const pills = document.querySelectorAll('.' + group + '-pill');
+      pills.forEach(p => {
+        p.classList.remove('border-primary', 'bg-primary/15', 'font-bold', 'text-primary');
+        p.classList.add('border-outline-variant', 'text-on-surface-variant');
+        p.textContent = p.textContent.replace('[', '').replace(']', '').trim();
+      });
+      btn.classList.remove('border-outline-variant', 'text-on-surface-variant');
+      btn.classList.add('border-primary', 'bg-primary/15', 'font-bold', 'text-primary');
+      btn.textContent = '[' + shortLabel + ']';
+      document.getElementById(group + '-val').textContent = fullLabel;
+    }
+
+    function toggleCheckbox(boxId, labelId) {
+      const box = document.getElementById(boxId);
+      const label = document.getElementById(labelId);
+      const isChecked = box.textContent.trim() === '[x]';
+      if (isChecked) {
+        box.textContent = '[ ]';
+        label.classList.remove('text-tertiary-dim');
+        label.classList.add('text-on-surface-variant');
+        label.innerHTML = '<span id="' + boxId + '">[ ]</span> Disabled';
+      } else {
+        label.classList.remove('text-on-surface-variant');
+        label.classList.add('text-tertiary-dim');
+        label.innerHTML = '<span id="' + boxId + '">[x]</span> Enabled';
+      }
+    }
+
+    function flashStatus(btn, msg) {
+      const orig = btn.textContent;
+      btn.textContent = msg;
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }
+  </script>
+</body></html>

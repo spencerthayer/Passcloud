@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Sync destinations &amp; status</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ceffdf",
+            "surface-container-low": "#13131a",
+            "primary-container": "#a88fff",
+            "surface-container-high": "#1f1f28",
+            "on-secondary": "#480019",
+            "surface-variant": "#25252f",
+            "surface-container-highest": "#25252f",
+            "on-surface": "#f5f2fc",
+            "inverse-surface": "#fcf8ff",
+            "surface-bright": "#2b2b36",
+            "error-container": "#a70138",
+            "inverse-primary": "#673cdf",
+            "on-primary-fixed-variant": "#31008b",
+            "on-background": "#f5f2fc",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-secondary-fixed-variant": "#9f1042",
+            "surface": "#0d0e14",
+            "on-error-container": "#ffb2b9",
+            "error-dim": "#d73357",
+            "secondary": "#ff6c8f",
+            "on-tertiary-container": "#00603c",
+            "secondary-fixed-dim": "#ffadbb",
+            "tertiary-dim": "#63f0aa",
+            "outline": "#76747d",
+            "tertiary-container": "#73ffb7",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-dim": "#0d0e14",
+            "on-tertiary-fixed": "#004b2e",
+            "on-tertiary": "#006a42",
+            "error": "#ff6e84",
+            "secondary-fixed": "#ffc2cb",
+            "secondary-dim": "#ff6c8f",
+            "on-error": "#490013",
+            "on-primary-container": "#270072",
+            "surface-container": "#191921",
+            "on-secondary-container": "#ffd0d6",
+            "surface-tint": "#b5a0ff",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary-fixed": "#000000",
+            "primary-fixed": "#a88fff",
+            "background": "#0d0e14",
+            "surface-container-lowest": "#000000",
+            "on-surface-variant": "#c4c2cc",
+            "outline-variant": "#48474f",
+            "on-secondary-fixed": "#6e002a",
+            "primary-dim": "#7d55f6",
+            "secondary-container": "#9b0b40",
+            "primary": "#b5a0ff",
+            "inverse-on-surface": "#55545d",
+            "on-primary": "#340091"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["JetBrains Mono", "monospace"],
+            "display": ["JetBrains Mono", "monospace"],
+            "body": ["JetBrains Mono", "monospace"],
+            "label": ["JetBrains Mono", "monospace"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {}
+        }
+      }
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-mono text-xs w-full max-w-[1280px] mx-auto flex flex-col select-none">
+<!-- TOP HEADER (32px) -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="text-on-surface border border-outline-variant rounded px-2 py-0.5 text-xs hover:border-primary transition-none flex items-center gap-1" type="button">
+<span>Personal</span>
+<span class="text-on-surface-variant">▾</span>
+</button>
+<nav class="flex items-center gap-4 ml-2 text-sm">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-dim flex items-center gap-1.5">
+<span>●</span>
+<span class="text-on-surface-variant">synced via git • 2m ago</span>
+</span>
+<button class="border border-primary text-primary px-2 py-0.5 rounded hover:bg-surface-container-high transition-none" onclick="triggerSync()" type="button">[Sync now]</button>
+<button class="border border-outline-variant text-on-surface-variant px-2 py-0.5 rounded hover:text-secondary hover:border-secondary transition-none" type="button">[Lock]</button>
+</div>
+</header>
+<!-- COMPACT WORK AREA (8px outer gutter, 2-column dense workbench) -->
+<main class="p-2 flex gap-3 items-start">
+<!-- LEFT PANE (~360px): SYNC DESTINATIONS -->
+<section class="w-[360px] shrink-0 flex flex-col gap-3">
+<div class="border border-outline-variant rounded p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold px-2 py-0.5 rounded-full text-[11px] tracking-tight">SYNC DESTINATIONS</span>
+<span class="text-on-surface-variant text-[11px]">4 configured</span>
+</div>
+<!-- Compact list of 4 destinations (28-32px rows) -->
+<div class="flex flex-col gap-1" id="destination-list">
+<!-- Row 1: Git (Personal) - Active/Selected -->
+<div class="dest-row h-[30px] px-2 rounded border border-primary bg-surface-container-high flex items-center justify-between cursor-pointer" onclick="selectDestination(this)">
+<div class="flex items-center gap-1.5 truncate">
+<span class="text-secondary font-bold">›</span>
+<span class="text-on-surface font-semibold">Git (Personal)</span>
+</div>
+<div class="flex items-center gap-1.5 text-[11px] shrink-0">
+<span class="text-tertiary-dim">Connected</span>
+<span class="text-on-surface-variant">• git: main • 2m •</span>
+<span class="text-secondary font-semibold">2 pending</span>
+</div>
+</div>
+<!-- Row 2: Folder (Work) -->
+<div class="dest-row h-[30px] px-2 rounded border border-outline-variant/60 hover:border-outline flex items-center justify-between cursor-pointer" onclick="selectDestination(this)">
+<div class="flex items-center gap-1.5 truncate">
+<span class="text-on-surface-variant"> </span>
+<span class="text-on-surface">Folder (Work)</span>
+</div>
+<div class="flex items-center gap-1.5 text-[11px] shrink-0">
+<span class="text-primary">Chosen</span>
+<span class="text-on-surface-variant">• ~/Sync/passcloud-work</span>
+</div>
+</div>
+<!-- Row 3: Google Drive -->
+<div class="dest-row h-[30px] px-2 rounded border border-outline-variant/60 hover:border-outline flex items-center justify-between cursor-pointer" onclick="selectDestination(this)">
+<div class="flex items-center gap-1.5 truncate">
+<span class="text-on-surface-variant"> </span>
+<span class="text-on-surface">Google Drive</span>
+<span class="text-on-surface-variant text-[11px]">— Disconnected</span>
+</div>
+<button class="text-primary hover:text-secondary border border-outline-variant px-1.5 py-0.5 rounded text-[11px] shrink-0 transition-none" onclick="event.stopPropagation(); appendLog('• opening external browser for Google Drive OAuth...')" type="button">[Connect]</button>
+</div>
+<!-- Row 4: Local Only -->
+<div class="dest-row h-[30px] px-2 rounded border border-outline-variant/60 hover:border-outline flex items-center justify-between cursor-pointer" onclick="selectDestination(this)">
+<div class="flex items-center gap-1.5 truncate">
+<span class="text-on-surface-variant"> </span>
+<span class="text-on-surface">Local Only</span>
+</div>
+<div class="flex items-center gap-1.5 text-[11px] shrink-0">
+<span class="text-tertiary-dim">Active fallback</span>
+<span class="text-on-surface-variant">• encrypted cached</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Hosted web note -->
+<div class="border border-outline-variant rounded p-2.5 bg-surface-container-low text-[11px] text-on-surface-variant leading-relaxed">
+<span class="text-primary font-semibold">Plain hosted web:</span> Git sync requires Tauri desktop/mobile or local bridge; Folder/Drive available.
+      </div>
+<!-- Actionable error/safety banner -->
+<div class="border border-tertiary-dim/60 rounded p-2.5 bg-surface-container-low text-[11px] text-tertiary leading-relaxed">
+<span class="text-tertiary-dim font-bold">✓</span> Local edits are always safe. Pending changes queue offline and retry automatically.
+      </div>
+</section>
+<!-- RIGHT PANE (1fr): GIT (PERSONAL) — DESTINATION & SCHEDULE -->
+<section class="flex-1 min-w-0 flex flex-col gap-3">
+<!-- Section 1: Destination Header -->
+<div class="border border-outline-variant rounded p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold px-2 py-0.5 rounded-full text-[11px] tracking-tight">GIT (PERSONAL) — DESTINATION &amp; SCHEDULE</span>
+<span class="text-on-surface-variant text-[11px]">remote: origin (ssh)</span>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-3">
+<span class="text-on-surface font-semibold text-sm">Personal → git: main</span>
+<span class="border border-secondary text-secondary px-2 py-0.5 rounded text-[11px]">2 pending local changes</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="border border-primary text-primary px-2 py-1 rounded hover:bg-surface-container-high transition-none" onclick="triggerSync()" type="button">[Sync now]</button>
+<button class="border border-outline-variant text-on-surface px-2 py-1 rounded hover:border-primary transition-none" onclick="appendLog('✓ ssh connection to origin/main verified (42ms)')" type="button">[Test connection]</button>
+<button class="border border-outline-variant text-secondary px-2 py-1 rounded hover:border-secondary transition-none" onclick="appendLog('! git (personal) disconnected; local vault remains cached')" type="button">[Disconnect]</button>
+</div>
+</div>
+</div>
+<!-- Section 2: Sync Schedule (Huh-style compact toggles) -->
+<div class="border border-outline-variant rounded p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="text-primary font-bold text-[11px] tracking-wide">SYNC SCHEDULE</div>
+<div class="flex flex-wrap items-center gap-6">
+<button class="huh-toggle flex items-center gap-1.5 text-on-surface hover:text-primary transition-none" onclick="toggleHuh(this)" type="button">
+<span class="text-tertiary-dim font-bold">[x]</span>
+<span>On unlock</span>
+</button>
+<button class="huh-toggle flex items-center gap-1.5 text-on-surface hover:text-primary transition-none" onclick="toggleHuh(this)" type="button">
+<span class="text-tertiary-dim font-bold">[x]</span>
+<span>On change (debounced)</span>
+</button>
+<button class="huh-toggle flex items-center gap-1.5 text-on-surface hover:text-primary transition-none" onclick="toggleHuh(this)" type="button">
+<span class="text-tertiary-dim font-bold">[x]</span>
+<span>Every 5 min while unlocked</span>
+</button>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+          No background key persistence — sync runs only while vault is unlocked.
+        </div>
+</div>
+<!-- Section 3: Offline Pending Queue (2 items, compact 28px rows) -->
+<div class="border border-outline-variant rounded p-2.5 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-primary font-bold text-[11px] tracking-wide">OFFLINE PENDING QUEUE (2)</span>
+<span class="text-[11px] text-on-surface-variant">auto-retry enabled</span>
+</div>
+<div class="flex flex-col gap-1">
+<!-- Queue Item 1 -->
+<div class="h-[28px] px-2 rounded border border-outline-variant/60 flex items-center justify-between">
+<div class="flex items-center gap-2 truncate">
+<span class="text-on-surface-variant">1.</span>
+<span class="text-on-surface font-semibold">GitHub</span>
+<span class="text-on-surface-variant">(github.com)</span>
+<span class="text-on-surface-variant">—</span>
+<span class="text-primary">counter 1 → 2</span>
+<span class="text-on-surface-variant text-[11px]">(encrypted blob)</span>
+</div>
+<button class="text-primary hover:text-secondary text-[11px] shrink-0 transition-none" onclick="appendLog('✓ retried github.com blob push (queued)')" type="button">[Retry]</button>
+</div>
+<!-- Queue Item 2 -->
+<div class="h-[28px] px-2 rounded border border-outline-variant/60 flex items-center justify-between">
+<div class="flex items-center gap-2 truncate">
+<span class="text-on-surface-variant">2.</span>
+<span class="text-on-surface font-semibold">Linear</span>
+<span class="text-on-surface-variant">(linear.app)</span>
+<span class="text-on-surface-variant">—</span>
+<span class="text-primary">updated tags</span>
+<span class="text-on-surface-variant text-[11px]">(encrypted blob)</span>
+</div>
+<button class="text-primary hover:text-secondary text-[11px] shrink-0 transition-none" onclick="appendLog('✓ retried linear.app blob push (queued)')" type="button">[Retry]</button>
+</div>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+          Encrypted files only (.passcloud-enc); zero plaintext leaves device.
+        </div>
+</div>
+<!-- Section 4: Google Drive OAuth Card (compact, below) -->
+<div class="border border-outline-variant rounded p-2.5 bg-surface-container-low flex items-center justify-between gap-4">
+<div class="flex flex-col gap-0.5">
+<div class="text-on-surface font-semibold">Google Drive — <span class="text-on-surface-variant font-normal">Disconnected</span></div>
+<div class="text-[11px] text-on-surface-variant">Connects via external browser OAuth. Passcloud never sees your Google password.</div>
+</div>
+<button class="border border-primary text-primary px-2.5 py-1 rounded hover:bg-surface-container-high shrink-0 transition-none" onclick="appendLog('• launching external OAuth flow for Google Drive...')" type="button">[Connect Google Drive]</button>
+</div>
+</section>
+</main>
+<!-- PERSISTENT TERMINAL DOCK (140px at bottom) -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2">
+<!-- 3 sanitized activity lines -->
+<div class="flex flex-col gap-0.5 text-xs overflow-y-auto" id="terminal-log">
+<div class="text-tertiary-dim">✓ synced personal via git (main) • 2m ago</div>
+<div class="text-on-surface-variant">• 2 encrypted changes queued locally (github.com, linear.app)</div>
+<div class="text-on-surface-variant">• schedule active: on unlock, on change, every 5m</div>
+</div>
+<!-- Editable prompt row -->
+<div class="flex items-center justify-between gap-3 border border-outline-variant rounded px-2.5 py-1 bg-surface-container-low">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<span class="text-primary font-bold shrink-0">App command</span>
+<span class="text-outline">|</span>
+<span class="text-secondary font-semibold shrink-0">personal &gt;</span>
+<input class="bg-transparent border-0 p-0 text-on-surface text-xs focus:ring-0 w-full font-mono" id="cmd-input" type="text" value="sync --now"/>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-[11px] text-on-surface-variant">Tab: complete • ↑/↓: history</span>
+<button class="border border-primary text-primary px-2 py-0.5 rounded hover:bg-surface-container-high text-xs transition-none" onclick="runCommand()" type="button">[Run]</button>
+</div>
+</div>
+<!-- Bottom status/help row -->
+<div class="flex justify-between items-center text-xs text-on-surface-variant">
+<div>
+<span class="text-on-surface font-semibold">s</span> sync now •
+        <span class="text-on-surface font-semibold">r</span> retry queue •
+        <span class="text-on-surface font-semibold">c</span> connect drive •
+        <span class="text-on-surface font-semibold">?</span> help •
+        <span class="text-on-surface font-semibold">L</span> lock
+      </div>
+<div>passcloud • git: main (2 pending) • ? help • L lock</div>
+</div>
+</footer>
+<script>
+    function toggleHuh(btn) {
+      const box = btn.querySelector('span:first-child');
+      if (box.textContent === '[x]') {
+        box.textContent = '[ ]';
+        box.classList.remove('text-tertiary-dim');
+        box.classList.add('text-on-surface-variant');
+      } else {
+        box.textContent = '[x]';
+        box.classList.remove('text-on-surface-variant');
+        box.classList.add('text-tertiary-dim');
+      }
+    }
+
+    function selectDestination(row) {
+      document.querySelectorAll('.dest-row').forEach(el => {
+        el.classList.remove('border-primary', 'bg-surface-container-high');
+        el.classList.add('border-outline-variant/60');
+        const indicator = el.querySelector('span:first-child');
+        if (indicator && indicator.textContent === '›') {
+          indicator.textContent = ' ';
+          indicator.classList.remove('text-secondary', 'font-bold');
+          indicator.classList.add('text-on-surface-variant');
+        }
+      });
+      row.classList.remove('border-outline-variant/60');
+      row.classList.add('border-primary', 'bg-surface-container-high');
+      const indicator = row.querySelector('span:first-child');
+      if (indicator) {
+        indicator.textContent = '›';
+        indicator.classList.remove('text-on-surface-variant');
+        indicator.classList.add('text-secondary', 'font-bold');
+      }
+    }
+
+    function appendLog(msg) {
+      const log = document.getElementById('terminal-log');
+      const line = document.createElement('div');
+      line.className = msg.startsWith('✓') ? 'text-tertiary-dim' : 'text-on-surface-variant';
+      line.textContent = msg;
+      log.appendChild(line);
+      while (log.children.length > 3) {
+        log.removeChild(log.firstChild);
+      }
+    }
+
+    function triggerSync() {
+      appendLog('✓ synced personal via git (main) • just now (2 blobs pushed)');
+    }
+
+    function runCommand() {
+      const input = document.getElementById('cmd-input');
+      const val = input.value.trim();
+      if (!val) return;
+      appendLog('✓ executed: personal > ' + val);
+    }
+  </script>
+</body></html>

@@ -1,0 +1,1235 @@
+{
+  "projectId": "15698330418037271002",
+  "designSystem": "assets/10759095372904188261",
+  "title": "Compact Charm app design suite",
+  "shared": "Passcloud, a TypeScript/Svelte web PWA with Tauri desktop/mobile shells, is a password manager with per-field Derived or Stored modes. Reuse the EXISTING project design system without changing its visual language. This is the approved Charm/Bubble Tea/Lip Gloss/Huh/Glamour design, not a generic web dashboard. These are product design screens, not actual shell terminals. Existing v3 outputs stay frozen. Always-master unlock, no biometrics or remembered key. Never put secret values in terminal logs, command history, or autocomplete. Demo data only; no real user credentials. Stored confidential fields get a Stored secret warning; metadata need not. Git/folder/Google Drive sync and encrypted backups are optional. Every action has a visible touch/click route. Maintain consistent navigation and terminology across this suite. Focus on layout and actual content; no marketing hero, illustrations, empty KPI tiles or decorative cards.",
+  "desktopRules": "PLATFORM: desktop web app, target exactly 1440x900 logical pixels. Dense workbench, 8px outer gutter, 8-12px pane padding, 28-32px desktop rows, 12px section gaps. Use top-aligned intrinsic-height groups; NEVER stretch a small field list to the full viewport or push metadata to the bottom. Use the remaining width for meaningful adjacent data (recipe controls, history, sync details), not empty filler. One 34px header (Passcloud, Personal switcher, Vault / Generate / Health / Sync / Settings, Lock). Work area ends above a persistent 150px terminal dock: last 3-4 sanitized activity lines (no fake shell or AI chat), then a REAL EDITABLE command prompt 'personal >' with completion and history hints and a run control. The prompt accepts app commands like open github, copy password, generate example.com, sync, help. A short help/status row under it. Locked screens show a disabled prompt with 'Unlock to use commands' and NO decrypted data. The command dock must remain visible in every desktop design; overlays stay above it. For modal flows keep a compact underlying workbench; no giant blank box.\nCorrect density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.",
+  "mobileRules": "PLATFORM: phone PWA, exactly 390x844 logical pixels, a purpose-built narrow TUI, NOT a shrunken desktop. 12px outer inset, intrinsic-height content, 44px minimum tap targets, readable labels, 8-12px vertical gaps. One task per full screen with a named Back route, compact breadcrumb header, independently scrolling body and at most TWO rows of footer actions, each at most FOUR actions. Full-word tap labels; optional key hints must not replace labels. NO horizontal page overflow, sideways data tables, desktop split panes, permanent terminal log, clipped help-key row, or half-screen sheet over another list. List -> detail -> edit are separate routes. 'Commands' opens a dedicated input/search view on request; system keyboard can appear without covering the active input or primary action. Respect safe-area insets. Metadata immediately follows fields, not pinned after empty space. Never fake OS status bars or keyboard shortcuts as required mobile gestures.",
+  "flows": [
+    {
+      "id": "01-first-run",
+      "title": "First run & connect existing vault",
+      "content": "First-run screen: 'Create vault' or 'Open encrypted backup'. A compact Huh-style setup form: vault name Personal, master password and confirmation (masked), guidance 'Use a long unique master password. Changing it changes every derived password.', checkbox acknowledging no master recovery. Optional sync choice Later / Folder / Git / Google Drive with no login forced. Existing backup route asks for file plus its existing master; don't create over it. Show no fields below the fold on phone; use numbered steps."
+    },
+    {
+      "id": "02-unlock",
+      "title": "Unlock & deriving",
+      "content": "Unlock existing Personal vault. A compact master-password form with Unlock and Show password, vault picker, fingerprint words 'maroon outsmart' with 'Compare with your known words; not an unlock proof'. Show Argon2id deriving spinner as a small inline state and useful offline-ready status. On desktop only a 440px compact unlock panel near top-left alongside vault metadata (2 vaults, last local backup yesterday); no full-page hero. No sync credentials until unlocked. Lock settings link. No remember-me or biometrics."
+    },
+    {
+      "id": "03-vault",
+      "title": "Vault browser",
+      "content": "Main vault browser. All 128 / Favorites 12 / Recent / Stored 3 / Rotation 5 / Weak 2 views and a tag filter work, finance, social, dev. Show at least 15 believable rows desktop, 8-10 phone with 44px rows. Filter is EMPTY so the complete list is correct. Desktop compact left navigation 170px, central dense list 340px (title/login/kind), right 1fr short GitHub field inspector above compact recipe summary and recent revisions; keep everything visible, meaningful use of width. Mobile list only, no inspector. GitHub selected, spencer; Google; Cloudflare; Fastmail; Chase Bank stored; Figma; Stripe; AWS; Netflix; Home Wi-Fi. New, search, sort, filters all accessible."
+    },
+    {
+      "id": "04-item",
+      "title": "Item detail",
+      "content": "GitHub detail: site github.com, tags dev work, favorite, Edit. Username spencer, masked Password Derived; compact snapshot recipe site github.com, login spencer, v3 password 16 chars, counter 1; TOTP demo 482 913 with countdown, Stored secret; note 'Recovery codes in safe' encrypted metadata. Copy/reveal/large-type available per relevant field, keyboard shortcuts secondary. Version and updated metadata below fields. Desktop label/value/action grid, adjacent compact recipe/history region; phone stacked single route with Copy password primary footer, Edit and More. No big isolated password card."
+    },
+    {
+      "id": "05-editor",
+      "title": "Item editor & templates",
+      "content": "Edit Login item, in-place on desktop/full route phone. Title GitHub, site github.com, tags work dev, favorite. Ordered fields with label, kind, Derived or Stored control (only feasible combinations), secret checkbox where stored, add/remove/reorder. Username stored metadata; Password derived; TOTP stored seed secret; Note stored. Show template chooser Login / PIN / Security questions / Identity / SSH key / Token / Seed / Note / Card / Custom. Add field and Save/Cancel. Warn 'Changing title won't change recipes; recipe inputs are snapshotted'. Unsaved state and validation inline. Phone template selector is a compact drawer/selector, editor body scrolls, Save footer stays usable."
+    },
+    {
+      "id": "06-recipes",
+      "title": "Legacy generator settings",
+      "content": "Full recipe editor preserving all six v3 types: Password / PIN / Username / Phrase / Pronounceable / Diceware. Pick Password selected; lengths 8,12,16,24,32,64; counter 1 with rotate +1; annual change toggle and Year 2026 override. Toggles letters, digits, symbols, extended, no repeated chars, separate look-alikes. Literal recipe site 'https://www.GitHub.com/login', hint 'Generating for github.com'; login spencer. Live preview masked and no-repeat constraint error example shown inline if applicable, not contradictory defaults. List type-specific alternatives compactly: PIN 4/6/8, Diceware 4-8 words; fixed length types marked automatic. Frozen algorithm v3 badge. Desktop three compact groups side by side (inputs/options/preview); phone progressive disclosure of advanced options, all controls reachable. Save recipe/Cancel."
+    },
+    {
+      "id": "07-field-types",
+      "title": "Advanced fields & secure values",
+      "content": "Field-library editor showing custom record 'Developer identity'. Type selector with text/url/email/password/PIN/words/security answer/SSH key/token/BIP39 seed/TOTP/note/number/card. Select SSH key Derived; label deploy, counter 1; show public key fingerprint but mask private key, export private/public separately, advanced warning for seed. Adjacent compact Identity fields (derived username/email local part/birthday), security-question question stored and answer Derived, token hex/base32/base64url 128-512 bits, and a TOTP Stored seed setup disclosure. Desktop use short sections in two columns; phone shows SSH configuration and a grouped field-type picker, not every advanced form expanded. Never offer to derive a site's externally assigned TOTP seed or arbitrary card number. Derived/Stored conversion explicitly states storing needs a warning and generated output not saved unless chosen."
+    },
+    {
+      "id": "08-generate",
+      "title": "Quick generate without saving",
+      "content": "Ephemeral generate-for example.com flow. Site and optional login, all six v3 type selector, password settings summary, masked output, reveal, Copy and Save as item (optional). No saved item required; no state that implies secret saved. Normalization hint, fingerprint tiny. Desktop quick generator upper area with compact two-column settings and preview; command dock 'personal > generate example.com' completed, only result status in activity log not secret. Mobile single focused form, preview then Copy, Save item secondary; type selector with advanced options collapsed. Offline badge. Show 'Same master + same recipe = same output'."
+    },
+    {
+      "id": "09-commands",
+      "title": "Command search & help",
+      "content": "App command palette/view with query 'git', MATCHING results GitHub and GitLab ONLY, and action 'Generate for git.example.com'. Group actions New item / Sync / Lock / Settings. Supported commands open, copy, generate, rotate, sync, help with completion, recent sanitized history and a short explanation 'App commands, not a system shell'. Secrets never appear in typed command examples or history. Desktop open palette ABOVE terminal dock, selected result compact preview. Phone dedicated Commands screen with Back, 44px result actions and input above illustrated safe keyboard inset (no fake keyboard required). Full-word Open / Copy / Generate affordances."
+    },
+    {
+      "id": "10-vaults",
+      "title": "Vaults, tags & organization",
+      "content": "Manage vaults Personal and Work, switch/create/rename; each can choose separate repo OR folder in shared repo. Tags work/dev/finance with counts, favorites, recent, smart lists, assign item tags without changing derivation. Compact create form 'Travel', same-master or different-master clearly prompts master on switch (don't auto-unlock a different master); sync mapping 'Personal -> private/passwords/personal-id/', 'Work -> private/work-vault'. Device-local recent usage explicitly local. Mobile one route with Vaults and Tags segments, Personal details active with repo-layout selector, no cramped split pane."
+    },
+    {
+      "id": "11-history",
+      "title": "History, rotation & confirmation",
+      "content": "GitHub recipe history: current counter 2 (not yet applied at site), previous counter 1, two timestamps. Show side-by-side compact previous/new MASKED values desktop; phone vertical rows with Reveal/Copy old and Copy new. Explicit confirmation 'Have you changed the password on github.com?' with 'Mark changed' and Cancel; never assume a site password was changed by the app. Explain retaining old recipe history, not storing a generated plaintext secret. Offer delete item via confirmation with tombstone notice, not primary action. Version recovery preview, restore confirmation (does not change site automatically)."
+    },
+    {
+      "id": "12-health",
+      "title": "Local security health",
+      "content": "Local-only vault health. Compact findings table/list: 3 stored secrets, 5 yearly rotations due, 2 weak recipes, duplicate stored passwords if detected locally. Selected 'Chase Bank - stored password' with explanation and Convert to derived / Open site. No artificial 100% security score, no breached-password API and no claim counters get stale by age. Derivation strength estimates labeled estimates, Pronounceable weaker than long Password/Diceware. Desktop findings adjacent detail; phone category list then finding detail subsection. Action Rotation queue and filter tags."
+    },
+    {
+      "id": "13-migration-queue",
+      "title": "Imported password rotation queue",
+      "content": "Import migration work queue (8 remaining of 12). Selected Chase Bank imported STORED password masked; new DERIVED candidate masked. Steps: Open site's change-password page, Copy old, Copy new, 'I changed it on the site', remove stored value ONLY after explicit confirmation (explain history may still contain it). Never automatic external submission or silent deletion. Other items queue with ready/blocked/done. Desktop two short columns; phone wizard step 2/3 and one primary action. Never log plaintext values."
+    },
+    {
+      "id": "14-sync",
+      "title": "Sync destinations & status",
+      "content": "Optional sync manager across Local / Folder / Git / Google Drive. Personal git connected (last synced 2m, 2 pending local changes); Work folder chosen; Google Drive disconnected Connect button (OAuth via external browser, not password form). Schedule on unlock/change/every 5min while unlocked, no background key persistence. Offline pending queue and retry, encrypted files only, plain hosted web git availability note where needed. Desktop compact destination list plus activity/output and Sync now. Phone segment destinations/status, expanded Git, Folder/Drive choices reachable. Errors actionable and local edits safe."
+    },
+    {
+      "id": "15-git",
+      "title": "Git & folder setup",
+      "content": "Git connection form: HTTPS remote https://git.example.com/me/vault.git, branch main, auth Token masked or SSH (native desktop supported), Test connection. Layout shared repository per-vault folders OR separate repository. Show only opaque item IDs in a short tree: vault-id/vault.json and items/opaque-id.pc. Sync credentials stored encrypted on THIS device, never in URL or shared repo. Commit metadata disclosure 'item counts, file sizes, timing and git history remain visible; item contents encrypted'. Keep file-size/count leakage truthful. Folder alternative choose existing encrypted vault folder / create new, no password destructive overwrite. Phone sequential setup step, visible Test/Save and auth validation."
+    },
+    {
+      "id": "16-conflicts",
+      "title": "Sync conflict resolution",
+      "content": "Resolve competing edits to GitHub after offline changes. Desktop local vs remote compact field diff with recipe differences (counter local2 vs remote1), modified timestamps, device labels; phone stacked Local / Remote switcher then differences. Keep local / Keep remote / Merge non-conflicting fields / Cancel, preview before commit. Secret values remain masked; loser revision preserved encrypted. Deletion-versus-edit conflict: local edit vs remote deleted shown as an extra case row. Status '1 unresolved; local data safe'. Do not silently choose by time and call it resolved; do not fake merging ciphertext text."
+    },
+    {
+      "id": "17-backups",
+      "title": "Encrypted backups & import review",
+      "content": "Data transfer page: encrypted .passcloud export, selectable vaults, destination file/folder, no plaintext export default. Import sources Passcloud v3 encrypted backup, Passcloud archive, 1Password 1PUX/CSV, Bitwarden JSON, browser CSV. Import review 24 records: 18 stored passwords, 6 metadata records; duplicates 3 merge/review, warn plaintext CSV is sensitive and excluded from sync. Master required for encrypted file; wrong master leaves existing data untouched. 'Import and add to rotation queue' action plus cancel. Backup requires recipes/settings for exact restore; no false claim master alone restores stored secrets. Phone separate Import review task with source selector/summary and conflicts list, export reachable via segment."
+    },
+    {
+      "id": "18-settings",
+      "title": "Security, appearance & app settings",
+      "content": "Settings: Security tab/section includes auto-lock 5min, lock when hidden/background, clipboard clear 30sec with 'best effort while page open and permitted; never overwrite unrelated clipboard', reveal behavior, no remember key/biometrics. Appearance System/Light/Dark and Compact/Comfortable, reduced motion follow OS, contrast. Shortcuts/help, offline/install/self-host, algorithm compatibility v3, fingerprint display caution, accessibility. Master-password change warning 'changes all derived passwords; stored data can be re-encrypted but sites must be rotated' with review migration action not unsafe immediate change. Danger zone discard wrong-master legacy data confirm. Desktop short categories left and two columns of controls, phone accordions with Security expanded, Appearance collapsed and visible, keyboard-safe footer."
+    },
+    {
+      "id": "19-autofill",
+      "title": "Browser extension & system autofill",
+      "content": "Contextual credential picker for github.com. Username spencer and matching alternate work account, host/domain prominently verified. Select account then Fill username/password; derived password masked, Fill explicit. Locked state requires master password; no key persisted and no promise continuous background fill. Browser extension uses activeTab and scripting on user action, OS autofill native integration distinct. Desktop present 380x600 browser popup in compact working canvas with contextual URL and Open full app, persistent command dock only in surrounding desktop host if shown. Mobile OS credential-provider full narrow view with Back/Cancel, account rows and Fill (one action) no unrelated settings chrome. No cross-origin autofill or auto-submit."
+    },
+    {
+      "id": "20-recovery",
+      "title": "Error recovery & empty states",
+      "content": "Recovery view for unreadable encrypted vault. Clear message 'Wrong master password or damaged file; existing data has not been changed'. Fingerprint words compare only, Retry master, Import known backup, Choose another vault. Dangerous Discard locked data kept behind explicit destructive confirmation listing exactly which device-local data would be removed; never default. Include compact inline state samples for first empty vault New item/Import, no search results Clear filter/Generate for site, offline sync Local edits kept, invalid recipe message. Desktop main recovery at top with short adjacent state-reference strip; phone ONLY recovery task, inline 'Other help states' disclosure not multi-state wall. No suggestion reset master will recover existing derived passwords."
+    },
+    {
+      "id": "21-secret-tools",
+      "title": "Large type, secret export & deletion safeguards",
+      "content": "Large-type reveal screen scoped to demo GitHub password, show synthetic value 'Ab3!Cd4@Ef5#Gh6$' in readable groups and sequential position markers, labels explain grouping is display-only and never copied with spaces. Copy, Hide now, Back. Auto-hide timer status, no secret output in command dock. Desktop centered compact reveal above disabled-to-secrets activity region, avoid giant full-page filler. Phone one screen with wrapping groups never horizontal scroll, one primary Hide action. More disclosure: export SSH private key masked requires confirm, stored seed warning, delete stored field confirmation says history/backups may retain it. These are distinct contextual actions, not a combined destructive main button."
+    },
+    {
+      "id": "22-answers",
+      "title": "Security questions editor",
+      "content": "Edit GitHub account recovery questions as arbitrary fields. Three question rows with stored question text and DERIVED answer recipe. Selected question 'What was your first school?' has snapshotted question context, site github.com/login spencer, counter1, masked pronounceable answer with Copy/Reveal and recipe disclosure. Warning 'Changing question text in its derivation recipe changes the answer; renaming only the field label does not.' Stored custom answer remains an alternative clearly marked Stored secret. No actual childhood identity data. Add question/Save/Cancel. Desktop two-column compact form and preview/history; phone one expanded question at a time with others collapsed and 44px controls."
+    },
+    {
+      "id": "23-identity",
+      "title": "Derived identity editor",
+      "content": "Throwaway identity record for example.com. Fields derived username, email local part, birthday (synthetic), and postal code. Each shows mode and saved recipe context, counter1; email domain is STORED metadata 'aliases.example' and hint 'Generating a local part DOES NOT provision an email alias or verify mailbox delivery.' Display masked secret-like fields, safe preview placeholders with reveal. Optional stored identity fields clearly distinct, not all fields derive from master automatically. Copy username/email, Save identity, regenerate via counter confirmation, no external provisioning button. Desktop compact label/value/property table next to recipe controls; phone stacked field rows and compact edit disclosures."
+    },
+    {
+      "id": "24-totp",
+      "title": "TOTP setup & stored seed warning",
+      "content": "Add authenticator to GitHub. This seed is ASSIGNED BY THE WEBSITE and must be STORED ENCRYPTED, never derived by Passcloud. Mobile Scan QR (camera optional permission requested only when tapped) or Paste setup key; desktop Paste setup key or Import QR image. Fields issuer GitHub, account spencer, masked base32 seed, digits6 period30 algorithmSHA1 in Advanced disclosure; test code six digits countdown demo. Show Stored secret warning, Save/Cancel, no real QR seed disclosure in logs. No derive switch enabled for an assigned TOTP seed. Clipboard caution, local validation invalid base32 inline example collapsed. Desktop same compact workbench and command dock; phone form and scanner action without fake camera permission already granted."
+    },
+    {
+      "id": "25-tokens-seeds",
+      "title": "Token and recovery-seed recipes",
+      "content": "Advanced derivation editor with Token and BIP39 seed selector. Token active, label staging-api, counter1, encoding hex/base32/base64url, bits128/192/256/512, masked output and Copy. A separate compact BIP39 recipe disclosure shows 12/24 words, masked word list, 'Anyone with the master password and this recipe can recreate this seed; changing the master changes it. This is NOT an account-recovery method for Passcloud.' Derived mnemonic versus externally issued stored recovery seed have separate origin labels. Reveal/export requires explicit confirmation and re-hides; no seed or token ever printed in terminal logs. Desktop side-by-side Token and closed BIP39 reference, mobile one form active and BIP39 collapsed."
+    },
+    {
+      "id": "26-stored-records",
+      "title": "Stored cards, encrypted notes & custom records",
+      "content": "Custom Stored record editor 'Travel card'. Type tabs Card / Secure note / Custom. Card fields title, cardholder, card number masked with last4, expiry, CVC masked; card number externally assigned and Stored secret, never offer derive arbitrary bank card. User-set PIN may be a DERIVED v3 PIN4 with independent label/counter and change-at-bank confirmation. Secure note separate tab: encrypted multiline note and sensitive toggle, reveal/copy, no plaintext export. Custom record add arbitrary labels and feasible Derived/Stored modes. Warning history/backups may retain previous stored values after field deletion. Save/Cancel, remove-field confirmation only on explicit action. Desktop compact two-column form, phone Card active with other templates reachable via full-word chooser and no sideways page scrolling."
+    }
+  ],
+  "screens": [
+    {
+      "slug": "desktop-01-first-run",
+      "platform": "DESKTOP",
+      "flow": "01-first-run",
+      "title": "Passcloud — Compact First Run & Connect Existing Vault",
+      "screen": "projects/15698330418037271002/screens/465eb32dcdd6448db1fa25e943541fee",
+      "id": "465eb32dcdd6448db1fa25e943541fee",
+      "files": [
+        "desktop-01-first-run.html",
+        "desktop-01-first-run.png"
+      ],
+      "text": [
+        "I have compacted the **Passcloud — Compact First Run & Connect Existing Vault** screen while preserving the approved Charm TUI color scheme, JetBrains Mono typography, and all setup/backup functionality.\n\n### Key Density & Layout Fixes\n- **Intrinsic-Height Terminal Window**: Removed fixed `900px`/`100vh` heights and `flex:1` spacers so the 32px header, the two-column setup/backup forms, and the 140px command dock sit together in a compact ~1280px-wide window with no unused vertical void.\n- **Preserved Setup & Backup Content**: Kept the Huh-style **Create vault** form (`Personal`, masked master password & confirmation, no-recovery acknowledgment checkbox, optional sync target `Later / Folder / Git / Google Drive`) alongside **Open encrypted backup** and **Security & Derivation**.\n- **Command Dock & Contrast**: Positioned the 3 sanitized activity lines, the disabled **App command** prompt (`locked > Unlock to use commands`) with **Run** control, and the status bar (with `q quit` removed) directly below the forms, and brightened secondary copy for readable contrast."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/03133dc47c9f479ea61b72cc1afd9e01",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: First-run screen: 'Create vault' or 'Open encrypted backup'. A compact Huh-style setup form: vault name Personal, master password and confirmation (masked), guidance 'Use a long unique master password. Changing it changes every derived password.', checkbox acknowledging no master recovery. Optional sync choice Later / Folder / Git / Google Drive with no login forced. Existing backup route asks for file plus its existing master; don't create over it. Show no fields below the fold on phone; use numbered steps.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-01-first-run",
+      "platform": "MOBILE",
+      "flow": "01-first-run",
+      "title": "Passcloud — First run & connect existing vault",
+      "screen": "projects/15698330418037271002/screens/f9359bb0998a449eb5ec2952cdfdb51e",
+      "id": "f9359bb0998a449eb5ec2952cdfdb51e",
+      "files": [
+        "mobile-01-first-run.html",
+        "mobile-01-first-run.png"
+      ],
+      "text": [
+        "I have updated the mobile First Run screen (`Passcloud — First run & connect existing vault`):\n\n- **Removed Invented Version Labels**: Stripped `v0.9.4` from the top-right header and ensured no invented software version strings remain.\n- **Preserved Content & Palette**: Kept the compact stepped first-run form (`1. Vault & Master Key` and `2. Optional Sync (no login forced)`), always-master unlock policy, no-recovery warning, and the Charm TUI dark palette.\n- **Touch Targets & Layout**: Ensured all interactive action targets (tabs, inputs, sync options, and footer buttons) meet the minimum 44px height with clean spacing and no footer clipping."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/3d6c6054b6ee4da9a7b0c5cae411bbf7",
+          "reason": "Remove invented v0.9.4 and other version labels. Keep compact stepped first-run form, always master, no recovery, same palette. All action targets at least44px, no footer clipping."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-02-unlock",
+      "platform": "DESKTOP",
+      "flow": "02-unlock",
+      "title": "Passcloud — Compact Unlock & Deriving",
+      "screen": "projects/15698330418037271002/screens/a1c680446d9541878264f07a4f934c85",
+      "id": "a1c680446d9541878264f07a4f934c85",
+      "files": [
+        "desktop-02-unlock.html",
+        "desktop-02-unlock.png"
+      ],
+      "text": [
+        "I have refined the unlock screen into **Passcloud — Compact Unlock & Deriving** (`Passcloud — Compact Unlock & Deriving`), preserving the Charm TUI color scheme and JetBrains Mono typography.\n\n### Key Density & Layout Fixes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights and `flex:1` spacers so the 32px header, main unlock content, and 140px command dock sit together in a tight ~1280px-wide terminal window with no unused vertical void.\n- **440px Unlock Panel & Vault Metadata**: Kept the compact **Unlock Personal Vault** form (vault picker, master password with `Show password`, `Unlock`, inline `Deriving key (Argon2id)...` state, `maroon outsmart` fingerprint words with verification disclaimer, `Offline-ready • local vault cached`, and `Lock settings` link) alongside the read-only **Vault Metadata** panel (`2 vaults (Personal, Work)`, `Last local backup: yesterday`, `hidden until unlocked`, `Always-master unlock • v3 frozen`).\n- **Locked Command Dock**: Positioned the 140px dock immediately below the content with 3 sanitized activity lines, a disabled **App command** input (`Unlock to use commands`) with a **Run** control, and a cleaned-up status row without `q quit` or fake version labels."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/b69817e092d24cf68d38593c2ffd5b84",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Unlock existing Personal vault. A compact master-password form with Unlock and Show password, vault picker, fingerprint words 'maroon outsmart' with 'Compare with your known words; not an unlock proof'. Show Argon2id deriving spinner as a small inline state and useful offline-ready status. On desktop only a 440px compact unlock panel near top-left alongside vault metadata (2 vaults, last local backup yesterday); no full-page hero. No sync credentials until unlocked. Lock settings link. No remember-me or biometrics.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-02-unlock",
+      "platform": "MOBILE",
+      "flow": "02-unlock",
+      "title": "Passcloud — Unlock & deriving (Mobile TUI)",
+      "screen": "projects/15698330418037271002/screens/70b6644f3f514c4683c06498e7333e13",
+      "id": "70b6644f3f514c4683c06498e7333e13",
+      "files": [
+        "mobile-02-unlock.html",
+        "mobile-02-unlock.png"
+      ],
+      "text": [
+        "I have updated the mobile unlock screen (`Passcloud — Unlock & deriving (Mobile TUI)`) with a top-aligned 390×844 layout while preserving the Charm TUI colors and JetBrains Mono typography:\n\n- **Top-Aligned Intrinsic Layout**: Removed vertical centering, top/bottom letterboxing, and full-height centered wrappers so the header sits at the top safe-area inset with a 12px gap before the form.\n- **Single Action Row Above Keyboard**: Placed a single **Unlock** + **Help** row directly below the form with no duplicate primary action.\n- **Fingerprint Section**: Kept fingerprint words hidden before derivation (`Shown after derivation`) and removed the `verify` label so nothing implies authentication, retaining only `Compare, not proof`."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/64783cb8a46c4d2f9040f155bf98cdff",
+          "reason": "Remove duplicate Unlock/Lock-settings actions (only one Unlock primary), keep master field and deriving state. The fingerprint must be shown only after derivation; caption Compare, not proof. Remove clipped Lock settings footer text. Use footer two actions Unlock and Help, vault switch in header. No settings access requiring decrypted data while locked. No excessive bottom void."
+        },
+        {
+          "screen": "projects/15698330418037271002/screens/2ba6b589ea2145a399437c5716fc0f0b",
+          "reason": "Fix mobile unlock layout ONLY: put header at top safe-area inset, then form immediately underneath with12px gap. Remove vertical centering, top/bottom black letterboxing, fixed blank spacers, full-height centered containers. Single top-aligned390x844 view with intrinsic form height. One Unlock and Help row directly after form (reachable above keyboard), no duplicate primary action. Fingerprint hidden before derivation, shown after deriving; no verified label implying authentication. Same colors and typography."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-03-vault",
+      "platform": "DESKTOP",
+      "flow": "03-vault",
+      "title": "Passcloud — Compact Desktop Vault Workbench",
+      "screen": "projects/15698330418037271002/screens/ffbfaad226914520a481422445d89fca",
+      "id": "ffbfaad226914520a481422445d89fca",
+      "files": [
+        "desktop-03-vault.html",
+        "desktop-03-vault.png"
+      ],
+      "text": [
+        "I have refined the **Passcloud — Compact Desktop Vault Workbench** (`Passcloud — Compact Desktop Vault Workbench`) while preserving the approved Charm TUI color scheme, JetBrains Mono typography, and functionality.\n\n### Key Density & Layout Fixes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/`900px` heights, `flex:1` spacers, and full-height border wrappers so the 32px header, ~450px main content, and 140px command dock sit together in a tight ~1280px-wide terminal window with no unused vertical void.\n- **28px Account List**: Tightened the central 340px account list to 28px rows with 16–20 believable entries and independent scrolling.\n- **Two-Column Inspector & Draft Recipe Controls**: Arranged GitHub's fields (`Username`, `Password`, `One-time code`, `Notes`) in a compact two-column label/value/action layout, with **Draft Recipe Controls** (requiring explicit confirmation before applying changes) and **Recent Revisions** immediately below.\n- **Cleaned Up Terminology & Command Dock**: Removed `q quit` (replaced by `L lock`), started counters at `1` (no `counter 0`), removed fake version labels, and kept the **App command** input (`personal > open github`), **Run** control, completion/history hints, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/836ec761544b4470bef39ad5695917bf",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-03-vault",
+      "platform": "MOBILE",
+      "flow": "03-vault",
+      "title": "Vault browser",
+      "screen": "projects/15698330418037271002/screens/811176a6b71541b3bf5da3d45fcf7eda",
+      "id": "811176a6b71541b3bf5da3d45fcf7eda",
+      "files": [
+        "mobile-03-vault.html",
+        "mobile-03-vault.png"
+      ],
+      "text": [
+        "I have created the **Vault browser** mobile screen (`390×844` logical pixels) for **Passcloud** using the existing **Charm TUI** design system.\n\n### Key Design & Layout Decisions\n- **Compact Header**: Displays the `Passcloud` badge, `Personal` vault switcher with sync indicator, and a `Lock` tap button (`44px` minimum tap target).\n- **Views & Tag Filters**: Includes `All 128` (active), `Favorites 12`, `Recent`, and `Stored 3 ⚠` view pills, followed by `#work`, `#finance`, `#social`, `#dev` tag filters and `Sort: A-Z`.\n- **Empty Filter & 44px Account List**: An empty `/ filter or type a site` input above 10 dense, touch-friendly (`≥44px`) rows (`GitHub` selected, `Google`, `Cloudflare`, `Fastmail`, `Chase Bank` with `STORED ⚠`, `Figma`, `Stripe`, `AWS Console`, `Netflix`, and `Home Wi-Fi`).\n- **Two-Row Full-Word Footer**: Touch-friendly `44px` action buttons (`Open`, `Copy`, `New`, `Commands` / `Sync`, `Health`, `Settings`, `Help`) with no clipped labels or horizontal overflow."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-04-item",
+      "platform": "DESKTOP",
+      "flow": "04-item",
+      "title": "Passcloud — Compact Item Detail",
+      "screen": "projects/15698330418037271002/screens/3139570266ba4145ba8ce7c250434c20",
+      "id": "3139570266ba4145ba8ce7c250434c20",
+      "files": [
+        "desktop-04-item.html",
+        "desktop-04-item.png"
+      ],
+      "text": [
+        "I have updated the **Item detail** screen into **Passcloud — Compact Item Detail** (`Passcloud — Compact Item Detail`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all GitHub item functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/viewport-height wrappers and `flex: 1` spacers so the 32px header, two-column detail/recipe content, and 140px terminal command dock sit together in a tight ~1280px terminal window with no vertical void.\n- **Preserved Item Detail & Adjacent Recipe/Revisions**: Kept the GitHub label/value/action grid (`Username`, masked `Password` with `DERIVED` badge, `One-time code` `482 913` with countdown and `STORED SECRET` badge, `Notes`, and metadata) alongside the **Snapshot Recipe** (`counter 1`, `Bump → 2`) and **Recent Revisions** (`v3` through `v1`).\n- **Terminology & Contrast**: Removed `q quit` (using `L lock`), eliminated `counter 0` references, brightened secondary copy for readability, and kept the **App command** input (`personal > open github`), **Run** control, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/6c2a3ae4599d4db6ac00f4457071b2ab",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: GitHub detail: site github.com, tags dev work, favorite, Edit. Username spencer, masked Password Derived; compact snapshot recipe site github.com, login spencer, v3 password 16 chars, counter 1; TOTP demo 482 913 with countdown, Stored secret; note 'Recovery codes in safe' encrypted metadata. Copy/reveal/large-type available per relevant field, keyboard shortcuts secondary. Version and updated metadata below fields. Desktop label/value/action grid, adjacent compact recipe/history region; phone stacked single route with Copy password primary footer, Edit and More. No big isolated password card.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-04-item",
+      "platform": "MOBILE",
+      "flow": "04-item",
+      "title": "Item detail",
+      "screen": "projects/15698330418037271002/screens/623d36204263455c9a3f3ab757affcb0",
+      "id": "623d36204263455c9a3f3ab757affcb0",
+      "files": [
+        "mobile-04-item.html",
+        "mobile-04-item.png"
+      ],
+      "text": [
+        "I have designed the **Item detail** mobile screen (`390×844`) for Passcloud using the Charm TUI design system.\n\n### Key Highlights\n- **Compact Breadcrumb Header**: Named `← Vault` back route, `Passcloud` badge, `Personal › GitHub` breadcrumb, and `Edit` action.\n- **Item Summary**: `# GitHub` with favorite indicator (`★`), `github.com`, and `#dev` `#work` tags.\n- **Intrinsic-Height Field Groups**:\n  - **Username**: `spencer` with a `Copy` button.\n  - **Password**: Masked `••••••••••••••••` with `DERIVED` badge and `Copy`, `Reveal`, and `Large` actions.\n  - **Recipe Snapshot**: Compact inline summary (`v3 · site: github.com · login: spencer · 16 chars · counter 1`).\n  - **One-Time Code (TOTP)**: `482 913` with countdown (`17s left` + progress bar), `STORED SECRET` warning badge, and `Copy` button.\n  - **Notes**: `Recovery codes in safe` (`encrypted`).\n  - **Metadata**: `v3 · changed 3 days ago · 2 previous versions` placed immediately below the fields.\n- **Footer Actions**: Single-row 44px+ tap-target bar with `Copy password` (primary), `Edit`, `More`, and `Commands`."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-05-editor",
+      "platform": "DESKTOP",
+      "flow": "05-editor",
+      "title": "Item editor & templates (Compact)",
+      "screen": "projects/15698330418037271002/screens/2399c9bf47c349f1976657e669119aa1",
+      "id": "2399c9bf47c349f1976657e669119aa1",
+      "files": [
+        "desktop-05-editor.html",
+        "desktop-05-editor.png"
+      ],
+      "text": [
+        "I have compacted **Item editor & templates** into **Item editor & templates (Compact)** (`Item editor & templates (Compact)`), preserving the Charm TUI design system (`[Design_System]`).\n\n### Key Changes\n- **Compact Intrinsic-Height Terminal Window**: Removed fixed `900px`/`100vh` heights, `flex:1` spacers, and full-height border wrappers so the 32px header, main editor workbench, and 140px command dock sit together in a tight ~1280px-wide window with no unused vertical void.\n- **Complete Editor Functionality Preserved**:\n  - **Template Chooser**: `Login` (active), `PIN`, `Security questions`, `Identity`, `SSH key`, `Token`, `Seed`, `Note`, `Card`, `Custom`.\n  - **Item Metadata & Warning**: `Title` (`GitHub`), `Site` (`github.com`), `Tags` (`#work #dev`), favorite star, `Unsaved changes` badge, and the inline warning *\"Changing title won't change recipes; recipe inputs are snapshotted\"*.\n  - **Ordered Fields (4)**: `Username` (Stored metadata), `Password` (Derived `v3 frozen, 16 chars • a-Z 0-9 !@# • counter 1`), `TOTP` (Stored secret with `Secret` checked), and `Note` (Stored), with reorder, mode, and `+ Add field` / `Save` / `Cancel` controls.\n- **Contrast & Command Dock**: Brightened secondary copy for readable contrast, removed `q quit` (using `L lock`), and kept the 3 sanitized activity lines, `App command` input (`personal > edit github`), completion/history hints, and `Run` button directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/0d5dae4433d04bcc8ffc1492a61ce2c6",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Edit Login item, in-place on desktop/full route phone. Title GitHub, site github.com, tags work dev, favorite. Ordered fields with label, kind, Derived or Stored control (only feasible combinations), secret checkbox where stored, add/remove/reorder. Username stored metadata; Password derived; TOTP stored seed secret; Note stored. Show template chooser Login / PIN / Security questions / Identity / SSH key / Token / Seed / Note / Card / Custom. Add field and Save/Cancel. Warn 'Changing title won't change recipes; recipe inputs are snapshotted'. Unsaved state and validation inline. Phone template selector is a compact drawer/selector, editor body scrolls, Save footer stays usable.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-05-editor",
+      "platform": "MOBILE",
+      "flow": "05-editor",
+      "title": "Item editor & templates",
+      "screen": "projects/15698330418037271002/screens/824c1616bcf74f01bd45b12ec6656db4",
+      "id": "824c1616bcf74f01bd45b12ec6656db4",
+      "files": [
+        "mobile-05-editor.html",
+        "mobile-05-editor.png"
+      ],
+      "text": [
+        "I have created the **Item editor & templates** mobile screen (`390×844`) for Passcloud using the Charm TUI design system.\n\n### Key Design Details\n- **Header & Navigation**: Named Back route (`← GitHub`), `Passcloud` pill badge, compact breadcrumb (`Personal › GitHub › Edit`), and an inline `Unsaved` status indicator.\n- **Compact Template Chooser**: `Template: Login ▾` selector with `Login`, `PIN`, `Security questions`, `Identity`, `SSH key`, `Token`, `Seed`, `Note`, `Card`, and `Custom` options.\n- **Identity & Metadata**: `GitHub` title input with the inline warning (*\"Changing title won't change recipes; recipe inputs are snapshotted.\"*), `github.com` site input, `#work` / `#dev` tags with `+ Tag`, and `★ Favorite` toggle.\n- **Ordered Fields**:\n  - **Username** (`Text`, `Stored (metadata)`, `spencer`)\n  - **Password** (`Password`, `Derived (v3)`, `site: github.com · login: spencer · 16 chars · counter 1`)\n  - **One-time code (TOTP)** (`TOTP`, `Stored`, `Secret [✓]` with `STORED SECRET` warning)\n  - **Notes** (`Note`, `Stored`, `Recovery codes in safe`)\n  - Each field includes `↑` / `↓` / `×` reorder and remove controls, followed by a `+ Add field` action.\n- **Sticky Footer**: Single-row action bar with `Save`, `Cancel`, `Templates`, and `Commands` at 44px minimum tap height."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-06-recipes",
+      "platform": "DESKTOP",
+      "flow": "06-recipes",
+      "title": "Passcloud — Compact Legacy Generator Settings",
+      "screen": "projects/15698330418037271002/screens/0459ba96907b4e92a1a27cbefd05bd69",
+      "id": "0459ba96907b4e92a1a27cbefd05bd69",
+      "files": [
+        "desktop-06-recipes.html",
+        "desktop-06-recipes.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Compact Legacy Generator Settings** (`Passcloud — Compact Legacy Generator Settings`) while preserving the compact intrinsic-height form, terminal dock, Charm TUI color palette, and all six legacy recipe types.\n\n### Key Changes\n- **Default Character Options**: Set **No repeated chars** to `[on]` alongside **Letters**, **Digits**, **Symbols**, and **Separate look-alikes**, while keeping **Extended** `[off]`.\n- **Conditional Validation Help**: Removed the active generic max-length error for valid length `16` and replaced it with a subtle conditional validation help note (`Validation help: conditional rules apply only if charset < length.`).\n- **Footer Keybindings**: Removed `ctrl+c quit` so the web app uses `L lock` and `? help` consistently."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/621c9d30de5c4f4b8d4e1b21588553b2",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Full recipe editor preserving all six v3 types: Password / PIN / Username / Phrase / Pronounceable / Diceware. Pick Password selected; lengths 8,12,16,24,32,64; counter 1 with rotate +1; annual change toggle and Year 2026 override. Toggles letters, digits, symbols, extended, no repeated chars, separate look-alikes. Literal recipe site 'https://www.GitHub.com/login', hint 'Generating for github.com'; login spencer. Live preview masked and no-repeat constraint error example shown inline if applicable, not contradictory defaults. List type-specific alternatives compactly: PIN 4/6/8, Diceware 4-8 words; fixed length types marked automatic. Frozen algorithm v3 badge. Desktop three compact groups side by side (inputs/options/preview); phone progressive disclosure of advanced options, all controls reachable. Save recipe/Cancel.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        },
+        {
+          "screen": "projects/15698330418037271002/screens/be02e583924c40cda4532704379f2477",
+          "reason": "Correct legacy recipe page: default No repeat chars ON (letters/digits/symbols ON, extendedOFF, lookalikes separatedON). Remove active generic no-repeat max-length error because length16 with those sets is valid. Retain conditional validation help only. Remove Ctrl+C quit and any other Quit command: web app uses Lock. Keep compact intrinsic-height form and terminal dock, all six types, year override and every option; do not change palette."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-06-recipes",
+      "platform": "MOBILE",
+      "flow": "06-recipes",
+      "title": "Passcloud — Legacy Generator Settings (Mobile)",
+      "screen": "projects/15698330418037271002/screens/8a10a2d116f2432d969b86054fffefc3",
+      "id": "8a10a2d116f2432d969b86054fffefc3",
+      "files": [
+        "mobile-06-recipes.html",
+        "mobile-06-recipes.png"
+      ],
+      "text": [
+        "I have updated the **Legacy generator settings** mobile screen (`Passcloud — Legacy Generator Settings (Mobile)`) with the requested defaults and layout improvements:\n\n- **Default Character Switches**: Set **No repeated chars** to `[x]` (ON) and **Separate look-alikes** to `[x]` (ON), alongside **Letters**, **Digits**, **Symbols** ON and **Extended** OFF.\n- **Annual Change**: Set **Annual change** to `[ ]` (OFF) while keeping the **Year 2026** field visible and available.\n- **Validation Help**: Removed the active `No-repeat constraint: max length capped by unique charset size` warning under **Live Preview** (since `16` is valid for the current charset) and replaced it with a collapsed `▸ Validation help (conditional rules)` disclosure.\n- **v3 Type Labels & Touch Targets**: Preserved all v3 type labels (`Password`, `PIN`, `Username`, `Phrase`, `Pronounceable`, `Diceware`) and ensured a single scrolling form with an unobscured **Cancel** / **Save recipe** footer and 44px touch targets."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/ae51aea099274ae1ac655e8f2d3e9c4f",
+          "reason": "Correct default switches: No repeated chars ON; Separate look-alikes ON; Letters/Digits/Symbols ON; Extended OFF. Yearly switch can be OFF with year field available. Remove invented generic error max length capped by unique charset size when selected16 is valid. Show only a genuine conditional inline error example behind validation help, not active. Keep v3 type labels exactly. Use one scrolling form and an unobscured Save/Cancel footer, 44px touch targets."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-07-field-types",
+      "platform": "DESKTOP",
+      "flow": "07-field-types",
+      "title": "Passcloud — Advanced Fields & Secure Values (Compact)",
+      "screen": "projects/15698330418037271002/screens/d3e2b971df66435db9310e060432ee77",
+      "id": "d3e2b971df66435db9310e060432ee77",
+      "files": [
+        "desktop-07-field-types.html",
+        "desktop-07-field-types.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Advanced Fields & Secure Values (Compact)** with accurate versioned recipe terminology while preserving the compact intrinsic-height layout, Charm TUI color scheme, JetBrains Mono typography, and all safeguards.\n\n### Key Updates\n- **Versioned Recipe Labels**: Replaced `v3` / `v3 frozen` on non-legacy recipes with `versioned recipes · derived + stored` in the header and specific recipe badges (`SSH v1`, `Identity v1`, `Answers v1`, `Token v1`, and `Seed v1`).\n- **Clear Origin Distinction**: Kept `STORED SECRET` on externally assigned TOTP seeds and added explicit distinction in the BIP39 seed section between derived mnemonics and externally provided stored recovery seeds.\n- **Activity Log & Controls**: Updated the terminal activity line to `ready · versioned derivation engine` and preserved all compact layout proportions, safeguards, and actions."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/13d0429b9dc042b5ae74dc6442889850",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Field-library editor showing custom record 'Developer identity'. Type selector with text/url/email/password/PIN/words/security answer/SSH key/token/BIP39 seed/TOTP/note/number/card. Select SSH key Derived; label deploy, counter 1; show public key fingerprint but mask private key, export private/public separately, advanced warning for seed. Adjacent compact Identity fields (derived username/email local part/birthday), security-question question stored and answer Derived, token hex/base32/base64url 128-512 bits, and a TOTP Stored seed setup disclosure. Desktop use short sections in two columns; phone shows SSH configuration and a grouped field-type picker, not every advanced form expanded. Never offer to derive a site's externally assigned TOTP seed or arbitrary card number. Derived/Stored conversion explicitly states storing needs a warning and generated output not saved unless chosen.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        },
+        {
+          "screen": "projects/15698330418037271002/screens/924c3d1e27084c6b894b597b7af66990",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-07-field-types",
+      "platform": "MOBILE",
+      "flow": "07-field-types",
+      "title": "Passcloud — Advanced fields & secure values (Mobile)",
+      "screen": "projects/15698330418037271002/screens/4346fa30149841aebaccb05563080b65",
+      "id": "4346fa30149841aebaccb05563080b65",
+      "files": [
+        "mobile-07-field-types.html",
+        "mobile-07-field-types.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Advanced fields & secure values (Mobile)** (`Passcloud — Advanced fields & secure values (Mobile)`) with the corrected version terminology while preserving the compact Charm TUI layout, colors, JetBrains Mono typography, and all safeguards.\n\n### Key Changes\n- **Corrected Version Terminology**: Replaced `v3` on the new SSH key recipe footer with `SSH v1 · Derived · versioned recipe · output not saved until chosen`, reserving `v3` strictly for legacy Password/PIN/Username/Phrase/Pronounceable/Diceware recipes.\n- **Safeguards & Layout Preserved**: Kept all TOTP stored-secret disclosures, BIP39/private-key export warnings, top-aligned scrollable body with bottom padding above the pinned action bar, and 44px touch targets."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/ad240484b3a849a8a27cae4248e37416",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Top-aligned single phone task, body scrolls with bottom padding so pinned actions never cover content. Maintain44px touch targets."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-08-generate",
+      "platform": "DESKTOP",
+      "flow": "08-generate",
+      "title": "Quick generate without saving",
+      "screen": "projects/15698330418037271002/screens/ac3275a112824bcba4c44b8605cfa3b9",
+      "id": "ac3275a112824bcba4c44b8605cfa3b9",
+      "files": [
+        "desktop-08-generate.html",
+        "desktop-08-generate.png"
+      ],
+      "text": [
+        "I have updated **Quick generate without saving** (`Quick generate without saving`) to replace `algorithm: scrypt + hmac-sha256` with `Argon2id → HMAC-SHA256 · v3 frozen`.\n\nAll six recipe types (`Password`, `PIN`, `Username`, `Phrase`, `Pronounceable`, `Diceware`), the compact layout, Charm TUI visual system, command dock, and all other options remain unchanged."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/a54f7f078be4485d9a59b5f2174e5405",
+          "reason": "This screen uses INCORRECT generator types. Replace every occurrence of Maximum, Long, Medium, Short and Basic with exactly six actual Passcloud types: Password, PIN, Username, Phrase, Pronounceable, Diceware. Password selected. PIN lengths 4/6/8; Password lengths 8/12/16/24/32/64; Diceware 4-8 words. Show live result masked, Copy and Save as item. Keep all existing features and Charm palette. Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it."
+        },
+        {
+          "screen": "projects/15698330418037271002/screens/267c6b422c55400691ea606ec3726c9c",
+          "reason": "Correct algorithm caption ONLY: replace algorithm: scrypt + hmac-sha256 with Argon2id → HMAC-SHA256 · v3 frozen. Keep exactly six types Password/PIN/Username/Phrase/Pronounceable/Diceware, same compact composition, same Charm visual system, command dock and all options."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-08-generate",
+      "platform": "MOBILE",
+      "flow": "08-generate",
+      "title": "Quick generate without saving",
+      "screen": "projects/15698330418037271002/screens/c1d184b9487f4dcfa7ae54ef5a6b9c58",
+      "id": "c1d184b9487f4dcfa7ae54ef5a6b9c58",
+      "files": [
+        "mobile-08-generate.html",
+        "mobile-08-generate.png"
+      ],
+      "text": [
+        "I have updated the **Quick generate without saving** mobile screen (`Quick generate without saving`) while preserving the Charm TUI design system:\n\n- **Actual Passcloud Types**: Replaced `Maximum`, `Long`, `Medium`, `Short`, and `Basic` with the six actual types: **Password**, **PIN**, **Username**, **Phrase**, **Pronounceable**, and **Diceware**, with **Password** selected.\n- **Length & Word Options**: Added Password length selectors (**8 / 12 / 16 / 24 / 32 / 64**, with **16** active) alongside the **PIN: 4 / 6 / 8 digits • Diceware: 4–8 words** reference and existing advanced options.\n- **Live Output & Actions**: Kept the masked **GENERATED OUTPUT** with the `NOT SAVED` badge, **Reveal** toggle, and fingerprint (`maroon outsmart`), plus full-width **Copy** and **Save as item** actions with 44px touch targets in a single-column mobile layout."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/4aba011474d24f5597cc439f5de4e9b4",
+          "reason": "This screen uses INCORRECT generator types. Replace every occurrence of Maximum, Long, Medium, Short and Basic with exactly six actual Passcloud types: Password, PIN, Username, Phrase, Pronounceable, Diceware. Password selected. PIN lengths 4/6/8; Password lengths 8/12/16/24/32/64; Diceware 4-8 words. Show live result masked, Copy and Save as item. Keep all existing features and Charm palette. Single-column mobile, 44px touch targets, full-width Save/Copy actions, no sideways overflow. No made-up type names."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-09-commands",
+      "platform": "DESKTOP",
+      "flow": "09-commands",
+      "title": "Passcloud — Command Search & Help (Compact)",
+      "screen": "projects/15698330418037271002/screens/2f16f7360dcc4a659889b78b52bb06b7",
+      "id": "2f16f7360dcc4a659889b78b52bb06b7",
+      "files": [
+        "desktop-09-commands.html",
+        "desktop-09-commands.png"
+      ],
+      "text": [
+        "I have refined **Passcloud — Command Search & Help (Compact)** (`Passcloud — Command Search & Help (Compact)`) into a compact, intrinsic-height terminal window (~1280px wide, 650–760px tall) while preserving the approved Charm TUI design system, JetBrains Mono typography, and all command palette functionality.\n\n### Key Improvements\n- **Compact Intrinsic-Height Layout**: Removed fixed `100vh`/`900px` heights, `flex:1` spacers, and full-height border wrappers so the 32px header, ~450px main content with the open command palette, and 140px terminal dock sit together without unused vertical voids.\n- **Preserved Command Palette & Preview**: Kept the `git` query with **GitHub** and **GitLab** matching results, `+ Generate for git.example.com` with full-word `Open` / `Copy` / `Generate` actions, the compact **GitHub** preview, **Group Actions** (`New item`, `Sync`, `Lock`, `Settings`), **Supported Commands & Help** (`App commands, not a system shell`), and **Recent Sanitized History**.\n- **Terminal Dock & Contrast**: Positioned the 140px terminal dock (`App command` input with `personal > git`, `Run` button, completion/history hints, and 3 sanitized activity lines) directly below the palette, removed `q quit`, and brightened secondary copy for readable contrast."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/ffbc0d707ac04947b44ba53e1df7a28a",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: App command palette/view with query 'git', MATCHING results GitHub and GitLab ONLY, and action 'Generate for git.example.com'. Group actions New item / Sync / Lock / Settings. Supported commands open, copy, generate, rotate, sync, help with completion, recent sanitized history and a short explanation 'App commands, not a system shell'. Secrets never appear in typed command examples or history. Desktop open palette ABOVE terminal dock, selected result compact preview. Phone dedicated Commands screen with Back, 44px result actions and input above illustrated safe keyboard inset (no fake keyboard required). Full-word Open / Copy / Generate affordances.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-09-commands",
+      "platform": "MOBILE",
+      "flow": "09-commands",
+      "title": "Command search & help",
+      "screen": "projects/15698330418037271002/screens/3d70503ab3194ea2904f7cd83973b2a3",
+      "id": "3d70503ab3194ea2904f7cd83973b2a3",
+      "files": [
+        "mobile-09-commands.html",
+        "mobile-09-commands.png"
+      ],
+      "text": [
+        "I have designed the mobile **Command search & help** screen (`Command search & help`) for Passcloud at **390×844** using the Charm TUI design system (`[Design_System]`).\n\n### Key Design Highlights\n- **Header & Navigation**: Compact top bar with a named **← Vault** back route, **Passcloud** badge, and `Personal › Commands` breadcrumb.\n- **App Command Input**: Active `personal > git` query with completion hint and the `\"App commands, not a system shell\"` explanation directly underneath.\n- **Matching Results**: Displays **GitHub** and **GitLab** only, each with `DERIVED` status and 44px full-word **Open** and **Copy** tap targets.\n- **Quick & Group Actions**: Includes **Generate for git.example.com** with a full-word **Generate** button, plus a 2×2 grid for **New item**, **Sync**, **Lock**, and **Settings**.\n- **Supported Commands & Sanitized History**: Lists `open`, `copy`, `generate`, `rotate`, `sync`, and `help` with syntax hints alongside recent sanitized history (`open github`, `copy user github.com`, `generate example.com`, `sync git main`), with a compact **Run / Clear / Help** footer."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-10-vaults",
+      "platform": "DESKTOP",
+      "flow": "10-vaults",
+      "title": "Passcloud — Compact Vaults, Tags & Organization",
+      "screen": "projects/15698330418037271002/screens/00bda679b37747189666fd98ce0cef47",
+      "id": "00bda679b37747189666fd98ce0cef47",
+      "files": [
+        "desktop-10-vaults.html",
+        "desktop-10-vaults.png"
+      ],
+      "text": [
+        "I have refined **Vaults, tags & organization** into **Passcloud — Compact Vaults, Tags & Organization** (`Passcloud — Compact Vaults, Tags & Organization`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all vault, sync mapping, and tag management functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/viewport-height wrappers and `flex: 1` spacers so the 32px header, 3-column vault/sync/tag content, and 140px command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Vaults, Sync Mapping & Tags**:\n  - **Left Column**: `Personal` (Unlocked, 128 items, shared repo) and `Work` (Locked, 42 items, different master) vault list, plus the compact **Create Vault** form (`Travel`, `Same master` / `Different master` prompting on switch, and `Separate repo` / `Folder in shared repo`).\n  - **Center Column**: **Vault Details & Sync Mapping** (`Personal -> private/passwords/personal-id/`, `Work -> private/work-vault`, repo mode, and sync target controls) and **Smart Lists & Device-Local Recent** (explicitly marked `Device-local only (not synced)`).\n  - **Right Column**: **Tags & Item Assignment** (`#work`, `#dev`, `#finance`, `#social` with counts, the `Assigning tags does not change v3 derivation` note, and `GitHub (github.com)` tag toggles).\n- **Command Dock & Contrast**: Positioned the **App command** input (`personal > vault create Travel`), **Run** control, and 3 sanitized activity lines directly below the content, replaced `q quit` with `L lock`, and brightened secondary copy for readable contrast."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/e8e3f315820d42808bd17d4c62e725d0",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Manage vaults Personal and Work, switch/create/rename; each can choose separate repo OR folder in shared repo. Tags work/dev/finance with counts, favorites, recent, smart lists, assign item tags without changing derivation. Compact create form 'Travel', same-master or different-master clearly prompts master on switch (don't auto-unlock a different master); sync mapping 'Personal -> private/passwords/personal-id/', 'Work -> private/work-vault'. Device-local recent usage explicitly local. Mobile one route with Vaults and Tags segments, Personal details active with repo-layout selector, no cramped split pane.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-10-vaults",
+      "platform": "MOBILE",
+      "flow": "10-vaults",
+      "title": "Vaults, tags & organization",
+      "screen": "projects/15698330418037271002/screens/62cd1722f0fc4004aa82214f774bd3e1",
+      "id": "62cd1722f0fc4004aa82214f774bd3e1",
+      "files": [
+        "mobile-10-vaults.html",
+        "mobile-10-vaults.png"
+      ],
+      "text": [
+        "I have created the **Vaults, tags & organization** mobile TUI screen (`390×844`) using the existing Charm TUI design system.\n\n### Design Highlights\n- **Compact Breadcrumb Header**: Includes a named `← Vault` back route (`44px` tap target), the `Passcloud` badge, `Personal › Organization` breadcrumb, and `Synced` status indicator.\n- **Segmented Navigation**: `[Vaults]` and `Tags` segments (`44px` height) for switching between vault management and tag organization without cramped split panes.\n- **Vaults & Active Personal Details**:\n  - Lists **Personal** (`Unlocked`, `128 items`, `Rename` action) and **Work** (`Locked • Master required`, `Switch` action).\n  - **Repo-layout selector** for the active `Personal` vault (`Separate repo` vs. `Folder in shared repo`) with explicit sync mappings (`Personal -> private/passwords/personal-id/` and `Work -> private/work-vault`).\n- **Compact Create Vault Form (`Travel`)**: Includes the `Travel` name input, `Same master` / `Different master` selector with the explicit note (*\"Prompts for master password on switch; never auto-unlocks\"*), and `Create Travel vault` primary action.\n- **Tags & Smart Lists**: Displays `#work (42)`, `#dev (31)`, `#finance (14)`, `Favorites (12)`, `Recent (device-local)`, `Stored (3)`, and `Rotation (5)` with the note *\"Assigning tags never changes v3 derivation.\"*\n- **Footer Actions**: A single row of 4 full-word `44px` tap targets (`New Vault`, `Switch`, `Rename`, `Commands`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-11-history",
+      "platform": "DESKTOP",
+      "flow": "11-history",
+      "title": "Passcloud — Compact History, Rotation & Confirmation",
+      "screen": "projects/15698330418037271002/screens/53586907608544d5ac9a205f61d9d570",
+      "id": "53586907608544d5ac9a205f61d9d570",
+      "files": [
+        "desktop-11-history.html",
+        "desktop-11-history.png"
+      ],
+      "text": [
+        "I have refined the **History, rotation & confirmation** screen into **Passcloud — Compact History, Rotation & Confirmation** (`Passcloud — Compact History, Rotation & Confirmation`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all GitHub recipe history functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/`900px` heights, `flex:1` spacers, and full-height border wrappers so the 32px header, 3-pane workbench content, and 140px terminal command dock sit tightly together with no unused vertical void.\n- **Preserved GitHub Recipe History & Confirmation**:\n  - **Side-by-Side Masked Values**: Compact **Previous (Counter 1)** and **New (Counter 2 · NOT YET APPLIED AT SITE)** panels with timestamps, `Reveal`, and `Copy old` / `Copy new` actions.\n  - **Explicit Confirmation**: `\"Have you changed the password on github.com?\"` prompt with **`Mark changed`** and **`Cancel`** buttons, explaining that old recipe history is retained and generated plaintext secrets are never stored.\n  - **Version Recovery & Tombstone Notice**: **Version Recovery Preview & Restore** (`v3` staged, `v2`, `v1`) with `Preview` and `Restore` actions, plus the secondary `Delete item` control with encrypted tombstone notice.\n- **Terminology & Command Dock**: Replaced `q quit` with `L lock`, ensured counters start at `1`, and kept the **App command** input (`personal > history github`), **Run** button, completion/history hints, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/e891555edf6f4a38aae421aa93dd3d38",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: GitHub recipe history: current counter 2 (not yet applied at site), previous counter 1, two timestamps. Show side-by-side compact previous/new MASKED values desktop; phone vertical rows with Reveal/Copy old and Copy new. Explicit confirmation 'Have you changed the password on github.com?' with 'Mark changed' and Cancel; never assume a site password was changed by the app. Explain retaining old recipe history, not storing a generated plaintext secret. Offer delete item via confirmation with tombstone notice, not primary action. Version recovery preview, restore confirmation (does not change site automatically).\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-11-history",
+      "platform": "MOBILE",
+      "flow": "11-history",
+      "title": "History, rotation & confirmation",
+      "screen": "projects/15698330418037271002/screens/76093453f80e4b45a7722723cde2d04d",
+      "id": "76093453f80e4b45a7722723cde2d04d",
+      "files": [
+        "mobile-11-history.html",
+        "mobile-11-history.png"
+      ],
+      "text": [
+        "I have updated the **History, rotation & confirmation** mobile screen (`History, rotation & confirmation`) while preserving the Charm TUI density and color palette:\n\n- **Fixed Recipe Counters (Starting at 1)**: Updated the pending rotation to `COUNTER 3 (PENDING)`, the previous active counter to `Counter 2`, and the initial counter to `1`—removing all invalid `counter 0` references.\n- **Separated Revision Labels**: Labeled the version recovery rows as `Revision 3 (pending · counter 3)`, `Revision 2 (current · counter 2 · added TOTP)`, and `Revision 1 (initial · counter 1)`, with the disclosure that restoring a version reverts the local recipe only and does not change the website password.\n- **Preserved Actions & Hierarchy**: Kept **Copy old**, **Copy new**, and **Mark changed** prominent, with **Delete item...** remaining a secondary, non-primary action at the bottom."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/320f484495be442aa20abf691d5bb97e",
+          "reason": "Fix invalid recipe counter0 everywhere: initial counter1, current2, pending3. Recipe revision numbers separately labeled revision1/2/3. Version restoring does not change website. Show Copy old/Copy new and explicit Mark changed. Keep density and palette, no primary delete."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-12-health",
+      "platform": "DESKTOP",
+      "flow": "12-health",
+      "title": "Passcloud — Compact Local Security Health",
+      "screen": "projects/15698330418037271002/screens/4674dcfc48804aed9d09f7760557f2bd",
+      "id": "4674dcfc48804aed9d09f7760557f2bd",
+      "files": [
+        "desktop-12-health.html",
+        "desktop-12-health.png"
+      ],
+      "text": [
+        "I have updated **Local security health** into **Passcloud — Compact Local Security Health** (`Passcloud — Compact Local Security Health`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all local-only health functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/viewport-height wrappers and `flex: 1` spacers so the 32px header, ~450px two-column findings/detail content, and 140px command dock sit together in a tight ~1280px terminal window with no vertical void.\n- **Preserved Findings & Adjacent Detail**: Kept the compact findings list (`All 10`, `Stored 3`, `Rotation 5`, `Weak 2`, `Duplicates 0`, and `Rotation queue`) with `Chase Bank — stored password` selected alongside its `Convert to derived`, `Open site`, and `Edit item` actions, **Derivation strength estimates**, and **Local hygiene rules** (no artificial 100% score, no breached-password API).\n- **Cleaned Up Command Dock & Contrast**: Removed `q quit` (using `L lock`), brightened secondary copy for readability, and kept the **App command** input (`personal > health --filter stored`), **Run** control, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/dcd74d8c9057466e9f79f14d88ba57c6",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Local-only vault health. Compact findings table/list: 3 stored secrets, 5 yearly rotations due, 2 weak recipes, duplicate stored passwords if detected locally. Selected 'Chase Bank - stored password' with explanation and Convert to derived / Open site. No artificial 100% security score, no breached-password API and no claim counters get stale by age. Derivation strength estimates labeled estimates, Pronounceable weaker than long Password/Diceware. Desktop findings adjacent detail; phone category list then finding detail subsection. Action Rotation queue and filter tags.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-12-health",
+      "platform": "MOBILE",
+      "flow": "12-health",
+      "title": "Local security health",
+      "screen": "projects/15698330418037271002/screens/3b2531183c544443ac96910baa40d0e3",
+      "id": "3b2531183c544443ac96910baa40d0e3",
+      "files": [
+        "mobile-12-health.html",
+        "mobile-12-health.png"
+      ],
+      "text": [
+        "I have updated the **Local security health** mobile screen (`Local security health`) while preserving the Charm TUI design system and all local-only security findings:\n\n- **Yearly Derivation Language**: Replaced *\"Items flagged for annual counter rotation\"* under **Yearly rotations due** with *\"This item uses a yearly derivation; review active year before updating its website.\"*\n- **Convert-to-Derived Clarification**: Updated the **Chase Bank — stored password** card to explicitly state that converting to a v3 derived recipe removes the stored secret, but does not instantly change the external site.\n- **Preserved Findings**: Kept the local-only **Stored secrets**, **Weak recipes (estimate)**, and **Duplicate stored passwords** sections intact without any recovery or no-risk promises."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/d404bacadf404651a4ad0548fad6ab16",
+          "reason": "Yearly rotation means year changed, NOT automatic increment counter: replace annual counter rotation language with This item uses a yearly derivation; review active year before updating its website. Keep local-only weak recipe and stored secret findings. Convert-to-derived does not instantly change external site. Avoid recovery or no-risk promises."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-13-migration-queue",
+      "platform": "DESKTOP",
+      "flow": "13-migration-queue",
+      "title": "Passcloud — Compact Imported Password Rotation Queue",
+      "screen": "projects/15698330418037271002/screens/02046fb9f029414588c6836737991839",
+      "id": "02046fb9f029414588c6836737991839",
+      "files": [
+        "desktop-13-migration-queue.html",
+        "desktop-13-migration-queue.png"
+      ],
+      "text": [
+        "I have updated **Imported password rotation queue** into **Passcloud — Compact Imported Password Rotation Queue** (`Passcloud — Compact Imported Password Rotation Queue`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all migration queue functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights, `flex: 1` spacers, and full-height border wrappers so the 32px header, two-column queue/migration content, and 140px command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Migration Queue & Explicit Steps**: Kept the 12-item queue (`8 remaining of 12`) with `ready`, `blocked`, and `done` states in compact ~28px rows, alongside `Chase Bank` (`chase.com`) with masked `Imported STORED password` (`Copy old`), masked `New DERIVED candidate` (`Copy new`, `counter 1`), and the 4 explicit migration steps (including explicit confirmation before removing the stored value and the history retention disclosure).\n- **Command Dock & Contrast**: Replaced `q quit` with `L lock`, brightened secondary copy for readability, and kept the **App command** input (`personal > health --queue`), **Run** control, completion/history hints, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/8e715c2dc520401d87d12d6447fb304f",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Import migration work queue (8 remaining of 12). Selected Chase Bank imported STORED password masked; new DERIVED candidate masked. Steps: Open site's change-password page, Copy old, Copy new, 'I changed it on the site', remove stored value ONLY after explicit confirmation (explain history may still contain it). Never automatic external submission or silent deletion. Other items queue with ready/blocked/done. Desktop two short columns; phone wizard step 2/3 and one primary action. Never log plaintext values.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-13-migration-queue",
+      "platform": "MOBILE",
+      "flow": "13-migration-queue",
+      "title": "Imported password rotation queue",
+      "screen": "projects/15698330418037271002/screens/1e82395947904a12b169088aaecbe4db",
+      "id": "1e82395947904a12b169088aaecbe4db",
+      "files": [
+        "mobile-13-migration-queue.html",
+        "mobile-13-migration-queue.png"
+      ],
+      "text": [
+        "I have designed the mobile **Imported password rotation queue** screen (`Imported password rotation queue`) at **390×844** using the Charm TUI design system.\n\n### Key Design Details\n- **Header & Wizard Context**: Compact top bar with a named `← Health` back route, `Passcloud` badge, `8 of 12 left` progress indicator, breadcrumb (`Personal › Health › Rotation Queue`), and `Step 2/3` badge.\n- **Selected Item (`Chase Bank` • `chase.com`)**: Displays the masked **Imported Stored** password (`STORED SECRET` warning badge) alongside the masked **New Derived Candidate** (`DERIVED v3` badge) and its frozen v3 recipe metadata (`v3 • 16 chars • a-Z 0-9 !@# • counter 1`).\n- **Guided Migration Steps**:\n  1. `Open chase.com` to visit the site's change-password page.\n  2. Side-by-side 44px `Copy old` and `Copy new` actions.\n  3. Primary action button: `I changed it on the site`.\n  4. Explicit confirmation checkbox (`Remove stored value after confirmation`) with a clear note that stored values are only removed after explicit confirmation and that recipe history may still retain old versions.\n- **Work Queue & Footer**: Compact queue rows showing item statuses (`active`, `ready`, `blocked`, `done`) and a single 4-button footer (`Back`, `Skip`, `Commands`, `Help`) with full-word 44px tap targets."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-14-sync",
+      "platform": "DESKTOP",
+      "flow": "14-sync",
+      "title": "Passcloud — Compact Sync Destinations & Status",
+      "screen": "projects/15698330418037271002/screens/6207f31d18484d59b8f248e9e49d2b26",
+      "id": "6207f31d18484d59b8f248e9e49d2b26",
+      "files": [
+        "desktop-14-sync.html",
+        "desktop-14-sync.png"
+      ],
+      "text": [
+        "I have refined the **Sync destinations & status** screen into **Passcloud — Compact Sync Destinations & Status** (`Passcloud — Compact Sync Destinations & Status`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all sync functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/viewport-height wrappers, `flex: 1` spacers, and full-height border containers so the 32px header, main sync panes, and 140px terminal dock sit together in a tight ~1280px-wide terminal window with no unused vertical void.\n- **Preserved Sync Destinations & Controls**:\n  - **Left Pane**: `SYNC DESTINATIONS` (Git Personal connected with 2 pending changes, Work folder `~/Sync/passcloud-work`, Google Drive disconnected with `[Connect]`, Local Only fallback), the plain hosted web git availability note, and the local edits safety notice.\n  - **Right Pane**: `GIT (PERSONAL) — DESTINATION & SCHEDULE` (`[Sync now]`, `[Test connection]`, `[Disconnect]`), `SYNC SCHEDULE` (on unlock, on change, every 5 min while unlocked; no background key persistence), `OFFLINE PENDING QUEUE (2)` (`GitHub` counter `1 → 2`, `Linear` updated tags, `[Retry]` actions, `.passcloud-enc` note), and `Google Drive — Disconnected` (`[Connect Google Drive]` via external browser OAuth).\n- **Command Dock & Contrast**: Kept the 3 sanitized activity lines, visible **App command** input (`personal > sync --now`) with **Run** button and completion/history hints, replaced `q quit` with `L lock`, and brightened secondary copy for readable contrast."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/158a336486b44bee922d312bf8b6c83f",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Optional sync manager across Local / Folder / Git / Google Drive. Personal git connected (last synced 2m, 2 pending local changes); Work folder chosen; Google Drive disconnected Connect button (OAuth via external browser, not password form). Schedule on unlock/change/every 5min while unlocked, no background key persistence. Offline pending queue and retry, encrypted files only, plain hosted web git availability note where needed. Desktop compact destination list plus activity/output and Sync now. Phone segment destinations/status, expanded Git, Folder/Drive choices reachable. Errors actionable and local edits safe.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-14-sync",
+      "platform": "MOBILE",
+      "flow": "14-sync",
+      "title": "Sync destinations & status",
+      "screen": "projects/15698330418037271002/screens/16f446882b8b47f686854e50c965efe3",
+      "id": "16f446882b8b47f686854e50c965efe3",
+      "files": [
+        "mobile-14-sync.html",
+        "mobile-14-sync.png"
+      ],
+      "text": [
+        "I have designed the **Sync destinations & status** mobile screen (`390×844`) for **Passcloud** using the existing **Charm TUI** design system.\n\n### Key Design Highlights\n- **Header & Navigation**: Compact breadcrumb header (`← Vault`, `Passcloud` badge, `Personal › Sync`, and `2 pending` status pill) with a `[Destinations] | Status` segmented control.\n- **Sync Destinations (Optional)**:\n  - **Git (Personal — Expanded)**: Shows `Connected • Last synced 2m ago`, repo path, `2 pending local changes`, encrypted-only & hosted web git note, and `Sync now` / `Configure` actions.\n  - **Folder (Work)**: Shows `Chosen • Local folder sync` (`private/work-vault/`) with a `Change` action.\n  - **Google Drive**: Shows `Disconnected • Optional cloud sync` with an OAuth-via-external-browser note and `Connect` button.\n  - **Local only**: Always-active offline-first fallback.\n- **Sync Schedule & Offline Queue**:\n  - Schedule toggles (`On unlock`, `On change`, `Every 5 min while unlocked`) with a note that no background keys are persisted.\n  - **Offline pending queue** showing `2 encrypted changes queued (local edits safe)` and a `Retry queue` action.\n- **Footer**: Single-row 44px tap targets (`Sync now`, `Retry`, `Commands`, `Help`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-15-git",
+      "platform": "DESKTOP",
+      "flow": "15-git",
+      "title": "Passcloud — Compact Git & Folder Setup",
+      "screen": "projects/15698330418037271002/screens/cf116469a7aa4558aabe4e776bbceebb",
+      "id": "cf116469a7aa4558aabe4e776bbceebb",
+      "files": [
+        "desktop-15-git.html",
+        "desktop-15-git.png"
+      ],
+      "text": [
+        "I have refined **Git & folder setup** into **Passcloud — Compact Git & Folder Setup**, preserving the Charm TUI color scheme, JetBrains Mono typography, and all sync setup functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed viewport-height wrappers and `flex: 1` spacers so the 32px header, two-column setup content, and 140px terminal command dock sit together in a tight ~1280px terminal window with no vertical void.\n- **Preserved Git & Folder Setup Content**: Kept the **Git Connection** form (`https://git.example.com/me/vault.git`, `main`, `Token (masked)` / `SSH (native desktop supported)`, `[Test connection]`, `[Save & Connect]`), **Repository Layout** (`Shared repository (per-vault folders)` vs. `Separate repository`), **Opaque Vault Tree** (`vault-id/vault.json`, `items/opaque-id.pc`), **Folder sync alternative**, and **Security & Metadata Disclosures**.\n- **Command Dock & Contrast**: Kept the **App command** input (`personal > sync status`), **Run** control, and 3 sanitized activity lines directly below the content, brightened secondary copy for readability, and used `L lock` in the status bar."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/388c7c4247394ce3b592a357ca1ac6f7",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Git connection form: HTTPS remote https://git.example.com/me/vault.git, branch main, auth Token masked or SSH (native desktop supported), Test connection. Layout shared repository per-vault folders OR separate repository. Show only opaque item IDs in a short tree: vault-id/vault.json and items/opaque-id.pc. Sync credentials stored encrypted on THIS device, never in URL or shared repo. Commit metadata disclosure 'item counts, file sizes, timing and git history remain visible; item contents encrypted'. Keep file-size/count leakage truthful. Folder alternative choose existing encrypted vault folder / create new, no password destructive overwrite. Phone sequential setup step, visible Test/Save and auth validation.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-15-git",
+      "platform": "MOBILE",
+      "flow": "15-git",
+      "title": "Git & folder setup",
+      "screen": "projects/15698330418037271002/screens/67665af7d64d49d6a81ff1475e2c96c1",
+      "id": "67665af7d64d49d6a81ff1475e2c96c1",
+      "files": [
+        "mobile-15-git.png",
+        "mobile-15-git.html"
+      ],
+      "text": [
+        "I have designed the **Git & folder setup** mobile screen (`Git & folder setup`) for Passcloud at **390×844** using the existing **Charm TUI** design system (`[Design_System]`).\n\n### Key Design Details\n- **Compact Breadcrumb Header**: Named back route (`← Sync`), `Passcloud` badge, and breadcrumb (`Personal › Sync › Git & folder`).\n- **1. Git Connection**:\n  - HTTPS remote (`https://git.example.com/me/vault.git`) and branch (`main`) inputs.\n  - Auth selector with **Token** (masked input + `Valid format` validation badge) and **SSH (native desktop supported)**.\n  - **Test connection** button and explicit device-local credential note (*\"Sync credentials stored encrypted on THIS device, never in URL or shared repo.\"*).\n- **2. Repository Layout & Opaque Tree**:\n  - Selector for **Shared repository (per-vault folders)** vs. **Separate repository**.\n  - Short opaque tree preview (`vault-id/vault.json` and `items/opaque-id.pc`) with no plaintext item names.\n  - Truthful metadata disclosure (*\"Item counts, file sizes, timing and git history remain visible; item contents encrypted.\"*).\n- **3. Folder Alternative**:\n  - **Choose existing encrypted vault folder** and **Create new folder** actions, with a *\"No password destructive overwrite\"* safeguard note.\n- **Footer Actions**: Single row of 44px tap targets (`Test`, `Save`, `Commands`, `Help`) with full-word labels."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-16-conflicts",
+      "platform": "DESKTOP",
+      "flow": "16-conflicts",
+      "title": "Passcloud — Compact Sync Conflict Resolution",
+      "screen": "projects/15698330418037271002/screens/158bec9b03834f01875e07509547702e",
+      "id": "158bec9b03834f01875e07509547702e",
+      "files": [
+        "desktop-16-conflicts.html",
+        "desktop-16-conflicts.png"
+      ],
+      "text": [
+        "I have compacted the **Sync conflict resolution** screen into **Passcloud — Compact Sync Conflict Resolution**, preserving the Charm TUI color scheme, JetBrains Mono typography, and all conflict-resolution functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `100vh`/viewport-height wrappers and `flex: 1` spacers so the 32px header, two-pane conflict resolution content, and 140px terminal command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Conflict Diff & Safeguards**:\n  - **Left Pane**: `SYNC CONFLICTS (2)` showing `GitHub (github.com)` (`EDIT VS EDIT`, `Counter: local 2 vs remote 1`) and `Fastmail (fastmail.com)` (`LOCAL EDIT VS REMOTE DELETED`), plus `SYNC POLICY` (`Never silently choose by timestamp`, `Loser revision preserved encrypted`, `Ciphertext fields cannot be auto-merged`).\n  - **Right Pane**: `# GitHub (github.com)` with `1 unresolved; local data safe`, action buttons (`Keep local`, `Keep remote`, `Merge non-conflicting fields`, `Preview before commit`, `Cancel`), compact `Local (ThinkPad X1)` vs `Remote (Pixel 9)` field diff table (masked `Password` `DERIVED`, encrypted `TOTP` `STORED SECRET`, `Notes`, `Tags`), and `PREVIEW BEFORE COMMIT` (`Commit resolution`, `Reset`).\n- **Terminology & Contrast**: Replaced `q quit` with `L lock`, brightened secondary copy for readable contrast, and kept the **App command** input (`personal > sync resolve github`), **Run** control, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/a254cea2e5a74810b437572e6c9b1f4d",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Resolve competing edits to GitHub after offline changes. Desktop local vs remote compact field diff with recipe differences (counter local2 vs remote1), modified timestamps, device labels; phone stacked Local / Remote switcher then differences. Keep local / Keep remote / Merge non-conflicting fields / Cancel, preview before commit. Secret values remain masked; loser revision preserved encrypted. Deletion-versus-edit conflict: local edit vs remote deleted shown as an extra case row. Status '1 unresolved; local data safe'. Do not silently choose by time and call it resolved; do not fake merging ciphertext text.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-16-conflicts",
+      "platform": "MOBILE",
+      "flow": "16-conflicts",
+      "title": "Sync conflict resolution",
+      "screen": "projects/15698330418037271002/screens/3520c3c7fef645e68990f891f8bcfd34",
+      "id": "3520c3c7fef645e68990f891f8bcfd34",
+      "files": [
+        "mobile-16-conflicts.html",
+        "mobile-16-conflicts.png"
+      ],
+      "text": [
+        "I have designed the mobile **Sync conflict resolution** screen for Passcloud (`390×844` phone PWA) using the **Charm TUI** design system.\n\n### Key Design Highlights\n- **Header & Status**: Named `← Sync` back route, `Passcloud` badge, `Personal › Sync › Conflict` breadcrumb, and the `1 unresolved; local data safe` status indicator.\n- **Stacked Local / Remote Switcher**: Full-width 44px+ segmented controls comparing `[Local • Pixel 8]` (`Today, 14:22`) against `[Remote • MacBook Pro]` (`Today, 13:50`) for **GitHub** (`github.com`).\n- **Masked Field & Recipe Diffs**:\n  - **Password (`DERIVED v3`)**: Highlights `Counter: Local 2 vs Remote 1` with `16 chars • a-Z 0-9 !@#` and masked output (`••••••••••••••••`).\n  - **One-time code (TOTP) (`STORED SECRET`)**: Shows `Local: updated • Remote: unchanged` with masked ciphertext (`••••••`).\n  - **Notes (`Non-conflicting`)**: Shows `Local: Recovery codes in safe (updated)`.\n- **Deletion-vs.-Edit Case Row**: Dedicated warning card for `AWS Console` (`Local edited (Today, 14:05) vs Remote deleted. Requires explicit choice.`).\n- **Safety & Footer Actions**: Explicit note that the loser revision is preserved encrypted in history with preview before commit, paired with two-row 44px+ tap targets: **Keep local**, **Keep remote**, **Merge non-conflicting**, and **Cancel**."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-17-backups",
+      "platform": "DESKTOP",
+      "flow": "17-backups",
+      "title": "Passcloud — Compact Encrypted Backups & Import Review",
+      "screen": "projects/15698330418037271002/screens/5bb101ef145b4659935cd7c4e4e48478",
+      "id": "5bb101ef145b4659935cd7c4e4e48478",
+      "files": [
+        "desktop-17-backups.html",
+        "desktop-17-backups.png"
+      ],
+      "text": [
+        "I have updated **Encrypted backups & import review** into **Passcloud — Compact Encrypted Backups & Import Review** (`Passcloud — Compact Encrypted Backups & Import Review`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all backup/import review functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights, `flex: 1` spacers, and full-height border wrappers so the 32px header, two-column backup/import content, and 140px command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Backup & Import Review Controls**: Kept the **Encrypted Backup (`.passcloud`)** panel (vault selection, destination path, no-plaintext-default policy), **Import Source** selector (`Passcloud v3 encrypted`, `Passcloud archive`, `1Password 1PUX/CSV`, `Bitwarden JSON`, `Browser CSV`), and **Import Review – 24 Records** (`18 stored passwords`, `6 metadata records`, `3 duplicates`, CSV sensitivity warning, and `Import and add to rotation queue` / `Cancel` actions).\n- **Command Dock & Terminology**: Replaced `q quit` with `L lock`, brightened secondary copy for readable contrast, and kept the **App command** input (`personal > import --review`), **Run** control, completion/history hints, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/434ee7e551504ae6bc4c132482a6ce54",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Data transfer page: encrypted .passcloud export, selectable vaults, destination file/folder, no plaintext export default. Import sources Passcloud v3 encrypted backup, Passcloud archive, 1Password 1PUX/CSV, Bitwarden JSON, browser CSV. Import review 24 records: 18 stored passwords, 6 metadata records; duplicates 3 merge/review, warn plaintext CSV is sensitive and excluded from sync. Master required for encrypted file; wrong master leaves existing data untouched. 'Import and add to rotation queue' action plus cancel. Backup requires recipes/settings for exact restore; no false claim master alone restores stored secrets. Phone separate Import review task with source selector/summary and conflicts list, export reachable via segment.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-17-backups",
+      "platform": "MOBILE",
+      "flow": "17-backups",
+      "title": "Passcloud — Encrypted backups & import review (Mobile)",
+      "screen": "projects/15698330418037271002/screens/005e543af3ae4e87a615cb5d2632fc1d",
+      "id": "005e543af3ae4e87a615cb5d2632fc1d",
+      "files": [
+        "mobile-17-backups.html",
+        "mobile-17-backups.png"
+      ],
+      "text": [
+        "I have updated the mobile **Encrypted backups & import review** screen (`Passcloud — Encrypted backups & import review (Mobile)`), preserving the Charm TUI theme, architecture, and full import/export/review flow.\n\n### Key Changes\n- **Removed Invented Version**: Removed the `v3.4` label from the breadcrumb header while keeping `Passcloud v3 encrypted` as the legacy backup format option under **Import Source**.\n- **Independent Scrolling & Safe Bottom Padding**: Configured the main content body to scroll independently with bottom padding greater than the footer height so no content is obscured.\n- **Accessible Footer Actions**: Kept the 4 footer actions (`Cancel`, `Export`, `Commands`, `Help`) with a minimum touch target height of `44px`."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/0227123c951344f7be3326cd4ba06ad5",
+          "reason": "Remove invented software version v3.4 in header. Keep Passcloud v3 as the legacy backup format only. Preserve complete import/export/review flow and duplicate handling. Make footer max4 actions >=44px and independently scrolling body with bottom padding greater than footer. Do not change theme or architecture."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-18-settings",
+      "platform": "DESKTOP",
+      "flow": "18-settings",
+      "title": "Passcloud — Compact Security, Appearance & App Settings",
+      "screen": "projects/15698330418037271002/screens/f565b20439804604bf97c022eeefae20",
+      "id": "f565b20439804604bf97c022eeefae20",
+      "files": [
+        "desktop-18-settings.html",
+        "desktop-18-settings.png"
+      ],
+      "text": [
+        "I have updated **Security, appearance & app settings** into **Passcloud — Compact Security, Appearance & App Settings**, preserving the Charm TUI color scheme, JetBrains Mono typography, and all settings functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights, `flex: 1` spacers, and full-height border wrappers so the 32px header, settings content, and 140px command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Settings & Warnings**: Kept the left categories sidebar (`Security`, `Appearance`, `Shortcuts & Help`, `Offline & Self-Host`, `Algorithm & Master`, `Danger Zone`) alongside the two-column controls for **Security** (`Auto-lock 5 min`, `Lock when hidden/background`, `Clipboard clear 30 sec` with best-effort disclosure, `Reveal behavior`, `Always-master unlock`), **Appearance** (`System / Light / Dark`, `Compact / Comfortable`, `Follow OS`, `Standard / High` contrast), **Shortcuts, Offline & Accessibility**, **Algorithm & Master Password** (`v3 frozen`, fingerprint caution, master-password change warning with `[Review migration]`), and **Danger Zone** (`[Confirm discard]`).\n- **Command Dock & Contrast**: Replaced `q quit` / `ctrl+c quit` with `L lock`, brightened secondary copy for readability, and kept the **App command** input (`personal > settings --security`), **Run** control, completion/history hints, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/38ed0efa950b42e9a571f9971756a19d",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Settings: Security tab/section includes auto-lock 5min, lock when hidden/background, clipboard clear 30sec with 'best effort while page open and permitted; never overwrite unrelated clipboard', reveal behavior, no remember key/biometrics. Appearance System/Light/Dark and Compact/Comfortable, reduced motion follow OS, contrast. Shortcuts/help, offline/install/self-host, algorithm compatibility v3, fingerprint display caution, accessibility. Master-password change warning 'changes all derived passwords; stored data can be re-encrypted but sites must be rotated' with review migration action not unsafe immediate change. Danger zone discard wrong-master legacy data confirm. Desktop short categories left and two columns of controls, phone accordions with Security expanded, Appearance collapsed and visible, keyboard-safe footer.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-18-settings",
+      "platform": "MOBILE",
+      "flow": "18-settings",
+      "title": "Passcloud — Security, appearance & app settings (Mobile)",
+      "screen": "projects/15698330418037271002/screens/70ea878142df4aefb011eb673746040c",
+      "id": "70ea878142df4aefb011eb673746040c",
+      "files": [
+        "mobile-18-settings.html",
+        "mobile-18-settings.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Security, appearance & app settings (Mobile)** (`Passcloud — Security, appearance & app settings (Mobile)`) while preserving the dark Charm TUI color scheme and Always-master unlock policy:\n\n- **Removed Invented Version Label**: Removed `v3.2.0` from the `Personal > Settings` header row, while keeping `Algorithm compatibility (v3)` and `v3 frozen` intact in the settings accordion.\n- **Unobscured Scroll Body**: Added bottom padding to the scrollable content area so lower sections (`Algorithm compatibility (v3)`, master-password change, and danger zone) remain reachable above the fixed footer.\n- **Accessible Footer Controls**: Kept the 4 full-width named tap controls (`Save`, `Reset`, `Commands`, `Help`) with a minimum tap height of `44px`."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/b5fdc0efd67b4234a91e5811b1bb488e",
+          "reason": "Remove invented v3.2.0 software version label (v3 algorithm compatibility remains). Ensure scroll body has bottom padding at least footer height so Algorithm/Master-change/Danger sections remain reachable and unobscured; footer max4 full-width named tap controls >=44px. Always-master only, dark scheme unchanged."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-19-autofill",
+      "platform": "DESKTOP",
+      "flow": "19-autofill",
+      "title": "Passcloud — Compact Browser Extension & System Autofill",
+      "screen": "projects/15698330418037271002/screens/effcd59797f240cf9d6e7195bd7b6367",
+      "id": "effcd59797f240cf9d6e7195bd7b6367",
+      "files": [
+        "desktop-19-autofill.html",
+        "desktop-19-autofill.png"
+      ],
+      "text": [
+        "I have updated **Browser extension & system autofill** into **Passcloud — Compact Browser Extension & System Autofill** (`Passcloud — Compact Browser Extension & System Autofill`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all `github.com` credential picker and OS autofill details.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights, `flex: 1` spacers, and full-height border wrappers so the 32px header, ~420–500px two-column content, and 140px command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Credential Picker & OS Autofill**: Kept the 380px `github.com` (`[verified]`) popup with `spencer` (Personal, `DERIVED v3`) and `spencer@acme.dev` (Work • alternate, `DERIVED v3`), masked password, explicit `[Fill username/password]`, `[Copy user]`, `[Copy pass]`, and `[Open full app]` alongside the **Browser Extension Security**, **OS Autofill Integration**, and **Extension & Autofill Policy** panels.\n- **Terminology & Contrast**: Removed `q quit` (using `L lock`), removed the fake `v3.2` version string, brightened secondary copy for readability, and kept the **App command** input (`personal > fill github.com --account spencer`), **Run** control, completion/history hints, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/0a41b93a806d486b9cfe987d06782df1",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Contextual credential picker for github.com. Username spencer and matching alternate work account, host/domain prominently verified. Select account then Fill username/password; derived password masked, Fill explicit. Locked state requires master password; no key persisted and no promise continuous background fill. Browser extension uses activeTab and scripting on user action, OS autofill native integration distinct. Desktop present 380x600 browser popup in compact working canvas with contextual URL and Open full app, persistent command dock only in surrounding desktop host if shown. Mobile OS credential-provider full narrow view with Back/Cancel, account rows and Fill (one action) no unrelated settings chrome. No cross-origin autofill or auto-submit.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-19-autofill",
+      "platform": "MOBILE",
+      "flow": "19-autofill",
+      "title": "Browser extension & system autofill",
+      "screen": "projects/15698330418037271002/screens/9384a0ba890946e699aeaf79bfbff598",
+      "id": "9384a0ba890946e699aeaf79bfbff598",
+      "files": [
+        "mobile-19-autofill.html",
+        "mobile-19-autofill.png"
+      ],
+      "text": [
+        "I have created the **Browser extension & system autofill** mobile view (`Browser extension & system autofill`) at **390×844** using the Charm TUI design system (`[Design_System]`).\n\n### What Was Built\n- **Header & Navigation**: Named `← Cancel` route, `Passcloud` badge, and compact breadcrumb (`Personal › Autofill › github.com`) with 44px+ tap targets and 12px outer inset.\n- **Verified Host Banner**: Prominent `✓ Verified host: github.com` (`OS Autofill`) indicator with explicit `No cross-origin autofill or auto-submit` notice.\n- **Contextual Credential Picker**:\n  - **GitHub** (`spencer`, Personal vault, `DERIVED v3`, masked password `••••••••••••`, `[selected]`)\n  - **GitHub (Work)** (`spencer@acme.dev`, Work vault, `DERIVED v3`, masked password `••••••••••••`)\n- **Explicit Fill & Security Policy**: Full-width `Fill username & password` action, followed immediately by intrinsic-height notes on always-master unlock (no persisted key or continuous background fill) and a 3-button footer (`Fill`, `Reveal`, `Cancel`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-20-recovery",
+      "platform": "DESKTOP",
+      "flow": "20-recovery",
+      "title": "Passcloud — Compact Error Recovery & Empty States",
+      "screen": "projects/15698330418037271002/screens/cccdcb8727594b3697ed83949610696d",
+      "id": "cccdcb8727594b3697ed83949610696d",
+      "files": [
+        "desktop-20-recovery.html",
+        "desktop-20-recovery.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Compact Error Recovery & Empty States** (`Passcloud — Compact Error Recovery & Empty States`) with the requested recovery helper copy while keeping the compact layout, Charm TUI styling, and all existing safeguards untouched:\n\n- **Footer Keybinding**: Replaced `ctrl+c quit` with `L lock` in the bottom-right status bar.\n- **Invalid Recipe Example**: Updated `4. Invalid recipe` in the Inline State Reference Strip to `Invalid recipe: Enable at least one character set`.\n- **Preserved Safeguards**: Kept the wrong-master-or-damage uncertainty (`Wrong master password or damaged file; existing data has not been changed`) and all recovery/empty-state controls intact."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/1bf26c6cddcc4040a3d1f8cfae284f5d",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Recovery view for unreadable encrypted vault. Clear message 'Wrong master password or damaged file; existing data has not been changed'. Fingerprint words compare only, Retry master, Import known backup, Choose another vault. Dangerous Discard locked data kept behind explicit destructive confirmation listing exactly which device-local data would be removed; never default. Include compact inline state samples for first empty vault New item/Import, no search results Clear filter/Generate for site, offline sync Local edits kept, invalid recipe message. Desktop main recovery at top with short adjacent state-reference strip; phone ONLY recovery task, inline 'Other help states' disclosure not multi-state wall. No suggestion reset master will recover existing derived passwords.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        },
+        {
+          "screen": "projects/15698330418037271002/screens/c770600c0c684145a627607a95fd5baf",
+          "reason": "Correct recovery helper copy: remove ctrl+c quit; use Lock or Back. Replace invalid blanket length must be8-64 when no-repeat is enabled with genuine example Enable at least one character set (only conditional on all sets off). Keep wrong-master-or-damage uncertainty and leave existing data untouched. Do not change any layout or approved Charm style."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-20-recovery",
+      "platform": "MOBILE",
+      "flow": "20-recovery",
+      "title": "Error recovery & empty states",
+      "screen": "projects/15698330418037271002/screens/f378cf50dcc546bf8f3f71a8092da977",
+      "id": "f378cf50dcc546bf8f3f71a8092da977",
+      "files": [
+        "mobile-20-recovery.html",
+        "mobile-20-recovery.png"
+      ],
+      "text": [
+        "I have generated the mobile **Error recovery & empty states** screen (`Error recovery & empty states`) for Passcloud using the Charm TUI design system (`[Design_System]`).\n\n### Design Highlights\n- **Compact Navigation**: Named Back route (`← Unlock`), `Passcloud` pill badge, and `Personal › Recovery` breadcrumb.\n- **Primary Recovery Task**:\n  - Clear error banner: *\"Wrong master password or damaged file; existing data has not been changed.\"*\n  - **Fingerprint words (compare only)**: Displays `maroon outsmart` with an explicit note that it is not an unlock proof and that resetting the master password will not recover existing derived passwords.\n  - **44px+ Tap Targets**: `Retry master`, `Import known backup`, and `Choose another vault`.\n- **Explicit Destructive Confirmation**: `Discard locked data` is isolated in a red-bordered section with an unchecked confirmation checkbox and an explicit list of the device-local data that would be removed.\n- **Compact Disclosure**: An inline `▸ Other help states` disclosure row keeps the phone view focused on recovery without turning into a multi-state wall.\n- **Footer**: Single row of full-word tap actions (`Retry`, `Import`, `Vaults`, `Help`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-21-secret-tools",
+      "platform": "DESKTOP",
+      "flow": "21-secret-tools",
+      "title": "Passcloud — Compact Large Type, Secret Export & Deletion Safeguards",
+      "screen": "projects/15698330418037271002/screens/9ab1112bb183454db478d42ff50c64a5",
+      "id": "9ab1112bb183454db478d42ff50c64a5",
+      "files": [
+        "desktop-21-secret-tools.html",
+        "desktop-21-secret-tools.png"
+      ],
+      "text": [
+        "I have refined **Large type, secret export & deletion safeguards** into **Passcloud — Compact Large Type, Secret Export & Deletion Safeguards** (`Passcloud — Compact Large Type, Secret Export & Deletion Safeguards`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all reveal and safeguard functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights, `flex-1` spacers, and full-height border wrappers so the 32px header, compact main content, and 140px command dock sit together in a tight ~1280px terminal window with no unused vertical void.\n- **Preserved Large-Type Reveal & Safeguards**: Kept the centered GitHub password reveal (`Ab3! Cd4@ Ef5# Gh6$`) with position markers (`1-4` through `13-16`), display-only grouping notice, `Auto-hides in 26s` status, and `[Copy]`, `[Hide now]`, `[Back]` actions, followed immediately by the three distinct contextual safeguards (**Export SSH private key (masked)**, **Stored seed warning**, and **Delete stored field**).\n- **Command Dock & Terminology**: Replaced `q quit` with `L lock`, brightened secondary copy for readable contrast, and kept the **App command** input (`personal > reveal github --large`), **Run** control, and 3 sanitized activity lines directly below the content."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/c4af33787a3245dba9ce38f842e383d2",
+          "reason": "Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it.\nKeep THIS screen's complete content and purpose: Large-type reveal screen scoped to demo GitHub password, show synthetic value 'Ab3!Cd4@Ef5#Gh6$' in readable groups and sequential position markers, labels explain grouping is display-only and never copied with spaces. Copy, Hide now, Back. Auto-hide timer status, no secret output in command dock. Desktop centered compact reveal above disabled-to-secrets activity region, avoid giant full-page filler. Phone one screen with wrapping groups never horizontal scroll, one primary Hide action. More disclosure: export SSH private key masked requires confirm, stored seed warning, delete stored field confirmation says history/backups may retain it. These are distinct contextual actions, not a combined destructive main button.\nDo not add a list to a standalone form just to fill space. Use intrinsic-height useful controls; command dock follows actual content. Preserve form labels, state warnings, and feasible field modes. Brighten secondary copy for readable contrast without changing hues. Do not add unsupported default presets, fake software version strings, recovery promises, or auto-unlock. If locked, both prompt and history must not expose decrypted data."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-21-secret-tools",
+      "platform": "MOBILE",
+      "flow": "21-secret-tools",
+      "title": "Passcloud — Large Type Reveal (Mobile)",
+      "screen": "projects/15698330418037271002/screens/f4aa251cf9904c828c87230a2ca2e6e2",
+      "id": "f4aa251cf9904c828c87230a2ca2e6e2",
+      "files": [
+        "mobile-21-secret-tools.html",
+        "mobile-21-secret-tools.png"
+      ],
+      "text": [
+        "I have updated the mobile Large-Type screen into **Passcloud — Large Type Reveal (Mobile)** (`Passcloud — Large Type Reveal (Mobile)`), keeping it focused on the single reveal task within the mobile viewport height.\n\n### Key Changes\n- **4-Block 16-Character DEMO Display**: Kept `Ab3!`, `Cd4@`, `Ef5#`, and `Gh6$` in four blocks with position markers (`1-4`, `5-8`, `9-12`, `13-16`) and the disclosure that **Copy** copies ungrouped without spaces.\n- **Clear Action Hierarchy**: Made **Hide now** the single primary action alongside the `Auto-hides in 26s` indicator, with **Copy** and **Back** as secondary actions.\n- **Collapsed Safeguards Disclosure**: Collapsed the SSH export, stored seed warning, and delete stored field forms into a single `▶ More safeguards & disclosures` row (`SSH export, seed warning, delete`), eliminating vertical overflow and keeping the screen compact."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/20da8915d8cb429f89110f88c87b882c",
+          "reason": "Large type is one task: hide unrelated SSH export, seed and deletion warning forms in a collapsed More safeguards disclosure. Show 16-character DEMO grouped in four lines/blocks with position markers. Copy ungrouped. Auto-hide indicator and one Hide now primary action, Back and Copy secondary. No giant empty box or clipping; all within phone height."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-22-answers",
+      "platform": "DESKTOP",
+      "flow": "22-answers",
+      "title": "Passcloud — Compact Security Questions Editor",
+      "screen": "projects/15698330418037271002/screens/239905c1a4654ef4977292438169e981",
+      "id": "239905c1a4654ef4977292438169e981",
+      "files": [
+        "desktop-22-answers.html",
+        "desktop-22-answers.png"
+      ],
+      "text": [
+        "I have updated **Security questions editor** into **Passcloud — Compact Security Questions Editor** (`Passcloud — Compact Security Questions Editor`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all existing functionality.\n\n### Key Changes\n- **Corrected Version Terminology**: Replaced `v3 derived`, `v3 frozen`, and `Derived (v3)` labels on question-context answers with **`Answers v1 · deterministic`** and **`[Derived (Answers v1)]`**, keeping `v3` reserved strictly for legacy Password/PIN recipes.\n- **Compact Intrinsic-Height Layout**: Removed fixed viewport-height wrappers and flex spacers so the 32px header, main two-column editor/preview content, and 140px terminal command dock sit together in a compact ~1280px terminal window with no unused vertical void.\n- **Preserved Safeguards & Command Dock**: Kept the derivation-recipe change warning, `Stored custom` alternative, **Recent Revisions** (`v3`–`v1`), **App command** input (`personal > edit github --questions`) with **Run**, completion/history hints, 3 sanitized activity lines, and `L lock` in the footer."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/14988b9c6ddf4a228d09474e057fdde3",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-22-answers",
+      "platform": "MOBILE",
+      "flow": "22-answers",
+      "title": "Passcloud — Security questions editor (Mobile)",
+      "screen": "projects/15698330418037271002/screens/2f3965f2610f40168327b45199fb4533",
+      "id": "2f3965f2610f40168327b45199fb4533",
+      "files": [
+        "mobile-22-answers.html",
+        "mobile-22-answers.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Security questions editor (Mobile)** (`Passcloud — Security questions editor (Mobile)`) with the corrected version terminology while preserving the Charm TUI layout, colors, typography, and safeguards.\n\n### Key Changes\n- **Version Terminology**: Replaced `[Derived (v3)]` with `[Derived (Answers v1)]` so question-context answers are not labeled as `v3 frozen` or `Derived v3`.\n- **Preserved Layout & Safeguards**: Kept the top-aligned single-task mobile layout, scrollable body with bottom padding above the pinned `Cancel` / `Save` footer, 44px touch targets, and all derivation/stored-secret disclosures."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/3bf6caadf8bc4411a08d3d58c850eb67",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Top-aligned single phone task, body scrolls with bottom padding so pinned actions never cover content. Maintain44px touch targets."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-23-identity",
+      "platform": "DESKTOP",
+      "flow": "23-identity",
+      "title": "Passcloud — Compact Derived Identity Editor",
+      "screen": "projects/15698330418037271002/screens/d2442010d4e64f12b94a626e4fdc17c3",
+      "id": "d2442010d4e64f12b94a626e4fdc17c3",
+      "files": [
+        "desktop-23-identity.html",
+        "desktop-23-identity.png"
+      ],
+      "text": [
+        "I have updated the **Derived identity editor** into **Passcloud — Compact Derived Identity Editor** (`Passcloud — Compact Derived Identity Editor`), preserving the Charm TUI color scheme, JetBrains Mono typography, and all safeguards.\n\n### Key Changes\n- **Accurate Version Terminology**: Replaced `DERIVED v3` and `v3 frozen` on the new identity fields (`Email local part`, `Birthday (synthetic)`, `Postal code`), header badge, **Recipe Controls (Identity v1)**, and terminal log (`loaded Identity v1 recipe (counter 1) • email domain: aliases.example`) with `Identity v1` / `Derived · Identity v1`.\n- **Compact Intrinsic-Height Window**: Removed fixed viewport heights and `flex: 1` spacers so the 32px header, two-column identity/recipe content, and 140px terminal command dock sit together in a compact ~1280px terminal window with no empty vertical void.\n- **Preserved Safeguards & Contrast**: Kept the email alias non-provisioning disclosure, `STORED METADATA` badges, draft counter confirmation (`[Stage Counter → 2]` with `[Confirm & Save]`), `L lock` footer shortcut, and brightened secondary copy for readability."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/e0096b17d4ff47c9aa96a6fe77d6f554",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-23-identity",
+      "platform": "MOBILE",
+      "flow": "23-identity",
+      "title": "Derived identity editor",
+      "screen": "projects/15698330418037271002/screens/74bf86b013104e3e9051a76bd7a3baa4",
+      "id": "74bf86b013104e3e9051a76bd7a3baa4",
+      "files": [
+        "mobile-23-identity.html",
+        "mobile-23-identity.png"
+      ],
+      "text": [
+        "I have updated **Derived identity editor** with the corrected version terminology while preserving the mobile Charm TUI layout, colors, safeguards, and 44px touch targets.\n\n### Key Changes\n- **Header & Footer**: Updated the top card subtitle to `Per-field Derived (versioned recipe) or Stored metadata` and the footer note to `Identity v1 • counter 1 • demo data only`.\n- **Field Badges**: Kept `DERIVED v3` on **Derived username** (supported by legacy v3) and updated **Email local part**, **Birthday (synthetic)**, and **Postal code** to `IDENTITY v1`.\n- **Layout & Safeguards**: Preserved the top-aligned single phone task layout, scrollable body with bottom padding above the pinned action bar, and all stored-metadata/alias disclosures."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/94f40855ff544927aac7ec1020c1e938",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Top-aligned single phone task, body scrolls with bottom padding so pinned actions never cover content. Maintain44px touch targets."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-24-totp",
+      "platform": "DESKTOP",
+      "flow": "24-totp",
+      "title": "TOTP setup & stored seed warning",
+      "screen": "projects/15698330418037271002/screens/a74dd73dd0574373b52f7766b6027251",
+      "id": "a74dd73dd0574373b52f7766b6027251",
+      "files": [
+        "desktop-24-totp.html",
+        "desktop-24-totp.png"
+      ],
+      "text": [
+        "I have created the compact desktop **TOTP setup & stored seed warning** workbench (`TOTP setup & stored seed warning`), using the Charm TUI design system.\n\n### Key Design & Functional Details\n- **Compact 1440×900 Workbench**: Top-aligned intrinsic-height panes with the 34px header (`Passcloud`, `Personal ▾`, `Vault / Generate / Health / Sync / Settings`, `Lock`), two-column TOTP setup & preview area, and the ~150px persistent terminal dock directly below without vertical voids.\n- **Stored Secret Enforcement**: Clearly states that the TOTP seed is **assigned by the website** and must be **stored encrypted** in the vault, with the derive switch visibly disabled (`STORED SECRET (locked — assigned seed)`).\n- **Desktop Input & Fields**: Supports `[Paste setup key]` and `[Import QR image]`, with `Issuer` (`GitHub`), `Account` (`spencer`), masked `Base32 Seed` (`[Paste]`, `[Reveal]`, and clipboard caution), plus collapsed disclosures for `Advanced (digits: 6 • period: 30s • algorithm: SHA1)` and `Local validation (invalid base32 example)`.\n- **Test Code Preview & Policy**: Displays the 6-digit demo code (`482 913`) with a `17s` countdown bar alongside the **Stored Seed Policy** explaining that TOTP seeds cannot be regenerated from master key + recipe.\n- **Sanitized Terminal Dock**: Shows 3 sanitized activity lines (no secret or QR seed values logged), the editable `personal > totp add github` command prompt with `Tab: complete • ↑/↓: history` and `[Run]`, and the status/help bar (`Esc cancel • ? help • L lock`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "mobile-24-totp",
+      "platform": "MOBILE",
+      "flow": "24-totp",
+      "title": "Passcloud — TOTP setup & stored seed warning (Mobile)",
+      "screen": "projects/15698330418037271002/screens/091f423fc9834feab2f9c8fbb69aecae",
+      "id": "091f423fc9834feab2f9c8fbb69aecae",
+      "files": [
+        "mobile-24-totp.html",
+        "mobile-24-totp.png"
+      ],
+      "text": [
+        "I have created the mobile **Passcloud — TOTP setup & stored seed warning** screen (`Passcloud — TOTP setup & stored seed warning (Mobile)`) using the existing Charm TUI design system.\n\n### Key Details\n- **Header & Navigation**: Named `← GitHub` back route, `Passcloud` badge, and compact `Personal › GitHub › TOTP setup` breadcrumb.\n- **Stored Secret Warning**: Clearly states that the TOTP seed is **ASSIGNED BY THE WEBSITE** and must be **STORED ENCRYPTED**, never derived by Passcloud, with no derive switch available.\n- **Setup Actions**: Side-by-side `Scan QR` (camera permission requested only on tap) and `Paste setup key` (with best-effort clipboard clear disclosure).\n- **Form & Disclosures**: Includes `Issuer` (`GitHub`), `Account` (`spencer`), masked `Base32 seed` with `Reveal`, plus collapsed disclosures for `Validation: invalid base32 example` and `Advanced (6 digits · 30s · SHA1)`.\n- **Test Code Preview & Footer**: Displays the 6-digit `482 913` countdown demo with a note that seeds are never logged to command history, followed by a single-row 44px-tap-target footer (`Save`, `Cancel`, `Commands`, `Help`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "desktop-25-tokens-seeds",
+      "platform": "DESKTOP",
+      "flow": "25-tokens-seeds",
+      "title": "Passcloud — Compact Token & Recovery-Seed Recipes",
+      "screen": "projects/15698330418037271002/screens/53e899efae6c4a4d881be9a9b8ab574c",
+      "id": "53e899efae6c4a4d881be9a9b8ab574c",
+      "files": [
+        "desktop-25-tokens-seeds.html",
+        "desktop-25-tokens-seeds.png"
+      ],
+      "text": [
+        "I have updated **Token and recovery-seed recipes** into **Passcloud — Compact Token & Recovery-Seed Recipes** (`Passcloud — Compact Token & Recovery-Seed Recipes`), correcting the version terminology while preserving the compact Charm TUI layout, color scheme, JetBrains Mono typography, and all safeguards.\n\n### Key Changes\n- **Version Terminology**: Replaced `DERIVED v3` and `v3 deterministic` on the token and BIP39 seed recipes with **DERIVED · Token v1**, **DERIVED · Seed v1**, and **Derived mnemonic (Seed v1 · versioned recipe)**.\n- **Activity Log**: Updated the terminal log line to `derived Token v1 ready (256-bit hex, masked)`.\n- **Safeguards & Compact Layout**: Preserved the distinction between derived mnemonics (`DERIVED · Seed v1`) and externally issued stored recovery seeds (`STORED SECRET`), along with the compact intrinsic-height terminal window, **App command** input, **Run** control, and `L lock` footer."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/da40e20900d74c3e931f6294ceea858a",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Correct density without changing the approved Charm color scheme, font or functionality. The current image has an enormous unused void between the content and terminal. REMOVE fixed 900px/100vh heights, flex:1/min-height spacers, and full-height border wrappers. Compose the actual app as a compact intrinsic-height terminal window around 1280px wide and 650-760px tall: header 32px; main useful content ~420-500px; terminal 140px immediately BELOW content, not stuck to the bottom of the screen. Do not just shrink font sizes. Main account list: 28px rows, 18-20 rows with meaningful data or independent scrolling; detail fields in a two-column label/value/action arrangement, then recipe/history immediately after. Inspector borders enclose ONLY content, not empty space. Fill additional width with a real version/recipe reference alongside fields, not filler cards. App command input must be visible, labelled App command, with a Run control, completion/history hints and three sanitized activity lines. Remove 'q quit' (web app has Lock), counters 0 (invalid; start at1), and fake version labels. Main recipe controls edit a draft and require confirmation before changing a site recipe; no one-click live password rotation. Screenshot the compact workbench without giant blank margins below it."
+        }
+      ]
+    },
+    {
+      "slug": "mobile-25-tokens-seeds",
+      "platform": "MOBILE",
+      "flow": "25-tokens-seeds",
+      "title": "Passcloud — Token and recovery-seed recipes (Mobile)",
+      "screen": "projects/15698330418037271002/screens/87b224b1332e409ebd1f1a9449773228",
+      "id": "87b224b1332e409ebd1f1a9449773228",
+      "files": [
+        "mobile-25-tokens-seeds.html",
+        "mobile-25-tokens-seeds.png"
+      ],
+      "text": [
+        "I have updated **Passcloud — Token and recovery-seed recipes (Mobile)** (`Passcloud — Token and recovery-seed recipes (Mobile)`) with accurate versioned recipe terminology while preserving the compact Charm TUI layout, colors, JetBrains Mono typography, safeguards, and 44px touch targets.\n\n### Key Updates\n- **Versioned Recipe Terminology**: Replaced `v3 frozen • DERIVED` with `Token v1 • Derived · versioned recipe` and updated the output note to `Token v1 • deterministic • never logged to terminal or history`.\n- **Origin Distinction**: Clarified `Derived mnemonic (Seed v1)` vs `Stored recovery seed (separate origin)` in the BIP39 recovery seed section, keeping all recovery warnings intact.\n- **Mobile Layout**: Preserved the top-aligned single-task layout with scrollable body padding above the pinned bottom action bar (`[Save]`, `[Copy]`, `[Commands]`, `[Help]`)."
+      ],
+      "suggestions": [],
+      "revisions": [
+        {
+          "screen": "projects/15698330418037271002/screens/4a0890eecf2e4fddb3726fedac9807e4",
+          "reason": "Correct version terminology without changing the compact layout, colors, text face or actions. Existing Passcloud v3 supports ONLY Password, PIN, Username, Phrase, Pronounceable and Diceware. DO NOT label SSH Ed25519, question-context answers, derived identity birthdays/postal codes, tokens or BIP39 seeds as 'v3 frozen' or 'Derived v3'. For these NEW recipes use 'Derived · versioned recipe' or 'SSH v1 / Answers v1 / Identity v1 / Token v1 / Seed v1' as appropriate, including logs and footer. v3 remains on actual legacy Password/PIN fields only. Master derivation is Argon2id followed by HMAC-SHA256, never scrypt. Assigned TOTP seeds and bank card numbers are stored secrets, never derived. Externally provided recovery seeds must be distinguishable from derived mnemonics. Keep all safeguards and full content. Top-aligned single phone task, body scrolls with bottom padding so pinned actions never cover content. Maintain44px touch targets."
+        }
+      ]
+    },
+    {
+      "slug": "desktop-26-stored-records",
+      "platform": "DESKTOP",
+      "flow": "26-stored-records",
+      "title": "Passcloud — Compact Stored Cards, Notes & Custom Records",
+      "screen": "projects/15698330418037271002/screens/74aea138ded24ad08ce2ae41055f676d",
+      "id": "74aea138ded24ad08ce2ae41055f676d",
+      "files": [
+        "desktop-26-stored-records.html",
+        "desktop-26-stored-records.png"
+      ],
+      "text": [
+        "I have generated **Passcloud — Compact Stored Cards, Notes & Custom Records** (`Travel card`), using the Charm TUI design system with a compact intrinsic-height desktop layout.\n\n### Key Highlights\n- **Compact Intrinsic-Height Workbench**: The 34px header, two-column `Travel card` editor, and persistent 140px terminal dock sit together without `100vh` spacers or unused vertical voids.\n- **Type Tabs & Card Fields (`Card` active)**: Includes `Card` / `Secure note` / `Custom` tabs, `Title` (`Travel card`), `Cardholder`, `Card number` masked with last 4 (`•••• •••• •••• 4821`) and a `STORED SECRET` warning (\"externally assigned and stored encrypted in vault; never derived\"), `Expiry` (`08/29`), `CVC` masked (`•••`), and an explicit `Remove field...` action.\n- **Derived PIN4 & Safeguards**: The right column pairs **User-set PIN** (`DERIVED v3 • PIN4`, independent label `travel-card-pin`, `counter 1`, `[Stage Counter → 2]` with change-at-bank confirmation) with **Safeguards & Disclosures** (noting history/backup retention after deletion and `Secure note` / `Custom` behavior) and **Recent Revisions**.\n- **Persistent Command Dock**: Displays 3 sanitized activity lines, the editable **App command** prompt (`personal > edit travel-card --type card`) with **Run** and completion/history hints, and the status bar (`L lock`, no `q quit`)."
+      ],
+      "suggestions": []
+    },
+    {
+      "slug": "mobile-26-stored-records",
+      "platform": "MOBILE",
+      "flow": "26-stored-records",
+      "title": "Stored cards, encrypted notes & custom records",
+      "screen": "projects/15698330418037271002/screens/9e8d9060ec8046ea95026c086142a5f5",
+      "id": "9e8d9060ec8046ea95026c086142a5f5",
+      "files": [
+        "mobile-26-stored-records.html",
+        "mobile-26-stored-records.png"
+      ],
+      "text": [
+        "I have designed the mobile **Stored cards, encrypted notes & custom records** editor (`Travel card`) using the Charm TUI design system (`390×844` phone PWA layout).\n\n### Key Design & Functional Highlights\n- **Mobile TUI Structure**: Built with a `12px` outer inset, `44px` minimum tap targets, intrinsic-height Lip Gloss bordered groups, and a compact breadcrumb header (`← Vault`, `Passcloud`, `Personal › Travel card › Edit`).\n- **Full-Word Type Chooser**: Top tabs for **Card** (active), **Secure note**, and **Custom** with no sideways scrolling.\n- **Card Details (`STORED SECRET`)**: Includes `Title` (`Travel card`), `Cardholder` (`Spencer Thayer`), masked `Card number` (`•••• •••• •••• 4829`) with `Reveal`/`Copy` and the disclosure that it is externally assigned and never derived, plus `Expiry` (`09/28`) and masked `CVC` (`•••`).\n- **User-Set PIN (`DERIVED v3 • PIN4`)**: Supports an independent label (`Travel card PIN`), `Counter: 1`, `+1 Rotate`, and a reminder that changing the PIN requires confirmation after updating it at the bank.\n- **Safeguards & Footer**: Includes the history/backup retention warning for deleted stored fields, an explicit `Remove field...` action, and a single-row footer (`Save`, `Cancel`, `Commands`, `Help`)."
+      ],
+      "suggestions": []
+    }
+  ],
+  "failures": [],
+  "review": {
+    "status": "static design review complete; not implementation QA",
+    "screenCount": 52,
+    "pairedFlows": 26,
+    "changes": [
+      "Intrinsic-height desktop groups; terminal input and sanitized activity dock restored",
+      "Independent mobile routes; no sideways account tables or permanent log",
+      "All six existing v3 generator types retained",
+      "Wrong algorithm caption, counter-zero examples and advanced-recipe v3 labels corrected"
+    ],
+    "limitations": [
+      "Stitch screenshots are static: commands, crypto, sync and autofill are not implemented by these designs",
+      "Touch-target dimensions, contrast ratios, keyboard avoidance and scrolling need implementation/device validation",
+      "Minor spacing, terminology and component consistency still require a shared production component library",
+      "Approved dark palette explored; light appearance control is shown but no complete light-screen suite was generated"
+    ],
+    "suggestions": []
+  }
+}

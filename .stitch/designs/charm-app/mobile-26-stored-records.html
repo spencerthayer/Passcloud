@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Edit Travel card</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#fcf8ff",
+            "on-surface-variant": "#acaab3",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-secondary": "#480019",
+            "surface-container-lowest": "#000000",
+            "surface": "#0d0e14",
+            "on-primary-fixed-variant": "#31008b",
+            "on-error": "#490013",
+            "surface-container-high": "#1f1f28",
+            "on-tertiary-fixed-variant": "#006b43",
+            "inverse-primary": "#673cdf",
+            "secondary": "#ff6c8f",
+            "surface-variant": "#25252f",
+            "tertiary-fixed-dim": "#63f0aa",
+            "tertiary-dim": "#63f0aa",
+            "primary-fixed": "#a88fff",
+            "secondary-dim": "#ff6c8f",
+            "on-error-container": "#ffb2b9",
+            "secondary-fixed": "#ffc2cb",
+            "surface-tint": "#b5a0ff",
+            "surface-container-highest": "#25252f",
+            "on-primary-fixed": "#000000",
+            "primary-fixed-dim": "#9c7eff",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-container": "#9b0b40",
+            "on-background": "#f5f2fc",
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary-container": "#73ffb7",
+            "inverse-on-surface": "#55545d",
+            "on-tertiary": "#006a42",
+            "primary-container": "#a88fff",
+            "on-primary": "#340091",
+            "surface-dim": "#0d0e14",
+            "tertiary-fixed": "#73ffb7",
+            "tertiary": "#ceffdf",
+            "primary": "#b5a0ff",
+            "error-container": "#a70138",
+            "error-dim": "#d73357",
+            "on-tertiary-fixed": "#004b2e",
+            "on-tertiary-container": "#00603c",
+            "surface-bright": "#2b2b36",
+            "outline-variant": "#48474f",
+            "primary-dim": "#7d55f6",
+            "error": "#ff6e84",
+            "on-secondary-fixed": "#6e002a",
+            "on-primary-container": "#270072",
+            "background": "#0d0e14",
+            "on-surface": "#f5f2fc",
+            "surface-container": "#191921",
+            "surface-container-low": "#13131a",
+            "outline": "#76747d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tui-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .tui-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .tui-scroll::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="w-full max-w-[390px] h-[844px] max-h-screen mx-auto flex flex-col bg-surface border-x border-outline-variant overflow-hidden">
+<!-- Header -->
+<header class="shrink-0 bg-surface px-3 pt-2.5 pb-2 border-b border-outline-variant">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 -ml-1 inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-variant rounded active:scale-95 transition-transform duration-150" type="button">
+<span>← Vault</span>
+</button>
+<div class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </div>
+</div>
+<div class="mt-1 text-[11px] text-on-surface-variant truncate">
+<span>Personal</span>
+<span class="mx-1 text-outline">›</span>
+<span class="text-on-surface">Travel card</span>
+<span class="mx-1 text-outline">›</span>
+<span class="text-primary">Edit</span>
+</div>
+</header>
+<!-- Independently Scrolling Body -->
+<main class="flex-1 overflow-y-auto tui-scroll p-3 space-y-2.5">
+<!-- 1. Record Type Chooser -->
+<section aria-label="Record Type">
+<div class="grid grid-cols-3 gap-1.5" role="tablist">
+<button aria-selected="true" class="record-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded border border-primary bg-primary-container/20 text-primary flex items-center justify-center active:scale-95 transition-transform duration-150" data-tab="Card" role="tab" type="button">
+            [Card]
+          </button>
+<button aria-selected="false" class="record-tab min-h-[44px] px-2 py-1.5 text-xs font-medium rounded border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:border-outline flex items-center justify-center active:scale-95 transition-transform duration-150" data-tab="Secure note" role="tab" type="button">
+            [Secure note]
+          </button>
+<button aria-selected="false" class="record-tab min-h-[44px] px-2 py-1.5 text-xs font-medium rounded border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:border-outline flex items-center justify-center active:scale-95 transition-transform duration-150" data-tab="Custom" role="tab" type="button">
+            [Custom]
+          </button>
+</div>
+<p class="mt-1.5 text-[11px] text-on-surface-variant leading-tight" id="tab-helper">
+          Card active • Secure note &amp; Custom reachable via tabs
+        </p>
+</section>
+<!-- 2. Card Details Group (Lip Gloss bordered box) -->
+<section class="relative border border-outline-variant rounded-lg bg-surface-container-low p-3 pt-3.5 space-y-2.5">
+<span class="absolute -top-2.5 left-2.5 px-1.5 bg-surface text-[11px] font-semibold text-primary">
+          Card Details
+        </span>
+<!-- Title -->
+<div>
+<label class="block text-[11px] text-on-surface-variant mb-1" for="card-title">Title</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 text-xs bg-surface border border-outline-variant rounded text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="card-title" type="text" value="Travel card"/>
+</div>
+<!-- Cardholder -->
+<div>
+<label class="block text-[11px] text-on-surface-variant mb-1" for="cardholder">Cardholder</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 text-xs bg-surface border border-outline-variant rounded text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="cardholder" type="text" value="Spencer Thayer"/>
+</div>
+<!-- Card Number -->
+<div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="text-[11px] text-on-surface-variant">Card number</label>
+<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border border-secondary-dim/60 text-secondary bg-secondary-container/20">
+              STORED SECRET
+            </span>
+</div>
+<div class="flex items-center gap-1.5">
+<div class="flex-1 min-h-[44px] px-2.5 py-2 text-xs bg-surface border border-outline-variant rounded text-on-surface flex items-center tracking-wider" data-masked="•••• •••• •••• 4829" data-plain="4532 8910 2234 4829" data-revealed="false" id="card-number-val">
+              •••• •••• •••• 4829
+            </div>
+<button class="min-h-[44px] px-2.5 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" onclick="toggleSecret('card-number-val', this)" type="button">
+              [Reveal]
+            </button>
+<button class="min-h-[44px] px-2.5 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" onclick="copySecret('card-number-val', this)" type="button">
+              [Copy]
+            </button>
+</div>
+<p class="mt-1 text-[11px] text-on-surface-variant leading-snug">
+            Externally assigned — stored encrypted in vault. Never derived.
+          </p>
+</div>
+<!-- Two-column compact row: Expiry & CVC -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[11px] text-on-surface-variant mb-1" for="card-expiry">Expiry</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 text-xs bg-surface border border-outline-variant rounded text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="card-expiry" type="text" value="09/28"/>
+</div>
+<div>
+<div class="flex items-center justify-between gap-1 mb-1">
+<label class="text-[11px] text-on-surface-variant">CVC</label>
+<span class="px-1 py-0.5 text-[9px] font-semibold rounded border border-secondary-dim/60 text-secondary bg-secondary-container/20">
+                STORED SECRET
+              </span>
+</div>
+<div class="flex items-center gap-1">
+<div class="flex-1 min-h-[44px] px-2 py-2 text-xs bg-surface border border-outline-variant rounded text-on-surface flex items-center" data-masked="•••" data-plain="842" data-revealed="false" id="card-cvc-val">
+                •••
+              </div>
+<button class="min-h-[44px] px-2 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" onclick="toggleSecret('card-cvc-val', this)" type="button">
+                [Reveal]
+              </button>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. User-Set PIN Group (Lip Gloss bordered box) -->
+<section class="relative border border-outline-variant rounded-lg bg-surface-container-low p-3 pt-3.5 space-y-2.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">User-set PIN</span>
+<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded border border-tertiary-dim/60 text-tertiary-dim bg-tertiary-container/10">
+            DERIVED v3 • PIN4
+          </span>
+</div>
+<div class="flex items-center gap-1.5">
+<div class="flex-1 min-h-[44px] px-2.5 py-2 text-xs bg-surface border border-outline-variant rounded text-on-surface flex items-center tracking-widest" data-masked="••••" data-plain="4921" data-revealed="false" id="pin-val">
+            ••••
+          </div>
+<button class="min-h-[44px] px-2.5 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" onclick="toggleSecret('pin-val', this)" type="button">
+            [Reveal]
+          </button>
+<button class="min-h-[44px] px-2.5 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-transform duration-150" onclick="copySecret('pin-val', this)" type="button">
+            [Copy]
+          </button>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<div class="text-xs text-on-surface-variant truncate">
+            Travel card PIN
+          </div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-xs text-on-surface-variant">Counter: <strong class="text-on-surface" id="pin-counter">1</strong></span>
+<button class="min-h-[44px] px-2.5 text-xs font-medium rounded border border-tertiary-dim/50 bg-surface-container text-tertiary-dim hover:border-tertiary active:scale-95 transition-transform duration-150" onclick="rotatePin()" type="button">
+              [+1 Rotate]
+            </button>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">
+          Requires confirmation after changing PIN at bank.
+        </p>
+</section>
+<!-- 4. Safeguard Disclosure & Field Management -->
+<section class="space-y-2 pb-1">
+<div class="border border-error-dim/60 rounded-lg bg-error-container/15 p-2.5 text-[11px] text-on-error-container leading-snug">
+          History and encrypted backups may retain previous stored values after field deletion.
+        </div>
+<div id="remove-field-wrap">
+<button class="w-full min-h-[44px] px-3 text-xs font-medium rounded border border-outline-variant bg-surface-container-low text-error hover:border-error hover:bg-error-container/10 active:scale-95 transition-transform duration-150" onclick="showRemoveConfirm()" type="button">
+            Remove field...
+          </button>
+</div>
+<div class="hidden border border-error rounded-lg bg-surface-container p-2.5 space-y-2" id="remove-confirm-box">
+<p class="text-xs text-on-surface">Remove this field from Travel card?</p>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-2 text-xs font-medium rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface" onclick="hideRemoveConfirm()" type="button">
+              [Cancel]
+            </button>
+<button class="min-h-[44px] px-2 text-xs font-semibold rounded border border-error bg-error-container/30 text-error hover:bg-error-container/50" onclick="hideRemoveConfirm()" type="button">
+              [Confirm remove]
+            </button>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer (compact, single row, 44px tap targets, full-word labels) -->
+<footer class="shrink-0 bg-surface border-t border-outline-variant px-2 py-2">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-1 text-xs font-semibold rounded border border-primary bg-primary-container text-on-primary-container hover:opacity-90 active:scale-95 transition-transform duration-150 flex items-center justify-center" type="button">
+          [Save]
+        </button>
+<button class="min-h-[44px] px-1 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface hover:border-outline active:scale-95 transition-transform duration-150 flex items-center justify-center" type="button">
+          [Cancel]
+        </button>
+<button class="min-h-[44px] px-1 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150 flex items-center justify-center" type="button">
+          [Commands]
+        </button>
+<button class="min-h-[44px] px-1 text-xs font-medium rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150 flex items-center justify-center" type="button">
+          [Help]
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    document.querySelectorAll('.record-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.record-tab').forEach(t => {
+          t.setAttribute('aria-selected', 'false');
+          t.className = 'record-tab min-h-[44px] px-2 py-1.5 text-xs font-medium rounded border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:border-outline flex items-center justify-center active:scale-95 transition-transform duration-150';
+        });
+        tab.setAttribute('aria-selected', 'true');
+        tab.className = 'record-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded border border-primary bg-primary-container/20 text-primary flex items-center justify-center active:scale-95 transition-transform duration-150';
+        const activeName = tab.getAttribute('data-tab');
+        const others = ['Card', 'Secure note', 'Custom'].filter(n => n !== activeName).join(' & ');
+        document.getElementById('tab-helper').textContent = `${activeName} active • ${others} reachable via tabs`;
+      });
+    });
+
+    function toggleSecret(id, btn) {
+      const el = document.getElementById(id);
+      const revealed = el.getAttribute('data-revealed') === 'true';
+      if (revealed) {
+        el.textContent = el.getAttribute('data-masked');
+        el.setAttribute('data-revealed', 'false');
+        btn.textContent = '[Reveal]';
+      } else {
+        el.textContent = el.getAttribute('data-plain');
+        el.setAttribute('data-revealed', 'true');
+        btn.textContent = '[Hide]';
+      }
+    }
+
+    function copySecret(id, btn) {
+      const el = document.getElementById(id);
+      const val = el.getAttribute('data-plain');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      const prev = btn.textContent;
+      btn.textContent = '[Copied]';
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1200);
+    }
+
+    function rotatePin() {
+      const counter = document.getElementById('pin-counter');
+      counter.textContent = String(parseInt(counter.textContent, 10) + 1);
+    }
+
+    function showRemoveConfirm() {
+      document.getElementById('remove-field-wrap').classList.add('hidden');
+      document.getElementById('remove-confirm-box').classList.remove('hidden');
+    }
+
+    function hideRemoveConfirm() {
+      document.getElementById('remove-confirm-box').classList.add('hidden');
+      document.getElementById('remove-field-wrap').classList.remove('hidden');
+    }
+  </script>
+</body></html>

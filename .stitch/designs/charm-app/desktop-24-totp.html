@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — TOTP Setup (github.com)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#25252f",
+            "background": "#0d0e14",
+            "primary-dim": "#7d55f6",
+            "error-container": "#a70138",
+            "primary-fixed": "#a88fff",
+            "inverse-primary": "#673cdf",
+            "surface-container": "#191921",
+            "primary-fixed-dim": "#9c7eff",
+            "surface": "#0d0e14",
+            "surface-bright": "#2b2b36",
+            "on-primary": "#340091",
+            "surface-tint": "#b5a0ff",
+            "on-secondary-fixed-variant": "#9f1042",
+            "secondary": "#ff6c8f",
+            "on-tertiary-fixed": "#004b2e",
+            "error-dim": "#d73357",
+            "surface-container-low": "#13131a",
+            "tertiary": "#ceffdf",
+            "on-secondary-container": "#ffd0d6",
+            "on-tertiary-container": "#00603c",
+            "on-tertiary": "#006a42",
+            "surface-dim": "#0d0e14",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-variant": "#25252f",
+            "surface-container-lowest": "#000000",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-error-container": "#ffb2b9",
+            "secondary-dim": "#ff6c8f",
+            "secondary-fixed-dim": "#ffadbb",
+            "inverse-surface": "#fcf8ff",
+            "on-primary-fixed": "#000000",
+            "primary": "#b5a0ff",
+            "error": "#ff6e84",
+            "on-background": "#f5f2fc",
+            "on-secondary": "#480019",
+            "tertiary-container": "#73ffb7",
+            "outline-variant": "#48474f",
+            "primary-container": "#a88fff",
+            "on-surface-variant": "#acaab3",
+            "on-secondary-fixed": "#6e002a",
+            "secondary-fixed": "#ffc2cb",
+            "inverse-on-surface": "#55545d",
+            "on-primary-container": "#270072",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary-fixed-variant": "#31008b",
+            "secondary-container": "#9b0b40",
+            "on-surface": "#f5f2fc",
+            "tertiary-dim": "#63f0aa",
+            "on-error": "#490013",
+            "surface-container-high": "#1f1f28",
+            "outline": "#76747d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Space Grotesk"],
+            "display": ["Space Grotesk"],
+            "body": ["JetBrains Mono", "monospace"],
+            "label": ["JetBrains Mono", "monospace"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-size: 15px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-mono antialiased selection:bg-secondary selection:text-on-secondary">
+<header class="bg-surface dark:bg-surface border-b border-outline dark:border-outline w-full h-[34px] flex justify-between items-center px-4 py-1 text-sm tracking-normal">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs leading-none">Passcloud</span>
+<button class="text-on-surface hover:text-primary font-mono text-xs border border-outline-variant rounded px-2 py-0.5 bg-surface-container-low transition-none" type="button">
+        Personal ▾
+      </button>
+<nav class="flex items-center gap-4 text-xs">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-dim">• synced via git • <span class="text-on-surface-variant">2m ago</span></span>
+<button class="text-on-surface hover:text-secondary border border-outline-variant rounded px-2 py-0.5 transition-none" type="button">[Lock]</button>
+</div>
+</header>
+<main class="p-2 flex flex-col gap-3 max-w-[1440px] mx-auto">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+<section class="lg:col-span-8 bg-surface-container-low border border-outline-variant rounded-lg p-2.5 flex flex-col gap-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2">
+<h1 class="text-sm font-bold text-primary"># GitHub • TOTP Setup</h1>
+<span class="text-[11px] font-bold text-secondary border border-secondary px-1.5 py-0.5 rounded bg-surface-container">STORED SECRET</span>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<button class="text-primary border border-primary bg-surface-container rounded px-2 py-0.5 font-bold transition-none" id="tab-paste-key" type="button">[Paste setup key]</button>
+<button class="text-on-surface-variant border border-outline-variant rounded px-2 py-0.5 hover:text-primary transition-none" id="tab-import-qr" type="button">[Import QR image]</button>
+</div>
+</div>
+<div class="border border-secondary bg-surface-container rounded px-2.5 py-1.5 text-xs flex items-start gap-2">
+<span class="text-secondary font-bold shrink-0">!</span>
+<p class="text-on-surface">
+<span class="text-secondary font-bold">Assigned by website</span> — must be <span class="text-secondary font-bold">STORED ENCRYPTED</span> in vault. Never derived by Passcloud (derive switch disabled).
+          </p>
+</div>
+<form class="flex flex-col gap-2 text-xs">
+<div class="grid grid-cols-12 items-center gap-2 min-h-[30px]">
+<label class="col-span-3 text-on-surface-variant" for="issuer">Issuer</label>
+<input class="col-span-9 h-[30px] bg-surface-container border border-outline-variant rounded px-2 text-xs text-on-surface focus:border-primary focus:ring-0" id="issuer" type="text" value="GitHub"/>
+</div>
+<div class="grid grid-cols-12 items-center gap-2 min-h-[30px]">
+<label class="col-span-3 text-on-surface-variant" for="account">Account</label>
+<input class="col-span-9 h-[30px] bg-surface-container border border-outline-variant rounded px-2 text-xs text-on-surface focus:border-primary focus:ring-0" id="account" type="text" value="spencer"/>
+</div>
+<div class="grid grid-cols-12 items-start gap-2">
+<label class="col-span-3 text-on-surface-variant pt-1.5" for="seed">Base32 Seed</label>
+<div class="col-span-9 flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<input class="flex-1 h-[30px] bg-surface-container border border-outline-variant rounded px-2 text-xs text-on-surface tracking-widest focus:border-primary focus:ring-0" id="seed" type="password" value="JBSWY3DPEHPK3PXP"/>
+<button class="h-[30px] border border-outline-variant rounded px-2 text-on-surface hover:text-primary hover:border-primary transition-none" id="btn-paste-seed" type="button">[Paste]</button>
+<button class="h-[30px] border border-outline-variant rounded px-2 text-on-surface hover:text-primary hover:border-primary transition-none" id="btn-reveal-seed" type="button">[Reveal]</button>
+</div>
+<span class="text-[11px] text-on-surface-variant">Best-effort clipboard clear; never logged</span>
+</div>
+</div>
+<div class="grid grid-cols-12 items-center gap-2 min-h-[30px]">
+<span class="col-span-3 text-on-surface-variant">Mode</span>
+<div class="col-span-9 flex items-center justify-between bg-surface-container border border-outline-variant rounded px-2 h-[30px]">
+<span class="text-secondary font-bold">STORED SECRET <span class="text-on-surface-variant font-normal">(locked — assigned seed)</span></span>
+<button aria-disabled="true" class="flex items-center gap-1.5 text-on-surface-variant opacity-50 cursor-not-allowed" disabled="" type="button">
+<span>Derive</span>
+<span class="inline-block w-7 h-3.5 rounded-full border border-outline-variant bg-surface-container-highest relative">
+<span class="block w-2.5 h-2.5 rounded-full bg-outline-variant absolute left-0.5 top-0.5"></span>
+</span>
+</button>
+</div>
+</div>
+</form>
+<div class="flex flex-col gap-1.5 border-t border-outline-variant pt-2 text-xs">
+<div>
+<button class="text-on-surface-variant hover:text-primary text-left transition-none" data-toggle="adv-panel" type="button">
+<span class="toggle-arrow">▶</span> Advanced (digits: 6 • period: 30s • algorithm: SHA1)
+            </button>
+<div class="hidden mt-1.5 pl-4 py-1.5 border-l border-outline-variant text-on-surface-variant grid grid-cols-3 gap-2" id="adv-panel">
+<div>Digits: <span class="text-on-surface">6</span></div>
+<div>Period: <span class="text-on-surface">30s</span></div>
+<div>Algorithm: <span class="text-on-surface">SHA1</span></div>
+</div>
+</div>
+<div>
+<button class="text-on-surface-variant hover:text-primary text-left transition-none" data-toggle="val-panel" type="button">
+<span class="toggle-arrow">▶</span> Local validation (invalid base32 example)
+            </button>
+<div class="hidden mt-1.5 pl-4 py-1.5 border-l border-error-dim text-error" id="val-panel">
+              Invalid Base32 character '1' at offset 4 — expected A–Z, 2–7.
+            </div>
+</div>
+</div>
+<div class="flex items-center justify-end gap-2 border-t border-outline-variant pt-2 text-xs">
+<button class="text-on-surface-variant border border-outline-variant rounded px-3 py-1 hover:text-on-surface transition-none" type="button">[Cancel]</button>
+<button class="text-primary border border-primary bg-surface-container rounded px-3 py-1 font-bold hover:bg-primary hover:text-on-primary transition-none" id="btn-save" type="button">[Save]</button>
+</div>
+</section>
+<aside class="lg:col-span-4 flex flex-col gap-3">
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">Test Code Preview</span>
+<span class="text-[11px] font-bold text-secondary border border-secondary px-1.5 py-0.5 rounded bg-surface-container">STORED SECRET</span>
+</div>
+<div class="bg-surface-container border border-outline-variant rounded p-2.5 flex items-baseline justify-between">
+<span class="text-2xl font-bold tracking-widest text-on-surface" id="totp-code">482 913</span>
+<span class="text-xs text-tertiary-dim" id="totp-timer-text">17s left</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-highest rounded overflow-hidden">
+<div class="h-full bg-primary" id="totp-timer-bar" style="width: 56%;"></div>
+</div>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-2.5 flex flex-col gap-1.5 text-xs">
+<h2 class="font-bold text-primary">Stored Seed Policy</h2>
+<p class="text-on-surface-variant leading-relaxed">
+            TOTP seeds are <span class="text-on-surface">encrypted at rest</span> in the vault. Unlike derived passwords, they cannot be regenerated from master key + recipe.
+          </p>
+<p class="text-on-surface-variant leading-relaxed">
+<span class="text-secondary">Requirement:</span> maintain an encrypted vault backup or git remote sync before rotating devices.
+          </p>
+</div>
+</aside>
+</div>
+<section class="bg-surface-container-low border border-outline-variant rounded-lg p-2.5 flex flex-col justify-between gap-2 h-[150px]">
+<div class="flex flex-col gap-0.5 text-xs text-on-surface-variant overflow-hidden" id="terminal-log">
+<div>• opened TOTP setup for <span class="text-on-surface">github.com</span></div>
+<div>• mode: <span class="text-secondary">STORED SECRET</span> (assigned seed; derivation disabled)</div>
+<div>• synced vault <span class="text-primary">personal</span> via git (main)</div>
+</div>
+<div class="flex items-center gap-2 border-t border-outline-variant pt-2 text-xs">
+<span class="text-primary font-bold shrink-0">App command</span>
+<input class="flex-1 h-[26px] bg-surface-container border border-outline-variant rounded px-2 text-xs text-on-surface focus:border-primary focus:ring-0" id="cmd-input" type="text" value="personal &gt; totp add github"/>
+<span class="text-on-surface-variant hidden sm:inline shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="border border-primary text-primary rounded px-2.5 h-[26px] font-bold hover:bg-primary hover:text-on-primary transition-none" id="btn-run-cmd" type="button">[Run]</button>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant border-t border-outline-variant pt-1">
+<div>
+<span class="text-on-surface">Esc</span> cancel • <span class="text-on-surface">?</span> help • <span class="text-on-surface">L</span> lock
+        </div>
+<div>passcloud • git: main (synced)</div>
+</div>
+</section>
+</main>
+<script>
+    (function () {
+      var seedInput = document.getElementById('seed');
+      var revealBtn = document.getElementById('btn-reveal-seed');
+      if (seedInput && revealBtn) {
+        revealBtn.addEventListener('click', function () {
+          var isPassword = seedInput.type === 'password';
+          seedInput.type = isPassword ? 'text' : 'password';
+          revealBtn.textContent = isPassword ? '[Hide]' : '[Reveal]';
+        });
+      }
+
+      document.querySelectorAll('[data-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-toggle');
+          var panel = document.getElementById(targetId);
+          var arrow = btn.querySelector('.toggle-arrow');
+          if (panel) {
+            var isHidden = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden');
+            if (arrow) arrow.textContent = isHidden ? '▼' : '▶';
+          }
+        });
+      });
+
+      var seconds = 17;
+      var timerText = document.getElementById('totp-timer-text');
+      var timerBar = document.getElementById('totp-timer-bar');
+      var totpCode = document.getElementById('totp-code');
+      setInterval(function () {
+        seconds = seconds > 1 ? seconds - 1 : 30;
+        if (seconds === 30 && totpCode) {
+          totpCode.textContent = totpCode.textContent === '482 913' ? '914 207' : '482 913';
+        }
+        if (timerText) timerText.textContent = seconds + 's left';
+        if (timerBar) timerBar.style.width = Math.round((seconds / 30) * 100) + '%';
+      }, 1000);
+
+      var runBtn = document.getElementById('btn-run-cmd');
+      var cmdInput = document.getElementById('cmd-input');
+      var termLog = document.getElementById('terminal-log');
+      if (runBtn && cmdInput && termLog) {
+        runBtn.addEventListener('click', function () {
+          var val = cmdInput.value.trim();
+          if (!val) return;
+          var line = document.createElement('div');
+          line.textContent = '• executed: ' + val;
+          termLog.appendChild(line);
+          if (termLog.children.length > 3) {
+            termLog.removeChild(termLog.firstElementChild);
+          }
+        });
+      }
+    })();
+  </script>
+</body></html>

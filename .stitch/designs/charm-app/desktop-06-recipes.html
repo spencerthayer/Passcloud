@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Legacy generator settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#340091",
+            "surface-container-lowest": "#000000",
+            "tertiary-fixed": "#73ffb7",
+            "outline": "#76747d",
+            "primary-container": "#a88fff",
+            "inverse-surface": "#fcf8ff",
+            "background": "#0d0e14",
+            "surface-variant": "#25252f",
+            "on-secondary": "#480019",
+            "surface-container-highest": "#25252f",
+            "tertiary": "#ceffdf",
+            "on-primary-fixed": "#000000",
+            "secondary-dim": "#ff6c8f",
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary-dim": "#63f0aa",
+            "on-primary-container": "#270072",
+            "inverse-primary": "#673cdf",
+            "error-container": "#a70138",
+            "on-tertiary-fixed-variant": "#006b43",
+            "primary-fixed": "#a88fff",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-error-container": "#ffb2b9",
+            "primary": "#b5a0ff",
+            "surface-container-high": "#1f1f28",
+            "secondary-fixed-dim": "#ffadbb",
+            "primary-dim": "#7d55f6",
+            "tertiary-container": "#73ffb7",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-tint": "#b5a0ff",
+            "secondary": "#ff6c8f",
+            "error-dim": "#d73357",
+            "on-error": "#490013",
+            "on-tertiary-container": "#00603c",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary-fixed-variant": "#31008b",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-container": "#191921",
+            "on-secondary-container": "#ffd0d6",
+            "surface": "#0d0e14",
+            "on-background": "#f5f2fc",
+            "on-surface": "#f5f2fc",
+            "on-secondary-fixed": "#6e002a",
+            "secondary-container": "#9b0b40",
+            "on-surface-variant": "#acaab3",
+            "error": "#ff6e84",
+            "outline-variant": "#48474f",
+            "inverse-on-surface": "#55545d",
+            "surface-dim": "#0d0e14",
+            "on-tertiary": "#006a42",
+            "surface-container-low": "#13131a",
+            "surface-bright": "#2b2b36"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined' !important;
+      font-size: 14px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface flex flex-col select-none max-w-[1280px] mx-auto">
+<!-- 1. 34px Header (TopNavBar) -->
+<header class="bg-surface dark:bg-surface border-b border-outline dark:border-outline shrink-0 flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto font-body text-sm tracking-normal h-8">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant text-xs text-on-surface hover:text-primary transition-none" type="button">
+<span class="text-tertiary-dim">●</span>
+<span>Personal</span>
+<span class="text-on-surface-variant">▾</span>
+</button>
+<nav class="flex items-center gap-4 ml-2 text-xs">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-on-surface-variant flex items-center gap-1.5">
+<span class="text-tertiary-dim">✓</span>
+<span>synced via git • 2m ago</span>
+</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary transition-none" title="Sync" type="button">
+<span class="material-symbols-outlined" data-icon="sync">sync</span>
+<span>Sync</span>
+</button>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant text-secondary hover:border-secondary transition-none" type="button">
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- 2. Main Work Area (8px outer gutter, 12px section gaps, top-aligned intrinsic-height groups) -->
+<main class="p-2">
+<div class="grid grid-cols-12 gap-3 items-start">
+<!-- Left Group: Recipe Inputs & Type (5 cols) -->
+<section class="col-span-5 border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<h1 class="text-sm font-bold text-on-surface">Legacy generator settings</h1>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface-container-highest text-secondary border border-secondary/40">v3 frozen</span>
+</div>
+<!-- Six v3 types -->
+<div class="flex flex-col gap-1.5">
+<span class="text-[11px] text-on-surface-variant">Recipe type</span>
+<div class="flex flex-wrap gap-1.5" id="type-pills">
+<button class="type-pill h-7 px-2.5 rounded text-xs font-bold border border-primary bg-primary/15 text-primary transition-none" data-type="Password" type="button">Password</button>
+<button class="type-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-type="PIN" type="button">PIN</button>
+<button class="type-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-type="Username" type="button">Username</button>
+<button class="type-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-type="Phrase" type="button">Phrase</button>
+<button class="type-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-type="Pronounceable" type="button">Pronounceable</button>
+<button class="type-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-type="Diceware" type="button">Diceware</button>
+</div>
+</div>
+<!-- Literal recipe site input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="site-input">Site / URL</label>
+<input class="h-8 px-2.5 rounded bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary" id="site-input" type="text" value="https://www.GitHub.com/login"/>
+<span class="text-[11px] text-tertiary-dim">Generating for github.com</span>
+</div>
+<!-- Login input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="login-input">Login</label>
+<input class="h-8 px-2.5 rounded bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary" id="login-input" type="text" value="spencer"/>
+</div>
+<!-- Counter + Rotate +1 -->
+<div class="grid grid-cols-2 gap-3">
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="counter-input">Counter</label>
+<div class="flex items-center gap-1.5">
+<input class="h-8 w-16 px-2.5 rounded bg-surface-container-lowest border border-outline-variant text-xs text-on-surface text-center focus:outline-none" id="counter-input" readonly="" type="text" value="1"/>
+<button class="h-8 px-2.5 rounded border border-outline-variant text-xs text-primary hover:border-primary transition-none" id="rotate-btn" type="button">Rotate +1</button>
+</div>
+</div>
+<!-- Annual change toggle & Year 2026 override -->
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Annual change</span>
+<div class="flex items-center gap-2">
+<button class="toggle-btn h-8 px-2.5 rounded border border-tertiary-dim/60 bg-tertiary-dim/10 text-xs text-tertiary-dim font-bold transition-none" data-on="true" id="annual-toggle" type="button">ON</button>
+<input class="h-8 flex-1 min-w-0 px-2.5 rounded bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary" id="year-input" type="text" value="Year 2026"/>
+</div>
+</div>
+</div>
+<!-- Compact type-specific alternatives reference -->
+<div class="pt-1 border-t border-outline-variant/60 text-[11px] text-on-surface-variant leading-relaxed">
+          PIN: 4 / 6 / 8 digits • Diceware: 4–8 words • Username / Phrase / Pronounceable: automatic length
+        </div>
+</section>
+<!-- Middle Group: Length & Character Options (4 cols) -->
+<section class="col-span-4 border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<h2 class="text-sm font-bold text-on-surface">Length &amp; Character Options</h2>
+<span class="text-[11px] text-on-surface-variant">charset</span>
+</div>
+<!-- Length selector pills -->
+<div class="flex flex-col gap-1.5">
+<span class="text-[11px] text-on-surface-variant">Length</span>
+<div class="flex flex-wrap gap-1.5" id="length-pills">
+<button class="len-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-len="8" type="button">8</button>
+<button class="len-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-len="12" type="button">12</button>
+<button class="len-pill h-7 px-2.5 rounded text-xs font-bold border border-primary bg-primary/15 text-primary transition-none" data-len="16" type="button">16</button>
+<button class="len-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-len="24" type="button">24</button>
+<button class="len-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-len="32" type="button">32</button>
+<button class="len-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none" data-len="64" type="button">64</button>
+</div>
+</div>
+<!-- Toggles -->
+<div class="flex flex-col gap-1.5">
+<span class="text-[11px] text-on-surface-variant">Character classes &amp; rules</span>
+<div class="flex flex-col gap-1">
+<button class="rule-toggle h-7 px-2.5 rounded border border-outline-variant bg-surface-container flex items-center justify-between text-xs hover:border-primary transition-none" data-on="true" type="button">
+<span class="text-on-surface">Letters</span>
+<span class="status-label text-tertiary-dim font-bold">[on]</span>
+</button>
+<button class="rule-toggle h-7 px-2.5 rounded border border-outline-variant bg-surface-container flex items-center justify-between text-xs hover:border-primary transition-none" data-on="true" type="button">
+<span class="text-on-surface">Digits</span>
+<span class="status-label text-tertiary-dim font-bold">[on]</span>
+</button>
+<button class="rule-toggle h-7 px-2.5 rounded border border-outline-variant bg-surface-container flex items-center justify-between text-xs hover:border-primary transition-none" data-on="true" type="button">
+<span class="text-on-surface">Symbols</span>
+<span class="status-label text-tertiary-dim font-bold">[on]</span>
+</button>
+<button class="rule-toggle h-7 px-2.5 rounded border border-outline-variant bg-surface-container flex items-center justify-between text-xs hover:border-primary transition-none" data-on="false" type="button">
+<span class="text-on-surface-variant">Extended</span>
+<span class="status-label text-on-surface-variant">[off]</span>
+</button>
+<button class="rule-toggle h-7 px-2.5 rounded border border-outline-variant bg-surface-container flex items-center justify-between text-xs hover:border-primary transition-none" data-on="true" type="button"><span class="text-on-surface">No repeated chars</span><span class="status-label text-tertiary-dim font-bold">[on]</span></button>
+<button class="rule-toggle h-7 px-2.5 rounded border border-outline-variant bg-surface-container flex items-center justify-between text-xs hover:border-primary transition-none" data-on="true" type="button">
+<span class="text-on-surface">Separate look-alikes</span>
+<span class="status-label text-tertiary-dim font-bold">[on]</span>
+</button>
+</div>
+</div>
+<!-- Inline constraint note -->
+<div class="pt-1 border-t border-outline-variant/60 text-[11px] text-on-surface-variant leading-relaxed">Validation help: conditional rules apply only if charset &lt; length.</div>
+</section>
+<!-- Right Group: Live Preview & Actions (3 cols) -->
+<section class="col-span-3 border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<h2 class="text-xs font-bold text-tertiary-dim tracking-wider">DERIVED PREVIEW</h2>
+<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-primary/15 text-primary border border-primary/40">v3</span>
+</div>
+<!-- Masked output box -->
+<div class="p-2.5 rounded bg-surface-container-lowest border border-outline-variant flex flex-col gap-2">
+<div class="text-sm font-bold text-on-surface tracking-widest truncate" id="preview-output">••••••••••••••••</div>
+<div class="flex items-center gap-2">
+<button class="h-7 flex-1 rounded border border-outline-variant text-xs text-on-surface hover:border-primary hover:text-primary transition-none" id="reveal-btn" type="button">Reveal</button>
+<button class="h-7 flex-1 rounded border border-outline-variant text-xs text-on-surface hover:border-tertiary-dim hover:text-tertiary-dim transition-none" id="copy-btn" type="button">Copy</button>
+</div>
+</div>
+<!-- Compact recipe summary -->
+<div class="text-[11px] text-on-surface-variant border border-outline-variant/60 rounded px-2.5 py-1.5 bg-surface-container" id="recipe-summary">
+          github.com • spencer • 16 chars • counter 1
+        </div>
+<!-- Action buttons -->
+<div class="flex items-center gap-2 pt-1">
+<button class="h-8 flex-1 rounded border border-primary bg-primary/20 text-primary text-xs font-bold hover:bg-primary/30 transition-none" type="button">Save recipe</button>
+<button class="h-8 px-3 rounded border border-outline-variant text-on-surface-variant text-xs hover:text-on-surface transition-none" type="button">Cancel</button>
+</div>
+</section>
+</div>
+</main>
+<!-- 3. Persistent 150px Terminal Dock at bottom -->
+<div class="shrink-0 bg-surface-container-lowest border-t border-outline flex flex-col justify-between h-[140px]">
+<div class="px-4 pt-2 flex flex-col gap-1.5 overflow-hidden">
+<!-- 3 sanitized activity lines -->
+<div class="flex flex-col gap-0.5 text-xs text-on-surface-variant leading-tight" id="terminal-log">
+<div>• loaded v3 recipe for github.com (spencer)</div>
+<div>• algorithm v3 frozen • deterministic output</div>
+<div>• synced vault personal via git (main)</div>
+</div>
+<!-- Editable App command prompt -->
+<div class="flex items-center gap-2 pt-1">
+<span class="text-xs font-bold text-primary shrink-0">App command</span>
+<div class="flex-1 flex items-center h-7 px-2.5 rounded bg-surface-container-low border border-outline-variant focus-within:border-primary">
+<input class="w-full bg-transparent text-xs text-on-surface focus:outline-none" id="cmd-input" type="text" value="personal &gt; generate github.com"/>
+<span class="text-[11px] text-on-surface-variant shrink-0 ml-2">Tab: complete • ↑↓: history</span>
+</div>
+<button class="h-7 px-3 rounded border border-primary text-xs font-bold text-primary hover:bg-primary/15 transition-none" id="run-btn" type="button">Run</button>
+</div>
+</div>
+<!-- Footer (Shared Component) -->
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 font-body text-xs">
+<span class="text-on-surface-variant dark:text-on-surface-variant">passcloud • git: main (synced) • ? help • L lock</span>
+<div class="flex items-center gap-3">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-none" href="#">? help</a>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      let selectedLen = 16;
+      let counterVal = 1;
+      let revealed = false;
+      const sampleDerived = "K9#mP2$vL8@xQ4!z";
+
+      const summaryEl = document.getElementById('recipe-summary');
+      const previewEl = document.getElementById('preview-output');
+      const counterInput = document.getElementById('counter-input');
+
+      function updateSummary() {
+        summaryEl.textContent = `github.com • spencer • ${selectedLen} chars • counter ${counterVal}`;
+      }
+
+      // Type pills
+      document.querySelectorAll('.type-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.type-pill').forEach(b => {
+            b.className = 'type-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none';
+          });
+          btn.className = 'type-pill h-7 px-2.5 rounded text-xs font-bold border border-primary bg-primary/15 text-primary transition-none';
+        });
+      });
+
+      // Length pills
+      document.querySelectorAll('.len-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedLen = parseInt(btn.getAttribute('data-len'), 10);
+          document.querySelectorAll('.len-pill').forEach(b => {
+            b.className = 'len-pill h-7 px-2.5 rounded text-xs border border-outline-variant text-on-surface-variant hover:text-primary transition-none';
+          });
+          btn.className = 'len-pill h-7 px-2.5 rounded text-xs font-bold border border-primary bg-primary/15 text-primary transition-none';
+          updateSummary();
+        });
+      });
+
+      // Rotate +1
+      document.getElementById('rotate-btn').addEventListener('click', () => {
+        counterVal += 1;
+        counterInput.value = String(counterVal);
+        updateSummary();
+      });
+
+      // Annual toggle
+      const annualToggle = document.getElementById('annual-toggle');
+      annualToggle.addEventListener('click', () => {
+        const isOn = annualToggle.getAttribute('data-on') === 'true';
+        annualToggle.setAttribute('data-on', String(!isOn));
+        if (!isOn) {
+          annualToggle.textContent = 'ON';
+          annualToggle.className = 'toggle-btn h-8 px-2.5 rounded border border-tertiary-dim/60 bg-tertiary-dim/10 text-xs text-tertiary-dim font-bold transition-none';
+        } else {
+          annualToggle.textContent = 'OFF';
+          annualToggle.className = 'toggle-btn h-8 px-2.5 rounded border border-outline-variant bg-surface-container text-xs text-on-surface-variant transition-none';
+        }
+      });
+
+      // Rule toggles
+      document.querySelectorAll('.rule-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isOn = btn.getAttribute('data-on') === 'true';
+          const next = !isOn;
+          btn.setAttribute('data-on', String(next));
+          const label = btn.querySelector('.status-label');
+          const title = btn.querySelector('span:first-child');
+          if (next) {
+            label.textContent = '[on]';
+            label.className = 'status-label text-tertiary-dim font-bold';
+            title.className = 'text-on-surface';
+          } else {
+            label.textContent = '[off]';
+            label.className = 'status-label text-on-surface-variant';
+            title.className = 'text-on-surface-variant';
+          }
+        });
+      });
+
+      // Reveal / Copy
+      const revealBtn = document.getElementById('reveal-btn');
+      revealBtn.addEventListener('click', () => {
+        revealed = !revealed;
+        previewEl.textContent = revealed ? sampleDerived : '••••••••••••••••';
+        revealBtn.textContent = revealed ? 'Hide' : 'Reveal';
+      });
+
+      const copyBtn = document.getElementById('copy-btn');
+      copyBtn.addEventListener('click', () => {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+      });
+
+      // Terminal Run
+      const runBtn = document.getElementById('run-btn');
+      const cmdInput = document.getElementById('cmd-input');
+      const logEl = document.getElementById('terminal-log');
+      runBtn.addEventListener('click', () => {
+        const val = cmdInput.value.trim();
+        if (!val) return;
+        const lines = Array.from(logEl.children).slice(1);
+        logEl.innerHTML = '';
+        lines.forEach(l => logEl.appendChild(l));
+        const newLine = document.createElement('div');
+        newLine.textContent = `• executed: ${val}`;
+        logEl.appendChild(newLine);
+      });
+    })();
+  </script>
+</body></html>

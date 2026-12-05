@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "15259700917059732511",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/1fcf5652f35a4397844b78f783295bc4",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/1fcf5652f35a4397844b78f783295bc4:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/22387721f35c4098af816cb15360d4c9",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/22387721f35c4098af816cb15360d4c9:download",
+              "mimeType": "text/html"
+            },
+            "id": "9384a0ba890946e699aeaf79bfbff598",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1768",
+            "title": "Browser extension & system autofill",
+            "prompt": "Purpose-built 390x844 narrow mobile TUI view for \"Browser extension & system autofill\" (Mobile OS credential-provider full narrow view).\n12px outer inset, intrinsic-height content, 44px minimum tap targets, 8-12px vertical gaps. No full-height spacer inside field groups, no horizontal overflow, no unrelated settings chrome, no fake OS status bars.\n\nHeader:\n- Named Back/Cancel route: \"← Cancel\" button (44px min height)\n- Brand badge: \"Passcloud\"\n- Compact breadcrumb: \"Personal › Autofill › github.com\"\n\nVerified Host Banner:\n- Prominent host verification box: \"✓ Verified host: github.com\" with badge \"OS Autofill\" and note \"No cross-origin autofill or auto-submit\".\n\nAccount Picker (Select account):\n- Section label: \"MATCHING CREDENTIALS (2)\"\n- Row 1 (Selected/Active with purple border): \"GitHub\" • username \"spencer\" • badge \"DERIVED v3\" • masked password \"••••••••••••\" • \"Personal vault\"\n- Row 2: \"GitHub (Work)\" • username \"spencer@acme.dev\" • badge \"DERIVED v3\" • masked password \"••••••••••••\" • \"Work vault\"\n\nPrimary Action:\n- Full-width 44px+ primary button: \"Fill username & password\" (explicit user action, no auto-submit).\n\nSecurity & State Notes (intrinsic height, immediately below):\n- Compact Lip Gloss bordered note: \"Locked state requires master password; no key persisted and no continuous background fill.\"\n- \"OS autofill native integration • activeTab/scripting on user action only.\"\n\nFooter Actions (1 row, 3 full-word tap buttons, 44px min height):\n- \"Fill\" | \"Reveal\" | \"Cancel\"",
+            "name": "projects/15698330418037271002/screens/9384a0ba890946e699aeaf79bfbff598",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "on_tertiary_container": "#00603c",
+                "on_tertiary_fixed": "#004b2e",
+                "on_primary": "#340091",
+                "error_dim": "#d73357",
+                "on_background": "#f5f2fc",
+                "inverse_on_surface": "#55545d",
+                "on_primary_fixed_variant": "#31008b",
+                "surface_variant": "#25252f",
+                "inverse_primary": "#673cdf",
+                "tertiary": "#ceffdf",
+                "surface_tint": "#b5a0ff",
+                "on_primary_fixed": "#000000",
+                "surface_dim": "#0d0e14",
+                "error": "#ff6e84",
+                "tertiary_container": "#73ffb7",
+                "surface_container": "#191921",
+                "on_primary_container": "#270072",
+                "inverse_surface": "#fcf8ff",
+                "on_surface_variant": "#acaab3",
+                "on_secondary_fixed_variant": "#9f1042",
+                "tertiary_fixed": "#73ffb7",
+                "tertiary_dim": "#63f0aa",
+                "surface_container_lowest": "#000000",
+                "error_container": "#a70138",
+                "surface_bright": "#2b2b36",
+                "on_tertiary": "#006a42",
+                "secondary_container": "#9b0b40",
+                "surface_container_low": "#13131a",
+                "surface_container_highest": "#25252f",
+                "surface_container_high": "#1f1f28",
+                "outline": "#76747d",
+                "secondary_fixed": "#ffc2cb",
+                "primary_dim": "#7d55f6",
+                "primary_container": "#a88fff",
+                "secondary_dim": "#ff6c8f",
+                "on_error": "#490013",
+                "secondary_fixed_dim": "#ffadbb",
+                "outline_variant": "#48474f",
+                "on_surface": "#f5f2fc",
+                "primary": "#b5a0ff",
+                "surface": "#0d0e14",
+                "on_secondary_container": "#ffd0d6",
+                "on_tertiary_fixed_variant": "#006b43",
+                "primary_fixed": "#a88fff",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_secondary_fixed": "#6e002a",
+                "primary_fixed_dim": "#9c7eff",
+                "background": "#0d0e14",
+                "secondary": "#ff6c8f",
+                "on_secondary": "#480019",
+                "on_error_container": "#ffb2b9"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "surface_container_low": "#13131a",
+                    "surface_container_lowest": "#000000",
+                    "surface_bright": "#2b2b36",
+                    "surface_tint": "#b5a0ff",
+                    "inverse_surface": "#fcf8ff",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_surface": "#f5f2fc",
+                    "on_background": "#f5f2fc",
+                    "on_surface_variant": "#acaab3",
+                    "primary_fixed_dim": "#9c7eff",
+                    "surface_dim": "#0d0e14",
+                    "tertiary_dim": "#63f0aa",
+                    "tertiary_container": "#73ffb7",
+                    "error_container": "#a70138",
+                    "inverse_on_surface": "#55545d",
+                    "secondary": "#ff6c8f",
+                    "tertiary": "#ceffdf",
+                    "on_primary_fixed_variant": "#31008b",
+                    "secondary_container": "#9b0b40",
+                    "primary_container": "#a88fff",
+                    "primary": "#b5a0ff",
+                    "surface": "#0d0e14",
+                    "surface_container_high": "#1f1f28",
+                    "background": "#0d0e14",
+                    "on_primary_container": "#270072",
+                    "surface_variant": "#25252f",
+                    "outline": "#76747d",
+                    "inverse_primary": "#673cdf",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "secondary_dim": "#ff6c8f",
+                    "on_error_container": "#ffb2b9",
+                    "on_tertiary_container": "#00603c",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "error_dim": "#d73357",
+                    "surface_container": "#191921",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "on_secondary": "#480019",
+                    "on_secondary_fixed": "#6e002a",
+                    "surface_container_highest": "#25252f",
+                    "on_primary": "#340091",
+                    "on_error": "#490013",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_primary_fixed": "#000000",
+                    "error": "#ff6e84",
+                    "primary_fixed": "#a88fff",
+                    "tertiary_fixed": "#73ffb7",
+                    "primary_dim": "#7d55f6",
+                    "on_tertiary": "#006a42",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "outline_variant": "#48474f"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have created the **Browser extension & system autofill** mobile view (`Browser extension & system autofill`) at **390×844** using the Charm TUI design system (`[Design_System]`).\n\n### What Was Built\n- **Header & Navigation**: Named `← Cancel` route, `Passcloud` badge, and compact breadcrumb (`Personal › Autofill › github.com`) with 44px+ tap targets and 12px outer inset.\n- **Verified Host Banner**: Prominent `✓ Verified host: github.com` (`OS Autofill`) indicator with explicit `No cross-origin autofill or auto-submit` notice.\n- **Contextual Credential Picker**:\n  - **GitHub** (`spencer`, Personal vault, `DERIVED v3`, masked password `••••••••••••`, `[selected]`)\n  - **GitHub (Work)** (`spencer@acme.dev`, Work vault, `DERIVED v3`, masked password `••••••••••••`)\n- **Explicit Fill & Security Policy**: Full-width `Fill username & password` action, followed immediately by intrinsic-height notes on always-master unlock (no persisted key or continuous background fill) and a 3-button footer (`Fill`, `Reveal`, `Cancel`)."
+    },
+    {
+      "suggestion": "Show the locked state requiring master password"
+    },
+    {
+      "suggestion": "Create the 380×600 desktop browser extension popup"
+    },
+    {
+      "suggestion": "Add a TOTP code fill option"
+    }
+  ]
+}

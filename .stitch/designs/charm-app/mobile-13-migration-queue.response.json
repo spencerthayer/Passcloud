@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "13628672665257170227",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/c85b84ebc7a848f2b56d114122f745e7",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/c85b84ebc7a848f2b56d114122f745e7:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/4aaeb63e46d74651861ee4e3c5fbe0c2",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/4aaeb63e46d74651861ee4e3c5fbe0c2:download",
+              "mimeType": "text/html"
+            },
+            "id": "1e82395947904a12b169088aaecbe4db",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1768",
+            "title": "Imported password rotation queue",
+            "prompt": "Charm-style TUI mobile screen (390x844) for Passcloud: \"Imported password rotation queue\".\nUse JetBrains Mono monospace typography, dark background (#141417 / #1A1A1E), Lip Gloss 1px rounded borders, purple (#7D56F4) primary, green (#73F59F) derived badges, and pink/red (#F25D94) stored secret warnings. 12px outer inset, 44px minimum tap targets, 8-12px vertical gaps, intrinsic-height content with no empty vertical spacers.\n\nHeader:\n- Compact top bar with named Back button \"← Health\", \"Passcloud\" pill badge, and status \"8 of 12 left\".\n- Breadcrumb: \"Personal › Health › Rotation Queue\"\n- Screen Title: \"Imported password rotation queue\" with \"Step 2/3\" badge.\n\nMain Body (scrollable):\n1. Selected Item Card (\"Chase Bank\" • chase.com):\n   - \"Imported Stored\" row: masked value \"••••••••••••••••\" with \"STORED SECRET\" warning badge.\n   - \"New Derived Candidate\" row: masked value \"••••••••••••••••\" with \"DERIVED v3\" badge.\n   - Recipe metadata immediately below: \"v3 • 16 chars • a-Z 0-9 !@# • counter 1\"\n2. Migration Steps (Wizard Step 2/3):\n   - Step 1: \"Open site's change-password page\" with a full-width or inline button \"Open chase.com\".\n   - Step 2: Two side-by-side 44px buttons: \"Copy old\" and \"Copy new\".\n   - Step 3 (Primary Action): Prominent purple primary button \"I changed it on the site\".\n   - Explicit confirmation control below: Checkbox \"[ ] Remove stored value after confirmation\" with helper note: \"Stored value is removed only after explicit confirmation; recipe history may still retain old versions.\"\n3. Queue Items List (\"Queue (8 remaining of 12)\"):\n   - Compact 44px rows showing status badges:\n     - \"Chase Bank\" — \"active\" (purple border)\n     - \"Home Wi-Fi\" — \"ready\" (green badge)\n     - \"1Password Backup\" — \"blocked\" (amber/red badge)\n     - \"Old Bank PIN\" — \"ready\" (green badge)\n     - \"Legacy Forum\" — \"done\" (muted/check)\n\nFooter:\n- Single compact row of 44px tap-target actions: \"Back\", \"Skip\", \"Commands\", \"Help\". Full-word labels, no clipped key hints, no permanent terminal log.",
+            "name": "projects/15698330418037271002/screens/1e82395947904a12b169088aaecbe4db",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "secondary_fixed": "#ffc2cb",
+                "primary": "#b5a0ff",
+                "surface_container_lowest": "#000000",
+                "error_dim": "#d73357",
+                "on_secondary_fixed": "#6e002a",
+                "surface_bright": "#2b2b36",
+                "on_surface": "#f5f2fc",
+                "on_background": "#f5f2fc",
+                "background": "#0d0e14",
+                "outline_variant": "#48474f",
+                "secondary_fixed_dim": "#ffadbb",
+                "on_secondary_container": "#ffd0d6",
+                "on_surface_variant": "#acaab3",
+                "on_tertiary_fixed_variant": "#006b43",
+                "tertiary": "#ceffdf",
+                "on_tertiary_fixed": "#004b2e",
+                "on_primary_fixed": "#000000",
+                "tertiary_dim": "#63f0aa",
+                "secondary_container": "#9b0b40",
+                "primary_fixed": "#a88fff",
+                "on_primary_fixed_variant": "#31008b",
+                "surface_container_low": "#13131a",
+                "inverse_primary": "#673cdf",
+                "surface_container_high": "#1f1f28",
+                "secondary": "#ff6c8f",
+                "on_tertiary": "#006a42",
+                "primary_container": "#a88fff",
+                "surface": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "primary_dim": "#7d55f6",
+                "error_container": "#a70138",
+                "surface_dim": "#0d0e14",
+                "inverse_on_surface": "#55545d",
+                "outline": "#76747d",
+                "on_tertiary_container": "#00603c",
+                "tertiary_container": "#73ffb7",
+                "surface_container_highest": "#25252f",
+                "error": "#ff6e84",
+                "tertiary_fixed": "#73ffb7",
+                "secondary_dim": "#ff6c8f",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_error": "#490013",
+                "on_error_container": "#ffb2b9",
+                "on_primary_container": "#270072",
+                "inverse_surface": "#fcf8ff",
+                "on_secondary_fixed_variant": "#9f1042",
+                "surface_tint": "#b5a0ff",
+                "on_secondary": "#480019",
+                "surface_container": "#191921",
+                "surface_variant": "#25252f",
+                "on_primary": "#340091"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "error_container": "#a70138",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface": "#0d0e14",
+                    "on_primary": "#340091",
+                    "surface_bright": "#2b2b36",
+                    "on_background": "#f5f2fc",
+                    "surface_container": "#191921",
+                    "on_primary_container": "#270072",
+                    "on_primary_fixed_variant": "#31008b",
+                    "primary": "#b5a0ff",
+                    "on_surface_variant": "#acaab3",
+                    "inverse_surface": "#fcf8ff",
+                    "surface_container_lowest": "#000000",
+                    "on_tertiary": "#006a42",
+                    "on_secondary": "#480019",
+                    "primary_fixed": "#a88fff",
+                    "on_tertiary_container": "#00603c",
+                    "on_primary_fixed": "#000000",
+                    "on_error": "#490013",
+                    "surface_variant": "#25252f",
+                    "surface_tint": "#b5a0ff",
+                    "on_secondary_fixed": "#6e002a",
+                    "secondary_container": "#9b0b40",
+                    "surface_dim": "#0d0e14",
+                    "secondary_fixed": "#ffc2cb",
+                    "primary_dim": "#7d55f6",
+                    "surface_container_highest": "#25252f",
+                    "tertiary": "#ceffdf",
+                    "primary_container": "#a88fff",
+                    "outline_variant": "#48474f",
+                    "on_secondary_container": "#ffd0d6",
+                    "primary_fixed_dim": "#9c7eff",
+                    "error": "#ff6e84",
+                    "on_error_container": "#ffb2b9",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "surface_container_low": "#13131a",
+                    "error_dim": "#d73357",
+                    "on_surface": "#f5f2fc",
+                    "surface_container_high": "#1f1f28",
+                    "inverse_primary": "#673cdf",
+                    "tertiary_dim": "#63f0aa",
+                    "outline": "#76747d",
+                    "tertiary_container": "#73ffb7",
+                    "tertiary_fixed": "#73ffb7",
+                    "secondary": "#ff6c8f",
+                    "inverse_on_surface": "#55545d",
+                    "secondary_dim": "#ff6c8f",
+                    "background": "#0d0e14",
+                    "on_tertiary_fixed": "#004b2e"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the mobile **Imported password rotation queue** screen (`Imported password rotation queue`) at **390×844** using the Charm TUI design system.\n\n### Key Design Details\n- **Header & Wizard Context**: Compact top bar with a named `← Health` back route, `Passcloud` badge, `8 of 12 left` progress indicator, breadcrumb (`Personal › Health › Rotation Queue`), and `Step 2/3` badge.\n- **Selected Item (`Chase Bank` • `chase.com`)**: Displays the masked **Imported Stored** password (`STORED SECRET` warning badge) alongside the masked **New Derived Candidate** (`DERIVED v3` badge) and its frozen v3 recipe metadata (`v3 • 16 chars • a-Z 0-9 !@# • counter 1`).\n- **Guided Migration Steps**:\n  1. `Open chase.com` to visit the site's change-password page.\n  2. Side-by-side 44px `Copy old` and `Copy new` actions.\n  3. Primary action button: `I changed it on the site`.\n  4. Explicit confirmation checkbox (`Remove stored value after confirmation`) with a clear note that stored values are only removed after explicit confirmation and that recipe history may still retain old versions.\n- **Work Queue & Footer**: Compact queue rows showing item statuses (`active`, `ready`, `blocked`, `done`) and a single 4-button footer (`Back`, `Skip`, `Commands`, `Help`) with full-word 44px tap targets."
+    },
+    {
+      "suggestion": "Design the desktop 2-column version of this rotation queue"
+    },
+    {
+      "suggestion": "Show Step 3/3 confirmation state for Chase Bank"
+    },
+    {
+      "suggestion": "Refine the queue item statuses or copy"
+    }
+  ]
+}

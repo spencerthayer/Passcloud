@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — TOTP setup &amp; stored seed warning</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#ffadbb",
+            "on-primary": "#340091",
+            "on-secondary-container": "#ffd0d6",
+            "surface-variant": "#25252f",
+            "surface-container-lowest": "#000000",
+            "on-background": "#f5f2fc",
+            "error-dim": "#d73357",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-surface": "#f5f2fc",
+            "outline-variant": "#48474f",
+            "outline": "#76747d",
+            "secondary": "#ff6c8f",
+            "surface-container-highest": "#25252f",
+            "on-tertiary-container": "#00603c",
+            "surface": "#0d0e14",
+            "on-tertiary": "#006a42",
+            "on-secondary-fixed": "#6e002a",
+            "primary": "#b5a0ff",
+            "on-surface-variant": "#acaab3",
+            "secondary-container": "#9b0b40",
+            "tertiary": "#ceffdf",
+            "surface-container-high": "#1f1f28",
+            "on-error": "#490013",
+            "surface-container-low": "#13131a",
+            "surface-tint": "#b5a0ff",
+            "primary-fixed": "#a88fff",
+            "on-primary-container": "#270072",
+            "on-primary-fixed": "#000000",
+            "surface-bright": "#2b2b36",
+            "error-container": "#a70138",
+            "error": "#ff6e84",
+            "on-tertiary-fixed-variant": "#006b43",
+            "tertiary-fixed": "#73ffb7",
+            "tertiary-container": "#73ffb7",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary-dim": "#7d55f6",
+            "on-error-container": "#ffb2b9",
+            "inverse-surface": "#fcf8ff",
+            "on-tertiary-fixed": "#004b2e",
+            "on-primary-fixed-variant": "#31008b",
+            "background": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container": "#191921",
+            "tertiary-dim": "#63f0aa",
+            "surface-dim": "#0d0e14",
+            "secondary-fixed": "#ffc2cb",
+            "secondary-dim": "#ff6c8f",
+            "inverse-primary": "#673cdf",
+            "primary-container": "#a88fff",
+            "on-secondary": "#480019"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-dim selection:text-on-surface overflow-x-hidden">
+<div class="w-full max-w-[390px] mx-auto min-h-screen flex flex-col p-3 gap-2.5">
+<!-- Header & Breadcrumb -->
+<header class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 -ml-1 flex items-center gap-1.5 text-sm font-medium text-primary hover:bg-surface-variant rounded-lg active:scale-95 transition-transform duration-150" type="button">
+<span>← GitHub</span>
+</button>
+<div class="px-2.5 py-1 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </div>
+</div>
+<nav aria-label="Breadcrumb" class="text-xs text-on-surface-variant flex items-center gap-1.5 px-0.5 truncate">
+<span>Personal</span>
+<span class="text-outline">›</span>
+<span>GitHub</span>
+<span class="text-outline">›</span>
+<span class="text-on-surface font-medium">TOTP setup</span>
+</nav>
+</header>
+<!-- Main Scrolling Body -->
+<main class="flex flex-col gap-2.5">
+<!-- 1. Stored Secret Warning Card -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<h1 class="text-sm font-bold text-on-surface leading-snug">
+            Add authenticator to GitHub
+          </h1>
+<span class="shrink-0 px-1.5 py-0.5 text-[10px] font-bold tracking-wider rounded border border-error/60 bg-error-container/25 text-error">
+            STORED SECRET
+          </span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          This seed is <span class="text-secondary-fixed font-semibold">ASSIGNED BY THE WEBSITE</span> and must be <span class="text-on-surface font-semibold">STORED ENCRYPTED</span>, never derived by Passcloud. No derive switch is available for assigned TOTP seeds.
+        </p>
+</section>
+<!-- 2. Setup Method Row -->
+<section class="grid grid-cols-2 gap-2">
+<div class="flex flex-col gap-1">
+<button class="min-h-[44px] w-full px-2.5 py-2 border border-outline-variant rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-base text-primary" data-icon="qr_code_scanner">qr_code_scanner</span>
+<span>Scan QR</span>
+</button>
+<span class="text-[10px] text-on-surface-variant leading-tight px-0.5">
+            Camera permission requested on tap
+          </span>
+</div>
+<div class="flex flex-col gap-1">
+<button class="min-h-[44px] w-full px-2.5 py-2 border border-outline-variant rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-base text-secondary" data-icon="content_paste">content_paste</span>
+<span>Paste setup key</span>
+</button>
+<span class="text-[10px] text-on-surface-variant leading-tight px-0.5">
+            Clipboard cleared best-effort after paste
+          </span>
+</div>
+</section>
+<!-- 3. TOTP Fields Card -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex flex-col gap-1">
+<label class="text-[11px] font-medium text-on-surface-variant" for="issuer-input">Issuer</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 bg-surface-container-lowest border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus:border-primary focus:ring-0" id="issuer-input" type="text" value="GitHub"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-[11px] font-medium text-on-surface-variant" for="account-input">Account</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 bg-surface-container-lowest border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus:border-primary focus:ring-0" id="account-input" type="text" value="spencer"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-[11px] font-medium text-on-surface-variant" for="seed-input">Base32 seed</label>
+<div class="flex items-stretch gap-1.5">
+<input aria-label="Base32 seed" class="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 bg-surface-container-lowest border border-outline-variant rounded text-xs text-on-surface tracking-widest focus:outline-none focus:border-primary focus:ring-0" id="seed-input" type="password" value="JBSWY3DPEHPK3PXP"/>
+<button class="min-h-[44px] px-3 border border-outline-variant rounded bg-surface-container hover:bg-surface-variant text-xs font-medium text-primary active:scale-95 transition-transform duration-150" id="reveal-btn" type="button">
+              Reveal
+            </button>
+</div>
+</div>
+<!-- Collapsed inline validation disclosure -->
+<div class="border-t border-outline-variant/60 pt-2 flex flex-col gap-1.5">
+<button class="w-full text-left text-[11px] text-error flex items-center gap-1.5 py-1 hover:text-secondary-fixed" id="validation-toggle" type="button">
+<span id="validation-arrow">▶</span>
+<span>Validation: invalid base32 example</span>
+</button>
+<div class="hidden text-[11px] text-on-surface-variant bg-surface-container-lowest border border-error/40 rounded p-2 leading-relaxed" id="validation-panel">
+            Example: <span class="text-error">0, 1, 8, 9</span> are invalid Base32 characters. Only <span class="text-tertiary-fixed">A–Z</span> and <span class="text-tertiary-fixed">2–7</span> are permitted.
+          </div>
+<!-- Collapsed advanced disclosure -->
+<button class="w-full text-left text-[11px] text-on-surface-variant flex items-center gap-1.5 py-1 hover:text-on-surface" id="advanced-toggle" type="button">
+<span id="advanced-arrow">▶</span>
+<span>Advanced (6 digits · 30s · SHA1)</span>
+</button>
+<div class="hidden grid grid-cols-3 gap-1.5 pt-1" id="advanced-panel">
+<div class="border border-outline-variant rounded bg-surface-container-lowest p-1.5 text-[10px]">
+<div class="text-on-surface-variant">Digits</div>
+<div class="text-on-surface font-semibold">6</div>
+</div>
+<div class="border border-outline-variant rounded bg-surface-container-lowest p-1.5 text-[10px]">
+<div class="text-on-surface-variant">Period</div>
+<div class="text-on-surface font-semibold">30s</div>
+</div>
+<div class="border border-outline-variant rounded bg-surface-container-lowest p-1.5 text-[10px]">
+<div class="text-on-surface-variant">Algo</div>
+<div class="text-on-surface font-semibold">SHA1</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Test Code Demo Card -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between text-[11px]">
+<span class="font-bold tracking-wider text-tertiary-fixed">TEST CODE PREVIEW</span>
+<span class="text-on-surface-variant" id="countdown-label">17s left</span>
+</div>
+<div class="text-2xl font-bold tracking-[0.2em] text-on-surface py-0.5">
+          482 913
+        </div>
+<div class="w-full h-1 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-tertiary-fixed transition-all duration-1000" id="countdown-bar" style="width: 56%;"></div>
+</div>
+<p class="text-[10px] text-on-surface-variant">
+          Seeds are never logged to command history.
+        </p>
+</section>
+</main>
+<!-- Footer Actions -->
+<footer class="pt-1 pb-2">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-2 border border-primary bg-primary-dim/20 hover:bg-primary-dim/35 text-primary rounded-lg text-xs font-bold active:scale-95 transition-transform duration-150" type="button">
+          Save
+        </button>
+<button class="min-h-[44px] px-2 border border-outline-variant bg-surface-container hover:bg-surface-variant text-on-surface rounded-lg text-xs font-medium active:scale-95 transition-transform duration-150" type="button">
+          Cancel
+        </button>
+<button class="min-h-[44px] px-2 border border-outline-variant bg-surface-container hover:bg-surface-variant text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium active:scale-95 transition-transform duration-150" type="button">
+          Commands
+        </button>
+<button class="min-h-[44px] px-2 border border-outline-variant bg-surface-container hover:bg-surface-variant text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium active:scale-95 transition-transform duration-150" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    const seedInput = document.getElementById('seed-input');
+    const revealBtn = document.getElementById('reveal-btn');
+    revealBtn.addEventListener('click', () => {
+      const isHidden = seedInput.type === 'password';
+      seedInput.type = isHidden ? 'text' : 'password';
+      revealBtn.textContent = isHidden ? 'Hide' : 'Reveal';
+    });
+
+    const validationToggle = document.getElementById('validation-toggle');
+    const validationPanel = document.getElementById('validation-panel');
+    const validationArrow = document.getElementById('validation-arrow');
+    validationToggle.addEventListener('click', () => {
+      const isOpen = !validationPanel.classList.contains('hidden');
+      validationPanel.classList.toggle('hidden');
+      validationArrow.textContent = isOpen ? '▶' : '▼';
+    });
+
+    const advancedToggle = document.getElementById('advanced-toggle');
+    const advancedPanel = document.getElementById('advanced-panel');
+    const advancedArrow = document.getElementById('advanced-arrow');
+    advancedToggle.addEventListener('click', () => {
+      const isOpen = !advancedPanel.classList.contains('hidden');
+      advancedPanel.classList.toggle('hidden');
+      advancedArrow.textContent = isOpen ? '▶' : '▼';
+    });
+
+    let seconds = 17;
+    const countdownLabel = document.getElementById('countdown-label');
+    const countdownBar = document.getElementById('countdown-bar');
+    setInterval(() => {
+      seconds = seconds > 1 ? seconds - 1 : 30;
+      countdownLabel.textContent = `${seconds}s left`;
+      countdownBar.style.width = `${Math.round((seconds / 30) * 100)}%`;
+    }, 1000);
+  </script>
+</body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="An original, interactive Passcloud design prototype. Sample records only; no real vault or sync.">
+  <meta name="theme-color" content="#18191b">
+  <title>Passcloud · Original design prototype</title>
+  <link rel="stylesheet" href="./ui.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to records</a>
+  <div id="prototype"></div>
+  <dialog id="commands" aria-labelledby="commands-title">
+    <form id="command-dialog-form">
+      <div class="dialog-heading"><h2 id="commands-title">App commands</h2><button type="button" data-close-dialog aria-label="Close commands">Close</button></div>
+      <p>Find a record or run a preview action. Not a system shell.</p>
+      <label for="dialog-command">Personal <span aria-hidden="true">›</span></label>
+      <div class="command-input-row"><input id="dialog-command" name="command" placeholder="open github" autocomplete="off" spellcheck="false" autofocus><button class="primary" type="submit">Run</button></div>
+      <ul class="command-options">
+        <li><button type="button" data-command="open github">open github <span>Open a record</span></button></li>
+        <li><button type="button" data-command="generate github.com">generate github.com <span>Example generator</span></button></li>
+        <li><button type="button" data-command="new">new <span>Add a sample record</span></button></li>
+        <li><button type="button" data-command="settings">settings <span>Appearance &amp; security</span></button></li>
+        <li><button type="button" data-command="lock">lock <span>View the lock design</span></button></li>
+      </ul>
+      <p id="command-error" class="inline-error" role="status"></p>
+    </form>
+  </dialog>
+  <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+  <script type="module" src="./prototype.ts"></script>
+</body>
+</html>

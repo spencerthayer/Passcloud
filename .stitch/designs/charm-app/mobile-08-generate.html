@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Quick generate without saving</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#73ffb7",
+            "on-tertiary-container": "#00603c",
+            "on-tertiary-fixed-variant": "#006b43",
+            "background": "#0d0e14",
+            "on-secondary-fixed": "#6e002a",
+            "error-container": "#a70138",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-secondary-fixed-variant": "#9f1042",
+            "outline": "#76747d",
+            "primary": "#b5a0ff",
+            "on-tertiary": "#006a42",
+            "secondary-container": "#9b0b40",
+            "surface-dim": "#0d0e14",
+            "surface-container-highest": "#25252f",
+            "error-dim": "#d73357",
+            "surface-tint": "#b5a0ff",
+            "primary-fixed-dim": "#9c7eff",
+            "tertiary-fixed": "#73ffb7",
+            "surface-container": "#191921",
+            "on-secondary": "#480019",
+            "inverse-on-surface": "#55545d",
+            "on-error": "#490013",
+            "on-primary-fixed": "#000000",
+            "on-error-container": "#ffb2b9",
+            "tertiary": "#ceffdf",
+            "surface-container-lowest": "#000000",
+            "secondary": "#ff6c8f",
+            "on-background": "#f5f2fc",
+            "primary-dim": "#7d55f6",
+            "outline-variant": "#48474f",
+            "surface-bright": "#2b2b36",
+            "primary-container": "#a88fff",
+            "secondary-fixed": "#ffc2cb",
+            "surface-container-low": "#13131a",
+            "on-tertiary-fixed": "#004b2e",
+            "tertiary-dim": "#63f0aa",
+            "surface-variant": "#25252f",
+            "error": "#ff6e84",
+            "surface-container-high": "#1f1f28",
+            "secondary-dim": "#ff6c8f",
+            "primary-fixed": "#a88fff",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-primary": "#340091",
+            "inverse-surface": "#fcf8ff",
+            "on-surface": "#f5f2fc",
+            "on-surface-variant": "#acaab3",
+            "surface": "#0d0e14",
+            "on-primary-container": "#270072",
+            "on-secondary-container": "#ffd0d6",
+            "on-primary-fixed-variant": "#31008b",
+            "inverse-primary": "#673cdf"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "JetBrains Mono",
+              "monospace"
+            ],
+            "display": [
+              "JetBrains Mono",
+              "monospace"
+            ],
+            "body": [
+              "JetBrains Mono",
+              "monospace"
+            ],
+            "label": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom thin scrollbar for TUI feel */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface flex justify-center items-start min-h-screen overflow-x-hidden">
+<!-- 390x844 Mobile Phone PWA Frame -->
+<div class="w-full max-w-[390px] h-[844px] max-h-screen bg-background flex flex-col overflow-hidden border-x border-outline-variant">
+<!-- Compact Breadcrumb Header -->
+<header class="shrink-0 bg-surface px-3 py-2 flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2 -ml-2 flex items-center gap-1 text-xs font-medium text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150 rounded" type="button">
+<span>←</span>
+<span>Vault</span>
+</button>
+<div class="flex items-center gap-1.5 min-w-0 truncate">
+<span class="px-2 py-0.5 rounded-full text-[11px] font-bold tracking-tight bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed shrink-0">Passcloud</span>
+<span class="text-[11px] text-on-surface-variant truncate">Personal › Quick generate</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container text-[11px] font-medium text-tertiary-dim">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-dim"></span>
+<span>Offline</span>
+</span>
+</header>
+<!-- Independently Scrolling Body -->
+<main class="flex-1 overflow-y-auto px-3 py-2 space-y-2.5">
+<!-- Page Title -->
+<div class="pt-0.5">
+<h1 class="text-sm font-bold text-on-surface tracking-tight">Quick generate without saving</h1>
+</div>
+<!-- 1. Site & Login Group -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2.5">
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1" for="site-input">Site</label>
+<input autocapitalize="none" autocomplete="off" class="w-full min-h-[44px] px-3 py-2 text-sm bg-surface-container border border-outline-variant rounded text-on-surface placeholder-outline focus:outline-none focus:border-primary transition-colors" id="site-input" spellcheck="false" type="text" value="example.com"/>
+<p class="mt-1 text-[11px] text-on-surface-variant" id="site-normalized">normalized: example.com</p>
+</div>
+<div>
+<label class="block text-xs font-medium text-on-surface-variant mb-1" for="login-input">Login (optional)</label>
+<input autocapitalize="none" autocomplete="off" class="w-full min-h-[44px] px-3 py-2 text-sm bg-surface-container border border-outline-variant rounded text-on-surface placeholder-outline focus:outline-none focus:border-primary transition-colors" id="login-input" placeholder="username or email (optional)" spellcheck="false" type="text"/>
+</div>
+</section>
+<!-- 2. v3 Type Selector (3x2 grid of 6 tap-friendly 44px pills) -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-medium text-on-surface-variant">v3 Type</span>
+<span class="text-[11px] text-primary" id="type-badge">Password</span>
+</div>
+<div class="grid grid-cols-3 gap-2" id="v3-type-grid"><button class="v3-pill min-h-[44px] px-2 rounded border border-primary bg-primary/10 text-primary text-xs font-semibold active:scale-95 transition-all" data-summary="16 chars • a-Z 0-9 !@# • counter 1" data-type="Password" type="button">Password</button><button class="v3-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" data-summary="4 chars • 0-9 • counter 1" data-type="PIN" type="button">PIN</button><button class="v3-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" data-summary="12 chars • a-z 0-9 • counter 1" data-type="Username" type="button">Username</button><button class="v3-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" data-summary="4 words • a-z • counter 1" data-type="Phrase" type="button">Phrase</button><button class="v3-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" data-summary="12 chars • a-Z • counter 1" data-type="Pronounceable" type="button">Pronounceable</button><button class="v3-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" data-summary="6 words • a-z • counter 1" data-type="Diceware" type="button">Diceware</button></div>
+</section>
+<!-- 3. Password Settings Summary (with Advanced options collapsed) -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-1.5">
+<div class="text-xs text-on-surface font-medium" id="settings-summary">
+          16 chars • a-Z 0-9 !@# • counter 1
+        </div><div class="space-y-1.5 pt-1"><div class="flex items-center justify-between"><span class="text-[11px] text-on-surface-variant">Password length</span><span class="text-[11px] text-primary">16</span></div><div class="grid grid-cols-6 gap-1.5"><button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" type="button">8</button><button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" type="button">12</button><button class="min-h-[44px] rounded border border-primary bg-primary/10 text-primary text-xs font-semibold active:scale-95 transition-all" type="button">16</button><button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" type="button">24</button><button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" type="button">32</button><button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" type="button">64</button></div><p class="text-[11px] text-on-surface-variant">PIN: 4 / 6 / 8 digits • Diceware: 4–8 words</p></div>
+<button aria-expanded="false" class="w-full min-h-[44px] -mx-1 px-1 flex items-center justify-between text-xs text-on-surface-variant hover:text-on-surface rounded active:scale-95 transition-all text-left" id="advanced-toggle" type="button">
+<span id="advanced-arrow">▸ Advanced options (length, charsets, counter)</span>
+</button>
+<div class="hidden pt-2 border-t border-outline-variant space-y-2 text-xs" id="advanced-panel">
+<div class="flex items-center justify-between gap-2">
+<label class="text-on-surface-variant" for="counter-input">Counter</label>
+<input class="w-24 min-h-[44px] px-2.5 bg-surface-container border border-outline-variant rounded text-on-surface text-right focus:outline-none focus:border-primary" id="counter-input" min="1" type="number" value="1"/>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Charsets</span>
+<span class="text-on-surface">a-z, A-Z, 0-9, !@#</span>
+</div>
+</div>
+</section>
+<!-- 4. Ephemeral Output Preview -->
+<section class="border border-outline-variant rounded-lg bg-surface-container p-3 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-[11px] font-bold tracking-wider text-on-surface-variant">GENERATED OUTPUT</span>
+<span class="px-2 py-0.5 rounded border border-secondary/40 bg-surface-container-high text-[10px] font-semibold text-secondary">NOT SAVED</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex-1 min-h-[44px] px-3 flex items-center bg-surface-container-low border border-outline-variant rounded text-sm font-semibold tracking-wider text-on-surface overflow-x-auto" id="output-display">
+            ••••••••••••••••
+          </div>
+<button class="min-h-[44px] px-3.5 rounded border border-outline-variant bg-surface-container-low text-xs font-medium text-on-surface hover:border-primary hover:text-primary active:scale-95 transition-all shrink-0" id="reveal-btn" type="button">
+            Reveal
+          </button>
+</div>
+<div class="space-y-0.5 pt-0.5">
+<p class="text-[11px] text-tertiary-dim">Fingerprint: maroon outsmart</p>
+<p class="text-[11px] text-on-surface-variant">Same master + same recipe = same output</p>
+</div>
+</section>
+</main>
+<!-- Footer Actions (2 rows max, full-word tap labels, 44px min tap targets) -->
+<footer class="shrink-0 bg-surface px-3 py-2.5 border-t border-outline-variant space-y-2">
+<!-- Primary Row -->
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 rounded border border-primary bg-primary/15 text-primary text-xs font-bold hover:bg-primary/25 active:scale-95 transition-all" id="copy-btn" type="button">
+          Copy
+        </button>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-all" id="save-btn" type="button">
+          Save as item
+        </button>
+</div>
+<!-- Secondary Row -->
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 rounded border border-outline-variant/60 bg-transparent text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" id="reset-btn" type="button">
+          Reset
+        </button>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant/60 bg-transparent text-on-surface-variant text-xs font-medium hover:text-on-surface active:scale-95 transition-all" id="help-btn" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const siteInput = document.getElementById('site-input');
+      const siteNormalized = document.getElementById('site-normalized');
+      const loginInput = document.getElementById('login-input');
+      const typePills = document.querySelectorAll('.v3-pill');
+      const typeBadge = document.getElementById('type-badge');
+      const settingsSummary = document.getElementById('settings-summary');
+      const advancedToggle = document.getElementById('advanced-toggle');
+      const advancedArrow = document.getElementById('advanced-arrow');
+      const advancedPanel = document.getElementById('advanced-panel');
+      const outputDisplay = document.getElementById('output-display');
+      const revealBtn = document.getElementById('reveal-btn');
+      const copyBtn = document.getElementById('copy-btn');
+      const resetBtn = document.getElementById('reset-btn');
+
+      let isRevealed = false;
+      const sampleSecret = 'K9#mP2!vX8@qL4$z';
+
+      siteInput.addEventListener('input', function () {
+        const val = siteInput.value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0] || '—';
+        siteNormalized.textContent = 'normalized: ' + val;
+      });
+
+      typePills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          typePills.forEach(function (p) {
+            p.classList.remove('border-primary', 'bg-primary/10', 'text-primary', 'font-semibold');
+            p.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant', 'font-medium');
+          });
+          pill.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant', 'font-medium');
+          pill.classList.add('border-primary', 'bg-primary/10', 'text-primary', 'font-semibold');
+
+          typeBadge.textContent = pill.dataset.type;
+          settingsSummary.textContent = pill.dataset.summary;
+        });
+      });
+
+      advancedToggle.addEventListener('click', function () {
+        const expanded = advancedToggle.getAttribute('aria-expanded') === 'true';
+        advancedToggle.setAttribute('aria-expanded', String(!expanded));
+        advancedPanel.classList.toggle('hidden');
+        advancedArrow.textContent = (expanded ? '▸' : '▾') + ' Advanced options (length, charsets, counter)';
+      });
+
+      revealBtn.addEventListener('click', function () {
+        isRevealed = !isRevealed;
+        outputDisplay.textContent = isRevealed ? sampleSecret : '••••••••••••••••';
+        revealBtn.textContent = isRevealed ? 'Hide' : 'Reveal';
+      });
+
+      copyBtn.addEventListener('click', function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(sampleSecret).catch(function () {});
+        }
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied';
+        setTimeout(function () {
+          copyBtn.textContent = prev;
+        }, 1200);
+      });
+
+      resetBtn.addEventListener('click', function () {
+        siteInput.value = 'example.com';
+        siteNormalized.textContent = 'normalized: example.com';
+        loginInput.value = '';
+        isRevealed = false;
+        outputDisplay.textContent = '••••••••••••••••';
+        revealBtn.textContent = 'Reveal';
+        typePills[0].click();
+      });
+    })();
+  </script>
+</body></html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Unlock &amp; Deriving</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#25252f",
+            "on-tertiary-container": "#00603c",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-fixed": "#ffc2cb",
+            "tertiary-dim": "#63f0aa",
+            "outline-variant": "#48474f",
+            "tertiary": "#ceffdf",
+            "on-error": "#490013",
+            "tertiary-fixed": "#73ffb7",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-surface": "#f5f2fc",
+            "on-tertiary-fixed": "#004b2e",
+            "secondary": "#ff6c8f",
+            "on-surface-variant": "#c4c2cc",
+            "surface-container-high": "#1f1f28",
+            "on-primary": "#340091",
+            "surface-dim": "#0d0e14",
+            "primary-container": "#a88fff",
+            "inverse-primary": "#673cdf",
+            "on-tertiary": "#006a42",
+            "inverse-surface": "#fcf8ff",
+            "outline": "#76747d",
+            "error": "#ff6e84",
+            "primary": "#b5a0ff",
+            "on-tertiary-fixed-variant": "#006b43",
+            "tertiary-container": "#73ffb7",
+            "secondary-container": "#9b0b40",
+            "error-dim": "#d73357",
+            "background": "#0d0e14",
+            "error-container": "#a70138",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-secondary-fixed": "#6e002a",
+            "on-primary-fixed": "#000000",
+            "surface-container-lowest": "#000000",
+            "surface-container": "#191921",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-low": "#13131a",
+            "surface": "#0d0e14",
+            "on-background": "#f5f2fc",
+            "on-primary-container": "#270072",
+            "surface-container-highest": "#25252f",
+            "primary-fixed": "#a88fff",
+            "secondary-dim": "#ff6c8f",
+            "primary-dim": "#7d55f6",
+            "on-secondary-fixed-variant": "#9f1042",
+            "inverse-on-surface": "#55545d",
+            "on-secondary": "#480019",
+            "on-primary-fixed-variant": "#31008b",
+            "on-error-container": "#ffb2b9",
+            "surface-bright": "#2b2b36",
+            "surface-tint": "#b5a0ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 15px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    @keyframes tui-spin {
+      0% { content: "⠋"; }
+      10% { content: "⠙"; }
+      20% { content: "⠹"; }
+      30% { content: "⠸"; }
+      40% { content: "⠼"; }
+      50% { content: "⠴"; }
+      60% { content: "⠦"; }
+      70% { content: "⠧"; }
+      80% { content: "⠇"; }
+      90% { content: "⠏"; }
+    }
+    .braille-spinner::after {
+      content: "⠋";
+      animation: tui-spin 0.8s steps(1) infinite;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-mono select-none">
+<div class="w-full max-w-[1280px] mx-auto flex flex-col">
+<!-- Top 32px Header -->
+<header class="h-[32px] shrink-0 bg-surface border-b border-outline flex justify-between items-center w-full px-4 text-xs">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs tracking-normal">Passcloud</span>
+<!-- Vault Switcher -->
+<div class="flex items-center gap-1.5 border border-outline-variant rounded px-2 py-0.5 bg-surface-container-low text-on-surface">
+<span class="text-secondary text-[11px]">●</span>
+<span>Personal</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-4 text-xs">
+<a class="text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Vault</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Generate</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Health</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Sync</a>
+<span class="text-outline-variant">/</span>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<!-- Trailing Status & Actions -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="text-tertiary-dim">●</span>
+<span>Locked · offline-ready</span>
+</div>
+<button class="border border-outline-variant rounded px-2 py-0.5 text-on-surface hover:border-primary hover:text-primary transition-none flex items-center gap-1" type="button">
+<span class="material-symbols-outlined" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-none flex items-center" title="Sync" type="button">
+<span class="material-symbols-outlined" data-icon="sync">sync</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-none flex items-center" title="Terminal" type="button">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+</button>
+</div>
+</header>
+<!-- Main Work Area (intrinsic height, 10px outer gutter, 12px section gaps, top-aligned) -->
+<main class="p-2.5 flex items-start gap-3">
+<!-- Left: 440px-wide bordered unlock panel -->
+<section class="w-[440px] shrink-0 border border-outline rounded-lg bg-surface-container-low p-3 flex flex-col gap-3">
+<!-- Panel Title -->
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2">
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold px-2 py-0.5 rounded-full text-xs">Unlock Personal Vault</span>
+</div>
+</div>
+<!-- Vault Picker Dropdown -->
+<div class="flex flex-col gap-1">
+<label class="text-xs text-on-surface-variant" for="vault-select">Vault</label>
+<select class="w-full bg-surface-container border border-outline-variant rounded px-2.5 py-1.5 text-xs text-on-surface focus:border-primary focus:ring-0" id="vault-select">
+<option selected="" value="Personal">Personal</option>
+<option value="Work">Work</option>
+</select>
+</div>
+<!-- Master Password Input Field -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<label class="text-xs text-on-surface-variant" for="master-password">Master password</label>
+<button class="text-[11px] text-primary hover:text-secondary transition-none" id="toggle-pw" type="button">Show password</button>
+</div>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container border border-primary rounded px-2.5 py-1.5 text-xs text-on-surface focus:border-primary focus:ring-0" id="master-password" placeholder="Enter master password" type="password" value="••••••••••••••••"/>
+</div>
+</div>
+<!-- Primary Unlock Button -->
+<div class="flex items-center gap-2">
+<button class="w-full border border-primary bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary font-bold rounded px-3 py-1.5 text-xs transition-none flex items-center justify-center gap-2" id="unlock-btn" type="button">
+<span>Unlock</span>
+</button>
+</div>
+<!-- Inline Argon2id Deriving State -->
+<div class="flex items-center gap-2 text-xs text-primary bg-surface-container border border-outline-variant rounded px-2.5 py-1.5" id="deriving-state">
+<span class="braille-spinner text-secondary font-bold"></span>
+<span>Deriving key (Argon2id)...</span>
+</div>
+<!-- Fingerprint Words Box -->
+<div class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-[11px] text-on-surface-variant">Fingerprint words</span>
+<span class="text-xs font-bold text-tertiary-dim tracking-wide">maroon outsmart</span>
+</div>
+<p class="text-[11px] text-on-surface-variant">Compare with your known words; not an unlock proof</p>
+</div>
+<!-- Offline-ready Status & Lock Settings -->
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant text-[11px]">
+<div class="flex items-center gap-1.5 text-tertiary-dim">
+<span>●</span>
+<span>Offline-ready · local vault cached</span>
+</div>
+<a class="text-on-surface-variant hover:text-primary underline transition-none" href="#">Lock settings</a>
+</div>
+</section>
+<!-- Right: Compact Vault Metadata Panel (top-aligned, intrinsic height) -->
+<aside class="w-[380px] shrink-0 border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<span class="text-xs font-bold text-on-surface">Vault Metadata</span>
+<span class="text-[11px] text-on-surface-variant">read-only</span>
+</div>
+<div class="flex flex-col gap-2 text-xs">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Vaults</span>
+<span class="text-on-surface">2 vaults (Personal, Work)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Backup</span>
+<span class="text-on-surface">Last local backup: yesterday</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Sync credentials</span>
+<span class="text-on-surface-variant italic">hidden until unlocked</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Policy</span>
+<span class="text-tertiary-dim">Always-master unlock · v3 frozen</span>
+</div>
+</div>
+</aside>
+</main>
+<!-- Bottom 140px Terminal Dock (immediately below main content) -->
+<footer class="h-[140px] shrink-0 bg-surface-container-lowest border-t border-outline flex flex-col justify-between px-4 py-2 text-xs">
+<!-- 3 Sanitized Activity Lines -->
+<div class="flex flex-col gap-1 text-on-surface-variant font-mono text-xs">
+<div>• vault locked · cleared decrypted state</div>
+<div>• local backup verified yesterday</div>
+<div>• offline-ready · 2 vaults available</div>
+</div>
+<!-- Disabled App Command Prompt -->
+<div class="flex items-center gap-2 border border-outline-variant rounded bg-surface-container-low px-2.5 py-1">
+<span class="text-on-surface-variant">$</span>
+<input class="flex-1 bg-transparent border-none p-0 text-xs text-on-surface-variant focus:ring-0 cursor-not-allowed" disabled="" placeholder="Unlock to use commands" type="text" value="Unlock to use commands"/>
+<button class="border border-outline-variant rounded px-2.5 py-0.5 text-xs text-on-surface-variant opacity-50 cursor-not-allowed" disabled="" type="button">Run</button>
+</div>
+<!-- Compact Keybinding / Status Row -->
+<div class="flex justify-between items-center w-full text-xs text-on-surface-variant">
+<span>passcloud • git: main (synced) • ? help • Enter unlock</span>
+<div class="flex items-center gap-4">
+<a class="hover:text-on-surface transition-none" href="#">? help</a>
+<a class="hover:text-on-surface transition-none" href="#">L lock</a>
+</div>
+</div>
+</footer>
+</div>
+<script>
+    const pwInput = document.getElementById('master-password');
+    const toggleBtn = document.getElementById('toggle-pw');
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = pwInput.type === 'password';
+      pwInput.type = isPassword ? 'text' : 'password';
+      toggleBtn.textContent = isPassword ? 'Hide password' : 'Show password';
+    });
+  </script>
+</body></html>

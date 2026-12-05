@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Sync destinations &amp; status</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-dim": "#ff6c8f",
+            "error-dim": "#d73357",
+            "surface-container-low": "#13131a",
+            "error": "#ff6e84",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary-fixed-variant": "#31008b",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-tertiary-container": "#00603c",
+            "primary-fixed-dim": "#9c7eff",
+            "on-surface": "#f5f2fc",
+            "on-secondary-container": "#ffd0d6",
+            "on-error": "#490013",
+            "surface-bright": "#2b2b36",
+            "on-surface-variant": "#acaab3",
+            "tertiary-container": "#73ffb7",
+            "on-primary": "#340091",
+            "surface-tint": "#b5a0ff",
+            "surface": "#0d0e14",
+            "on-primary-container": "#270072",
+            "inverse-primary": "#673cdf",
+            "surface-container-high": "#1f1f28",
+            "background": "#0d0e14",
+            "tertiary-dim": "#63f0aa",
+            "on-background": "#f5f2fc",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-secondary": "#480019",
+            "primary-fixed": "#a88fff",
+            "secondary": "#ff6c8f",
+            "on-tertiary-fixed": "#004b2e",
+            "on-primary-fixed": "#000000",
+            "on-secondary-fixed": "#6e002a",
+            "surface-container-lowest": "#000000",
+            "tertiary": "#ceffdf",
+            "surface-variant": "#25252f",
+            "error-container": "#a70138",
+            "on-secondary-fixed-variant": "#9f1042",
+            "secondary-fixed": "#ffc2cb",
+            "secondary-container": "#9b0b40",
+            "surface-container": "#191921",
+            "surface-dim": "#0d0e14",
+            "primary-dim": "#7d55f6",
+            "primary-container": "#a88fff",
+            "surface-container-highest": "#25252f",
+            "on-tertiary": "#006a42",
+            "on-error-container": "#ffb2b9",
+            "inverse-on-surface": "#55545d",
+            "primary": "#b5a0ff",
+            "outline": "#76747d",
+            "tertiary-fixed-dim": "#63f0aa",
+            "inverse-surface": "#fcf8ff",
+            "outline-variant": "#48474f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    html, body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center overflow-x-hidden">
+<div class="w-full max-w-[390px] p-3 flex flex-col gap-2.5 overflow-x-hidden">
+<!-- Compact Header -->
+<header class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center gap-1.5 text-xs font-medium whitespace-nowrap" onclick="showToast('Returning to Vault...')" type="button">
+<span>← Vault</span>
+</button>
+<div class="flex items-center gap-2 min-w-0">
+<span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight whitespace-nowrap">
+            Passcloud
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 px-1">
+<div class="text-xs text-on-surface-variant truncate">
+<span>Personal</span>
+<span class="text-outline mx-1">›</span>
+<span class="text-on-surface font-semibold">Sync</span>
+</div>
+<span class="px-2 py-0.5 rounded border border-secondary-dim text-secondary text-[11px] font-medium whitespace-nowrap" id="header-pending-pill">
+          2 pending
+        </span>
+</div>
+</header>
+<!-- Segmented Control -->
+<nav aria-label="Sync view" class="grid grid-cols-2 gap-1.5 p-1 rounded-lg border border-outline-variant bg-surface-container-low">
+<button class="min-h-[44px] rounded border border-primary bg-surface-container-high text-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-destinations" onclick="switchTab('destinations')" type="button">
+        [Destinations]
+      </button>
+<button class="min-h-[44px] rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-variant text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-status" onclick="switchTab('status')" type="button">
+        Status
+      </button>
+</nav>
+<!-- Main Content -->
+<main class="flex flex-col gap-3" id="destinations-view">
+<!-- Section 1: Sync destinations (optional) -->
+<section class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-1">
+<h1 class="text-xs font-bold text-primary tracking-tight">Sync destinations (optional)</h1>
+</div>
+<!-- 1. Git (Personal — Connected, expanded) -->
+<div class="rounded-lg border border-primary bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="min-h-[44px] flex items-center justify-between gap-2">
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-bold text-on-surface truncate">Git (Personal)</span>
+<span class="text-[11px] text-tertiary-dim truncate">Connected • Last synced 2m ago</span>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim text-tertiary-dim text-[11px] font-medium whitespace-nowrap">
+              Active
+            </span>
+</div>
+<div class="border-t border-outline-variant pt-2 flex flex-col gap-1.5 text-[11px]">
+<div class="flex flex-col gap-0.5">
+<span class="text-on-surface-variant">Repo:</span>
+<span class="text-on-surface break-all">git@github.com:spencer/passcloud-vault.git (main)</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant">Pending:</span>
+<span class="text-secondary font-medium">2 pending local changes</span>
+</div>
+<p class="text-on-surface-variant leading-relaxed">
+              Encrypted files only. Plain hosted web git requires Tauri shell or CORS-enabled remote.
+            </p>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button class="min-h-[44px] px-3 rounded-lg border border-primary bg-surface-container-high text-primary hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-xs font-bold flex items-center justify-center" onclick="showToast('Syncing Git (Personal)...')" type="button">
+              Sync now
+            </button>
+<button class="min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-xs font-medium flex items-center justify-center" onclick="showToast('Opening Git configuration...')" type="button">
+              Configure
+            </button>
+</div>
+</div>
+<!-- 2. Folder (Work — Chosen) -->
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex items-center justify-between gap-2">
+<div class="flex flex-col min-w-0 gap-0.5">
+<span class="text-xs font-bold text-on-surface truncate">Folder (Work)</span>
+<span class="text-[11px] text-primary truncate">Chosen • Local folder sync</span>
+<span class="text-[11px] text-on-surface-variant truncate">private/work-vault/</span>
+</div>
+<button class="min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-xs font-medium whitespace-nowrap" onclick="showToast('Select local folder...')" type="button">
+            Change
+          </button>
+</div>
+<!-- 3. Google Drive (Disconnected) -->
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex items-center justify-between gap-2">
+<div class="flex flex-col min-w-0 gap-0.5">
+<span class="text-xs font-bold text-on-surface truncate">Google Drive</span>
+<span class="text-[11px] text-on-surface-variant truncate">Disconnected • Optional cloud sync</span>
+<span class="text-[11px] text-outline truncate">OAuth via external browser (no password form)</span>
+</div>
+<button class="min-h-[44px] px-3 rounded-lg border border-secondary-dim bg-surface-container text-secondary hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-xs font-medium whitespace-nowrap" onclick="showToast('Launching external OAuth...')" type="button">
+            Connect
+          </button>
+</div>
+<!-- 4. Local only -->
+<div class="rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-2 min-h-[44px] flex items-center justify-between gap-2">
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-bold text-on-surface truncate">Local only</span>
+<span class="text-[11px] text-tertiary-dim truncate">Always active • Offline-first vault</span>
+</div>
+<span class="text-[11px] text-tertiary-dim font-medium whitespace-nowrap">✓</span>
+</div>
+</section>
+<!-- Section 2: Sync schedule (while unlocked) -->
+<section class="flex flex-col gap-2">
+<h2 class="text-xs font-bold text-primary tracking-tight px-1">Sync schedule (while unlocked)</h2>
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-2 flex flex-col gap-1">
+<button class="min-h-[44px] px-2 rounded hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center justify-between text-left text-xs" data-checked="true" onclick="toggleSchedule(this)" type="button">
+<span class="text-on-surface"><span class="text-tertiary-dim font-bold mr-2">[x]</span>On unlock</span>
+</button>
+<button class="min-h-[44px] px-2 rounded hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center justify-between text-left text-xs" data-checked="true" onclick="toggleSchedule(this)" type="button">
+<span class="text-on-surface"><span class="text-tertiary-dim font-bold mr-2">[x]</span>On change</span>
+</button>
+<button class="min-h-[44px] px-2 rounded hover:bg-surface-variant active:scale-95 transition-transform duration-150 flex items-center justify-between text-left text-xs" data-checked="false" onclick="toggleSchedule(this)" type="button">
+<span class="text-on-surface-variant"><span class="text-outline font-bold mr-2">[ ]</span>Every 5 min while unlocked</span>
+</button>
+<p class="px-2 pt-1.5 pb-1 text-[11px] text-on-surface-variant border-t border-outline-variant">
+            No background key persistence; syncs only while vault is unlocked.
+          </p>
+</div>
+</section>
+<!-- Section 3: Offline pending queue -->
+<section class="flex flex-col gap-2">
+<h2 class="text-xs font-bold text-primary tracking-tight px-1">Offline pending queue</h2>
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex items-center justify-between gap-2">
+<span class="text-[11px] text-on-surface leading-snug">
+            2 encrypted changes queued (local edits safe)
+          </span>
+<button class="min-h-[44px] px-3 rounded-lg border border-primary bg-surface-container text-primary hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-xs font-medium whitespace-nowrap" onclick="showToast('Retrying 2 queued changes...')" type="button">
+            Retry queue
+          </button>
+</div>
+</section>
+</main>
+<!-- Status View (Hidden by default) -->
+<main class="hidden flex-col gap-2.5" id="status-view">
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2 text-xs">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Vault state</span>
+<span class="text-tertiary-dim font-bold">Unlocked (AES-GCM)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Last Git sync</span>
+<span class="text-on-surface">2m ago</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Pending queue</span>
+<span class="text-secondary font-medium">2 encrypted changes</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Local folder</span>
+<span class="text-on-surface">private/work-vault/</span>
+</div>
+</div>
+</main>
+<!-- Footer: Single row of 44px tap-target action buttons -->
+<footer class="pt-1 border-t border-outline-variant grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-1 rounded-lg border border-primary bg-surface-container-low text-primary hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-[11px] font-bold flex items-center justify-center whitespace-nowrap" onclick="showToast('Syncing all active destinations...')" type="button">
+        Sync now
+      </button>
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-[11px] font-medium flex items-center justify-center whitespace-nowrap" onclick="showToast('Retrying pending queue...')" type="button">
+        Retry
+      </button>
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-[11px] font-medium flex items-center justify-center whitespace-nowrap" onclick="showToast('Commands: :sync, :status, :retry')" type="button">
+        Commands
+      </button>
+<button class="min-h-[44px] px-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-[11px] font-medium flex items-center justify-center whitespace-nowrap" onclick="showToast('Sync help: Encrypted blobs only')" type="button">
+        Help
+      </button>
+</footer>
+</div>
+<!-- Minimal TUI Toast -->
+<div class="fixed bottom-16 left-1/2 -translate-x-1/2 px-3 py-2 rounded-lg border border-primary bg-surface-container-high text-primary text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50" id="tui-toast">
+</div>
+<script>
+    function switchTab(tab) {
+      const destView = document.getElementById('destinations-view');
+      const statusView = document.getElementById('status-view');
+      const tabDest = document.getElementById('tab-destinations');
+      const tabStatus = document.getElementById('tab-status');
+
+      if (tab === 'destinations') {
+        destView.classList.remove('hidden');
+        destView.classList.add('flex');
+        statusView.classList.add('hidden');
+        statusView.classList.remove('flex');
+
+        tabDest.textContent = '[Destinations]';
+        tabDest.className = 'min-h-[44px] rounded border border-primary bg-surface-container-high text-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150';
+        tabStatus.textContent = 'Status';
+        tabStatus.className = 'min-h-[44px] rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-variant text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150';
+      } else {
+        destView.classList.add('hidden');
+        destView.classList.remove('flex');
+        statusView.classList.remove('hidden');
+        statusView.classList.add('flex');
+
+        tabStatus.textContent = '[Status]';
+        tabStatus.className = 'min-h-[44px] rounded border border-primary bg-surface-container-high text-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150';
+        tabDest.textContent = 'Destinations';
+        tabDest.className = 'min-h-[44px] rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-variant text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150';
+      }
+    }
+
+    function toggleSchedule(btn) {
+      const isChecked = btn.getAttribute('data-checked') === 'true';
+      const next = !isChecked;
+      btn.setAttribute('data-checked', String(next));
+      const label = btn.innerText.replace(/^\[[x ]\]\s*/, '');
+      if (next) {
+        btn.innerHTML = `<span class="text-on-surface"><span class="text-tertiary-dim font-bold mr-2">[x]</span>${label}</span>`;
+      } else {
+        btn.innerHTML = `<span class="text-on-surface-variant"><span class="text-outline font-bold mr-2">[ ]</span>${label}</span>`;
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('tui-toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+  </script>
+</body></html>

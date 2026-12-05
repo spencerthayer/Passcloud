@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "16840806533379655660",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/58e4342386be41449ac767defcd16125",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/58e4342386be41449ac767defcd16125:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/c4e6d0a961f24220b268263a2a63b723",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/c4e6d0a961f24220b268263a2a63b723:download",
+              "mimeType": "text/html"
+            },
+            "id": "824c1616bcf74f01bd45b12ec6656db4",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "2984",
+            "title": "Item editor & templates",
+            "prompt": "Create a 390x844 mobile PWA screen for Passcloud titled \"Item editor & templates\" using the Charm TUI (Bubble Tea / Lip Gloss / Huh) dark monospace aesthetic.\n\nLayout & Constraints:\n- 12px outer inset, 8-12px vertical gaps, intrinsic-height content (no full-height spacers), 44px minimum tap targets, full-word tap labels, no horizontal overflow.\n- Top Header: Named Back route button \"← GitHub\", \"Passcloud\" pill badge, compact breadcrumb \"Personal › GitHub › Edit\", and an \"Unsaved\" status badge.\n- Template Chooser: Compact template selector card/row showing \"Template: Login ▾\" with compact selectable chips/pills for: Login (active), PIN, Security questions, Identity, SSH key, Token, Seed, Note, Card, Custom.\n- Item Identity & Metadata Group:\n  - Title input: \"GitHub\" with inline warning note: \"Changing title won't change recipes; recipe inputs are snapshotted.\"\n  - Site input: \"github.com\"\n  - Tags row: \"#work\", \"#dev\", \"+ Tag\"\n  - Favorite toggle button: \"★ Favorite\" (active)\n- Ordered Fields Section (each field card has label, kind, Derived/Stored segmented control where feasible, Secret checkbox when Stored, and reorder/remove controls ↑ ↓ ×):\n  1. Username — Kind: Text | Mode: Stored (metadata) | Secret: unchecked | Value: \"spencer\"\n  2. Password — Kind: Password | Mode: Derived (v3) | Summary: \"site: github.com · login: spencer · 16 chars · counter 1\"\n  3. One-time code (TOTP) — Kind: TOTP | Mode: Stored | Secret: checked [✓] with \"STORED SECRET\" warning badge\n  4. Notes — Kind: Note | Mode: Stored | Secret: unchecked | Value: \"Recovery codes in safe\"\n- \"+ Add field\" full-width 44px button below the fields.\n- Sticky Footer (1 row, max 4 actions, 44px tap targets): \"Save\" (primary), \"Cancel\", \"Templates\", \"Commands\".",
+            "name": "projects/15698330418037271002/screens/824c1616bcf74f01bd45b12ec6656db4",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "primary_dim": "#7d55f6",
+                "secondary_container": "#9b0b40",
+                "secondary_dim": "#ff6c8f",
+                "background": "#0d0e14",
+                "on_tertiary_fixed_variant": "#006b43",
+                "surface_container_highest": "#25252f",
+                "tertiary_dim": "#63f0aa",
+                "surface_container_high": "#1f1f28",
+                "on_secondary_fixed": "#6e002a",
+                "primary_container": "#a88fff",
+                "surface_container_lowest": "#000000",
+                "surface_container_low": "#13131a",
+                "on_error_container": "#ffb2b9",
+                "on_secondary": "#480019",
+                "surface_tint": "#b5a0ff",
+                "tertiary_fixed": "#73ffb7",
+                "on_tertiary": "#006a42",
+                "secondary_fixed": "#ffc2cb",
+                "surface": "#0d0e14",
+                "on_secondary_fixed_variant": "#9f1042",
+                "secondary": "#ff6c8f",
+                "on_error": "#490013",
+                "surface_dim": "#0d0e14",
+                "on_primary_container": "#270072",
+                "tertiary_container": "#73ffb7",
+                "error_dim": "#d73357",
+                "secondary_fixed_dim": "#ffadbb",
+                "error_container": "#a70138",
+                "tertiary": "#ceffdf",
+                "surface_variant": "#25252f",
+                "inverse_on_surface": "#55545d",
+                "primary": "#b5a0ff",
+                "outline": "#76747d",
+                "tertiary_fixed_dim": "#63f0aa",
+                "surface_container": "#191921",
+                "error": "#ff6e84",
+                "inverse_surface": "#fcf8ff",
+                "primary_fixed_dim": "#9c7eff",
+                "on_secondary_container": "#ffd0d6",
+                "surface_bright": "#2b2b36",
+                "on_surface": "#f5f2fc",
+                "on_primary_fixed": "#000000",
+                "on_primary": "#340091",
+                "on_surface_variant": "#acaab3",
+                "on_primary_fixed_variant": "#31008b",
+                "on_tertiary_container": "#00603c",
+                "on_tertiary_fixed": "#004b2e",
+                "on_background": "#f5f2fc",
+                "primary_fixed": "#a88fff",
+                "inverse_primary": "#673cdf",
+                "outline_variant": "#48474f"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "surface_container_lowest": "#000000",
+                    "error": "#ff6e84",
+                    "surface": "#0d0e14",
+                    "on_primary": "#340091",
+                    "surface_tint": "#b5a0ff",
+                    "surface_bright": "#2b2b36",
+                    "on_surface": "#f5f2fc",
+                    "on_tertiary": "#006a42",
+                    "tertiary_container": "#73ffb7",
+                    "secondary_dim": "#ff6c8f",
+                    "on_tertiary_container": "#00603c",
+                    "surface_dim": "#0d0e14",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "tertiary_dim": "#63f0aa",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_secondary_container": "#ffd0d6",
+                    "secondary": "#ff6c8f",
+                    "on_primary_fixed": "#000000",
+                    "on_secondary_fixed": "#6e002a",
+                    "primary_dim": "#7d55f6",
+                    "on_secondary": "#480019",
+                    "error_dim": "#d73357",
+                    "primary_container": "#a88fff",
+                    "on_error": "#490013",
+                    "on_error_container": "#ffb2b9",
+                    "primary_fixed_dim": "#9c7eff",
+                    "tertiary_fixed": "#73ffb7",
+                    "error_container": "#a70138",
+                    "surface_variant": "#25252f",
+                    "tertiary": "#ceffdf",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_high": "#1f1f28",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "primary": "#b5a0ff",
+                    "inverse_surface": "#fcf8ff",
+                    "on_primary_fixed_variant": "#31008b",
+                    "secondary_container": "#9b0b40",
+                    "inverse_on_surface": "#55545d",
+                    "primary_fixed": "#a88fff",
+                    "on_background": "#f5f2fc",
+                    "on_primary_container": "#270072",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "surface_container": "#191921",
+                    "surface_container_low": "#13131a",
+                    "outline_variant": "#48474f",
+                    "outline": "#76747d",
+                    "background": "#0d0e14",
+                    "surface_container_highest": "#25252f",
+                    "inverse_primary": "#673cdf",
+                    "on_tertiary_fixed_variant": "#006b43"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have created the **Item editor & templates** mobile screen (`390×844`) for Passcloud using the Charm TUI design system.\n\n### Key Design Details\n- **Header & Navigation**: Named Back route (`← GitHub`), `Passcloud` pill badge, compact breadcrumb (`Personal › GitHub › Edit`), and an inline `Unsaved` status indicator.\n- **Compact Template Chooser**: `Template: Login ▾` selector with `Login`, `PIN`, `Security questions`, `Identity`, `SSH key`, `Token`, `Seed`, `Note`, `Card`, and `Custom` options.\n- **Identity & Metadata**: `GitHub` title input with the inline warning (*\"Changing title won't change recipes; recipe inputs are snapshotted.\"*), `github.com` site input, `#work` / `#dev` tags with `+ Tag`, and `★ Favorite` toggle.\n- **Ordered Fields**:\n  - **Username** (`Text`, `Stored (metadata)`, `spencer`)\n  - **Password** (`Password`, `Derived (v3)`, `site: github.com · login: spencer · 16 chars · counter 1`)\n  - **One-time code (TOTP)** (`TOTP`, `Stored`, `Secret [✓]` with `STORED SECRET` warning)\n  - **Notes** (`Note`, `Stored`, `Recovery codes in safe`)\n  - Each field includes `↑` / `↓` / `×` reorder and remove controls, followed by a `+ Add field` action.\n- **Sticky Footer**: Single-row action bar with `Save`, `Cancel`, `Templates`, and `Commands` at 44px minimum tap height."
+    },
+    {
+      "suggestion": "Show the template drawer expanded"
+    },
+    {
+      "suggestion": "Add inline validation error on a field"
+    },
+    {
+      "suggestion": "Design the desktop Item editor view"
+    }
+  ]
+}

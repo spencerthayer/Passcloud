@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Travel card</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#73ffb7",
+            "tertiary-fixed-dim": "#63f0aa",
+            "error": "#ff6e84",
+            "on-primary-fixed": "#000000",
+            "tertiary-container": "#73ffb7",
+            "on-secondary": "#480019",
+            "on-surface": "#f5f2fc",
+            "secondary-dim": "#ff6c8f",
+            "surface-container": "#191921",
+            "surface-container-low": "#13131a",
+            "surface-container-lowest": "#000000",
+            "surface-container-highest": "#25252f",
+            "surface-container-high": "#1f1f28",
+            "outline-variant": "#48474f",
+            "on-error-container": "#ffb2b9",
+            "surface-tint": "#b5a0ff",
+            "outline": "#76747d",
+            "primary-container": "#a88fff",
+            "on-tertiary-fixed": "#004b2e",
+            "tertiary": "#ceffdf",
+            "primary": "#b5a0ff",
+            "surface-bright": "#2b2b36",
+            "secondary-fixed-dim": "#ffadbb",
+            "background": "#0d0e14",
+            "primary-fixed": "#a88fff",
+            "secondary": "#ff6c8f",
+            "error-container": "#a70138",
+            "on-primary-fixed-variant": "#31008b",
+            "on-secondary-container": "#ffd0d6",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-secondary-fixed": "#6e002a",
+            "on-background": "#f5f2fc",
+            "inverse-primary": "#673cdf",
+            "on-primary-container": "#270072",
+            "surface": "#0d0e14",
+            "inverse-surface": "#fcf8ff",
+            "primary-fixed-dim": "#9c7eff",
+            "on-tertiary-container": "#00603c",
+            "primary-dim": "#7d55f6",
+            "on-tertiary-fixed-variant": "#006b43",
+            "inverse-on-surface": "#55545d",
+            "secondary-container": "#9b0b40",
+            "tertiary-dim": "#63f0aa",
+            "surface-variant": "#25252f",
+            "surface-dim": "#0d0e14",
+            "on-surface-variant": "#acaab3",
+            "on-tertiary": "#006a42",
+            "on-error": "#490013",
+            "error-dim": "#d73357",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary": "#340091"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 14px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased p-3">
+<div class="w-full max-w-[1280px] mx-auto bg-surface border border-outline-variant rounded-lg overflow-hidden">
+<header class="h-[34px] bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 font-body font-mono text-sm tracking-normal">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="text-xs text-on-surface bg-surface-container border border-outline-variant rounded px-2 py-0.5 hover:border-primary transition-none flex items-center gap-1" type="button">
+<span class="text-secondary">▸</span>
+<span>Personal</span>
+<span class="text-on-surface-variant">▾</span>
+</button>
+<nav class="hidden md:flex items-center gap-4 ml-2 text-xs">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-fixed-dim flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+          synced via git • 2m ago
+        </span>
+<button class="text-on-surface-variant hover:text-secondary border border-outline-variant rounded px-2 py-0.5 transition-none" type="button">[Lock]</button>
+</div>
+</header>
+<main class="p-3 flex flex-col gap-3 bg-surface">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="bg-gradient-to-r from-secondary to-primary text-on-primary-fixed font-bold text-xs px-2.5 py-0.5 rounded-full"># Travel card</span>
+<span class="text-xs text-on-surface-variant">Stored cards, encrypted notes &amp; custom records</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1 text-xs">
+<button class="tab-btn px-2 py-0.5 rounded border border-primary text-primary font-bold bg-surface-container transition-none" data-tab="card" type="button">[Card]</button>
+<button class="tab-btn px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-primary transition-none" data-tab="note" type="button">Secure note</button>
+<button class="tab-btn px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-primary transition-none" data-tab="custom" type="button">Custom</button>
+</div>
+<div class="h-3.5 w-px bg-outline-variant"></div>
+<div class="flex items-center gap-1.5 text-xs">
+<button class="px-2 py-0.5 rounded border border-tertiary-fixed-dim text-tertiary-fixed-dim hover:bg-surface-container font-bold transition-none" id="save-btn" type="button">[Save]</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-secondary transition-none" type="button">[Cancel]</button>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+<section class="lg:col-span-7 border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-xs font-bold text-primary">┌─ Card Fields (Stored Secret)</span>
+<span class="text-[11px] text-secondary-fixed-dim border border-secondary-dim/40 rounded px-1.5 py-0.5">STORED SECRET</span>
+</div>
+<div class="grid grid-cols-12 gap-2 items-center text-xs">
+<label class="col-span-3 text-on-surface-variant">Title</label>
+<div class="col-span-9">
+<input class="w-full bg-surface-container border border-outline-variant rounded px-2 py-1 text-xs text-on-surface focus:border-primary focus:outline-none" type="text" value="Travel card"/>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-2 items-center text-xs">
+<label class="col-span-3 text-on-surface-variant">Cardholder</label>
+<div class="col-span-9">
+<input class="w-full bg-surface-container border border-outline-variant rounded px-2 py-1 text-xs text-on-surface focus:border-primary focus:outline-none" type="text" value="Spencer Thayer"/>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="grid grid-cols-12 gap-2 items-center text-xs">
+<label class="col-span-3 text-on-surface-variant">Card number</label>
+<div class="col-span-9 flex items-center gap-1.5">
+<div class="flex-1 bg-surface-container border border-outline-variant rounded px-2 py-1 text-xs text-on-surface flex items-center justify-between">
+<span data-masked="•••• •••• •••• 4821" data-plain="4532 8910 3341 4821" id="card-num-val">•••• •••• •••• 4821</span>
+<span class="text-[10px] text-secondary-fixed-dim border border-secondary-dim/40 rounded px-1">STORED SECRET</span>
+</div>
+<button class="px-2 py-1 border border-outline-variant rounded text-on-surface-variant hover:text-primary transition-none" onclick="toggleReveal('card-num-val', this)" type="button">[Reveal]</button>
+<button class="px-2 py-1 border border-outline-variant rounded text-on-surface-variant hover:text-tertiary-fixed-dim transition-none" onclick="copyField('card-num-val', 'Card number')" type="button">[Copy]</button>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-2 text-[11px]">
+<div class="col-span-3"></div>
+<div class="col-span-9 text-secondary-fixed-dim">! Card number is externally assigned and stored encrypted in vault; never derived.</div>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-2 items-center text-xs">
+<label class="col-span-3 text-on-surface-variant">Expiry &amp; CVC</label>
+<div class="col-span-9 flex flex-wrap items-center gap-2">
+<div class="flex items-center gap-1.5">
+<span class="text-on-surface-variant">Expiry:</span>
+<input class="w-16 bg-surface-container border border-outline-variant rounded px-2 py-1 text-xs text-on-surface focus:border-primary focus:outline-none text-center" type="text" value="08/29"/>
+</div>
+<div class="flex items-center gap-1.5 flex-1">
+<span class="text-on-surface-variant">CVC:</span>
+<div class="bg-surface-container border border-outline-variant rounded px-2 py-1 text-xs text-on-surface flex items-center gap-2">
+<span data-masked="•••" data-plain="742" id="cvc-val">•••</span>
+<span class="text-[10px] text-secondary-fixed-dim border border-secondary-dim/40 rounded px-1">STORED SECRET</span>
+</div>
+<button class="px-2 py-1 border border-outline-variant rounded text-on-surface-variant hover:text-primary transition-none" onclick="toggleReveal('cvc-val', this)" type="button">[Reveal]</button>
+<button class="px-2 py-1 border border-outline-variant rounded text-on-surface-variant hover:text-tertiary-fixed-dim transition-none" onclick="copyField('cvc-val', 'CVC')" type="button">[Copy]</button>
+</div>
+</div>
+</div>
+<div class="pt-1.5 border-t border-outline-variant flex items-center justify-between text-xs">
+<button class="text-error hover:underline transition-none" id="remove-field-btn" type="button">Remove field...</button>
+<span class="text-[11px] text-on-surface-variant" id="remove-confirm-msg">Explicit confirmation required; no silent deletion.</span>
+</div>
+</section>
+<section class="lg:col-span-5 flex flex-col gap-3">
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-xs font-bold text-tertiary-fixed-dim">┌─ User-set PIN</span>
+<span class="text-[10px] text-tertiary-fixed-dim border border-tertiary-fixed-dim/50 rounded px-1.5 py-0.5 font-bold">DERIVED v3 • PIN4</span>
+</div>
+<div class="flex items-center justify-between gap-2 text-xs">
+<div class="flex items-center gap-2">
+<span class="bg-surface-container border border-outline-variant rounded px-2.5 py-1 text-on-surface font-bold tracking-widest" data-masked="••••" data-plain="8394" id="pin-val">••••</span>
+<button class="px-2 py-1 border border-outline-variant rounded text-on-surface-variant hover:text-primary transition-none" onclick="toggleReveal('pin-val', this)" type="button">[Reveal]</button>
+<button class="px-2 py-1 border border-outline-variant rounded text-on-surface-variant hover:text-tertiary-fixed-dim transition-none" onclick="copyField('pin-val', 'Derived PIN4')" type="button">[Copy]</button>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs pt-0.5">
+<span class="text-on-surface-variant">Label: <span class="text-on-surface">travel-card-pin</span></span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant" id="counter-label">counter 1</span>
+<button class="px-2 py-0.5 border border-primary text-primary rounded hover:bg-surface-container transition-none" id="stage-counter-btn" type="button">[Stage Counter → 2]</button>
+</div>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+              Requires explicit confirmation after changing PIN at bank
+            </div>
+</div>
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-1.5">
+<div class="text-xs font-bold text-secondary">┌─ Safeguards &amp; Disclosures</div>
+<p class="text-[11px] leading-relaxed text-on-surface-variant">
+              History and encrypted backups may retain previous stored values after field deletion until purged. Secure note tab supports encrypted multiline notes with sensitive toggle and no plaintext export.
+            </p>
+</div>
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-1.5">
+<div class="text-xs font-bold text-primary">┌─ Recent Revisions</div>
+<div class="flex flex-col gap-1 text-[11px]">
+<div class="flex items-center justify-between">
+<span class="text-on-surface">v2 <span class="text-tertiary-fixed-dim">current</span> • added derived PIN4 (counter 1)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">v1 initial Travel card</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<section class="border-t border-outline-variant bg-surface-container-lowest px-4 py-2.5 flex flex-col gap-2">
+<div class="flex flex-col gap-0.5 text-[11px] text-on-surface-variant" id="activity-log">
+<div><span class="text-primary">›</span> opened record editor: Travel card (Card)</div>
+<div><span class="text-secondary">›</span> card number &amp; CVC marked STORED SECRET (encrypted at rest)</div>
+<div><span class="text-tertiary-fixed-dim">›</span> PIN4 derived via v3 recipe (counter 1)</div>
+</div>
+<div class="flex items-center gap-2 text-xs bg-surface-container border border-outline-variant rounded px-2.5 py-1">
+<span class="text-on-surface-variant shrink-0">App command:</span>
+<input class="flex-1 bg-transparent text-on-surface focus:outline-none text-xs" id="cmd-input" type="text" value="personal &gt; edit travel-card --type card"/>
+<span class="hidden sm:inline text-[11px] text-on-surface-variant shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="px-2 py-0.5 border border-primary text-primary rounded hover:bg-surface-container-high transition-none shrink-0" id="run-cmd-btn" type="button">[Run]</button>
+</div>
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-wrap justify-between items-center w-full pt-1.5 font-body font-mono text-xs">
+<div class="text-on-surface-variant dark:text-on-surface-variant">
+          Ctrl+S save • Esc cancel • / filter • ? help • L lock
+        </div>
+<div class="text-primary dark:text-primary font-bold">
+          passcloud • git: main (synced)
+        </div>
+</footer>
+</section>
+</div>
+<script>
+    function appendActivity(msg, colorClass) {
+      const log = document.getElementById('activity-log');
+      const lines = log.querySelectorAll('div');
+      if (lines.length >= 3) {
+        lines[0].remove();
+      }
+      const div = document.createElement('div');
+      div.innerHTML = `<span class="${colorClass}">›</span> ${msg}`;
+      log.appendChild(div);
+    }
+
+    function toggleReveal(id, btn) {
+      const el = document.getElementById(id);
+      const isMasked = el.textContent === el.dataset.masked;
+      el.textContent = isMasked ? el.dataset.plain : el.dataset.masked;
+      btn.textContent = isMasked ? '[Hide]' : '[Reveal]';
+    }
+
+    function copyField(id, label) {
+      const el = document.getElementById(id);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(el.dataset.plain).catch(() => {});
+      }
+      appendActivity(`copied ${label} to clipboard (auto-clear 15s)`, 'text-tertiary-fixed-dim');
+    }
+
+    document.getElementById('stage-counter-btn').addEventListener('click', function () {
+      const label = document.getElementById('counter-label');
+      if (label.textContent.includes('1')) {
+        label.textContent = 'counter 2 (staged)';
+        this.textContent = '[Reset Counter → 1]';
+        appendActivity('staged PIN4 counter → 2 (requires bank confirmation)', 'text-primary');
+      } else {
+        label.textContent = 'counter 1';
+        this.textContent = '[Stage Counter → 2]';
+        appendActivity('reset staged PIN4 counter → 1', 'text-on-surface-variant');
+      }
+    });
+
+    document.getElementById('run-cmd-btn').addEventListener('click', function () {
+      const val = document.getElementById('cmd-input').value.trim();
+      if (val) {
+        appendActivity(`executed: ${val}`, 'text-primary');
+      }
+    });
+
+    document.getElementById('remove-field-btn').addEventListener('click', function () {
+      const msg = document.getElementById('remove-confirm-msg');
+      msg.textContent = 'Confirmation required: type "delete" in command bar to purge field.';
+      msg.classList.add('text-error');
+      appendActivity('field removal requested — awaiting explicit confirmation', 'text-secondary');
+    });
+  </script>
+</body></html>

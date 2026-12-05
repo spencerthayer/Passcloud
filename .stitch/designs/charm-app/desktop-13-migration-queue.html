@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Health / Rotation Queue</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#2b2b36",
+            "on-primary-fixed": "#000000",
+            "on-primary-fixed-variant": "#31008b",
+            "outline": "#76747d",
+            "tertiary-fixed-dim": "#63f0aa",
+            "tertiary-fixed": "#73ffb7",
+            "surface-container-low": "#13131a",
+            "primary-container": "#a88fff",
+            "on-secondary": "#480019",
+            "surface": "#0d0e14",
+            "on-tertiary-fixed-variant": "#006b43",
+            "secondary-container": "#9b0b40",
+            "on-secondary-fixed": "#6e002a",
+            "inverse-on-surface": "#55545d",
+            "on-error-container": "#ffb2b9",
+            "surface-container": "#191921",
+            "surface-container-lowest": "#000000",
+            "surface-variant": "#25252f",
+            "on-primary": "#340091",
+            "outline-variant": "#48474f",
+            "on-surface": "#f5f2fc",
+            "on-error": "#490013",
+            "primary-fixed": "#a88fff",
+            "on-tertiary": "#006a42",
+            "surface-dim": "#0d0e14",
+            "error-dim": "#d73357",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-tertiary-container": "#00603c",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-tint": "#b5a0ff",
+            "inverse-primary": "#673cdf",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-high": "#1f1f28",
+            "background": "#0d0e14",
+            "error": "#ff6e84",
+            "secondary-fixed": "#ffc2cb",
+            "on-background": "#f5f2fc",
+            "secondary-dim": "#ff6c8f",
+            "surface-container-highest": "#25252f",
+            "tertiary-dim": "#63f0aa",
+            "secondary": "#ff6c8f",
+            "error-container": "#a70138",
+            "on-primary-container": "#270072",
+            "primary": "#b5a0ff",
+            "tertiary": "#ceffdf",
+            "inverse-surface": "#fcf8ff",
+            "secondary-fixed-dim": "#ffadbb",
+            "tertiary-container": "#73ffb7",
+            "on-secondary-container": "#ffd0d6",
+            "primary-dim": "#7d55f6",
+            "on-surface-variant": "#acaab3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined' !important;
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface w-full max-w-[1280px] mx-auto flex flex-col select-none">
+<!-- 1. 32px Header -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 text-sm tracking-normal">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-container text-xs text-on-surface hover:border-primary transition-none" type="button">
+<span>Personal</span>
+<span class="text-on-surface/75">▾</span>
+</button>
+<nav class="hidden md:flex items-center gap-4 ml-2 text-xs">
+<a class="text-on-surface/80 hover:text-primary dark:hover:text-primary transition-none" href="#vault">Vault</a>
+<a class="text-on-surface/80 hover:text-primary dark:hover:text-primary transition-none" href="#generate">Generate</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#health">Health</a>
+<a class="text-on-surface/80 hover:text-primary dark:hover:text-primary transition-none" href="#sync">Sync</a>
+<a class="text-on-surface/80 hover:text-primary dark:hover:text-primary transition-none" href="#settings">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-dim flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary-dim"></span>
+        synced via git • 2m ago
+      </span>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface/80 hover:text-primary hover:border-primary transition-none" type="button">
+        Lock
+      </button>
+<button aria-label="sync" class="text-on-surface/80 hover:text-primary transition-none" data-icon="sync" type="button">
+<span class="material-symbols-outlined">sync</span>
+</button>
+<button aria-label="terminal" class="text-on-surface/80 hover:text-primary transition-none" data-icon="terminal" type="button">
+<span class="material-symbols-outlined">terminal</span>
+</button>
+</div>
+</header>
+<!-- 2. Main Work Area (two intrinsic-height columns, 8px outer gutter, 12px gap) -->
+<main class="flex gap-3 p-2 items-start">
+<!-- Left Column: Import Migration Work Queue (~380px wide) -->
+<section class="w-[380px] shrink-0 flex flex-col border border-outline-variant rounded-lg bg-surface-container-low p-2.5">
+<div class="flex items-center justify-between gap-2 pb-2 mb-1.5 border-b border-outline-variant shrink-0">
+<h1 class="text-xs font-bold text-on-surface truncate">Imported password rotation queue</h1>
+<span class="text-[11px] px-1.5 py-0.5 rounded border border-primary/50 text-primary bg-surface-container shrink-0">8 remaining of 12</span>
+</div>
+<div class="flex flex-col gap-0.5" id="queue-list">
+<!-- Row 1: Selected -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-secondary bg-surface-container-high text-left text-xs transition-none" data-item="Chase Bank" data-status="ready" data-type="STORED" data-url="chase.com" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-secondary font-bold">&gt;</span>
+<span class="text-on-surface font-bold truncate">Chase Bank</span>
+<span class="text-on-surface/75 text-[11px] truncate">(chase.com)</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-tertiary-dim/60 text-tertiary-dim">[ready]</span>
+</div>
+</button>
+<!-- Row 2 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="Home Wi-Fi" data-status="ready" data-type="STORED" data-url="192.168.1.1" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface truncate">Home Wi-Fi</span>
+<span class="text-on-surface/75 text-[11px] truncate">(192.168.1.1)</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-tertiary-dim/60 text-tertiary-dim">[ready]</span>
+</div>
+</button>
+<!-- Row 3 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="1Password Backup" data-status="ready" data-type="STORED" data-url="local-vault" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface truncate">1Password Backup</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-tertiary-dim/60 text-tertiary-dim">[ready]</span>
+</div>
+</button>
+<!-- Row 4 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="Legacy Forum" data-status="ready" data-type="STORED" data-url="forum.example.org" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface truncate">Legacy Forum</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-tertiary-dim/60 text-tertiary-dim">[ready]</span>
+</div>
+</button>
+<!-- Row 5 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="Old Bank PIN" data-status="blocked: no site URL" data-type="STORED" data-url="—" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface/80 truncate">Old Bank PIN</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-error/60 text-error">[blocked: no site URL]</span>
+</div>
+</button>
+<!-- Row 6 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="Local Router Admin" data-status="ready" data-type="STORED" data-url="192.168.0.1" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface truncate">Local Router Admin</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-tertiary-dim/60 text-tertiary-dim">[ready]</span>
+</div>
+</button>
+<!-- Row 7 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="Tax Portal 2024" data-status="ready" data-type="STORED" data-url="irs.gov" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface truncate">Tax Portal 2024</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-tertiary-dim/60 text-tertiary-dim">[ready]</span>
+</div>
+</button>
+<!-- Row 8 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs transition-none" data-item="Work VPN Token" data-status="blocked: hardware key" data-type="STORED" data-url="vpn.corp.net" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-on-surface/75"> </span>
+<span class="text-on-surface/80 truncate">Work VPN Token</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-secondary-fixed-dim">STORED</span>
+<span class="px-1 rounded border border-error/60 text-error">[blocked: hardware key]</span>
+</div>
+</button>
+<!-- Row 9 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs opacity-75 transition-none" data-item="GitHub" data-status="done" data-type="DERIVED" data-url="github.com" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-tertiary-dim">✓</span>
+<span class="text-on-surface/80 truncate">GitHub</span>
+<span class="text-on-surface/70 text-[11px] truncate">(github.com)</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-tertiary-dim">DERIVED</span>
+<span class="px-1 rounded border border-outline-variant text-on-surface/80">[done]</span>
+</div>
+</button>
+<!-- Row 10 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs opacity-75 transition-none" data-item="Fastmail" data-status="done" data-type="DERIVED" data-url="fastmail.com" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-tertiary-dim">✓</span>
+<span class="text-on-surface/80 truncate">Fastmail</span>
+<span class="text-on-surface/70 text-[11px] truncate">(fastmail.com)</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-tertiary-dim">DERIVED</span>
+<span class="px-1 rounded border border-outline-variant text-on-surface/80">[done]</span>
+</div>
+</button>
+<!-- Row 11 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs opacity-75 transition-none" data-item="Cloudflare" data-status="done" data-type="DERIVED" data-url="dash.cloudflare.com" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-tertiary-dim">✓</span>
+<span class="text-on-surface/80 truncate">Cloudflare</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-tertiary-dim">DERIVED</span>
+<span class="px-1 rounded border border-outline-variant text-on-surface/80">[done]</span>
+</div>
+</button>
+<!-- Row 12 -->
+<button class="queue-row h-[28px] shrink-0 w-full flex items-center justify-between px-2 rounded border border-transparent hover:border-outline-variant text-left text-xs opacity-75 transition-none" data-item="Stripe" data-status="done" data-type="DERIVED" data-url="dashboard.stripe.com" type="button">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="text-tertiary-dim">✓</span>
+<span class="text-on-surface/80 truncate">Stripe</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+<span class="text-tertiary-dim">DERIVED</span>
+<span class="px-1 rounded border border-outline-variant text-on-surface/80">[done]</span>
+</div>
+</button>
+</div>
+</section>
+<!-- Right Column: Top-aligned intrinsic-height migration panel (NO full-height enclosing border) -->
+<section class="flex-1 min-w-0 flex flex-col gap-2.5 items-start">
+<!-- Inspector Header -->
+<div class="w-full flex flex-wrap items-center justify-between gap-2 border border-outline-variant rounded-lg bg-surface-container-low px-3 py-2">
+<div class="flex items-center gap-2.5">
+<h2 class="text-sm font-bold bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent" id="inspector-title"># Chase Bank</h2>
+<span class="text-outline">|</span>
+<span class="text-xs text-primary" id="inspector-url">chase.com</span>
+<span class="text-outline">|</span>
+<span class="text-[11px] px-1.5 py-0.5 rounded border border-secondary-fixed-dim/60 text-secondary-fixed-dim bg-surface-container" id="inspector-badge">[STORED SECRET]</span>
+</div>
+<span class="text-xs text-on-surface/80">v3 migration • step-by-step</span>
+</div>
+<!-- Two compact comparison cards side-by-side -->
+<div class="w-full grid grid-cols-2 gap-3">
+<!-- Card 1 -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-secondary-fixed-dim">Imported STORED password</span>
+<span class="text-[10px] text-on-surface/75">legacy</span>
+</div>
+<div class="flex items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded px-2.5 py-1.5">
+<span class="text-sm tracking-widest text-on-surface">••••••••••••</span>
+<button class="px-2 py-0.5 rounded border border-primary/70 text-primary text-xs hover:bg-primary/10 transition-none" id="btn-copy-old" type="button">[Copy old]</button>
+</div>
+<span class="text-[11px] text-on-surface/80">Stored encrypted in vault</span>
+</div>
+<!-- Card 2 -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-tertiary-dim">New DERIVED candidate</span>
+<span class="text-[10px] text-tertiary-dim">deterministic</span>
+</div>
+<div class="flex items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded px-2.5 py-1.5">
+<span class="text-sm tracking-widest text-on-surface">••••••••••••••••</span>
+<button class="px-2 py-0.5 rounded border border-tertiary-dim/70 text-tertiary-dim text-xs hover:bg-tertiary-dim/10 transition-none" id="btn-copy-new" type="button">[Copy new]</button>
+</div>
+<span class="text-[11px] text-on-surface/80">DERIVED v3 • 16 chars • a-Z 0-9 !@# • counter 1</span>
+</div>
+</div>
+<!-- Explicit Migration Steps -->
+<div class="w-full border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="text-xs font-bold text-on-surface border-b border-outline-variant pb-1.5">Explicit Migration Steps</div>
+<!-- Step 1 -->
+<div class="flex items-center gap-2.5 text-xs">
+<span class="text-primary font-bold">1.</span>
+<button class="px-2.5 py-1 rounded border border-primary text-primary hover:bg-primary/10 transition-none" id="btn-open-site" type="button">[Open site's change-password page]</button>
+<span class="text-on-surface/80 text-[11px]">(opens chase.com externally; never automatic submission)</span>
+</div>
+<!-- Step 2 -->
+<div class="flex items-center gap-2.5 text-xs">
+<span class="text-primary font-bold">2.</span>
+<span class="text-on-surface">Use <span class="text-primary">[Copy old]</span> and <span class="text-tertiary-dim">[Copy new]</span> to update your password on the site.</span>
+</div>
+<!-- Step 3 -->
+<div class="flex items-center gap-2.5 text-xs">
+<span class="text-primary font-bold">3.</span>
+<span class="text-on-surface">Confirm:</span>
+<button class="px-2.5 py-1 rounded border border-secondary bg-secondary/15 text-secondary font-bold hover:bg-secondary/25 transition-none" id="btn-confirm-changed" type="button">[I changed it on the site]</button>
+</div>
+<!-- Step 4 -->
+<div class="flex flex-col gap-1.5 pt-1 border-t border-outline-variant/60 text-xs">
+<div class="flex items-center gap-2.5">
+<span class="text-primary font-bold">4.</span>
+<label class="flex items-center gap-2 cursor-pointer text-on-surface">
+<input class="rounded border-outline bg-surface-container text-primary focus:ring-0 disabled:opacity-40" disabled="" id="chk-remove-stored" type="checkbox"/>
+<span>Remove stored password from active item</span>
+</label>
+</div>
+<p class="pl-5 text-[11px] text-on-surface/80">
+            Note: Recipe/item history may still contain the previous stored value until history is purged. Never silently deleted.
+          </p>
+</div>
+</div>
+</section>
+</main>
+<!-- 3. Persistent 140px Terminal Dock at bottom -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2 text-xs">
+<!-- 3 sanitized activity lines -->
+<div class="flex flex-col gap-0.5 text-[11px] leading-snug overflow-hidden" id="terminal-log">
+<div class="text-on-surface/80">• loaded imported rotation queue: 8 remaining of 12</div>
+<div class="text-on-surface/80">• selected Chase Bank (chase.com) — ready for v3 migration</div>
+<div class="text-tertiary-dim">✓ derived candidate ready (masked, not saved)</div>
+</div>
+<!-- Editable App command prompt -->
+<div class="flex items-center justify-between gap-3 border border-outline-variant rounded bg-surface-container-low px-2.5 py-1">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<span class="text-secondary font-bold shrink-0">App command</span>
+<input class="w-full bg-transparent border-none p-0 text-xs text-on-surface focus:ring-0" id="cmd-input" type="text" value="personal &gt; health --queue"/>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-[11px] text-on-surface/80">Tab: complete • ↑/↓: history</span>
+<button class="px-2 py-0.5 rounded border border-primary text-primary hover:bg-primary/10 transition-none" id="btn-run-cmd" type="button">[Run]</button>
+</div>
+</div>
+<!-- Compact status/help row underneath -->
+<div class="flex justify-between items-center w-full text-[11px] text-on-surface/80">
+<span>j/k select • c copy old • n copy new • Enter confirm • ? help • L lock</span>
+<span class="text-primary font-bold">passcloud • git: main (synced)</span>
+</div>
+</footer>
+<script>
+    (function () {
+      const logEl = document.getElementById('terminal-log');
+      const titleEl = document.getElementById('inspector-title');
+      const urlEl = document.getElementById('inspector-url');
+      const badgeEl = document.getElementById('inspector-badge');
+      const rows = document.querySelectorAll('.queue-row');
+      const chkRemove = document.getElementById('chk-remove-stored');
+
+      function appendLog(text, colorClass = 'text-on-surface/80') {
+        const lines = Array.from(logEl.children);
+        if (lines.length >= 3) {
+          logEl.removeChild(lines[0]);
+        }
+        const div = document.createElement('div');
+        div.className = colorClass;
+        div.textContent = text;
+        logEl.appendChild(div);
+      }
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          rows.forEach((r) => {
+            r.classList.remove('border-secondary', 'bg-surface-container-high');
+            r.classList.add('border-transparent');
+            const indicator = r.querySelector('span:first-child');
+            if (indicator && indicator.textContent.trim() === '>') {
+              indicator.innerHTML = '&nbsp;';
+              indicator.classList.remove('text-secondary', 'font-bold');
+            }
+          });
+
+          row.classList.remove('border-transparent');
+          row.classList.add('border-secondary', 'bg-surface-container-high');
+          const indicator = row.querySelector('span:first-child');
+          if (indicator && indicator.textContent.trim() !== '✓') {
+            indicator.textContent = '>';
+            indicator.classList.add('text-secondary', 'font-bold');
+          }
+
+          const item = row.dataset.item;
+          const url = row.dataset.url;
+          const type = row.dataset.type;
+          const status = row.dataset.status;
+
+          titleEl.textContent = `# ${item}`;
+          urlEl.textContent = url || '—';
+          badgeEl.textContent = type === 'STORED' ? '[STORED SECRET]' : '[DERIVED v3]';
+          appendLog(`• selected ${item} (${url || 'no url'}) — ${status}`);
+        });
+      });
+
+      document.getElementById('btn-copy-old').addEventListener('click', () => {
+        appendLog('✓ copied masked STORED password to clipboard (auto-clear 15s)', 'text-secondary-fixed-dim');
+      });
+
+      document.getElementById('btn-copy-new').addEventListener('click', () => {
+        appendLog('✓ copied masked DERIVED v3 candidate to clipboard (auto-clear 15s)', 'text-tertiary-dim');
+      });
+
+      document.getElementById('btn-open-site').addEventListener('click', () => {
+        appendLog(`• opened ${urlEl.textContent} externally in default browser`, 'text-primary');
+      });
+
+      document.getElementById('btn-confirm-changed').addEventListener('click', () => {
+        chkRemove.disabled = false;
+        chkRemove.checked = true;
+        appendLog(`✓ confirmed password rotation on ${urlEl.textContent}; step 4 unlocked`, 'text-tertiary-dim');
+      });
+
+      document.getElementById('btn-run-cmd').addEventListener('click', () => {
+        const val = document.getElementById('cmd-input').value.trim();
+        if (val) {
+          appendLog(`$ ${val} — ok (sanitized)`, 'text-primary');
+        }
+      });
+    })();
+  </script>
+</body></html>

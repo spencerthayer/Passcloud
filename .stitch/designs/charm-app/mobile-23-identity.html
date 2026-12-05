@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Derived identity editor</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#480019",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary": "#b5a0ff",
+            "surface-container": "#191921",
+            "surface": "#0d0e14",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-surface-variant": "#acaab3",
+            "primary-dim": "#7d55f6",
+            "on-primary-container": "#270072",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-fixed": "#ffc2cb",
+            "error-dim": "#d73357",
+            "surface-container-highest": "#25252f",
+            "secondary": "#ff6c8f",
+            "outline": "#76747d",
+            "inverse-surface": "#fcf8ff",
+            "surface-container-low": "#13131a",
+            "surface-tint": "#b5a0ff",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary-fixed-variant": "#31008b",
+            "on-primary": "#340091",
+            "surface-container-high": "#1f1f28",
+            "on-error-container": "#ffb2b9",
+            "surface-variant": "#25252f",
+            "primary-container": "#a88fff",
+            "error-container": "#a70138",
+            "tertiary-dim": "#63f0aa",
+            "surface-container-lowest": "#000000",
+            "on-secondary-fixed": "#6e002a",
+            "outline-variant": "#48474f",
+            "on-tertiary": "#006a42",
+            "primary-fixed-dim": "#9c7eff",
+            "primary-fixed": "#a88fff",
+            "inverse-primary": "#673cdf",
+            "on-tertiary-container": "#00603c",
+            "tertiary-fixed-dim": "#63f0aa",
+            "error": "#ff6e84",
+            "secondary-dim": "#ff6c8f",
+            "secondary-container": "#9b0b40",
+            "tertiary": "#ceffdf",
+            "on-surface": "#f5f2fc",
+            "tertiary-container": "#73ffb7",
+            "on-tertiary-fixed": "#004b2e",
+            "on-primary-fixed": "#000000",
+            "tertiary-fixed": "#73ffb7",
+            "on-background": "#f5f2fc",
+            "surface-bright": "#2b2b36",
+            "background": "#0d0e14",
+            "on-error": "#490013",
+            "surface-dim": "#0d0e14",
+            "inverse-on-surface": "#55545d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-tui {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .pill-gradient {
+      background: linear-gradient(90deg, #ff6c8f 0%, #7d55f6 100%);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex justify-center">
+<!-- Mobile PWA Frame (390x844 target) -->
+<div class="w-full max-w-[390px] min-h-screen flex flex-col bg-surface relative">
+<!-- Top Bar -->
+<header class="sticky top-0 z-40 bg-surface-container-low/95 backdrop-blur-sm px-3 pt-2.5 pb-2">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 flex items-center gap-1 rounded border border-outline-variant text-xs font-medium text-on-surface hover:bg-surface-variant active:scale-95 transition-transform duration-150" onclick="showToast('← Returning to Vault')" type="button">
+<span>← Vault</span>
+</button>
+<div class="flex items-center gap-1.5">
+<span class="pill-gradient text-on-primary-fixed font-headline text-sm font-bold px-2.5 py-0.5 rounded-full tracking-tight">
+            Passcloud
+          </span>
+</div>
+</div>
+<!-- Compact Breadcrumb -->
+<div class="mt-1.5 px-1 flex items-center justify-between text-[11px] text-on-surface-variant truncate">
+<span class="truncate">Personal › example.com › <span class="text-primary font-semibold">Derived identity</span></span>
+</div>
+</header>
+<!-- Main Scrolling Body -->
+<main class="flex-1 px-3 py-2.5 space-y-2.5 overflow-y-auto no-scrollbar pb-20">
+<!-- 1. Record Header Card -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="flex items-start justify-between gap-2">
+<div class="space-y-0.5">
+<h1 class="text-sm font-bold text-on-surface tracking-tight">
+              Derived identity • example.com
+            </h1>
+<p class="text-[11px] text-on-surface-variant">Per-field Derived (versioned recipe) or Stored metadata</p>
+</div>
+<span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-secondary/60 text-secondary bg-secondary-container/20">
+            THROW-AWAY RECORD
+          </span>
+</div>
+<!-- Compact Action Row -->
+<div class="pt-1">
+<button class="w-full min-h-[44px] px-3 rounded border border-primary-dim/70 bg-surface-container text-primary text-xs font-medium flex items-center justify-between hover:bg-surface-variant active:scale-[0.99] transition-transform duration-150" id="regen-btn" onclick="toggleRegenConfirm()" type="button">
+<span>Regenerate (counter <span id="counter-curr">1</span> → <span id="counter-next">2</span>)</span>
+<span class="text-[11px] text-on-surface-variant">↻</span>
+</button>
+<!-- Inline Confirmation -->
+<div class="hidden mt-2 p-2.5 rounded border border-secondary/70 bg-surface-container space-y-2" id="regen-confirm">
+<p class="text-[11px] text-on-surface">
+              Increment recipe counter? Existing derived values for counter <span class="text-primary font-bold">1</span> will change.
+            </p>
+<div class="flex items-center gap-2">
+<button class="flex-1 min-h-[44px] rounded border border-secondary text-secondary text-xs font-bold hover:bg-secondary-container/30 active:scale-95 transition-transform" onclick="confirmRegen()" type="button">
+                Confirm 1 → 2
+              </button>
+<button class="flex-1 min-h-[44px] rounded border border-outline-variant text-on-surface-variant text-xs hover:bg-surface-variant active:scale-95 transition-transform" onclick="toggleRegenConfirm()" type="button">
+                Cancel
+              </button>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Stacked Derived Identity Fields -->
+<section class="space-y-2.5">
+<!-- Field: Derived username -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Derived username</span>
+<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-tertiary-dim/60 text-tertiary-dim">
+              DERIVED v3
+            </span>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+            example.com • counter <span class="recipe-counter">1</span>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<code class="flex-1 text-xs text-on-surface bg-surface-container px-2.5 py-2.5 rounded border border-outline-variant/70 truncate" data-masked="••••••••••••" data-revealed="velvet.otter.94" data-state="masked" id="val-username">••••••••••••</code>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant text-xs text-primary hover:bg-surface-variant active:scale-95 transition-transform" onclick="toggleReveal('val-username', this)" type="button">
+              Reveal
+            </button>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant text-xs text-on-surface hover:bg-surface-variant active:scale-95 transition-transform" onclick="copyField('val-username', this)" type="button">
+              Copy
+            </button>
+</div>
+</div>
+<!-- Field: Email local part + Email domain + Hint box -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2.5">
+<!-- Email local part -->
+<div class="space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Email local part</span>
+<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-tertiary-dim/60 text-tertiary-dim">IDENTITY v1</span>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+              example.com • counter <span class="recipe-counter">1</span>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<code class="flex-1 text-xs text-on-surface bg-surface-container px-2.5 py-2.5 rounded border border-outline-variant/70 truncate" data-masked="••••••••••••" data-revealed="k9x2m7p4.ex" data-state="masked" id="val-email-local">••••••••••••</code>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant text-xs text-primary hover:bg-surface-variant active:scale-95 transition-transform" onclick="toggleReveal('val-email-local', this)" type="button">
+                Reveal
+              </button>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant text-xs text-on-surface hover:bg-surface-variant active:scale-95 transition-transform" onclick="copyField('val-email-local', this)" type="button">
+                Copy
+              </button>
+</div>
+</div>
+<!-- Email domain (immediately below) -->
+<div class="pt-2 border-t border-outline-variant/60 space-y-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Email domain</span>
+<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-primary/60 text-primary">
+                STORED METADATA
+              </span>
+</div>
+<div class="text-xs text-on-surface bg-surface-container px-2.5 py-2 rounded border border-outline-variant/70">
+              aliases.example
+            </div>
+</div>
+<!-- Explicit hint box -->
+<div class="p-2.5 rounded border border-outline-variant bg-surface text-[11px] text-on-surface-variant leading-relaxed">
+            Generating a local part <span class="text-on-surface font-semibold">DOES NOT</span> provision an email alias or verify mailbox delivery.
+          </div>
+</div>
+<!-- Field: Birthday (synthetic) -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Birthday (synthetic)</span>
+<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-tertiary-dim/60 text-tertiary-dim">IDENTITY v1</span>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+            example.com • counter <span class="recipe-counter">1</span>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<code class="flex-1 text-xs text-on-surface bg-surface-container px-2.5 py-2.5 rounded border border-outline-variant/70 truncate" data-masked="••••••••••••" data-revealed="1992-08-14" data-state="masked" id="val-birthday">••••••••••••</code>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant text-xs text-primary hover:bg-surface-variant active:scale-95 transition-transform" onclick="toggleReveal('val-birthday', this)" type="button">
+              Reveal
+            </button>
+</div>
+</div>
+<!-- Field: Postal code -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Postal code</span>
+<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-tertiary-dim/60 text-tertiary-dim">IDENTITY v1</span>
+</div>
+<div class="text-[11px] text-on-surface-variant">
+            example.com • counter <span class="recipe-counter">1</span>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<code class="flex-1 text-xs text-on-surface bg-surface-container px-2.5 py-2.5 rounded border border-outline-variant/70 truncate" data-masked="••••••••••••" data-revealed="94107" data-state="masked" id="val-postal">••••••••••••</code>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant text-xs text-primary hover:bg-surface-variant active:scale-95 transition-transform" onclick="toggleReveal('val-postal', this)" type="button">
+              Reveal
+            </button>
+</div>
+</div>
+</section>
+<!-- 3. Optional Stored Identity Fields -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="space-y-1">
+<h2 class="text-xs font-bold text-on-surface">Optional stored identity fields</h2>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+            Not all fields derive from master automatically. Stored confidential fields require a Stored secret warning.
+          </p>
+</div>
+<button class="w-full min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-left text-xs text-primary font-medium flex items-center justify-between hover:bg-surface-variant active:scale-[0.99] transition-transform" id="stored-disclosure-btn" onclick="toggleStoredFields()" type="button">
+<span id="stored-disclosure-label">▶ Add stored field (Note, Phone, Custom)</span>
+</button>
+<div class="hidden pt-1 space-y-2" id="stored-disclosure-panel">
+<div class="p-2 rounded border border-secondary/50 bg-surface text-[11px] text-secondary">
+            ! Stored secret warning: values added here are encrypted in vault, not derived.
+          </div>
+<div class="grid grid-cols-3 gap-2">
+<button class="min-h-[44px] rounded border border-outline-variant text-xs text-on-surface hover:bg-surface-variant active:scale-95 transition-transform" onclick="showToast('+ Note field staged')" type="button">+ Note</button>
+<button class="min-h-[44px] rounded border border-outline-variant text-xs text-on-surface hover:bg-surface-variant active:scale-95 transition-transform" onclick="showToast('+ Phone field staged')" type="button">+ Phone</button>
+<button class="min-h-[44px] rounded border border-outline-variant text-xs text-on-surface hover:bg-surface-variant active:scale-95 transition-transform" onclick="showToast('+ Custom field staged')" type="button">+ Custom</button>
+</div>
+</div>
+</section>
+<!-- 4. Metadata immediately following fields -->
+<div class="px-1 py-1 text-[11px] text-on-surface-variant text-center">Identity v1 • counter <span class="recipe-counter">1</span> • demo data only</div>
+</main>
+<!-- Footer (Single row, 4 full-word tap targets, min 44px height) -->
+<footer class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-40 bg-surface-container-low/95 backdrop-blur-sm px-3 py-2">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-1 rounded border border-primary bg-primary-container text-on-primary-container text-[11px] font-bold flex items-center justify-center text-center leading-tight active:scale-95 transition-transform" onclick="showToast('✓ Identity saved (v3 • counter ' + currentCounter + ')')" type="button">
+          Save identity
+        </button>
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container text-on-surface text-[11px] font-medium flex items-center justify-center text-center leading-tight hover:bg-surface-variant active:scale-95 transition-transform" onclick="copyDirect('velvet.otter.94', 'Username')" type="button">
+          Copy user
+        </button>
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container text-on-surface text-[11px] font-medium flex items-center justify-center text-center leading-tight hover:bg-surface-variant active:scale-95 transition-transform" onclick="copyDirect('k9x2m7p4.ex@aliases.example', 'Email')" type="button">
+          Copy email
+        </button>
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container text-primary text-[11px] font-medium flex items-center justify-center text-center leading-tight hover:bg-surface-variant active:scale-95 transition-transform" onclick="toggleCommands()" type="button">
+          Commands
+        </button>
+</div>
+</footer>
+<!-- TUI Command Palette Overlay -->
+<div class="hidden fixed inset-0 z-50 bg-surface-container-lowest/80 flex items-end justify-center p-3" id="commands-modal">
+<div class="w-full max-w-[366px] border border-primary rounded-lg bg-surface-container-low p-3 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">Commands</span>
+<button class="min-h-[44px] px-2 text-xs text-on-surface-variant hover:text-on-surface" onclick="toggleCommands()" type="button">[esc]</button>
+</div>
+<div class="space-y-1 text-xs">
+<button class="w-full min-h-[44px] px-2.5 rounded border border-outline-variant text-left flex justify-between items-center hover:bg-surface-variant" onclick="toggleCommands(); showToast('Copied full JSON recipe')" type="button">
+<span>Export v3 recipe JSON</span><span class="text-on-surface-variant">e</span>
+</button>
+<button class="w-full min-h-[44px] px-2.5 rounded border border-outline-variant text-left flex justify-between items-center hover:bg-surface-variant" onclick="toggleCommands(); toggleRegenConfirm()" type="button">
+<span>Regenerate counter</span><span class="text-on-surface-variant">r</span>
+</button>
+</div>
+</div>
+</div>
+<!-- TUI Status Toast -->
+<div class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded border border-tertiary-dim bg-surface-container text-tertiary-dim text-xs font-medium whitespace-nowrap" id="tui-toast">
+</div>
+</div>
+<script>
+    let currentCounter = 1;
+
+    function toggleReveal(id, btn) {
+      const el = document.getElementById(id);
+      const isMasked = el.getAttribute('data-state') === 'masked';
+      if (isMasked) {
+        el.textContent = el.getAttribute('data-revealed');
+        el.setAttribute('data-state', 'revealed');
+        btn.textContent = 'Hide';
+      } else {
+        el.textContent = el.getAttribute('data-masked');
+        el.setAttribute('data-state', 'masked');
+        btn.textContent = 'Reveal';
+      }
+    }
+
+    function copyField(id, btn) {
+      const el = document.getElementById(id);
+      const val = el.getAttribute('data-revealed');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('text-tertiary-dim', 'border-tertiary-dim');
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove('text-tertiary-dim', 'border-tertiary-dim');
+      }, 1200);
+    }
+
+    function copyDirect(val, label) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      showToast('✓ ' + label + ' copied');
+    }
+
+    function toggleRegenConfirm() {
+      const box = document.getElementById('regen-confirm');
+      box.classList.toggle('hidden');
+    }
+
+    function confirmRegen() {
+      currentCounter += 1;
+      document.getElementById('counter-curr').textContent = currentCounter;
+      document.getElementById('counter-next').textContent = currentCounter + 1;
+      document.querySelectorAll('.recipe-counter').forEach(el => {
+        el.textContent = currentCounter;
+      });
+      toggleRegenConfirm();
+      showToast('↻ Counter incremented to ' + currentCounter);
+    }
+
+    function toggleStoredFields() {
+      const panel = document.getElementById('stored-disclosure-panel');
+      const label = document.getElementById('stored-disclosure-label');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      label.textContent = isHidden
+        ? '▼ Add stored field (Note, Phone, Custom)'
+        : '▶ Add stored field (Note, Phone, Custom)';
+    }
+
+    function toggleCommands() {
+      document.getElementById('commands-modal').classList.toggle('hidden');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('tui-toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 1800);
+    }
+  </script>
+</body></html>

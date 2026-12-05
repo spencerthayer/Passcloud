@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Git &amp; folder setup — Passcloud</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-lowest": "#000000",
+            "inverse-surface": "#fcf8ff",
+            "primary": "#b5a0ff",
+            "tertiary-fixed": "#73ffb7",
+            "secondary-dim": "#ff6c8f",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary": "#340091",
+            "error-dim": "#d73357",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-container-high": "#1f1f28",
+            "surface-bright": "#2b2b36",
+            "outline": "#76747d",
+            "surface-tint": "#b5a0ff",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-dim": "#0d0e14",
+            "on-background": "#f5f2fc",
+            "tertiary-dim": "#63f0aa",
+            "on-primary-container": "#270072",
+            "on-surface-variant": "#acaab3",
+            "error-container": "#a70138",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-secondary": "#480019",
+            "secondary-fixed": "#ffc2cb",
+            "on-tertiary": "#006a42",
+            "primary-fixed": "#a88fff",
+            "on-primary-fixed": "#000000",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-container": "#9b0b40",
+            "secondary": "#ff6c8f",
+            "primary-dim": "#7d55f6",
+            "on-error-container": "#ffb2b9",
+            "surface": "#0d0e14",
+            "surface-container-low": "#13131a",
+            "secondary-fixed-dim": "#ffadbb",
+            "primary-fixed-dim": "#9c7eff",
+            "error": "#ff6e84",
+            "on-secondary-fixed": "#6e002a",
+            "on-surface": "#f5f2fc",
+            "background": "#0d0e14",
+            "on-tertiary-container": "#00603c",
+            "outline-variant": "#48474f",
+            "surface-variant": "#25252f",
+            "tertiary": "#ceffdf",
+            "surface-container-highest": "#25252f",
+            "inverse-primary": "#673cdf",
+            "primary-container": "#a88fff",
+            "surface-container": "#191921",
+            "on-primary-fixed-variant": "#31008b",
+            "on-error": "#490013",
+            "tertiary-container": "#73ffb7",
+            "inverse-on-surface": "#55545d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    /* Custom subtle scrollbar for TUI */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center antialiased selection:bg-primary-dim selection:text-on-surface">
+<!-- 390x844 Mobile PWA Container -->
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col p-3 gap-2.5 overflow-x-hidden">
+<!-- Top Header: Compact Breadcrumb Header -->
+<header class="flex flex-col gap-1.5 border border-outline-variant rounded-lg bg-surface-container-low px-2.5 py-2">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-primary text-xs font-medium flex items-center gap-1 active:scale-95 transition-transform hover:border-primary" onclick="window.history.back()" type="button">
+<span>← Sync</span>
+</button>
+<span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant px-0.5">
+<span class="truncate">Personal › Sync › <span class="text-on-surface font-medium">Git &amp; folder</span></span>
+<span class="text-tertiary-dim shrink-0">● ready</span>
+</div>
+</header>
+<!-- Main Scrolling Body -->
+<main class="flex flex-col gap-2.5">
+<!-- Section 1: Git Connection Form -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-[11px] font-bold">
+            1. Git Connection
+          </span>
+<span class="text-[11px] text-on-surface-variant">HTTPS / SSH</span>
+</div>
+<!-- HTTPS Remote Input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="remote-url">HTTPS remote</label>
+<input class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-2 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="remote-url" type="url" value="https://git.example.com/me/vault.git"/>
+</div>
+<!-- Branch Input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="branch-name">Branch</label>
+<input class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-2 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="branch-name" type="text" value="main"/>
+</div>
+<!-- Auth Selector -->
+<div class="flex flex-col gap-1.5">
+<span class="text-[11px] text-on-surface-variant">Authentication</span>
+<div class="flex flex-col gap-1.5">
+<!-- Token Option (Selected) -->
+<button class="min-h-[44px] w-full px-2.5 py-2 rounded border border-primary bg-surface-container text-left flex items-center justify-between text-xs active:scale-95 transition-transform" id="auth-token-btn" onclick="selectAuth('token')" type="button">
+<span class="flex items-center gap-2 text-on-surface font-medium">
+<span class="text-primary">(●)</span>
+<span>Token</span>
+</span>
+<span class="px-1.5 py-0.5 rounded border border-tertiary-dim text-tertiary-dim text-[10px]">Valid format</span>
+</button>
+<!-- Masked Token Input -->
+<div class="pl-3 border-l border-primary/50 flex flex-col gap-1" id="token-input-wrap">
+<input aria-label="Access token" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-2 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="token-value" type="password" value="••••••••••••••"/>
+</div>
+<!-- SSH Option -->
+<button class="min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container-lowest text-left flex items-center justify-between text-xs active:scale-95 transition-transform" id="auth-ssh-btn" onclick="selectAuth('ssh')" type="button">
+<span class="flex items-center gap-2 text-on-surface-variant">
+<span>( )</span>
+<span>SSH (native desktop supported)</span>
+</span>
+</button>
+</div>
+</div>
+<!-- Test Connection Button -->
+<button class="min-h-[44px] w-full rounded border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform hover:bg-surface-container-high" id="test-conn-btn" onclick="runTestConnection()" type="button">
+<span>Test connection</span>
+</button>
+<!-- Device-local Credential Note -->
+<div class="border border-outline-variant/70 rounded bg-surface-container-lowest px-2.5 py-2 text-[11px] text-on-surface-variant leading-relaxed">
+<span class="text-secondary font-semibold">Note:</span> Sync credentials stored encrypted on THIS device, never in URL or shared repo.
+        </div>
+</section>
+<!-- Section 2: Repository Layout & Opaque Tree -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-[11px] font-bold">
+            2. Repository Layout
+          </span>
+<span class="text-[11px] text-tertiary-dim">opaque tree</span>
+</div>
+<!-- Toggle / Radio Options -->
+<div class="flex flex-col gap-1.5">
+<button class="min-h-[44px] w-full px-2.5 py-2 rounded border border-primary bg-surface-container text-left flex items-center gap-2 text-xs text-on-surface font-medium active:scale-95 transition-transform" id="layout-shared-btn" onclick="selectLayout('shared')" type="button">
+<span class="text-primary">(●)</span>
+<span>Shared repository (per-vault folders)</span>
+</button>
+<button class="min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container-lowest text-left flex items-center gap-2 text-xs text-on-surface-variant active:scale-95 transition-transform" id="layout-separate-btn" onclick="selectLayout('separate')" type="button">
+<span>( )</span>
+<span>Separate repository</span>
+</button>
+</div>
+<!-- Short Opaque File Tree Preview -->
+<div class="border border-outline-variant rounded bg-surface-container-lowest p-2.5 text-xs leading-snug overflow-x-auto">
+<div class="text-[10px] text-on-surface-variant mb-1">Tree preview:</div>
+<pre class="text-on-surface text-[11px] leading-relaxed"><span class="text-primary">vault-id/</span>
+  <span class="text-tertiary-dim">vault.json</span>
+  <span class="text-primary">items/</span>
+    <span class="text-on-surface-variant">opaque-id.pc</span></pre>
+</div>
+<!-- Commit Metadata Disclosure Box -->
+<div class="border border-outline-variant/70 rounded bg-surface-container-lowest px-2.5 py-2 text-[11px] text-on-surface-variant leading-relaxed">
+<span class="text-primary font-semibold">Metadata:</span> Item counts, file sizes, timing and git history remain visible; item contents encrypted.
+        </div>
+</section>
+<!-- Section 3: Folder Alternative -->
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-[11px] font-bold">
+            3. Folder Alternative
+          </span>
+<span class="text-[11px] text-on-surface-variant">local / drive</span>
+</div>
+<div class="flex flex-col gap-2">
+<button class="min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container text-on-surface text-xs font-medium text-left flex items-center justify-between active:scale-95 transition-transform hover:border-primary" type="button">
+<span>Choose existing encrypted vault folder</span>
+<span class="text-primary">→</span>
+</button>
+<button class="min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container text-on-surface text-xs font-medium text-left flex items-center justify-between active:scale-95 transition-transform hover:border-primary" type="button">
+<span>Create new folder</span>
+<span class="text-primary">+</span>
+</button>
+</div>
+<div class="text-[11px] text-tertiary-dim px-0.5">
+          ✓ No password destructive overwrite.
+        </div>
+</section>
+</main>
+<!-- Footer: Single Row of 44px Tap-Target Action Buttons -->
+<footer class="border border-outline-variant rounded-lg bg-surface-container-low p-1.5 mt-0.5">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface text-xs font-medium flex items-center justify-center active:scale-95 transition-transform hover:border-primary" onclick="runTestConnection()" type="button">
+          Test
+        </button>
+<button class="min-h-[44px] rounded border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform hover:bg-surface-container-high" id="save-btn" onclick="runSave()" type="button">
+          Save
+        </button>
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center active:scale-95 transition-transform hover:border-primary hover:text-on-surface" type="button">
+          Commands
+        </button>
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center active:scale-95 transition-transform hover:border-primary hover:text-on-surface" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    function selectAuth(type) {
+      const tokenBtn = document.getElementById('auth-token-btn');
+      const sshBtn = document.getElementById('auth-ssh-btn');
+      const tokenWrap = document.getElementById('token-input-wrap');
+
+      if (type === 'token') {
+        tokenBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-primary bg-surface-container text-left flex items-center justify-between text-xs active:scale-95 transition-transform";
+        tokenBtn.querySelector('span:first-child').innerHTML = '<span class="text-primary">(●)</span><span class="text-on-surface font-medium">Token</span>';
+        sshBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container-lowest text-left flex items-center justify-between text-xs active:scale-95 transition-transform";
+        sshBtn.querySelector('span:first-child').innerHTML = '<span>( )</span><span class="text-on-surface-variant">SSH (native desktop supported)</span>';
+        tokenWrap.classList.remove('hidden');
+      } else {
+        sshBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-primary bg-surface-container text-left flex items-center justify-between text-xs active:scale-95 transition-transform";
+        sshBtn.querySelector('span:first-child').innerHTML = '<span class="text-primary">(●)</span><span class="text-on-surface font-medium">SSH (native desktop supported)</span>';
+        tokenBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container-lowest text-left flex items-center justify-between text-xs active:scale-95 transition-transform";
+        tokenBtn.querySelector('span:first-child').innerHTML = '<span>( )</span><span class="text-on-surface-variant">Token</span>';
+        tokenWrap.classList.add('hidden');
+      }
+    }
+
+    function selectLayout(mode) {
+      const sharedBtn = document.getElementById('layout-shared-btn');
+      const separateBtn = document.getElementById('layout-separate-btn');
+
+      if (mode === 'shared') {
+        sharedBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-primary bg-surface-container text-left flex items-center gap-2 text-xs text-on-surface font-medium active:scale-95 transition-transform";
+        sharedBtn.querySelector('span:first-child').className = "text-primary";
+        sharedBtn.querySelector('span:first-child').textContent = "(●)";
+        separateBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container-lowest text-left flex items-center gap-2 text-xs text-on-surface-variant active:scale-95 transition-transform";
+        separateBtn.querySelector('span:first-child').className = "";
+        separateBtn.querySelector('span:first-child').textContent = "( )";
+      } else {
+        separateBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-primary bg-surface-container text-left flex items-center gap-2 text-xs text-on-surface font-medium active:scale-95 transition-transform";
+        separateBtn.querySelector('span:first-child').className = "text-primary";
+        separateBtn.querySelector('span:first-child').textContent = "(●)";
+        sharedBtn.className = "min-h-[44px] w-full px-2.5 py-2 rounded border border-outline-variant bg-surface-container-lowest text-left flex items-center gap-2 text-xs text-on-surface-variant active:scale-95 transition-transform";
+        sharedBtn.querySelector('span:first-child').className = "";
+        sharedBtn.querySelector('span:first-child').textContent = "( )";
+      }
+    }
+
+    function runTestConnection() {
+      const btn = document.getElementById('test-conn-btn');
+      btn.innerHTML = '<span class="text-tertiary-dim">✓ Connection verified (TLS 1.3)</span>';
+      setTimeout(() => {
+        btn.innerHTML = '<span>Test connection</span>';
+      }, 2200);
+    }
+
+    function runSave() {
+      const btn = document.getElementById('save-btn');
+      btn.textContent = 'Saved ✓';
+      setTimeout(() => {
+        btn.textContent = 'Save';
+      }, 1800);
+    }
+  </script>
+</body></html>

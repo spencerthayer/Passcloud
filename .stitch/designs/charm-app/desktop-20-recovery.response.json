@@ -1,0 +1,193 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "17006108159558465158",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/fbbca9d0a74a491caff56a3effb8e0b5",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/fbbca9d0a74a491caff56a3effb8e0b5:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/620f0cfbf5af49c493d090227d9b59df",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/620f0cfbf5af49c493d090227d9b59df:download",
+              "mimeType": "text/html"
+            },
+            "id": "cccdcb8727594b3697ed83949610696d",
+            "generatedBy": "HatterAgent",
+            "width": "2560",
+            "height": "2048",
+            "title": "Passcloud — Compact Error Recovery & Empty States",
+            "prompt": "Apply two targeted copy-only edits without changing any layout, spacing, colors, or Charm TUI styling:\n1. In the bottom-right footer bar, replace \"ctrl+c quit\" with \"L lock\".\n2. In the \"Inline State Reference Strip\" under \"4. Invalid recipe\", replace \"Invalid recipe: length must be 8-64 when no-repeat is enabled\" with \"Invalid recipe: Enable at least one character set\".\nKeep all other content, including the wrong-master-or-damage uncertainty (\"Wrong master password or damaged file; existing data has not been changed\") and all other states/controls, completely untouched.",
+            "name": "projects/15698330418037271002/screens/cccdcb8727594b3697ed83949610696d",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "surface_container_low": "#13131a",
+                "on_secondary_container": "#ffd0d6",
+                "primary": "#b5a0ff",
+                "secondary": "#ff6c8f",
+                "secondary_container": "#9b0b40",
+                "on_secondary_fixed_variant": "#9f1042",
+                "inverse_primary": "#673cdf",
+                "tertiary_fixed": "#73ffb7",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary": "#480019",
+                "primary_dim": "#7d55f6",
+                "surface_dim": "#0d0e14",
+                "surface_tint": "#b5a0ff",
+                "error_dim": "#d73357",
+                "on_surface_variant": "#acaab3",
+                "on_error": "#490013",
+                "on_primary": "#340091",
+                "outline_variant": "#48474f",
+                "secondary_dim": "#ff6c8f",
+                "surface": "#0d0e14",
+                "surface_container_highest": "#25252f",
+                "on_primary_container": "#270072",
+                "primary_container": "#a88fff",
+                "secondary_fixed": "#ffc2cb",
+                "secondary_fixed_dim": "#ffadbb",
+                "surface_container_high": "#1f1f28",
+                "on_secondary_fixed": "#6e002a",
+                "primary_fixed_dim": "#9c7eff",
+                "surface_container_lowest": "#000000",
+                "surface_variant": "#25252f",
+                "background": "#0d0e14",
+                "on_primary_fixed": "#000000",
+                "on_background": "#f5f2fc",
+                "outline": "#76747d",
+                "tertiary_dim": "#63f0aa",
+                "error": "#ff6e84",
+                "inverse_surface": "#fcf8ff",
+                "on_surface": "#f5f2fc",
+                "on_error_container": "#ffb2b9",
+                "tertiary": "#ceffdf",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_tertiary_container": "#00603c",
+                "primary_fixed": "#a88fff",
+                "on_primary_fixed_variant": "#31008b",
+                "on_tertiary": "#006a42",
+                "surface_container": "#191921",
+                "surface_bright": "#2b2b36",
+                "tertiary_container": "#73ffb7",
+                "inverse_on_surface": "#55545d",
+                "on_tertiary_fixed_variant": "#006b43",
+                "error_container": "#a70138"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "DESKTOP",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "error_dim": "#d73357",
+                    "inverse_on_surface": "#55545d",
+                    "on_background": "#f5f2fc",
+                    "surface_container_highest": "#25252f",
+                    "primary": "#b5a0ff",
+                    "tertiary_container": "#73ffb7",
+                    "surface_tint": "#b5a0ff",
+                    "on_tertiary_fixed": "#004b2e",
+                    "error_container": "#a70138",
+                    "on_secondary": "#480019",
+                    "on_tertiary": "#006a42",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_error": "#490013",
+                    "surface_container_high": "#1f1f28",
+                    "on_primary_container": "#270072",
+                    "primary_fixed": "#a88fff",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "secondary": "#ff6c8f",
+                    "on_tertiary_container": "#00603c",
+                    "on_error_container": "#ffb2b9",
+                    "surface_variant": "#25252f",
+                    "surface_bright": "#2b2b36",
+                    "surface": "#0d0e14",
+                    "on_primary": "#340091",
+                    "primary_fixed_dim": "#9c7eff",
+                    "error": "#ff6e84",
+                    "inverse_surface": "#fcf8ff",
+                    "primary_container": "#a88fff",
+                    "tertiary_dim": "#63f0aa",
+                    "on_secondary_fixed": "#6e002a",
+                    "outline_variant": "#48474f",
+                    "outline": "#76747d",
+                    "on_primary_fixed": "#000000",
+                    "on_surface": "#f5f2fc",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "surface_container_low": "#13131a",
+                    "secondary_container": "#9b0b40",
+                    "tertiary_fixed": "#73ffb7",
+                    "secondary_fixed": "#ffc2cb",
+                    "surface_container_lowest": "#000000",
+                    "on_surface_variant": "#acaab3",
+                    "background": "#0d0e14",
+                    "secondary_dim": "#ff6c8f",
+                    "tertiary": "#ceffdf",
+                    "surface_dim": "#0d0e14",
+                    "primary_dim": "#7d55f6",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_container": "#191921",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "inverse_primary": "#673cdf"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated **Passcloud — Compact Error Recovery & Empty States** (`Passcloud — Compact Error Recovery & Empty States`) with the requested recovery helper copy while keeping the compact layout, Charm TUI styling, and all existing safeguards untouched:\n\n- **Footer Keybinding**: Replaced `ctrl+c quit` with `L lock` in the bottom-right status bar.\n- **Invalid Recipe Example**: Updated `4. Invalid recipe` in the Inline State Reference Strip to `Invalid recipe: Enable at least one character set`.\n- **Preserved Safeguards**: Kept the wrong-master-or-damage uncertainty (`Wrong master password or damaged file; existing data has not been changed`) and all recovery/empty-state controls intact."
+    },
+    {
+      "suggestion": "Review the mobile error recovery screen"
+    },
+    {
+      "suggestion": "Check other screens for ctrl+c quit"
+    }
+  ]
+}

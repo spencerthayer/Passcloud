@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — TUI Password Workbench</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#9b0b40",
+            "on-secondary": "#480019",
+            "on-surface": "#f5f2fc",
+            "on-primary": "#340091",
+            "surface-container-low": "#13131a",
+            "primary": "#b5a0ff",
+            "secondary-fixed-dim": "#ffadbb",
+            "surface-bright": "#2b2b36",
+            "on-error": "#490013",
+            "on-background": "#f5f2fc",
+            "on-secondary-fixed": "#6e002a",
+            "error-dim": "#d73357",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-dim": "#ff6c8f",
+            "error": "#ff6e84",
+            "on-tertiary-container": "#00603c",
+            "on-surface-variant": "#c4c2cc",
+            "outline-variant": "#48474f",
+            "tertiary-dim": "#63f0aa",
+            "on-tertiary-fixed": "#004b2e",
+            "on-tertiary": "#006a42",
+            "primary-dim": "#7d55f6",
+            "on-primary-container": "#270072",
+            "error-container": "#a70138",
+            "on-primary-fixed-variant": "#31008b",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-dim": "#0d0e14",
+            "inverse-surface": "#fcf8ff",
+            "background": "#0d0e14",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-error-container": "#ffb2b9",
+            "primary-fixed": "#a88fff",
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary-container": "#73ffb7",
+            "tertiary": "#ceffdf",
+            "surface-container": "#191921",
+            "inverse-on-surface": "#55545d",
+            "surface-variant": "#25252f",
+            "on-primary-fixed": "#000000",
+            "secondary": "#ff6c8f",
+            "surface-container-highest": "#25252f",
+            "surface-container-lowest": "#000000",
+            "surface": "#0d0e14",
+            "primary-fixed-dim": "#9c7eff",
+            "tertiary-fixed": "#73ffb7",
+            "outline": "#76747d",
+            "secondary-fixed": "#ffc2cb",
+            "primary-container": "#a88fff",
+            "inverse-primary": "#673cdf",
+            "surface-container-high": "#1f1f28",
+            "surface-tint": "#b5a0ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 18;
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #76747d;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface text-xs leading-tight select-none p-2">
+<div class="max-w-[1280px] w-full mx-auto flex flex-col gap-2">
+<!-- Top 32px Header -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border border-outline-variant rounded flex justify-between items-center w-full px-3 py-1">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs tracking-tight">Passcloud</span>
+<div class="flex items-center gap-1 border border-outline-variant bg-surface-container-low px-2 py-0.5 rounded text-on-surface cursor-pointer hover:border-primary">
+<span class="text-tertiary-dim">●</span>
+<span>Personal</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</div>
+<nav class="flex items-center gap-4 ml-2 font-body font-mono text-sm tracking-normal">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-on-surface-variant text-xs">
+<span class="material-symbols-outlined text-tertiary-dim" data-icon="sync">sync</span>
+<span>synced via git • 2m ago</span>
+</div>
+<button class="border border-outline-variant bg-surface-container-low hover:border-secondary text-on-surface hover:text-secondary px-2 py-0.5 rounded flex items-center gap-1 transition-none">
+<span class="material-symbols-outlined" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- Main 3-Pane Workbench (~480px intrinsic-height) -->
+<main class="flex gap-2 items-stretch">
+<!-- 1. Left Navigation (170px) -->
+<aside class="w-[170px] shrink-0 border border-outline-variant bg-surface-container-low rounded p-2 flex flex-col justify-between">
+<div class="flex flex-col gap-3">
+<!-- Views -->
+<div>
+<div class="text-[11px] text-on-surface-variant font-bold px-1.5 mb-1">VIEWS</div>
+<ul class="flex flex-col gap-0.5">
+<li class="flex justify-between items-center px-1.5 py-1 rounded bg-surface-container-highest text-primary font-bold cursor-pointer">
+<span>All</span>
+<span class="text-on-surface-variant font-normal">128</span>
+</li>
+<li class="flex justify-between items-center px-1.5 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer">
+<span>Favorites</span>
+<span>12</span>
+</li>
+<li class="flex justify-between items-center px-1.5 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer">
+<span>Recent</span>
+<span></span>
+</li>
+<li class="flex justify-between items-center px-1.5 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer">
+<span>Stored</span>
+<span class="text-secondary">3</span>
+</li>
+<li class="flex justify-between items-center px-1.5 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer">
+<span>Rotation</span>
+<span>5</span>
+</li>
+<li class="flex justify-between items-center px-1.5 py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer">
+<span>Weak</span>
+<span class="text-error">2</span>
+</li>
+</ul>
+</div>
+<!-- Tags -->
+<div>
+<div class="text-[11px] text-on-surface-variant font-bold px-1.5 mb-1">TAGS</div>
+<ul class="flex flex-col gap-0.5">
+<li class="px-1.5 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer">#work</li>
+<li class="px-1.5 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer">#finance</li>
+<li class="px-1.5 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer">#social</li>
+<li class="px-1.5 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer">#dev</li>
+</ul>
+</div>
+</div>
+<!-- Bottom Actions -->
+<div class="flex flex-col gap-1.5 pt-2 border-t border-outline-variant">
+<button class="w-full border border-primary text-primary hover:bg-surface-container-highest px-2 py-1 rounded text-left font-bold flex items-center gap-1 transition-none">
+<span>+ New Item</span>
+</button>
+<div class="flex justify-between items-center px-1.5 py-0.5 text-on-surface-variant text-[11px] cursor-pointer hover:text-on-surface">
+<span>Sort: A-Z</span>
+<span class="material-symbols-outlined" data-icon="sort">sort</span>
+</div>
+</div>
+</aside>
+<!-- 2. Central Dense List (340px) -->
+<section class="w-[340px] shrink-0 border border-outline-variant bg-surface-container-low rounded flex flex-col max-h-[520px]">
+<!-- Filter Input -->
+<div class="p-2 border-b border-outline-variant shrink-0">
+<div class="flex items-center gap-1.5 border border-outline-variant focus-within:border-primary bg-surface rounded px-2 py-1">
+<span class="text-primary font-bold">/</span>
+<input class="w-full bg-transparent border-none p-0 text-xs text-on-surface placeholder-on-surface-variant focus:ring-0 focus:outline-none" id="vault-filter" placeholder="filter or type a site" type="text"/>
+</div>
+</div>
+<!-- 16 Compact Rows (28px) -->
+<ul class="flex-1 overflow-y-auto divide-y divide-outline-variant/40" id="vault-list">
+<li class="h-[28px] px-2.5 flex items-center justify-between bg-surface-container-highest border-l-2 border-secondary text-on-surface cursor-pointer" data-name="github">
+<div class="flex items-center gap-2 truncate">
+<span class="text-secondary font-bold">›</span>
+<span class="font-bold truncate">GitHub</span>
+<span class="text-on-surface-variant text-[11px] truncate">github.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="google">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Google</span>
+<span class="text-on-surface-variant text-[11px] truncate">accounts.google.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="cloudflare">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Cloudflare</span>
+<span class="text-on-surface-variant text-[11px] truncate">dash.cloudflare.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="fastmail">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Fastmail</span>
+<span class="text-on-surface-variant text-[11px] truncate">fastmail.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="chase bank">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Chase Bank</span>
+<span class="text-on-surface-variant text-[11px] truncate">chase.com</span>
+</div>
+<span class="text-secondary text-[11px] shrink-0 flex items-center gap-1">
+<span>!</span>
+<span>stored</span>
+</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="figma">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Figma</span>
+<span class="text-on-surface-variant text-[11px] truncate">figma.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="stripe">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Stripe</span>
+<span class="text-on-surface-variant text-[11px] truncate">dashboard.stripe.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="aws console">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">AWS Console</span>
+<span class="text-on-surface-variant text-[11px] truncate">aws.amazon.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="netflix">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Netflix</span>
+<span class="text-on-surface-variant text-[11px] truncate">netflix.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="home wi-fi">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Home Wi-Fi</span>
+<span class="text-on-surface-variant text-[11px] truncate">192.168.1.1</span>
+</div>
+<span class="text-secondary text-[11px] shrink-0">stored</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="linear">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Linear</span>
+<span class="text-on-surface-variant text-[11px] truncate">linear.app</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="vercel">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Vercel</span>
+<span class="text-on-surface-variant text-[11px] truncate">vercel.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="1password backup">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">1Password Backup</span>
+<span class="text-on-surface-variant text-[11px] truncate">1password.com</span>
+</div>
+<span class="text-secondary text-[11px] shrink-0">stored</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="digitalocean">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">DigitalOcean</span>
+<span class="text-on-surface-variant text-[11px] truncate">digitalocean.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="apple id">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Apple ID</span>
+<span class="text-on-surface-variant text-[11px] truncate">appleid.apple.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+<li class="h-[28px] px-2.5 flex items-center justify-between hover:bg-surface-container text-on-surface cursor-pointer" data-name="discord">
+<div class="flex items-center gap-2 truncate">
+<span class="text-transparent">›</span>
+<span class="truncate">Discord</span>
+<span class="text-on-surface-variant text-[11px] truncate">discord.com</span>
+</div>
+<span class="text-tertiary-dim text-[11px] shrink-0">derived</span>
+</li>
+</ul>
+</section>
+<!-- 3. Right 1fr Pane — In-Place Item Editor & Templates -->
+<section class="flex-1 min-w-0 flex flex-col gap-2 items-stretch">
+<!-- Editor Header -->
+<div class="flex items-center justify-between border border-outline-variant bg-surface-container-low rounded px-3 py-1.5">
+<div class="flex items-center gap-2.5">
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold px-2 py-0.5 rounded-full text-xs">Edit Item: GitHub</span>
+<span class="border border-secondary text-secondary px-1.5 py-0.5 rounded text-[11px]">Unsaved changes</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline px-2.5 py-0.5 rounded transition-none">Cancel</button>
+<button class="border border-primary text-primary hover:bg-surface-container-highest font-bold px-3 py-0.5 rounded transition-none">Save</button>
+</div>
+</div>
+<!-- Template Chooser Strip -->
+<div class="border border-outline-variant bg-surface-container-low rounded px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+<span class="text-on-surface-variant text-[11px] mr-1 shrink-0">Template:</span>
+<button class="template-pill px-2 py-0.5 rounded border border-primary text-primary bg-surface-container-highest font-bold shrink-0">Login</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">PIN</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Security questions</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Identity</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">SSH key</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Token</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Seed</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Note</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Card</button>
+<button class="template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0">Custom</button>
+</div>
+<!-- Item Metadata Group -->
+<div class="border border-outline-variant bg-surface-container-low rounded p-2.5 flex flex-col gap-2">
+<div class="grid grid-cols-12 gap-2 items-end">
+<div class="col-span-4 flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant">Title</label>
+<input class="bg-surface border border-outline-variant focus:border-primary rounded px-2 py-1 text-xs text-on-surface focus:ring-0" type="text" value="GitHub"/>
+</div>
+<div class="col-span-4 flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant">Site</label>
+<input class="bg-surface border border-outline-variant focus:border-primary rounded px-2 py-1 text-xs text-on-surface focus:ring-0" type="text" value="github.com"/>
+</div>
+<div class="col-span-3 flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant">Tags</label>
+<input class="bg-surface border border-outline-variant focus:border-primary rounded px-2 py-1 text-xs text-primary focus:ring-0" type="text" value="#work #dev"/>
+</div>
+<div class="col-span-1 flex justify-end">
+<button class="border border-primary text-primary bg-surface-container-highest px-2 py-1 rounded flex items-center justify-center" title="Favorite">
+<span class="material-symbols-outlined" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+</div>
+</div>
+<div class="border border-outline-variant bg-surface px-2.5 py-1 rounded text-[11px] text-on-surface-variant flex items-center gap-2">
+<span class="text-secondary font-bold">!</span>
+<span>Changing title won't change recipes; recipe inputs are snapshotted</span>
+</div>
+</div>
+<!-- Ordered Fields Group -->
+<div class="border border-outline-variant bg-surface-container-low rounded p-2.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-bold text-on-surface-variant">ORDERED FIELDS (4)</span>
+<span class="text-[11px] text-on-surface-variant">↑↓ reorder • tab next</span>
+</div>
+<!-- Field 1: Username -->
+<div class="border border-outline-variant bg-surface rounded p-1.5 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-0.5 text-on-surface-variant">
+<button class="hover:text-primary px-1">↑</button>
+<button class="hover:text-primary px-1">↓</button>
+</div>
+<span class="font-bold text-on-surface">Username</span>
+<span class="text-[11px] text-on-surface-variant border border-outline-variant px-1.5 rounded">kind: Login</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center border border-outline-variant rounded overflow-hidden text-[11px]">
+<button class="px-2 py-0.5 text-on-surface-variant hover:text-on-surface">Derived</button>
+<button class="px-2 py-0.5 bg-surface-container-highest text-on-surface font-bold">Stored</button>
+</div>
+<label class="flex items-center gap-1 text-[11px] text-on-surface-variant cursor-pointer">
+<input class="rounded border-outline-variant bg-surface text-primary focus:ring-0 h-3 w-3" type="checkbox"/>
+<span>Secret</span>
+</label>
+<button class="text-on-surface-variant hover:text-error px-1">✕</button>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<input class="flex-1 bg-surface-container-low border border-outline-variant focus:border-primary rounded px-2 py-0.5 text-xs text-on-surface focus:ring-0" type="text" value="spencer"/>
+<span class="text-[11px] text-on-surface-variant shrink-0">metadata</span>
+</div>
+</div>
+<!-- Field 2: Password -->
+<div class="border border-primary/60 bg-surface rounded p-1.5 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-0.5 text-on-surface-variant">
+<button class="hover:text-primary px-1">↑</button>
+<button class="hover:text-primary px-1">↓</button>
+</div>
+<span class="font-bold text-on-surface">Password</span>
+<span class="text-[11px] text-on-surface-variant border border-outline-variant px-1.5 rounded">kind: Password</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center border border-outline-variant rounded overflow-hidden text-[11px]">
+<button class="px-2 py-0.5 bg-surface-container-highest text-tertiary-dim font-bold">Derived</button>
+<button class="px-2 py-0.5 text-on-surface-variant hover:text-on-surface">Stored</button>
+</div>
+<button class="text-on-surface-variant hover:text-error px-1">✕</button>
+</div>
+</div>
+<div class="flex items-center justify-between bg-surface-container-low border border-outline-variant rounded px-2 py-0.5 text-[11px]">
+<span class="text-tertiary-dim">v3 frozen, 16 chars • a-Z 0-9 !@# • counter 1</span>
+<button class="text-primary hover:underline">configure recipe</button>
+</div>
+</div>
+<!-- Field 3: TOTP -->
+<div class="border border-outline-variant bg-surface rounded p-1.5 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-0.5 text-on-surface-variant">
+<button class="hover:text-primary px-1">↑</button>
+<button class="hover:text-primary px-1">↓</button>
+</div>
+<span class="font-bold text-on-surface">TOTP</span>
+<span class="text-[11px] text-on-surface-variant border border-outline-variant px-1.5 rounded">kind: One-time code</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="border border-secondary text-secondary px-1.5 py-0.5 rounded text-[11px]">Stored secret</span>
+<div class="flex items-center border border-outline-variant rounded overflow-hidden text-[11px]">
+<button class="px-2 py-0.5 text-on-surface-variant hover:text-on-surface">Derived</button>
+<button class="px-2 py-0.5 bg-surface-container-highest text-secondary font-bold">Stored</button>
+</div>
+<label class="flex items-center gap-1 text-[11px] text-on-surface cursor-pointer">
+<input checked="" class="rounded border-outline-variant bg-surface text-secondary focus:ring-0 h-3 w-3" type="checkbox"/>
+<span>Secret</span>
+</label>
+<button class="text-on-surface-variant hover:text-error px-1">✕</button>
+</div>
+</div>
+<input class="bg-surface-container-low border border-outline-variant focus:border-primary rounded px-2 py-0.5 text-xs text-on-surface focus:ring-0" type="password" value="JBSWY3DPEHPK3PXP"/>
+</div>
+<!-- Field 4: Note -->
+<div class="border border-outline-variant bg-surface rounded p-1.5 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-0.5 text-on-surface-variant">
+<button class="hover:text-primary px-1">↑</button>
+<button class="hover:text-primary px-1">↓</button>
+</div>
+<span class="font-bold text-on-surface">Note</span>
+<span class="text-[11px] text-on-surface-variant border border-outline-variant px-1.5 rounded">kind: Note</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center border border-outline-variant rounded overflow-hidden text-[11px]">
+<button class="px-2 py-0.5 text-on-surface-variant hover:text-on-surface">Derived</button>
+<button class="px-2 py-0.5 bg-surface-container-highest text-on-surface font-bold">Stored</button>
+</div>
+<label class="flex items-center gap-1 text-[11px] text-on-surface-variant cursor-pointer">
+<input class="rounded border-outline-variant bg-surface text-primary focus:ring-0 h-3 w-3" type="checkbox"/>
+<span>Secret</span>
+</label>
+<button class="text-on-surface-variant hover:text-error px-1">✕</button>
+</div>
+</div>
+<input class="bg-surface-container-low border border-outline-variant focus:border-primary rounded px-2 py-0.5 text-xs text-on-surface focus:ring-0" type="text" value="Recovery codes printed, in safe."/>
+</div>
+</div>
+<!-- Footer of Editor -->
+<div class="border border-outline-variant bg-surface-container-low rounded px-3 py-1.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button class="border border-outline-variant hover:border-primary text-primary px-2.5 py-0.5 rounded transition-none">+ Add field</button>
+<span class="text-[11px] text-secondary">• 1 unsaved modification (TOTP secret)</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="border border-outline-variant text-on-surface-variant hover:text-on-surface px-2.5 py-0.5 rounded transition-none">Cancel</button>
+<button class="border border-primary text-primary hover:bg-surface-container-highest font-bold px-3 py-0.5 rounded transition-none">Save</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom 140px Terminal Dock -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border border-outline-variant rounded flex flex-col justify-between px-3 py-2">
+<!-- 3 Sanitized Activity Lines -->
+<div class="flex flex-col gap-0.5 text-xs overflow-y-auto" id="terminal-log">
+<div class="text-tertiary-dim">✓ opened editor for github.com</div>
+<div class="text-on-surface-variant">• synced vault 'personal' via git (main)</div>
+<div class="text-on-surface-variant">• rotated counter -&gt; 1 on github.com</div>
+</div>
+<!-- Editable App Command Prompt -->
+<div class="flex items-center gap-2">
+<label class="text-[11px] text-on-surface-variant shrink-0 font-bold" for="cmd-input">App command</label>
+<div class="flex-1 flex items-center gap-2 border border-outline-variant focus-within:border-primary bg-surface-container-low rounded px-2.5 py-1">
+<span class="text-primary font-bold shrink-0">personal &gt;</span>
+<input class="flex-1 bg-transparent border-none p-0 text-xs text-on-surface focus:ring-0 focus:outline-none" id="cmd-input" type="text" value="edit github"/>
+<span class="text-[11px] text-on-surface-variant hidden sm:inline">Tab: complete • ↑↓: history</span>
+<button class="border border-primary text-primary hover:bg-surface-container-highest px-2.5 py-0.5 rounded font-bold text-xs transition-none" id="cmd-run">Run</button>
+</div>
+</div>
+<!-- Compact Keybinding Status Row & Shared Footer Info -->
+<div class="flex justify-between items-center text-[11px] text-on-surface-variant pt-0.5">
+<div>
+<span class="text-on-surface font-bold">Ctrl+S</span> save •
+        <span class="text-on-surface font-bold">Esc</span> cancel •
+        <span class="text-on-surface font-bold">/</span> filter •
+        <span class="text-on-surface font-bold">?</span> help •
+        <span class="text-on-surface font-bold">L</span> lock
+      </div>
+<div>passcloud • git: main (synced) • ? help • L lock</div>
+</div>
+</footer>
+</div>
+<script>
+    // Filter central list
+    const filterInput = document.getElementById('vault-filter');
+    const listItems = document.querySelectorAll('#vault-list li');
+    filterInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      listItems.forEach(li => {
+        const name = li.getAttribute('data-name') || '';
+        li.style.display = name.includes(q) ? 'flex' : 'none';
+      });
+    });
+
+    // Select item in central list
+    listItems.forEach(li => {
+      li.addEventListener('click', () => {
+        listItems.forEach(item => {
+          item.classList.remove('bg-surface-container-highest', 'border-l-2', 'border-secondary');
+          item.querySelector('span:first-child').classList.add('text-transparent');
+          item.querySelector('span:first-child').classList.remove('text-secondary', 'font-bold');
+        });
+        li.classList.add('bg-surface-container-highest', 'border-l-2', 'border-secondary');
+        const arrow = li.querySelector('span:first-child');
+        arrow.classList.remove('text-transparent');
+        arrow.classList.add('text-secondary', 'font-bold');
+      });
+    });
+
+    // Template pill switcher
+    const pills = document.querySelectorAll('.template-pill');
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        pills.forEach(p => {
+          p.className = 'template-pill px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface shrink-0';
+        });
+        pill.className = 'template-pill px-2 py-0.5 rounded border border-primary text-primary bg-surface-container-highest font-bold shrink-0';
+      });
+    });
+
+    // Terminal dock command runner
+    const cmdInput = document.getElementById('cmd-input');
+    const cmdRun = document.getElementById('cmd-run');
+    const termLog = document.getElementById('terminal-log');
+
+    function runCommand() {
+      const val = cmdInput.value.trim();
+      if (!val) return;
+      const line = document.createElement('div');
+      line.className = 'text-tertiary-dim';
+      line.textContent = `✓ executed: ${val}`;
+      termLog.appendChild(line);
+      if (termLog.children.length > 3) {
+        termLog.removeChild(termLog.firstElementChild);
+      }
+      cmdInput.value = '';
+    }
+
+    cmdRun.addEventListener('click', runCommand);
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runCommand();
+    });
+  </script>
+</body></html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — History, rotation &amp; confirmation</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#1f1f28",
+            "secondary": "#ff6c8f",
+            "primary-fixed": "#a88fff",
+            "tertiary-dim": "#63f0aa",
+            "primary-container": "#a88fff",
+            "surface-dim": "#0d0e14",
+            "on-tertiary-container": "#00603c",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-secondary-fixed": "#6e002a",
+            "surface-container-lowest": "#000000",
+            "surface-container": "#191921",
+            "inverse-primary": "#673cdf",
+            "primary": "#b5a0ff",
+            "background": "#0d0e14",
+            "secondary-dim": "#ff6c8f",
+            "surface-variant": "#25252f",
+            "outline-variant": "#48474f",
+            "error-container": "#a70138",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-container-highest": "#25252f",
+            "secondary-container": "#9b0b40",
+            "inverse-on-surface": "#55545d",
+            "inverse-surface": "#fcf8ff",
+            "surface-container-low": "#13131a",
+            "tertiary-container": "#73ffb7",
+            "on-primary": "#340091",
+            "surface-tint": "#b5a0ff",
+            "on-tertiary-fixed": "#004b2e",
+            "on-primary-container": "#270072",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-surface-variant": "#acaab3",
+            "on-primary-fixed": "#000000",
+            "on-secondary-container": "#ffd0d6",
+            "error": "#ff6e84",
+            "on-error-container": "#ffb2b9",
+            "tertiary": "#ceffdf",
+            "surface": "#0d0e14",
+            "on-primary-fixed-variant": "#31008b",
+            "on-background": "#f5f2fc",
+            "surface-bright": "#2b2b36",
+            "tertiary-fixed": "#73ffb7",
+            "secondary-fixed": "#ffc2cb",
+            "on-tertiary": "#006a42",
+            "secondary-fixed-dim": "#ffadbb",
+            "outline": "#76747d",
+            "on-error": "#490013",
+            "primary-fixed-dim": "#9c7eff",
+            "on-secondary": "#480019",
+            "error-dim": "#d73357",
+            "on-surface": "#f5f2fc",
+            "primary-dim": "#7d55f6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["JetBrains Mono", "monospace"],
+            "display": ["JetBrains Mono", "monospace"],
+            "body": ["JetBrains Mono", "monospace"],
+            "label": ["JetBrains Mono", "monospace"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-mono min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] p-3 flex flex-col gap-2.5">
+<!-- Compact Header -->
+<header class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-3 rounded border border-outline text-on-surface text-xs font-medium flex items-center gap-1.5 hover:border-primary active:scale-95 transition-transform duration-150" type="button">
+<span>← GitHub</span>
+</button>
+<div class="px-2.5 py-1 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </div>
+</div>
+<div class="text-[11px] text-on-surface-variant px-0.5 truncate">
+        Personal › GitHub › <span class="text-primary font-semibold">History</span>
+</div>
+</header>
+<!-- 1. Rotation Confirmation Card -->
+<section class="border border-primary rounded-lg p-3 bg-surface-container-low flex flex-col gap-2.5">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-start justify-between gap-2">
+<h1 class="text-xs font-bold text-on-surface leading-snug">
+            Have you changed the password on github.com?
+          </h1>
+</div>
+<div>
+<span class="inline-block px-2 py-0.5 rounded border border-secondary text-secondary text-[10px] font-bold tracking-wide" id="pending-badge">COUNTER 3 (PENDING)</span>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+        Passcloud never assumes a site password was changed.
+      </p>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 rounded border border-tertiary-dim text-tertiary-dim text-xs font-semibold flex items-center justify-center hover:bg-surface-container active:scale-95 transition-transform duration-150" id="mark-changed-btn" type="button">
+          Mark changed
+        </button>
+<button class="min-h-[44px] px-3 rounded border border-outline text-on-surface-variant text-xs font-medium flex items-center justify-center hover:border-on-surface hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+          Cancel
+        </button>
+</div>
+</section>
+<!-- 2. Counter Comparison (Vertical phone rows) -->
+<section class="border border-outline-variant rounded-lg p-3 bg-surface-container-low flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-bold text-primary uppercase tracking-wider">Counter comparison</span>
+</div>
+<!-- New (Counter 2) -->
+<div class="border border-tertiary-dim/60 rounded p-2.5 bg-surface flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-tertiary-dim">New (Counter 3 · not yet applied at site)</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>Today, 14:12</span>
+<span class="text-on-surface tracking-widest font-semibold" id="val-new">••••••••••••••••</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-2.5 rounded border border-outline text-on-surface text-xs font-medium flex items-center justify-center hover:border-primary active:scale-95 transition-transform duration-150" onclick="toggleReveal('val-new', 'k9#mP2$vL8!qR4xZ', this)" type="button">
+            Reveal
+          </button>
+<button class="min-h-[44px] px-2.5 rounded border border-tertiary-dim text-tertiary-dim text-xs font-semibold flex items-center justify-center hover:bg-surface-container active:scale-95 transition-transform duration-150" onclick="copyAction(this, 'Copy new')" type="button">
+            Copy new
+          </button>
+</div>
+</div>
+<!-- Previous (Counter 1) -->
+<div class="border border-outline-variant rounded p-2.5 bg-surface flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-semibold text-on-surface">Previous (Counter 2 · active on site)</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>Nov 4, 2025 · 09:30</span>
+<span class="text-on-surface-variant tracking-widest font-semibold" id="val-old">••••••••••••••••</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-2.5 rounded border border-outline text-on-surface text-xs font-medium flex items-center justify-center hover:border-primary active:scale-95 transition-transform duration-150" onclick="toggleReveal('val-old', '7nB4@wT9&amp;pQ2!zX1', this)" type="button">
+            Reveal
+          </button>
+<button class="min-h-[44px] px-2.5 rounded border border-outline text-on-surface-variant text-xs font-medium flex items-center justify-center hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="copyAction(this, 'Copy old')" type="button">
+            Copy old
+          </button>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+        Retains old recipe history (counter, length, charsets) — never stores generated plaintext secrets.
+      </p>
+</section>
+<!-- 3. Version Recovery & Restore Preview -->
+<section class="border border-outline-variant rounded-lg p-3 bg-surface-container-low flex flex-col gap-2">
+<h2 class="text-[11px] font-bold text-primary uppercase tracking-wider">
+        Version recovery preview
+      </h2>
+<div class="flex flex-col divide-y divide-outline-variant/60">
+<!-- v3 -->
+<div class="min-h-[44px] py-2 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-tertiary-dim">Revision 3 (pending · counter 3)</span>
+<span class="text-[11px] text-on-surface-variant">Today, 14:12</span>
+</div>
+<span class="text-[10px] text-on-surface-variant px-2 py-0.5 border border-outline-variant rounded">active</span>
+</div>
+<!-- v2 -->
+<div class="min-h-[44px] py-2 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Revision 2 (current · counter 2 · added TOTP)</span>
+<span class="text-[11px] text-on-surface-variant">Nov 4, 2025</span>
+</div>
+<button class="min-h-[44px] px-3 rounded border border-outline text-primary text-xs font-medium hover:border-primary active:scale-95 transition-transform duration-150" type="button">
+            Restore
+          </button>
+</div>
+<!-- v1 -->
+<div class="min-h-[44px] py-2 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Revision 1 (initial · counter 1)</span>
+<span class="text-[11px] text-on-surface-variant">May 12, 2025</span>
+</div>
+<button class="min-h-[44px] px-3 rounded border border-outline text-primary text-xs font-medium hover:border-primary active:scale-95 transition-transform duration-150" type="button">
+            Restore
+          </button>
+</div>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-relaxed pt-1 border-t border-outline-variant/60">
+        Restoring a version reverts the local recipe only; it does not change your password on github.com automatically.
+      </p>
+</section>
+<!-- 4. Delete Item (Secondary / Destructive) -->
+<section class="border border-error/50 rounded-lg p-3 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-error">Delete GitHub item</h2>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+        Creates a sync tombstone across vaults. Does not delete your github.com account.
+      </p>
+<button class="min-h-[44px] w-full px-3 rounded border border-error text-error text-xs font-semibold flex items-center justify-center hover:bg-error-container/20 active:scale-95 transition-transform duration-150" type="button">
+        Delete item...
+      </button>
+</section>
+<!-- Footer Actions (max 4 actions, 44px tap targets) -->
+<footer class="pt-1 pb-2 grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-1.5 rounded border border-outline text-on-surface-variant text-[11px] font-medium flex items-center justify-center hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+        Back
+      </button>
+<button class="min-h-[44px] px-1.5 rounded border border-primary text-primary text-[11px] font-semibold flex items-center justify-center hover:bg-surface-container active:scale-95 transition-transform duration-150" onclick="copyAction(this, 'Copy new')" type="button">
+        Copy new
+      </button>
+<button class="min-h-[44px] px-1.5 rounded border border-outline text-on-surface-variant text-[11px] font-medium flex items-center justify-center hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+        Commands
+      </button>
+<button class="min-h-[44px] px-1.5 rounded border border-outline text-on-surface-variant text-[11px] font-medium flex items-center justify-center hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+        Help
+      </button>
+</footer>
+</div>
+<script>
+    function toggleReveal(targetId, secretText, btn) {
+      const el = document.getElementById(targetId);
+      if (el.dataset.revealed === "true") {
+        el.textContent = "••••••••••••••••";
+        el.dataset.revealed = "false";
+        btn.textContent = "Reveal";
+      } else {
+        el.textContent = secretText;
+        el.dataset.revealed = "true";
+        btn.textContent = "Hide";
+      }
+    }
+
+    function copyAction(btn, originalLabel) {
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = originalLabel;
+      }, 1200);
+    }
+
+    document.getElementById("mark-changed-btn").addEventListener("click", function () {
+      const badge = document.getElementById("pending-badge");
+      badge.textContent = "COUNTER 2 (CONFIRMED)";
+      badge.classList.remove("border-secondary", "text-secondary");
+      badge.classList.add("border-tertiary-dim", "text-tertiary-dim");
+      this.textContent = "Confirmed ✓";
+    });
+  </script>
+</body></html>

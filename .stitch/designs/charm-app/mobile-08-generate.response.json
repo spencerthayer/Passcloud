@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "16943406287950059928",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/c0fc70b1d5274e0c930ffc6dd91ffede",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/c0fc70b1d5274e0c930ffc6dd91ffede:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/f4ad7ddc292f415f9e22dda304391775",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/f4ad7ddc292f415f9e22dda304391775:download",
+              "mimeType": "text/html"
+            },
+            "id": "c1d184b9487f4dcfa7ae54ef5a6b9c58",
+            "generatedBy": "HatterAgent",
+            "width": "780",
+            "height": "1768",
+            "title": "Quick generate without saving",
+            "prompt": "Update the Quick generate without saving mobile screen:\n1. Replace every occurrence of Maximum, Long, Medium, Short, and Basic with the exact six actual Passcloud types: Password, PIN, Username, Phrase, Pronounceable, Diceware.\n2. Set \"Password\" as the selected type (highlighted with the active purple border/text) and update the header/label next to \"v3 Type\" from \"Maximum\" to \"Password\".\n3. In the options/parameters section, show Password lengths (8, 12, 16, 24, 32, 64 with 16 selected) and note/support PIN lengths 4/6/8 and Diceware 4-8 words, while keeping the collapsible \"Advanced options (length, charsets, counter)\" and summary \"16 chars • a-Z 0-9 !@# • counter 1\".\n4. Keep the live result masked in the GENERATED OUTPUT card with \"NOT SAVED\" badge, Reveal button, and Fingerprint: maroon outsmart.\n5. Ensure single-column mobile layout with 44px minimum touch targets, full-width Copy and Save as item actions (plus Reset and Help), and no sideways overflow.\n6. Keep all existing features, Charm TUI dark palette, monospace typography, and styling intact.",
+            "name": "projects/15698330418037271002/screens/c1d184b9487f4dcfa7ae54ef5a6b9c58",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "surface_dim": "#0d0e14",
+                "on_tertiary_container": "#00603c",
+                "error_container": "#a70138",
+                "inverse_primary": "#673cdf",
+                "on_secondary_fixed_variant": "#9f1042",
+                "tertiary": "#ceffdf",
+                "surface_bright": "#2b2b36",
+                "primary_dim": "#7d55f6",
+                "secondary_dim": "#ff6c8f",
+                "on_secondary_container": "#ffd0d6",
+                "tertiary_fixed": "#73ffb7",
+                "surface_container_lowest": "#000000",
+                "surface_container_highest": "#25252f",
+                "primary": "#b5a0ff",
+                "on_tertiary": "#006a42",
+                "surface_container_low": "#13131a",
+                "on_background": "#f5f2fc",
+                "surface": "#0d0e14",
+                "tertiary_dim": "#63f0aa",
+                "primary_fixed_dim": "#9c7eff",
+                "on_secondary_fixed": "#6e002a",
+                "surface_container_high": "#1f1f28",
+                "surface_variant": "#25252f",
+                "on_tertiary_fixed_variant": "#006b43",
+                "on_primary_fixed": "#000000",
+                "inverse_on_surface": "#55545d",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_surface_variant": "#acaab3",
+                "error": "#ff6e84",
+                "outline": "#76747d",
+                "on_primary_container": "#270072",
+                "tertiary_container": "#73ffb7",
+                "on_tertiary_fixed": "#004b2e",
+                "on_error": "#490013",
+                "on_surface": "#f5f2fc",
+                "secondary": "#ff6c8f",
+                "error_dim": "#d73357",
+                "primary_fixed": "#a88fff",
+                "on_error_container": "#ffb2b9",
+                "on_secondary": "#480019",
+                "secondary_fixed_dim": "#ffadbb",
+                "inverse_surface": "#fcf8ff",
+                "on_primary": "#340091",
+                "secondary_fixed": "#ffc2cb",
+                "secondary_container": "#9b0b40",
+                "on_primary_fixed_variant": "#31008b",
+                "surface_container": "#191921",
+                "primary_container": "#a88fff",
+                "background": "#0d0e14",
+                "outline_variant": "#48474f",
+                "surface_tint": "#b5a0ff"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "outline_variant": "#48474f",
+                    "on_secondary": "#480019",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface_container_highest": "#25252f",
+                    "on_background": "#f5f2fc",
+                    "on_secondary_fixed": "#6e002a",
+                    "primary": "#b5a0ff",
+                    "tertiary_fixed": "#73ffb7",
+                    "inverse_surface": "#fcf8ff",
+                    "secondary_fixed": "#ffc2cb",
+                    "primary_fixed_dim": "#9c7eff",
+                    "surface_bright": "#2b2b36",
+                    "surface": "#0d0e14",
+                    "tertiary": "#ceffdf",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_tint": "#b5a0ff",
+                    "secondary_container": "#9b0b40",
+                    "secondary_dim": "#ff6c8f",
+                    "on_error": "#490013",
+                    "surface_dim": "#0d0e14",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_tertiary_container": "#00603c",
+                    "surface_variant": "#25252f",
+                    "surface_container_lowest": "#000000",
+                    "on_primary_fixed": "#000000",
+                    "on_surface": "#f5f2fc",
+                    "primary_dim": "#7d55f6",
+                    "secondary": "#ff6c8f",
+                    "error_dim": "#d73357",
+                    "primary_container": "#a88fff",
+                    "surface_container": "#191921",
+                    "on_primary_container": "#270072",
+                    "surface_container_high": "#1f1f28",
+                    "on_primary": "#340091",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "inverse_on_surface": "#55545d",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_low": "#13131a",
+                    "on_tertiary": "#006a42",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "error": "#ff6e84",
+                    "tertiary_container": "#73ffb7",
+                    "background": "#0d0e14",
+                    "outline": "#76747d",
+                    "on_error_container": "#ffb2b9",
+                    "on_secondary_container": "#ffd0d6",
+                    "primary_fixed": "#a88fff",
+                    "tertiary_dim": "#63f0aa",
+                    "on_tertiary_fixed": "#004b2e",
+                    "error_container": "#a70138",
+                    "inverse_primary": "#673cdf"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated the **Quick generate without saving** mobile screen (`Quick generate without saving`) while preserving the Charm TUI design system:\n\n- **Actual Passcloud Types**: Replaced `Maximum`, `Long`, `Medium`, `Short`, and `Basic` with the six actual types: **Password**, **PIN**, **Username**, **Phrase**, **Pronounceable**, and **Diceware**, with **Password** selected.\n- **Length & Word Options**: Added Password length selectors (**8 / 12 / 16 / 24 / 32 / 64**, with **16** active) alongside the **PIN: 4 / 6 / 8 digits • Diceware: 4–8 words** reference and existing advanced options.\n- **Live Output & Actions**: Kept the masked **GENERATED OUTPUT** with the `NOT SAVED` badge, **Reveal** toggle, and fingerprint (`maroon outsmart`), plus full-width **Copy** and **Save as item** actions with 44px touch targets in a single-column mobile layout."
+    },
+    {
+      "suggestion": "Update the desktop Quick generate screen too"
+    },
+    {
+      "suggestion": "Show the PIN or Diceware state"
+    },
+    {
+      "suggestion": "Adjust spacing or touch targets"
+    }
+  ]
+}

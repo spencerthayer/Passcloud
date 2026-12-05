@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Browser Extension &amp; Autofill Workbench</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#006a42",
+            "error": "#ff6e84",
+            "inverse-primary": "#673cdf",
+            "tertiary-dim": "#63f0aa",
+            "tertiary-fixed-dim": "#63f0aa",
+            "primary-dim": "#7d55f6",
+            "on-background": "#f5f2fc",
+            "surface-container-lowest": "#000000",
+            "on-secondary-container": "#ffd0d6",
+            "primary-container": "#a88fff",
+            "surface-dim": "#0d0e14",
+            "secondary-container": "#9b0b40",
+            "on-surface": "#f5f2fc",
+            "surface-bright": "#2b2b36",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-variant": "#25252f",
+            "outline": "#76747d",
+            "tertiary-container": "#73ffb7",
+            "tertiary-fixed": "#73ffb7",
+            "on-error-container": "#ffb2b9",
+            "on-primary-fixed": "#000000",
+            "primary": "#b5a0ff",
+            "secondary": "#ff6c8f",
+            "surface-tint": "#b5a0ff",
+            "surface-container": "#191921",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-container-highest": "#25252f",
+            "on-surface-variant": "#c4c2cc",
+            "secondary-dim": "#ff6c8f",
+            "error-dim": "#d73357",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-low": "#13131a",
+            "primary-fixed": "#a88fff",
+            "on-primary-container": "#270072",
+            "inverse-on-surface": "#55545d",
+            "error-container": "#a70138",
+            "tertiary": "#ceffdf",
+            "on-tertiary-fixed-variant": "#006b43",
+            "secondary-fixed": "#ffc2cb",
+            "outline-variant": "#48474f",
+            "on-secondary": "#480019",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-error": "#490013",
+            "on-secondary-fixed-variant": "#9f1042",
+            "surface-container-high": "#1f1f28",
+            "on-primary": "#340091",
+            "inverse-surface": "#fcf8ff",
+            "on-secondary-fixed": "#6e002a",
+            "on-tertiary-container": "#00603c",
+            "background": "#0d0e14",
+            "surface": "#0d0e14"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface w-full max-w-[1280px] mx-auto flex flex-col selection:bg-secondary-container selection:text-on-secondary-container">
+<header class="h-[32px] shrink-0 bg-surface border-b border-outline flex justify-between items-center w-full px-4 py-1 text-sm tracking-normal">
+<div class="flex items-center gap-4">
+<span class="font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs leading-none">Passcloud</span>
+<button class="flex items-center gap-1.5 px-2 py-0.5 border border-outline-variant rounded text-xs text-on-surface hover:border-primary hover:text-primary transition-none" type="button">
+<span>vault:</span>
+<span class="text-primary font-bold">Personal</span>
+<span class="text-on-surface-variant">▾</span>
+</button>
+<nav class="hidden md:flex items-center gap-5 ml-2">
+<a class="text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-4 text-xs">
+<span class="text-on-surface-variant hidden sm:inline">synced via git • 2m ago</span>
+<button class="flex items-center gap-1 px-2 py-0.5 border border-outline-variant rounded text-secondary hover:border-secondary transition-none" id="btn-lock" type="button">
+<span class="material-symbols-outlined">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<main class="p-2 flex flex-col lg:flex-row items-start gap-3">
+<section class="w-full lg:w-[380px] shrink-0 bg-surface-container-low border border-outline-variant rounded-lg flex flex-col">
+<div class="px-3 py-2 border-b border-outline-variant flex items-center justify-between bg-surface-container rounded-t-lg">
+<span class="text-xs font-bold text-primary">Passcloud Extension — github.com</span>
+</div>
+<div class="px-3 py-2.5 border-b border-outline-variant flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-sm font-bold text-on-surface">github.com</span>
+<span class="text-xs text-tertiary-dim border border-tertiary-dim/40 px-1.5 py-0.5 rounded">[verified]</span>
+</div>
+<div class="text-[11px] text-on-surface-variant">activeTab • user action only</div>
+</div>
+<div class="px-3 py-2 border-b border-outline-variant flex flex-col gap-1">
+<div class="text-[11px] text-on-surface-variant mb-0.5">Matched credentials (2)</div>
+<button class="account-row w-full h-[30px] px-2 rounded flex items-center justify-between text-xs bg-surface-container-high border border-primary text-on-surface transition-none" data-account="spencer" type="button">
+<span class="font-bold text-secondary">&gt; spencer</span>
+<span class="flex items-center gap-2">
+<span class="text-on-surface-variant">Personal</span>
+<span class="text-[10px] text-tertiary-dim">DERIVED v3</span>
+</span>
+</button>
+<button class="account-row w-full h-[30px] px-2 rounded flex items-center justify-between text-xs border border-transparent text-on-surface-variant hover:border-outline-variant hover:text-on-surface transition-none" data-account="spencer@acme.dev" type="button">
+<span>  spencer@acme.dev</span>
+<span class="flex items-center gap-2">
+<span>Work • alternate</span>
+<span class="text-[10px] text-tertiary-dim">DERIVED v3</span>
+</span>
+</button>
+</div>
+<div class="px-3 py-2.5 border-b border-outline-variant flex flex-col gap-2 text-xs">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Selected account</span>
+<span class="text-[10px] text-tertiary-dim border border-tertiary-dim/40 px-1.5 py-0.5 rounded">DERIVED v3</span>
+</div>
+<div class="bg-surface-container border border-outline-variant rounded p-2 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Username</span>
+<span class="text-on-surface font-bold" id="preview-username">spencer</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Password</span>
+<span class="text-on-surface tracking-widest">••••••••••••••••</span>
+</div>
+</div>
+</div>
+<div class="px-3 py-2.5 border-b border-outline-variant flex flex-wrap items-center gap-2 text-xs">
+<button class="w-full py-1.5 px-2.5 border border-primary text-primary font-bold rounded hover:bg-surface-container-high transition-none text-center" id="btn-fill" type="button">
+          [Fill username/password]
+        </button>
+<button class="flex-1 py-1 px-2 border border-outline-variant text-on-surface rounded hover:border-primary hover:text-primary transition-none text-center" id="btn-copy-user" type="button">
+          [Copy user]
+        </button>
+<button class="flex-1 py-1 px-2 border border-outline-variant text-on-surface rounded hover:border-primary hover:text-primary transition-none text-center" id="btn-copy-pass" type="button">
+          [Copy pass]
+        </button>
+</div>
+<div class="px-3 py-2 flex items-center justify-between text-[11px] bg-surface-container rounded-b-lg">
+<span class="text-on-surface-variant">No cross-origin autofill • No auto-submit</span>
+<button class="text-primary hover:underline transition-none shrink-0 ml-2" type="button">[Open full app]</button>
+</div>
+</section>
+<section class="flex-1 min-w-0 flex flex-col gap-3">
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<h2 class="text-xs font-bold text-primary">Browser Extension Security (activeTab &amp; scripting)</h2>
+<span class="text-[11px] text-tertiary-dim">strictly on-demand</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+<div class="border border-outline-variant rounded p-2 bg-surface-container">
+<div class="text-on-surface font-bold mb-1">activeTab &amp; scripting</div>
+<p class="text-on-surface-variant text-[11px] leading-relaxed">Extension accesses the active tab and injects fill scripts strictly on explicit user action.</p>
+</div>
+<div class="border border-outline-variant rounded p-2 bg-surface-container">
+<div class="text-on-surface font-bold mb-1">No background key persistence</div>
+<p class="text-on-surface-variant text-[11px] leading-relaxed">Derived keys are held only in ephemeral memory for the active action and never written to disk.</p>
+</div>
+<div class="border border-outline-variant rounded p-2 bg-surface-container">
+<div class="text-on-surface font-bold mb-1">Locked state enforcement</div>
+<p class="text-on-surface-variant text-[11px] leading-relaxed">When locked, all fill and copy operations are blocked until the master password is entered.</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<h2 class="text-xs font-bold text-secondary">OS Autofill Integration (Distinct from Extension)</h2>
+<span class="text-[11px] text-on-surface-variant">Tauri native provider</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-on-surface font-bold">Desktop &amp; Mobile Provider</span>
+<span class="text-[11px] text-tertiary-dim">[ready]</span>
+</div>
+<p class="text-on-surface-variant text-[11px] leading-relaxed">Native Tauri credential provider registers with macOS/Linux/iOS/Android autofill APIs separately from the browser extension.</p>
+</div>
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="text-on-surface font-bold">Explicit User-Triggered Fill</span>
+<span class="text-[11px] text-on-surface-variant">no daemon</span>
+</div>
+<p class="text-on-surface-variant text-[11px] leading-relaxed">Credentials are supplied only when the user selects an account in the OS prompt; no continuous background fill promise.</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<h2 class="text-xs font-bold text-on-surface">Extension &amp; Autofill Policy</h2>
+<span class="text-[11px] text-on-surface-variant">immutable invariants</span>
+</div>
+<div class="flex flex-wrap gap-2 text-[11px]">
+<span class="px-2 py-1 border border-outline-variant rounded bg-surface-container text-on-surface">
+<span class="text-secondary font-bold">•</span> No cross-origin autofill
+          </span>
+<span class="px-2 py-1 border border-outline-variant rounded bg-surface-container text-on-surface">
+<span class="text-secondary font-bold">•</span> No auto-submit
+          </span>
+<span class="px-2 py-1 border border-outline-variant rounded bg-surface-container text-on-surface">
+<span class="text-tertiary-dim font-bold">•</span> Existing v3 outputs stay frozen
+          </span>
+</div>
+</div>
+</section>
+</main>
+<footer class="h-[140px] shrink-0 bg-surface border-t border-outline px-4 py-2 flex flex-col justify-between text-xs">
+<div class="flex flex-col gap-0.5 text-[11px] overflow-hidden" id="terminal-log">
+<div class="text-on-surface-variant">• verified activeTab host: github.com</div>
+<div class="text-on-surface-variant">• matched 2 accounts (Personal, Work)</div>
+<div class="text-tertiary-dim">✓ ready for explicit user fill (no secret logged)</div>
+</div>
+<div class="flex items-center gap-2 border border-outline-variant rounded px-2 py-1 bg-surface-container-low">
+<span class="text-primary font-bold shrink-0">App command:</span>
+<input aria-label="App command" class="flex-1 bg-transparent border-none p-0 text-xs text-on-surface focus:ring-0 focus:outline-none" id="cmd-input" type="text" value="personal &gt; fill github.com --account spencer"/>
+<span class="text-[11px] text-on-surface-variant hidden sm:inline shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="px-2 py-0.5 border border-primary text-primary rounded hover:bg-surface-container-high transition-none shrink-0" id="btn-run" type="button">[Run]</button>
+</div>
+<div class="flex justify-between items-center text-[11px] text-on-surface-variant">
+<span>Enter fill • c copy • L lock • ? help</span>
+<span class="text-on-surface">passcloud • git: main (synced)</span>
+</div>
+</footer>
+<script>
+    (function () {
+      const accountRows = document.querySelectorAll('.account-row');
+      const previewUsername = document.getElementById('preview-username');
+      const cmdInput = document.getElementById('cmd-input');
+      const terminalLog = document.getElementById('terminal-log');
+
+      function appendLog(text, isSuccess) {
+        const line = document.createElement('div');
+        line.className = isSuccess ? 'text-tertiary-dim' : 'text-on-surface-variant';
+        line.textContent = text;
+        terminalLog.appendChild(line);
+        while (terminalLog.children.length > 3) {
+          terminalLog.removeChild(terminalLog.firstChild);
+        }
+      }
+
+      accountRows.forEach((row) => {
+        row.addEventListener('click', () => {
+          const account = row.getAttribute('data-account');
+          accountRows.forEach((r) => {
+            const name = r.getAttribute('data-account');
+            const labelSpan = r.querySelector('span:first-child');
+            if (r === row) {
+              r.className = 'account-row w-full h-[30px] px-2 rounded flex items-center justify-between text-xs bg-surface-container-high border border-primary text-on-surface transition-none';
+              labelSpan.className = 'font-bold text-secondary';
+              labelSpan.textContent = '> ' + name;
+            } else {
+              r.className = 'account-row w-full h-[30px] px-2 rounded flex items-center justify-between text-xs border border-transparent text-on-surface-variant hover:border-outline-variant hover:text-on-surface transition-none';
+              labelSpan.className = '';
+              labelSpan.innerHTML = '&nbsp;&nbsp;' + name;
+            }
+          });
+          previewUsername.textContent = account;
+          cmdInput.value = 'personal > fill github.com --account ' + account;
+          appendLog('• selected account: ' + account + ' (github.com)', false);
+        });
+      });
+
+      document.getElementById('btn-fill').addEventListener('click', () => {
+        appendLog('✓ filled github.com credentials for ' + previewUsername.textContent + ' (no secret logged)', true);
+      });
+
+      document.getElementById('btn-copy-user').addEventListener('click', () => {
+        appendLog('✓ copied username: ' + previewUsername.textContent, true);
+      });
+
+      document.getElementById('btn-copy-pass').addEventListener('click', () => {
+        appendLog('✓ copied derived v3 password to clipboard (clears in 30s)', true);
+      });
+
+      document.getElementById('btn-run').addEventListener('click', () => {
+        appendLog('✓ executed: ' + cmdInput.value.trim(), true);
+      });
+    })();
+  </script>
+</body></html>

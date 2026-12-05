@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Sync Conflict Resolution</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#25252f",
+            "secondary-container": "#9b0b40",
+            "primary-dim": "#7d55f6",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-container": "#191921",
+            "on-surface": "#f5f2fc",
+            "error": "#ff6e84",
+            "on-primary": "#340091",
+            "secondary-fixed": "#ffc2cb",
+            "primary-fixed-dim": "#9c7eff",
+            "surface": "#0d0e14",
+            "inverse-surface": "#fcf8ff",
+            "on-tertiary-fixed-variant": "#006b43",
+            "outline-variant": "#48474f",
+            "on-error-container": "#ffb2b9",
+            "tertiary-container": "#73ffb7",
+            "secondary-dim": "#ff6c8f",
+            "tertiary-fixed": "#73ffb7",
+            "surface-container-highest": "#25252f",
+            "on-secondary": "#480019",
+            "error-dim": "#d73357",
+            "primary": "#b5a0ff",
+            "tertiary-dim": "#63f0aa",
+            "surface-bright": "#2b2b36",
+            "primary-fixed": "#a88fff",
+            "surface-container-lowest": "#000000",
+            "on-surface-variant": "#c6c4ce",
+            "inverse-on-surface": "#55545d",
+            "on-secondary-fixed-variant": "#9f1042",
+            "surface-container-high": "#1f1f28",
+            "on-primary-fixed-variant": "#31008b",
+            "tertiary": "#ceffdf",
+            "on-background": "#f5f2fc",
+            "surface-dim": "#0d0e14",
+            "surface-container-low": "#13131a",
+            "on-primary-container": "#270072",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-tint": "#b5a0ff",
+            "error-container": "#a70138",
+            "on-tertiary": "#006a42",
+            "on-secondary-fixed": "#6e002a",
+            "on-tertiary-container": "#00603c",
+            "outline": "#76747d",
+            "background": "#0d0e14",
+            "primary-container": "#a88fff",
+            "secondary": "#ff6c8f",
+            "on-secondary-container": "#ffd0d6",
+            "on-primary-fixed": "#000000",
+            "on-error": "#490013",
+            "inverse-primary": "#673cdf"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 14px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary selection:text-on-primary">
+<div class="w-full max-w-[1280px] mx-auto flex flex-col bg-surface">
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto font-body font-mono text-sm tracking-normal">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="text-xs px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary transition-none flex items-center gap-1.5" type="button">
+<span class="text-on-surface-variant">vault:</span>
+<span class="text-tertiary-dim font-semibold">Personal</span>
+<span class="text-on-surface-variant text-[10px]">▾</span>
+</button>
+<nav class="flex items-center gap-4 text-xs">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded border border-error/50 bg-error-container/20 text-error">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+<span>1 unresolved; local data safe</span>
+</div>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline transition-none" type="button">Lock</button>
+</div>
+</header>
+<main class="p-2 flex gap-3">
+<aside class="w-[320px] shrink-0 flex flex-col gap-3">
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1.5">
+<span class="text-xs font-bold text-primary tracking-wide">SYNC CONFLICTS (2)</span>
+<span class="text-[11px] px-1.5 py-0.5 rounded border border-outline-variant bg-surface-container text-tertiary-dim">git: main</span>
+</div>
+<div class="flex flex-col gap-1.5" id="conflict-list">
+<button class="conflict-row text-left p-2 rounded border border-primary bg-surface-container-high transition-none" data-conflict="github" type="button">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-bold text-on-surface">GitHub <span class="font-normal text-on-surface-variant">(github.com)</span></span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-secondary/60 bg-secondary-container/30 text-secondary font-semibold shrink-0">EDIT VS EDIT</span>
+</div>
+<div class="text-[11px] text-on-surface-variant mt-1">Counter: local 2 vs remote 1</div>
+</button>
+<button class="conflict-row text-left p-2 rounded border border-outline-variant bg-surface-container hover:border-outline transition-none" data-conflict="fastmail" type="button">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-bold text-on-surface">Fastmail <span class="font-normal text-on-surface-variant">(fastmail.com)</span></span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-error/60 bg-error-container/30 text-error font-semibold shrink-0">LOCAL EDIT VS REMOTE DELETED</span>
+</div>
+<div class="text-[11px] text-on-surface-variant mt-1">Deletion-versus-edit conflict • local data safe</div>
+</button>
+</div>
+</section>
+<section class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-1.5">
+<div class="text-xs font-bold text-on-surface-variant border-b border-outline-variant/60 pb-1">SYNC POLICY</div>
+<ul class="text-[11px] text-on-surface-variant space-y-1 leading-snug">
+<li>• Never silently choose by timestamp</li>
+<li>• Loser revision preserved encrypted</li>
+<li>• Ciphertext fields cannot be auto-merged</li>
+</ul>
+</section>
+</aside>
+<section class="flex-1 min-w-0 flex flex-col gap-2.5">
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<h1 class="text-sm font-bold text-primary" id="detail-title"># GitHub <span class="font-normal text-on-surface-variant">(github.com)</span></h1>
+<span class="text-[11px] px-2 py-0.5 rounded border border-error/50 bg-error-container/20 text-error">1 unresolved; local data safe</span>
+</div>
+<div class="flex items-center gap-1.5 text-xs">
+<button class="action-btn px-2 py-1 rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary transition-none" data-action="Keep local" type="button">Keep local</button>
+<button class="action-btn px-2 py-1 rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary transition-none" data-action="Keep remote" type="button">Keep remote</button>
+<button class="action-btn px-2 py-1 rounded border border-primary bg-primary/15 text-primary font-semibold transition-none" data-action="Merge non-conflicting fields" type="button">Merge non-conflicting fields</button>
+<button class="action-btn px-2 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:border-outline transition-none" data-action="Preview before commit" type="button">Preview before commit</button>
+<button class="px-2 py-1 rounded border border-outline-variant text-on-surface-variant hover:text-error hover:border-error/60 transition-none" type="button">Cancel</button>
+</div>
+</div>
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse text-xs">
+<thead>
+<tr class="border-b border-outline-variant text-on-surface-variant">
+<th class="py-1 px-2 font-semibold w-[22%]">Field</th>
+<th class="py-1 px-2 font-semibold w-[39%]">Local (ThinkPad X1 • 14:30 UTC)</th>
+<th class="py-1 px-2 font-semibold w-[39%]">Remote (Pixel 9 • 14:12 UTC)</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<tr class="bg-secondary-container/15">
+<td class="py-1.5 px-2 font-semibold text-on-surface">Counter (v3 recipe)</td>
+<td class="py-1.5 px-2 text-tertiary-dim font-semibold">2 (modified)</td>
+<td class="py-1.5 px-2 text-secondary font-semibold">1</td>
+</tr>
+<tr>
+<td class="py-1.5 px-2 text-on-surface">Password <span class="text-[10px] px-1 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim ml-1">DERIVED</span></td>
+<td class="py-1.5 px-2 text-on-surface-variant">•••••••••••••••• (masked)</td>
+<td class="py-1.5 px-2 text-on-surface-variant">•••••••••••••••• (masked)</td>
+</tr>
+<tr>
+<td class="py-1.5 px-2 text-on-surface">TOTP <span class="text-[10px] px-1 py-0.5 rounded border border-secondary/50 text-secondary ml-1">STORED SECRET</span></td>
+<td class="py-1.5 px-2 text-on-surface-variant">•••••• (encrypted, no text merge)</td>
+<td class="py-1.5 px-2 text-on-surface-variant">•••••• (encrypted, no text merge)</td>
+</tr>
+<tr>
+<td class="py-1.5 px-2 text-on-surface">Notes (metadata)</td>
+<td class="py-1.5 px-2 text-on-surface">Recovery codes in safe</td>
+<td class="py-1.5 px-2 text-on-surface">Recovery codes printed, in safe.</td>
+</tr>
+<tr>
+<td class="py-1.5 px-2 text-on-surface">Tags</td>
+<td class="py-1.5 px-2 text-on-surface">#work #dev</td>
+<td class="py-1.5 px-2 text-tertiary-dim">#work #dev #infra</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1">
+<span class="text-xs font-bold text-primary">PREVIEW BEFORE COMMIT</span>
+<span class="text-[11px] text-tertiary-dim">ready to stage</span>
+</div>
+<div class="text-xs text-on-surface" id="preview-action-text">
+            Action: <span class="text-primary font-semibold">Merge non-conflicting fields</span> (Counter → <span class="text-tertiary-dim">2</span>, Tags → <span class="text-tertiary-dim">#work #dev #infra</span>, TOTP → <span class="text-on-surface-variant">keep local encrypted</span>).
+          </div>
+<div class="text-[11px] text-on-surface-variant">
+            Loser revision (Remote v2, counter 1) will be preserved encrypted in item history.
+          </div>
+<div class="flex items-center gap-2 pt-0.5">
+<button class="px-3 py-1 rounded border border-primary bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-none" id="commit-btn" type="button">Commit resolution</button>
+<button class="px-3 py-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs hover:text-on-surface hover:border-outline transition-none" id="reset-btn" type="button">Reset</button>
+</div>
+</div>
+</section>
+</main>
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline px-4 py-2 flex flex-col justify-between">
+<div class="text-[11px] text-on-surface-variant space-y-0.5 leading-tight" id="terminal-log">
+<div>• sync pull git (main): 1 conflict detected on github.com</div>
+<div>• local data safe • loser revision will be preserved encrypted</div>
+<div class="text-tertiary-dim">• ready • awaiting conflict resolution for GitHub</div>
+</div>
+<div class="flex items-center gap-2 border border-outline-variant rounded bg-surface-container-low px-2.5 py-1">
+<span class="text-xs text-primary font-bold shrink-0">personal &gt;</span>
+<input aria-label="App command" class="flex-1 bg-transparent border-none p-0 text-xs text-on-surface focus:ring-0 focus:outline-none" id="cmd-input" type="text" value="sync resolve github"/>
+<span class="text-[11px] text-on-surface-variant shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="px-2.5 py-0.5 rounded border border-primary bg-primary/15 text-primary text-xs font-semibold hover:bg-primary hover:text-on-primary transition-none" id="run-cmd-btn" type="button">Run</button>
+</div>
+<div class="flex justify-between items-center w-full text-xs">
+<span class="text-on-surface-variant dark:text-on-surface-variant">1-3 choose • m merge • p preview • Esc cancel • ? help</span>
+<span class="text-on-surface-variant dark:text-on-surface-variant">passcloud • git: main (1 conflict) • ? help • L lock</span>
+</div>
+</footer>
+</div>
+<script>
+    const rows = document.querySelectorAll('.conflict-row');
+    const detailTitle = document.getElementById('detail-title');
+    const actionBtns = document.querySelectorAll('.action-btn');
+    const previewText = document.getElementById('preview-action-text');
+    const terminalLog = document.getElementById('terminal-log');
+    const cmdInput = document.getElementById('cmd-input');
+    const runCmdBtn = document.getElementById('run-cmd-btn');
+
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        rows.forEach((r) => {
+          r.classList.remove('border-primary', 'bg-surface-container-high');
+          r.classList.add('border-outline-variant', 'bg-surface-container');
+        });
+        row.classList.remove('border-outline-variant', 'bg-surface-container');
+        row.classList.add('border-primary', 'bg-surface-container-high');
+
+        if (row.dataset.conflict === 'fastmail') {
+          detailTitle.innerHTML = '# Fastmail <span class="font-normal text-on-surface-variant">(fastmail.com)</span>';
+          cmdInput.value = 'sync resolve fastmail';
+        } else {
+          detailTitle.innerHTML = '# GitHub <span class="font-normal text-on-surface-variant">(github.com)</span>';
+          cmdInput.value = 'sync resolve github';
+        }
+      });
+    });
+
+    actionBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        actionBtns.forEach((b) => {
+          b.classList.remove('border-primary', 'bg-primary/15', 'text-primary', 'font-semibold');
+          b.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface');
+        });
+        btn.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface');
+        btn.classList.add('border-primary', 'bg-primary/15', 'text-primary', 'font-semibold');
+        const action = btn.dataset.action;
+        previewText.innerHTML = `Action: <span class="text-primary font-semibold">${action}</span> (Counter → <span class="text-tertiary-dim">2</span>, Tags → <span class="text-tertiary-dim">#work #dev #infra</span>, TOTP → <span class="text-on-surface-variant">keep local encrypted</span>).`;
+      });
+    });
+
+    runCmdBtn.addEventListener('click', () => {
+      const val = cmdInput.value.trim();
+      if (!val) return;
+      const line = document.createElement('div');
+      line.className = 'text-primary';
+      line.textContent = `• executed: ${val}`;
+      terminalLog.appendChild(line);
+      if (terminalLog.children.length > 3) {
+        terminalLog.removeChild(terminalLog.firstElementChild);
+      }
+    });
+  </script>
+</body></html>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Developer identity</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#00603c",
+            "on-secondary": "#480019",
+            "tertiary-container": "#73ffb7",
+            "surface-bright": "#2b2b36",
+            "tertiary": "#ceffdf",
+            "surface-container-highest": "#25252f",
+            "primary": "#b5a0ff",
+            "inverse-surface": "#fcf8ff",
+            "on-background": "#f5f2fc",
+            "surface-variant": "#25252f",
+            "on-primary-container": "#270072",
+            "surface-container": "#191921",
+            "on-surface": "#f5f2fc",
+            "outline": "#76747d",
+            "inverse-primary": "#673cdf",
+            "on-tertiary-fixed-variant": "#006b43",
+            "error-container": "#a70138",
+            "secondary-fixed-dim": "#ffadbb",
+            "tertiary-dim": "#63f0aa",
+            "on-secondary-container": "#ffd0d6",
+            "on-tertiary-fixed": "#004b2e",
+            "on-secondary-fixed": "#6e002a",
+            "surface-container-low": "#13131a",
+            "on-surface-variant": "#acaab3",
+            "on-primary-fixed-variant": "#31008b",
+            "primary-fixed-dim": "#9c7eff",
+            "inverse-on-surface": "#55545d",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary": "#340091",
+            "surface": "#0d0e14",
+            "error-dim": "#d73357",
+            "secondary": "#ff6c8f",
+            "on-secondary-fixed-variant": "#9f1042",
+            "background": "#0d0e14",
+            "surface-tint": "#b5a0ff",
+            "on-error": "#490013",
+            "on-tertiary": "#006a42",
+            "primary-fixed": "#a88fff",
+            "surface-dim": "#0d0e14",
+            "primary-dim": "#7d55f6",
+            "surface-container-high": "#1f1f28",
+            "on-primary-fixed": "#000000",
+            "on-error-container": "#ffb2b9",
+            "secondary-container": "#9b0b40",
+            "tertiary-fixed-dim": "#63f0aa",
+            "secondary-dim": "#ff6c8f",
+            "primary-container": "#a88fff",
+            "error": "#ff6e84",
+            "outline-variant": "#48474f",
+            "tertiary-fixed": "#73ffb7",
+            "surface-container-lowest": "#000000"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Space Grotesk"],
+            "display": ["Space Grotesk"],
+            "body": ["Space Grotesk"],
+            "label": ["Space Grotesk"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {}
+        }
+      }
+    };
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 14px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-secondary/30 selection:text-on-surface overflow-hidden">
+<div class="w-full mx-auto flex flex-col bg-surface max-w-[1280px]">
+<!-- 1. TOP HEADER (34px) -->
+<header class="shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto h-8">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs tracking-tight">Passcloud</span>
+<button class="text-xs text-on-surface-variant hover:text-primary border border-outline-variant rounded px-2 py-0.5 flex items-center gap-1.5 transition-none" type="button">
+<span class="text-on-surface-variant">vault:</span>
+<span class="text-on-surface font-semibold">Personal</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="unfold_more">unfold_more</span>
+</button>
+<nav class="flex items-center gap-4 text-xs font-mono">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-tertiary-dim flex items-center gap-1">
+<span class="material-symbols-outlined" data-icon="sync">sync</span>
+          synced via git · 2m ago
+        </span>
+<button class="border border-outline-variant hover:border-secondary text-on-surface-variant hover:text-secondary rounded px-2 py-0.5 flex items-center gap-1 transition-none" id="lock-btn" type="button">
+<span class="material-symbols-outlined" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- 2. MAIN WORK AREA -->
+<main class="p-2 flex flex-col gap-3">
+<!-- Record Header Bar -->
+<section class="border border-outline-variant rounded bg-surface-container-low px-3 py-2 flex items-center justify-between gap-4 shrink-0">
+<div class="flex items-center gap-3 min-w-0">
+<h1 class="text-sm font-bold text-primary whitespace-nowrap"># Developer identity</h1>
+<span class="text-xs text-on-surface-variant whitespace-nowrap">Custom Record · Field-Library Editor</span>
+<span class="text-[11px] px-2 py-0.5 rounded border border-primary/40 text-primary bg-primary/10 whitespace-nowrap">versioned recipes · derived + stored</span>
+</div>
+<div class="flex items-center gap-2 text-xs shrink-0">
+<button class="border border-tertiary-dim/60 text-tertiary-dim hover:bg-tertiary-dim/10 rounded px-2.5 py-1 transition-none" data-action="save" type="button">Save</button>
+<button class="border border-outline-variant text-on-surface hover:border-primary hover:text-primary rounded px-2.5 py-1 transition-none" data-action="convert" type="button">Convert mode</button>
+<button class="border border-error/50 text-error hover:bg-error/10 rounded px-2.5 py-1 transition-none" data-action="delete" type="button">Delete</button>
+</div>
+</section>
+<!-- Field-Type Selector Strip -->
+<section aria-label="Field-Type Selector" class="border border-outline-variant rounded bg-surface-container-low px-2.5 py-1.5 flex items-center gap-1.5 flex-wrap shrink-0">
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">text</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">url</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">email</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">password</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">PIN</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">words</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">security answer</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-secondary text-secondary bg-secondary/10 font-bold transition-none" type="button">[SSH key]</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">token</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">BIP39 seed</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">TOTP</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">note</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">number</button>
+<button class="field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none" type="button">card</button>
+</section>
+<!-- Two-Column Compact Layout (Intrinsic Height Groups, Top-Aligned) -->
+<div class="grid grid-cols-2 gap-3 items-start">
+<!-- LEFT COLUMN -->
+<div class="flex flex-col gap-3">
+<!-- Section A: SSH key -->
+<section class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1.5">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold text-on-surface">SSH key</span>
+<span class="text-[11px] px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim bg-tertiary-dim/10">DERIVED</span>
+<span class="text-[11px] text-on-surface-variant">SSH v1</span>
+</div>
+<span class="text-[11px] text-on-surface-variant">ed25519</span>
+</div>
+<div class="h-7 flex items-center justify-between text-xs border-b border-outline-variant/40 pb-1">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Label:</span>
+<span class="text-on-surface font-semibold">deploy</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Counter:</span>
+<span class="text-primary font-bold" id="ssh-counter">1</span>
+<button class="border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary rounded px-2 py-0.5 text-[11px] transition-none" id="bump-counter-btn" type="button">Bump -&gt; 2</button>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between gap-2 text-xs">
+<span class="text-on-surface-variant shrink-0">Public key fingerprint:</span>
+<div class="flex items-center gap-2 min-w-0">
+<code class="text-tertiary-dim truncate text-[11px]">SHA256:k9xP2mQ8vL4rT7nW1zB6cJ3fH5yD0aE</code>
+<button class="copy-btn border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary rounded px-2 py-0.5 text-[11px] shrink-0 transition-none" data-copy="SHA256:k9xP2mQ8vL4rT7nW1zB6cJ3fH5yD0aE" type="button">Copy</button>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between gap-2 text-xs">
+<span class="text-on-surface-variant">Private key:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface tracking-widest">••••••••••••••••••••••••</span>
+<span class="text-[11px] text-on-surface-variant">(masked)</span>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-0.5">
+<button class="border border-outline-variant hover:border-primary text-on-surface hover:text-primary rounded px-2.5 py-1 text-xs transition-none" data-action="export-public" type="button">Export public</button>
+<button class="border border-secondary-fixed-dim/50 text-secondary-fixed-dim hover:bg-secondary/10 rounded px-2.5 py-1 text-xs flex items-center gap-1.5 transition-none" data-action="export-private" type="button">
+<span class="material-symbols-outlined text-secondary-fixed-dim" data-icon="warning">warning</span>
+<span>Export private</span>
+</button>
+</div>
+<p class="text-[11px] text-on-surface-variant bg-surface-container-low border border-outline-variant/60 rounded px-2 py-1.5 leading-snug">
+              Derived -&gt; Stored requires a Stored secret warning. Generated output is not saved unless chosen.
+            </p>
+</section>
+<!-- Section B: Identity fields -->
+<section class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1">
+<span class="text-xs font-bold text-on-surface">Identity fields</span>
+<span class="text-[11px] text-on-surface-variant">3 fields</span>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Derived username:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface">spencer-dev</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim">DERIVED · Identity v1</span>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Email local part:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface">spencer+deploy</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim">DERIVED · Identity v1</span>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Birthday:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface">1992-04-18</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-secondary-fixed-dim/50 text-secondary-fixed-dim">STORED</span>
+</div>
+</div>
+</section>
+<!-- Section C: BIP39 seed -->
+<section class="border border-error/40 rounded bg-surface-container p-2.5 flex items-center justify-between gap-3">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-error" data-icon="warning">warning</span>
+<span class="text-xs font-bold text-on-surface">BIP39 seed</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim">Seed v1</span></div>
+<p class="text-[11px] text-on-surface-variant leading-snug">Advanced warning: BIP39 seed phrases grant full wallet recovery. Never log or export unencrypted. Derived mnemonics are distinct from externally provided stored recovery seeds.</p>
+</div>
+<button class="border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary rounded px-2 py-0.5 text-[11px] shrink-0 transition-none" type="button">Expand</button>
+</section>
+</div>
+<!-- RIGHT COLUMN -->
+<div class="flex flex-col gap-3">
+<!-- Section D: Security question -->
+<section class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-col gap-1.5">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1">
+<span class="text-xs font-bold text-on-surface">Security question</span>
+<span class="text-[11px] text-on-surface-variant">hybrid</span>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Question:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface">First compiler written?</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-secondary-fixed-dim/50 text-secondary-fixed-dim">STORED</span>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Answer:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface tracking-widest">••••••••••••••••</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim">DERIVED · Answers v1</span>
+<span class="text-[11px] text-on-surface-variant">counter 1</span>
+</div>
+</div>
+</section>
+<!-- Section E: Token generator -->
+<section class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1">
+<span class="text-xs font-bold text-on-surface">Token generator</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-tertiary-dim/50 text-tertiary-dim">DERIVED · Token v1</span>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Format:</span>
+<div class="flex items-center gap-1.5">
+<button class="token-fmt border border-secondary text-secondary bg-secondary/10 font-bold rounded px-2 py-0.5 text-[11px] transition-none" type="button">[hex]</button>
+<button class="token-fmt border border-outline-variant text-on-surface-variant hover:text-on-surface rounded px-2 py-0.5 text-[11px] transition-none" type="button">base32</button>
+<button class="token-fmt border border-outline-variant text-on-surface-variant hover:text-on-surface rounded px-2 py-0.5 text-[11px] transition-none" type="button">base64url</button>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Entropy:</span>
+<div class="flex items-center gap-2">
+<span class="text-primary font-bold">256 bits</span>
+<span class="text-[11px] text-on-surface-variant">(128-512 bits range)</span>
+</div>
+</div>
+<div class="h-7 flex items-center justify-between text-xs">
+<span class="text-on-surface-variant">Output:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface tracking-widest">••••••••••••••••••••••••</span>
+<button class="copy-btn border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary rounded px-2 py-0.5 text-[11px] transition-none" data-copy="token-output" type="button">Copy</button>
+<button class="border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary rounded px-2 py-0.5 text-[11px] transition-none" id="regen-token-btn" type="button">Regenerate</button>
+</div>
+</div>
+</section>
+<!-- Section F: TOTP Stored seed setup -->
+<section class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-1">
+<span class="text-xs font-bold text-on-surface">TOTP Stored seed setup</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded border border-secondary-fixed-dim/50 text-secondary-fixed-dim bg-secondary/10">STORED SECRET</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">
+              Never derive an externally assigned TOTP seed or arbitrary card number. Store encrypted in vault only.
+            </p>
+<div class="h-7 flex items-center justify-between gap-2 text-xs">
+<span class="text-on-surface-variant shrink-0">Seed input:</span>
+<div class="flex items-center gap-2">
+<span class="text-on-surface tracking-widest border border-outline-variant rounded bg-surface-container-low px-2 py-0.5">••••••••••••••••</span>
+<button class="border border-outline-variant hover:border-tertiary-dim text-on-surface-variant hover:text-tertiary-dim rounded px-2 py-0.5 text-[11px] shrink-0 transition-none" id="verify-totp-btn" type="button">Verify 6-digit code</button>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+<!-- 3. PERSISTENT TERMINAL DOCK (150px tall at bottom) -->
+<footer class="shrink-0 bg-surface-container-low border-t border-outline flex flex-col justify-between h-[140px]">
+<!-- 3 sanitized activity lines -->
+<div class="px-4 pt-2 flex flex-col gap-0.5 text-xs text-on-surface-variant overflow-hidden" id="terminal-log">
+<div>• opened record: Developer identity (custom)</div>
+<div>• derived SSH key fingerprint for label: deploy (counter 1)</div>
+<div class="text-tertiary-dim">• ready · versioned derivation engine</div>
+</div>
+<!-- Editable App command input -->
+<form class="px-4 py-1.5 flex items-center gap-2 border-t border-outline-variant/50 bg-surface-container" id="cmd-form">
+<span class="text-[11px] text-primary font-bold shrink-0">App command</span>
+<input aria-label="App command" class="flex-1 bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 rounded px-2.5 py-1 text-xs text-on-surface font-mono" id="cmd-input" type="text" value="personal &gt; open developer-identity"/>
+<span class="text-[11px] text-on-surface-variant shrink-0">Tab complete · ↑/↓ history</span>
+<button class="border border-primary text-primary hover:bg-primary/10 rounded px-2.5 py-1 text-xs font-bold transition-none" type="submit">Run</button>
+</form>
+<!-- Bottom status bar -->
+<div class="bg-surface dark:bg-surface border-t border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 text-xs font-body font-mono">
+<span class="text-on-surface-variant">c copy · r reveal · R rotate · / filter · ? help · L lock</span>
+<span class="text-on-surface-variant">passcloud • git: main (synced) • ? help • L lock</span>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const logEl = document.getElementById('terminal-log');
+      const appendLog = (msg, isHighlight = false) => {
+        const lines = Array.from(logEl.children);
+        if (lines.length >= 3) {
+          logEl.removeChild(lines[0]);
+        }
+        const div = document.createElement('div');
+        div.textContent = '• ' + msg;
+        if (isHighlight) div.className = 'text-tertiary-dim';
+        logEl.appendChild(div);
+      };
+
+      // Field-type pills
+      document.querySelectorAll('.field-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.field-pill').forEach((p) => {
+            p.className = 'field-pill text-xs px-2 py-0.5 rounded border border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-none';
+            p.textContent = p.textContent.replace(/^\[|\]$/g, '');
+          });
+          pill.className = 'field-pill text-xs px-2 py-0.5 rounded border border-secondary text-secondary bg-secondary/10 font-bold transition-none';
+          const cleanLabel = pill.textContent.replace(/^\[|\]$/g, '');
+          pill.textContent = `[${cleanLabel}]`;
+          appendLog(`selected field type: ${cleanLabel}`);
+        });
+      });
+
+      // Bump counter
+      let counter = 1;
+      const counterEl = document.getElementById('ssh-counter');
+      const bumpBtn = document.getElementById('bump-counter-btn');
+      bumpBtn.addEventListener('click', () => {
+        counter += 1;
+        counterEl.textContent = String(counter);
+        bumpBtn.textContent = `Bump -> ${counter + 1}`;
+        appendLog(`derived SSH key fingerprint for label: deploy (counter ${counter})`, true);
+      });
+
+      // Copy buttons
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const orig = btn.textContent;
+          btn.textContent = 'Copied';
+          appendLog('copied value to clipboard (auto-clear in 30s)', true);
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        });
+      });
+
+      // Token format buttons
+      document.querySelectorAll('.token-fmt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.token-fmt').forEach((b) => {
+            b.className = 'token-fmt border border-outline-variant text-on-surface-variant hover:text-on-surface rounded px-2 py-0.5 text-[11px] transition-none';
+            b.textContent = b.textContent.replace(/^\[|\]$/g, '');
+          });
+          btn.className = 'token-fmt border border-secondary text-secondary bg-secondary/10 font-bold rounded px-2 py-0.5 text-[11px] transition-none';
+          const fmt = btn.textContent.replace(/^\[|\]$/g, '');
+          btn.textContent = `[${fmt}]`;
+          appendLog(`token format set to ${fmt}`);
+        });
+      });
+
+      // Regenerate & Verify
+      document.getElementById('regen-token-btn').addEventListener('click', () => {
+        appendLog('regenerated derived 256-bit token (not saved)', true);
+      });
+      document.getElementById('verify-totp-btn').addEventListener('click', () => {
+        appendLog('TOTP verification prompt ready (6-digit code)');
+      });
+
+      // Command form
+      document.getElementById('cmd-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('cmd-input');
+        const val = input.value.trim();
+        if (val) {
+          appendLog(`executed: ${val}`, true);
+        }
+      });
+    })();
+  </script>
+</body></html>

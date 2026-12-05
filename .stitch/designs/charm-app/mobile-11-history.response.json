@@ -1,0 +1,193 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "13747663124995287614",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/6280c42c3ad44affae3ef93d1be6d78f",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/6280c42c3ad44affae3ef93d1be6d78f:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/937c6cd88ec54adfb30683b637849815",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/937c6cd88ec54adfb30683b637849815:download",
+              "mimeType": "text/html"
+            },
+            "id": "76093453f80e4b45a7722723cde2d04d",
+            "generatedBy": "HatterAgent",
+            "width": "780",
+            "height": "2308",
+            "title": "History, rotation & confirmation",
+            "prompt": "Update the recipe counters and revision labels throughout the screen while preserving the exact layout, density, and Charm TUI color palette:\n1. In the top confirmation card, change the badge from \"COUNTER 2 (PENDING)\" to \"COUNTER 3 (PENDING)\". Keep \"Mark changed\" and \"Cancel\" buttons.\n2. In the COUNTER COMPARISON section:\n   - Change \"New (Counter 2 · not yet applied at site)\" to \"New (Counter 3 · not yet applied at site)\" with \"Reveal\" and \"Copy new\".\n   - Change \"Previous (Counter 1 · active on site)\" to \"Previous (Counter 2 · active on site)\" with \"Reveal\" and \"Copy old\".\n3. In the VERSION RECOVERY PREVIEW section:\n   - Label the three revisions separately from counters:\n     - Top row: \"Revision 3 (pending · counter 3)\"\n     - Second row: \"Revision 2 (current · counter 2 · added TOTP)\"\n     - Third row: \"Revision 1 (initial · counter 1)\"\n   - Keep the disclosure text stating that restoring a version reverts the local recipe only and does not change your password on github.com automatically.\n4. Keep the Delete GitHub item section subdued/secondary (no primary delete button) and preserve all other content, footer actions, and styling.",
+            "name": "projects/15698330418037271002/screens/76093453f80e4b45a7722723cde2d04d",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "secondary_dim": "#ff6c8f",
+                "surface_dim": "#0d0e14",
+                "on_surface": "#f5f2fc",
+                "primary_fixed": "#a88fff",
+                "tertiary_fixed": "#73ffb7",
+                "inverse_on_surface": "#55545d",
+                "surface": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "secondary_fixed": "#ffc2cb",
+                "tertiary_fixed_dim": "#63f0aa",
+                "error_dim": "#d73357",
+                "surface_container_highest": "#25252f",
+                "on_secondary": "#480019",
+                "inverse_surface": "#fcf8ff",
+                "on_error_container": "#ffb2b9",
+                "surface_bright": "#2b2b36",
+                "secondary_fixed_dim": "#ffadbb",
+                "primary_dim": "#7d55f6",
+                "surface_container_low": "#13131a",
+                "primary": "#b5a0ff",
+                "secondary_container": "#9b0b40",
+                "secondary": "#ff6c8f",
+                "outline": "#76747d",
+                "on_secondary_fixed": "#6e002a",
+                "outline_variant": "#48474f",
+                "inverse_primary": "#673cdf",
+                "on_primary_fixed_variant": "#31008b",
+                "on_error": "#490013",
+                "error": "#ff6e84",
+                "on_primary": "#340091",
+                "tertiary_dim": "#63f0aa",
+                "surface_tint": "#b5a0ff",
+                "tertiary_container": "#73ffb7",
+                "surface_container_lowest": "#000000",
+                "surface_container_high": "#1f1f28",
+                "on_tertiary": "#006a42",
+                "surface_variant": "#25252f",
+                "on_primary_container": "#270072",
+                "on_tertiary_fixed_variant": "#006b43",
+                "on_secondary_container": "#ffd0d6",
+                "tertiary": "#ceffdf",
+                "on_tertiary_fixed": "#004b2e",
+                "on_background": "#f5f2fc",
+                "on_primary_fixed": "#000000",
+                "on_surface_variant": "#acaab3",
+                "surface_container": "#191921",
+                "background": "#0d0e14",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_tertiary_container": "#00603c",
+                "primary_container": "#a88fff",
+                "error_container": "#a70138"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_secondary": "#480019",
+                    "primary_fixed_dim": "#9c7eff",
+                    "secondary_container": "#9b0b40",
+                    "inverse_surface": "#fcf8ff",
+                    "on_secondary_fixed": "#6e002a",
+                    "surface_container_high": "#1f1f28",
+                    "primary_fixed": "#a88fff",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_tertiary_container": "#00603c",
+                    "secondary_dim": "#ff6c8f",
+                    "error": "#ff6e84",
+                    "on_error_container": "#ffb2b9",
+                    "surface_bright": "#2b2b36",
+                    "secondary_fixed": "#ffc2cb",
+                    "tertiary": "#ceffdf",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_tertiary": "#006a42",
+                    "outline_variant": "#48474f",
+                    "on_surface": "#f5f2fc",
+                    "surface_container_highest": "#25252f",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_error": "#490013",
+                    "inverse_on_surface": "#55545d",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "primary": "#b5a0ff",
+                    "on_surface_variant": "#acaab3",
+                    "surface_variant": "#25252f",
+                    "on_primary_container": "#270072",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_dim": "#0d0e14",
+                    "surface_container_low": "#13131a",
+                    "error_dim": "#d73357",
+                    "surface_tint": "#b5a0ff",
+                    "tertiary_dim": "#63f0aa",
+                    "surface_container_lowest": "#000000",
+                    "outline": "#76747d",
+                    "inverse_primary": "#673cdf",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "background": "#0d0e14",
+                    "surface": "#0d0e14",
+                    "error_container": "#a70138",
+                    "on_background": "#f5f2fc",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_primary": "#340091",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "on_primary_fixed": "#000000",
+                    "secondary": "#ff6c8f",
+                    "primary_container": "#a88fff",
+                    "tertiary_container": "#73ffb7",
+                    "primary_dim": "#7d55f6",
+                    "surface_container": "#191921"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated the **History, rotation & confirmation** mobile screen (`History, rotation & confirmation`) while preserving the Charm TUI density and color palette:\n\n- **Fixed Recipe Counters (Starting at 1)**: Updated the pending rotation to `COUNTER 3 (PENDING)`, the previous active counter to `Counter 2`, and the initial counter to `1`—removing all invalid `counter 0` references.\n- **Separated Revision Labels**: Labeled the version recovery rows as `Revision 3 (pending · counter 3)`, `Revision 2 (current · counter 2 · added TOTP)`, and `Revision 1 (initial · counter 1)`, with the disclosure that restoring a version reverts the local recipe only and does not change the website password.\n- **Preserved Actions & Hierarchy**: Kept **Copy old**, **Copy new**, and **Mark changed** prominent, with **Delete item...** remaining a secondary, non-primary action at the bottom."
+    },
+    {
+      "suggestion": "Update the desktop History, rotation & confirmation screen to match"
+    },
+    {
+      "suggestion": "Review the mobile Item detail screen"
+    }
+  ]
+}

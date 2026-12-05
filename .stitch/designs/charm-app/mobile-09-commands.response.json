@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "9741150159350954154",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/074155e927024f5bae44d690da4e3c5c",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/074155e927024f5bae44d690da4e3c5c:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/3dfd3b9752134e3da095681aae29bacd",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/3dfd3b9752134e3da095681aae29bacd:download",
+              "mimeType": "text/html"
+            },
+            "id": "3d70503ab3194ea2904f7cd83973b2a3",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "2608",
+            "title": "Command search & help",
+            "prompt": "Create a purpose-built narrow mobile TUI screen (390x844 logical pixels) for Passcloud titled \"Command search & help\", using the Charm/Bubble Tea/Lip Gloss dark monospace aesthetic.\n\nLayout & Constraints:\n- 12px outer inset, 8-12px vertical gaps, intrinsic-height content (no full-height spacers, no desktop split panes, no horizontal overflow, no fake OS status bar or fake keyboard).\n- All interactive buttons and rows must have at least 44px tap target height with full-word tap labels.\n- Compact header: named Back button \"← Vault\", \"Passcloud\" badge, and breadcrumb \"Personal › Commands\".\n\nBody Content (top-aligned, intrinsic height):\n1. App Command Input:\n   - Label: \"App command\"\n   - Input field showing active query: \"personal > git\" with a subtle cursor/completion hint.\n   - Short explanation text right below: \"App commands, not a system shell\"\n2. Matching Results (ONLY GitHub and GitLab):\n   - Section header: \"Matching items (2)\"\n   - Row 1: \"GitHub\" (github.com • spencer • DERIVED badge) with 44px full-word action buttons: \"Open\" and \"Copy\".\n   - Row 2: \"GitLab\" (gitlab.com • spencer • DERIVED badge) with 44px full-word action buttons: \"Open\" and \"Copy\".\n3. Quick Action:\n   - Action row/card: \"Generate for git.example.com\" with a 44px full-word \"Generate\" button.\n4. Group Actions:\n   - 2x2 or 4-item grid of 44px full-word action buttons: \"New item\", \"Sync\", \"Lock\", \"Settings\".\n5. Supported Commands & Recent Sanitized History:\n   - Supported commands list: \"open\", \"copy\", \"generate\", \"rotate\", \"sync\", \"help\" with concise completion hints.\n   - Recent sanitized history (strictly no secrets): \"open github\", \"copy user github.com\", \"generate example.com\", \"sync git main\".\n\nFooter:\n- Clean safe-area bottom inset above where a system keyboard would sit, with at most one compact row of full-word actions (\"Run\", \"Clear\", \"Help\") at 44px height.",
+            "name": "projects/15698330418037271002/screens/3d70503ab3194ea2904f7cd83973b2a3",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "on_tertiary": "#006a42",
+                "outline": "#76747d",
+                "primary_container": "#a88fff",
+                "surface_tint": "#b5a0ff",
+                "on_tertiary_fixed": "#004b2e",
+                "tertiary_fixed": "#73ffb7",
+                "surface_container_lowest": "#000000",
+                "on_background": "#f5f2fc",
+                "on_error_container": "#ffb2b9",
+                "on_surface_variant": "#acaab3",
+                "error_container": "#a70138",
+                "surface_container_high": "#1f1f28",
+                "secondary_container": "#9b0b40",
+                "surface_bright": "#2b2b36",
+                "tertiary_container": "#73ffb7",
+                "on_secondary_container": "#ffd0d6",
+                "tertiary_fixed_dim": "#63f0aa",
+                "inverse_surface": "#fcf8ff",
+                "on_error": "#490013",
+                "secondary": "#ff6c8f",
+                "primary_dim": "#7d55f6",
+                "secondary_fixed": "#ffc2cb",
+                "on_surface": "#f5f2fc",
+                "surface_dim": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "tertiary_dim": "#63f0aa",
+                "inverse_primary": "#673cdf",
+                "on_secondary_fixed_variant": "#9f1042",
+                "error_dim": "#d73357",
+                "on_primary_fixed_variant": "#31008b",
+                "on_secondary": "#480019",
+                "on_secondary_fixed": "#6e002a",
+                "surface_container": "#191921",
+                "on_tertiary_container": "#00603c",
+                "error": "#ff6e84",
+                "outline_variant": "#48474f",
+                "primary_fixed": "#a88fff",
+                "secondary_dim": "#ff6c8f",
+                "on_primary": "#340091",
+                "on_tertiary_fixed_variant": "#006b43",
+                "background": "#0d0e14",
+                "inverse_on_surface": "#55545d",
+                "surface": "#0d0e14",
+                "surface_variant": "#25252f",
+                "secondary_fixed_dim": "#ffadbb",
+                "primary": "#b5a0ff",
+                "on_primary_container": "#270072",
+                "on_primary_fixed": "#000000",
+                "tertiary": "#ceffdf",
+                "surface_container_low": "#13131a",
+                "surface_container_highest": "#25252f"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "surface_variant": "#25252f",
+                    "on_background": "#f5f2fc",
+                    "on_surface": "#f5f2fc",
+                    "tertiary_container": "#73ffb7",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "outline_variant": "#48474f",
+                    "on_primary_fixed_variant": "#31008b",
+                    "primary_fixed_dim": "#9c7eff",
+                    "error": "#ff6e84",
+                    "on_primary": "#340091",
+                    "background": "#0d0e14",
+                    "tertiary": "#ceffdf",
+                    "secondary": "#ff6c8f",
+                    "inverse_primary": "#673cdf",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "on_tertiary_container": "#00603c",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "secondary_fixed": "#ffc2cb",
+                    "primary_dim": "#7d55f6",
+                    "surface_container_highest": "#25252f",
+                    "surface_container_low": "#13131a",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "surface_tint": "#b5a0ff",
+                    "surface_container": "#191921",
+                    "surface_dim": "#0d0e14",
+                    "on_surface_variant": "#acaab3",
+                    "on_error_container": "#ffb2b9",
+                    "outline": "#76747d",
+                    "primary": "#b5a0ff",
+                    "inverse_surface": "#fcf8ff",
+                    "surface": "#0d0e14",
+                    "on_primary_fixed": "#000000",
+                    "error_dim": "#d73357",
+                    "on_tertiary_fixed": "#004b2e",
+                    "inverse_on_surface": "#55545d",
+                    "primary_container": "#a88fff",
+                    "surface_container_lowest": "#000000",
+                    "surface_bright": "#2b2b36",
+                    "on_error": "#490013",
+                    "secondary_container": "#9b0b40",
+                    "tertiary_fixed": "#73ffb7",
+                    "error_container": "#a70138",
+                    "on_primary_container": "#270072",
+                    "on_secondary": "#480019",
+                    "on_tertiary": "#006a42",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_secondary_fixed": "#6e002a",
+                    "tertiary_dim": "#63f0aa",
+                    "secondary_dim": "#ff6c8f",
+                    "primary_fixed": "#a88fff",
+                    "surface_container_high": "#1f1f28"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the mobile **Command search & help** screen (`Command search & help`) for Passcloud at **390×844** using the Charm TUI design system (`[Design_System]`).\n\n### Key Design Highlights\n- **Header & Navigation**: Compact top bar with a named **← Vault** back route, **Passcloud** badge, and `Personal › Commands` breadcrumb.\n- **App Command Input**: Active `personal > git` query with completion hint and the `\"App commands, not a system shell\"` explanation directly underneath.\n- **Matching Results**: Displays **GitHub** and **GitLab** only, each with `DERIVED` status and 44px full-word **Open** and **Copy** tap targets.\n- **Quick & Group Actions**: Includes **Generate for git.example.com** with a full-word **Generate** button, plus a 2×2 grid for **New item**, **Sync**, **Lock**, and **Settings**.\n- **Supported Commands & Sanitized History**: Lists `open`, `copy`, `generate`, `rotate`, `sync`, and `help` with syntax hints alongside recent sanitized history (`open github`, `copy user github.com`, `generate example.com`, `sync git main`), with a compact **Run / Clear / Help** footer."
+    },
+    {
+      "suggestion": "Adjust spacing or tap target sizing"
+    },
+    {
+      "suggestion": "Add a desktop command palette variant"
+    },
+    {
+      "suggestion": "Review against other Passcloud mobile screens"
+    }
+  ]
+}

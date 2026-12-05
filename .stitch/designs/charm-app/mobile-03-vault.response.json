@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "9068499519480991132",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/bb0961cd9762465fb2b5e77b5d9b06d6",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/bb0961cd9762465fb2b5e77b5d9b06d6:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/f9a3b3ede72f49718ec831c3b5b26a08",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/f9a3b3ede72f49718ec831c3b5b26a08:download",
+              "mimeType": "text/html"
+            },
+            "id": "811176a6b71541b3bf5da3d45fcf7eda",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1790",
+            "title": "Vault browser",
+            "prompt": "Passcloud mobile phone PWA (390x844 logical pixels) — Vault browser screen, purpose-built narrow Charm/Bubble Tea/Lip Gloss TUI.\n\nLayout & Constraints:\n- 12px outer inset, 8-12px vertical gaps, intrinsic-height content, no horizontal overflow, no desktop split panes, no permanent terminal log, no clipped help-key row, no fake OS status bar.\n- Compact header: 'Passcloud' badge, 'Personal' vault switcher, green synced dot, and 'Lock' tap button (44px min tap target).\n- Views row: 'All 128' (active), 'Favorites 12', 'Recent', 'Stored 3 ⚠', 'Rotation 5', 'Weak 2' — clean wrapping/scrollable pills with 44px tap height.\n- Tag filter & Sort bar: '#work', '#finance', '#social', '#dev' tag pills and 'Sort: A-Z' button.\n- Search/Filter input: EMPTY input with placeholder '/ filter or type a site' (44px height).\n- Account List (mobile list only, no inspector), 10 believable rows, each >= 44px tall, showing title, login, and kind badge (DERIVED or STORED):\n  1. GitHub (selected with bright accent border/indicator) — spencer — DERIVED\n  2. Google — me@spencerthayer.com — DERIVED\n  3. Cloudflare — spencer@spencerthayer.com — DERIVED\n  4. Fastmail — spencer@fastmail.com — DERIVED\n  5. Chase Bank — spencer.thayer — STORED ⚠\n  6. Figma — spencer@studio.io — DERIVED\n  7. Stripe — spencer@acme.dev — DERIVED\n  8. AWS Console — admin-spencer — DERIVED\n  9. Netflix — family@thayer.home — DERIVED\n  10. Home Wi-Fi — Thayer-5G — STORED\n- Footer: At most TWO rows of full-word tap action buttons (44px min height, <= 4 actions per row, no clipped text):\n  Row 1: 'Open', 'Copy', 'New', 'Commands'\n  Row 2: 'Sync', 'Health', 'Settings', 'Help'\n- Preserve exact Charm TUI aesthetic: dark terminal background, JetBrains Mono monospace typography, Lip Gloss rounded borders, purple/pink/green/amber accents.",
+            "name": "projects/15698330418037271002/screens/811176a6b71541b3bf5da3d45fcf7eda",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "inverse_primary": "#673cdf",
+                "on_tertiary": "#006a42",
+                "primary_dim": "#7d55f6",
+                "tertiary_container": "#73ffb7",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_primary_fixed": "#000000",
+                "surface_container": "#191921",
+                "on_primary_fixed_variant": "#31008b",
+                "secondary_dim": "#ff6c8f",
+                "on_surface": "#f5f2fc",
+                "tertiary": "#ceffdf",
+                "tertiary_dim": "#63f0aa",
+                "primary_container": "#a88fff",
+                "inverse_on_surface": "#55545d",
+                "on_tertiary_fixed": "#004b2e",
+                "surface_container_high": "#1f1f28",
+                "primary_fixed": "#a88fff",
+                "background": "#0d0e14",
+                "on_primary_container": "#270072",
+                "on_secondary": "#480019",
+                "secondary_container": "#9b0b40",
+                "surface_bright": "#2b2b36",
+                "error_dim": "#d73357",
+                "surface_container_low": "#13131a",
+                "surface_container_lowest": "#000000",
+                "primary": "#b5a0ff",
+                "on_secondary_fixed": "#6e002a",
+                "on_primary": "#340091",
+                "error_container": "#a70138",
+                "outline": "#76747d",
+                "on_secondary_container": "#ffd0d6",
+                "surface_container_highest": "#25252f",
+                "tertiary_fixed": "#73ffb7",
+                "on_error": "#490013",
+                "surface_variant": "#25252f",
+                "secondary": "#ff6c8f",
+                "surface_dim": "#0d0e14",
+                "outline_variant": "#48474f",
+                "secondary_fixed_dim": "#ffadbb",
+                "on_tertiary_container": "#00603c",
+                "secondary_fixed": "#ffc2cb",
+                "on_tertiary_fixed_variant": "#006b43",
+                "error": "#ff6e84",
+                "on_error_container": "#ffb2b9",
+                "on_background": "#f5f2fc",
+                "surface_tint": "#b5a0ff",
+                "on_surface_variant": "#acaab3",
+                "primary_fixed_dim": "#9c7eff",
+                "inverse_surface": "#fcf8ff",
+                "surface": "#0d0e14"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "primary_fixed": "#a88fff",
+                    "inverse_on_surface": "#55545d",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_tertiary_container": "#00603c",
+                    "tertiary_container": "#73ffb7",
+                    "secondary_container": "#9b0b40",
+                    "on_secondary": "#480019",
+                    "inverse_surface": "#fcf8ff",
+                    "surface_bright": "#2b2b36",
+                    "on_surface": "#f5f2fc",
+                    "on_primary_fixed": "#000000",
+                    "on_secondary_fixed": "#6e002a",
+                    "surface_variant": "#25252f",
+                    "on_secondary_container": "#ffd0d6",
+                    "tertiary_dim": "#63f0aa",
+                    "background": "#0d0e14",
+                    "secondary": "#ff6c8f",
+                    "surface_dim": "#0d0e14",
+                    "outline_variant": "#48474f",
+                    "primary_fixed_dim": "#9c7eff",
+                    "on_error": "#490013",
+                    "outline": "#76747d",
+                    "on_primary": "#340091",
+                    "secondary_dim": "#ff6c8f",
+                    "primary": "#b5a0ff",
+                    "error_dim": "#d73357",
+                    "surface_container_high": "#1f1f28",
+                    "on_background": "#f5f2fc",
+                    "surface_tint": "#b5a0ff",
+                    "surface_container_low": "#13131a",
+                    "primary_container": "#a88fff",
+                    "surface_container_highest": "#25252f",
+                    "error_container": "#a70138",
+                    "on_primary_fixed_variant": "#31008b",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface_container": "#191921",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "tertiary": "#ceffdf",
+                    "primary_dim": "#7d55f6",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_tertiary": "#006a42",
+                    "error": "#ff6e84",
+                    "on_surface_variant": "#acaab3",
+                    "on_primary_container": "#270072",
+                    "on_tertiary_fixed": "#004b2e",
+                    "inverse_primary": "#673cdf",
+                    "on_error_container": "#ffb2b9",
+                    "surface": "#0d0e14",
+                    "surface_container_lowest": "#000000",
+                    "on_tertiary_fixed_variant": "#006b43"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have created the **Vault browser** mobile screen (`390×844` logical pixels) for **Passcloud** using the existing **Charm TUI** design system.\n\n### Key Design & Layout Decisions\n- **Compact Header**: Displays the `Passcloud` badge, `Personal` vault switcher with sync indicator, and a `Lock` tap button (`44px` minimum tap target).\n- **Views & Tag Filters**: Includes `All 128` (active), `Favorites 12`, `Recent`, and `Stored 3 ⚠` view pills, followed by `#work`, `#finance`, `#social`, `#dev` tag filters and `Sort: A-Z`.\n- **Empty Filter & 44px Account List**: An empty `/ filter or type a site` input above 10 dense, touch-friendly (`≥44px`) rows (`GitHub` selected, `Google`, `Cloudflare`, `Fastmail`, `Chase Bank` with `STORED ⚠`, `Figma`, `Stripe`, `AWS Console`, `Netflix`, and `Home Wi-Fi`).\n- **Two-Row Full-Word Footer**: Touch-friendly `44px` action buttons (`Open`, `Copy`, `New`, `Commands` / `Sync`, `Health`, `Settings`, `Help`) with no clipped labels or horizontal overflow."
+    },
+    {
+      "suggestion": "Create the mobile Item Detail screen for GitHub"
+    },
+    {
+      "suggestion": "Create the mobile Commands / Search overlay view"
+    },
+    {
+      "suggestion": "Adjust the view pills or footer actions"
+    }
+  ]
+}

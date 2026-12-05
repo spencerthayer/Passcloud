@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Local Security Health</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#0d0e14",
+            "surface-dim": "#0d0e14",
+            "on-tertiary": "#006a42",
+            "outline": "#76747d",
+            "error": "#ff6e84",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary": "#340091",
+            "error-container": "#a70138",
+            "inverse-primary": "#673cdf",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-background": "#f5f2fc",
+            "on-error-container": "#ffb2b9",
+            "surface-container-highest": "#25252f",
+            "tertiary-fixed-dim": "#63f0aa",
+            "tertiary-dim": "#63f0aa",
+            "inverse-surface": "#fcf8ff",
+            "tertiary": "#ceffdf",
+            "surface-variant": "#25252f",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-secondary": "#480019",
+            "surface-container": "#191921",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary": "#b5a0ff",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-high": "#1f1f28",
+            "on-primary-fixed-variant": "#31008b",
+            "on-primary-container": "#270072",
+            "on-tertiary-fixed": "#004b2e",
+            "primary-dim": "#7d55f6",
+            "on-surface-variant": "#c4c2cc",
+            "on-secondary-fixed": "#6e002a",
+            "outline-variant": "#48474f",
+            "on-tertiary-container": "#00603c",
+            "inverse-on-surface": "#55545d",
+            "secondary-container": "#9b0b40",
+            "primary-fixed": "#a88fff",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-dim": "#ff6c8f",
+            "error-dim": "#d73357",
+            "secondary": "#ff6c8f",
+            "surface": "#0d0e14",
+            "surface-container-lowest": "#000000",
+            "tertiary-container": "#73ffb7",
+            "surface-bright": "#2b2b36",
+            "surface-container-low": "#13131a",
+            "on-primary-fixed": "#000000",
+            "secondary-fixed": "#ffc2cb",
+            "surface-tint": "#b5a0ff",
+            "on-surface": "#f5f2fc",
+            "on-error": "#490013",
+            "primary-container": "#a88fff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-mono-tui {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom thin scrollbar for TUI panes */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-mono-tui antialiased selection:bg-primary-dim selection:text-on-surface">
+<div class="w-full max-w-[1280px] mx-auto flex flex-col bg-background">
+<!-- 1. TOP HEADER (32px) -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 text-xs">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs leading-none">Passcloud</span>
+<!-- Vault Switcher Dropdown -->
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary transition-none" type="button">
+<span class="text-primary">◆</span>
+<span>Personal</span>
+<span class="text-on-surface-variant text-[10px]">▾</span>
+</button>
+<!-- Navigation Tabs -->
+<nav aria-label="Primary" class="flex items-center gap-4 ml-2">
+<a class="text-on-surface-variant hover:text-primary transition-none py-0.5" href="#">Vault</a>
+<span class="text-outline-variant">|</span>
+<a class="text-on-surface-variant hover:text-primary transition-none py-0.5" href="#">Generate</a>
+<span class="text-outline-variant">|</span>
+<a aria-current="page" class="text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Health</a>
+<span class="text-outline-variant">|</span>
+<a class="text-on-surface-variant hover:text-primary transition-none py-0.5" href="#">Sync</a>
+<span class="text-outline-variant">|</span>
+<a class="text-on-surface-variant hover:text-primary transition-none py-0.5" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-on-surface-variant flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-dim inline-block"></span>
+<span>synced via git • 2m ago</span>
+</span>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface hover:border-secondary hover:text-secondary transition-none" type="button">
+          Lock
+        </button>
+</div>
+</header>
+<!-- 2. WORK AREA (intrinsic height, tightly enclosing content) -->
+<main class="flex items-start gap-3 p-2">
+<!-- Left / Main Findings Pane (520px) -->
+<section class="w-[520px] shrink-0 border border-outline-variant rounded-lg bg-surface-container-low flex flex-col overflow-hidden">
+<!-- Pane Header -->
+<div class="p-2.5 border-b border-outline-variant flex flex-col gap-2 shrink-0">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed">Local security health</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[11px] text-tertiary-dim">Local-only analysis</span>
+</div>
+<button class="px-2 py-0.5 rounded border border-primary-dim text-primary hover:bg-surface-container-high text-xs transition-none" type="button">
+              Rotation queue
+            </button>
+</div>
+<!-- Filter Tags -->
+<div class="flex items-center gap-1.5 flex-wrap text-[11px]" id="filter-bar">
+<button class="filter-btn px-2 py-0.5 rounded border border-primary bg-surface-container-high text-primary font-bold transition-none" data-filter="all" type="button">[All 10]</button>
+<button class="filter-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface transition-none" data-filter="stored" type="button">[Stored 3]</button>
+<button class="filter-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface transition-none" data-filter="rotation" type="button">[Rotation 5]</button>
+<button class="filter-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface transition-none" data-filter="weak" type="button">[Weak 2]</button>
+<button class="filter-btn px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface transition-none" data-filter="duplicates" type="button">[Duplicates 0]</button>
+</div>
+</div>
+<!-- Compact Findings List (28px rows, intrinsic height) -->
+<div aria-label="Security findings" class="divide-y divide-outline-variant/40" id="findings-list" role="listbox">
+<!-- Selected Row -->
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs bg-surface-container-high border-l-2 border-secondary text-on-surface text-left transition-none" data-category="stored" data-id="chase" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-secondary font-bold">›</span>
+<span class="font-medium">Chase Bank — stored password</span>
+</span>
+<span class="flex items-center gap-1.5 shrink-0">
+<span class="text-secondary text-[10px] font-bold">!</span>
+<span class="px-1.5 py-0.2 rounded border border-secondary/60 text-secondary text-[10px]">STORED SECRET</span>
+</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="stored" data-id="wifi" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>Home Wi-Fi — stored password</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-secondary/40 text-secondary text-[10px] shrink-0">STORED SECRET</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="stored" data-id="1password" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>1Password Backup — stored password</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-secondary/40 text-secondary text-[10px] shrink-0">STORED SECRET</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="rotation" data-id="github" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>GitHub — yearly rotation due</span>
+</span>
+<span class="flex items-center gap-1.5 shrink-0">
+<span class="px-1 py-0.2 rounded bg-surface-container-highest text-on-surface-variant text-[10px]">#1</span>
+<span class="px-1.5 py-0.2 rounded border border-primary/40 text-primary text-[10px]">ROTATION DUE</span>
+</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="rotation" data-id="cloudflare" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>Cloudflare — yearly rotation due</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-primary/40 text-primary text-[10px] shrink-0">ROTATION DUE</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="rotation" data-id="aws" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>AWS Console — yearly rotation due</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-primary/40 text-primary text-[10px] shrink-0">ROTATION DUE</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="rotation" data-id="stripe" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>Stripe — yearly rotation due</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-primary/40 text-primary text-[10px] shrink-0">ROTATION DUE</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="rotation" data-id="fastmail" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>Fastmail — yearly rotation due</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-primary/40 text-primary text-[10px] shrink-0">ROTATION DUE</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="weak" data-id="forum" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>Legacy Forum — Pronounceable (estimate: weaker)</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-error/50 text-error text-[10px] shrink-0">WEAK RECIPE</span>
+</button>
+<button class="finding-row w-full h-7 px-2.5 flex items-center justify-between text-xs hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-left transition-none" data-category="weak" data-id="pin" type="button">
+<span class="truncate flex items-center gap-1.5">
+<span class="text-transparent">›</span>
+<span>Old Bank PIN — 4-digit PIN (estimate: weaker)</span>
+</span>
+<span class="px-1.5 py-0.2 rounded border border-error/50 text-error text-[10px] shrink-0">WEAK RECIPE</span>
+</button>
+</div>
+<!-- Duplicate Check Footer -->
+<div class="h-7 px-2.5 border-t border-outline-variant bg-surface-container flex items-center justify-between text-xs shrink-0">
+<span class="text-tertiary-dim flex items-center gap-1.5">
+<span>✓</span>
+<span>0 local duplicates detected</span>
+</span>
+<span class="text-on-surface-variant text-[11px]">local-only check</span>
+</div>
+</section>
+<!-- Right Adjacent Detail Pane (1fr width, intrinsic height) -->
+<section class="flex-1 min-w-0 flex flex-col gap-3">
+<!-- Selected Finding Inspector (intrinsic height) -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5" id="inspector-card">
+<div class="flex items-center justify-between gap-2 border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2 min-w-0">
+<h1 class="text-sm font-bold text-primary truncate" id="inspector-title"># Chase Bank — stored password</h1>
+<span class="text-on-surface-variant text-xs">|</span>
+<span class="text-xs text-on-surface-variant truncate" id="inspector-domain">chase.com</span>
+</div>
+<span class="px-2 py-0.5 rounded border border-secondary text-secondary text-[11px] font-bold shrink-0" id="inspector-badge">STORED SECRET</span>
+</div>
+<p class="text-xs text-on-surface leading-relaxed" id="inspector-desc">
+            This password is stored encrypted in the vault rather than derived deterministically. Stored secrets require vault backup and cannot be regenerated from master key + recipe alone.
+          </p>
+<div class="flex items-center gap-2 pt-0.5">
+<button class="px-3 py-1 rounded border border-primary bg-primary/15 text-primary hover:bg-primary/25 text-xs font-bold transition-none" id="inspector-primary-btn" type="button">
+              Convert to derived
+            </button>
+<button class="px-3 py-1 rounded border border-outline-variant text-on-surface hover:border-on-surface text-xs transition-none" type="button">
+              Open site
+            </button>
+<button class="px-3 py-1 rounded border border-outline-variant text-on-surface hover:border-on-surface text-xs transition-none" type="button">
+              Edit item
+            </button>
+</div>
+</div>
+<!-- Derivation Strength Estimates & Local Hygiene Rules (intrinsic height) -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-on-surface">Derivation strength estimates</h2>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] text-on-surface-variant">estimates</span>
+</div>
+<ul class="text-xs flex flex-col gap-1 pl-1">
+<li class="flex items-center gap-2">
+<span class="text-tertiary-dim">●</span>
+<span class="text-on-surface">Password (16+ chars, a-Z 0-9 !@#) — <span class="text-tertiary-dim">strong (estimate)</span></span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-tertiary-dim">●</span>
+<span class="text-on-surface">Diceware (6+ words) — <span class="text-tertiary-dim">strong (estimate)</span></span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-secondary">○</span>
+<span class="text-on-surface-variant">Pronounceable — <span class="text-secondary">weaker than long Password/Diceware (estimate)</span></span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-error">○</span>
+<span class="text-on-surface-variant">4-digit PIN — <span class="text-error">weaker (estimate)</span></span>
+</li>
+</ul>
+</div>
+<div class="border-t border-outline-variant pt-2 flex flex-col gap-1">
+<h3 class="text-xs font-bold text-on-surface">Local hygiene rules</h3>
+<p class="text-xs text-on-surface-variant">
+              All checks run locally. No breached-password API calls. No artificial 100% score. Existing v3 outputs stay frozen.
+            </p>
+</div>
+</div>
+</section>
+</main>
+<!-- 3. PERSISTENT TERMINAL DOCK (140px tall at bottom) -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2 text-xs">
+<!-- 3 Sanitized Activity Lines -->
+<div class="flex flex-col gap-0.5 text-[11px] leading-tight">
+<div class="text-tertiary-dim">✓ local health scan complete: 3 stored, 5 rotation due, 2 weak</div>
+<div class="text-on-surface-variant">• 0 duplicate stored passwords detected locally</div>
+<div class="text-on-surface" id="dock-selected-line">• selected: Chase Bank (stored password)</div>
+</div>
+<!-- Real Editable Command Prompt -->
+<div class="flex items-center gap-2 my-1">
+<label class="text-[11px] text-primary font-bold shrink-0" for="app-cmd-input">App command</label>
+<div class="flex-1 flex items-center border border-outline-variant rounded bg-surface-container-lowest px-2 py-1 focus-within:border-primary">
+<span class="text-secondary mr-1.5 select-none">personal &gt;</span>
+<input autocomplete="off" class="flex-1 bg-transparent border-none p-0 text-xs text-on-surface focus:ring-0 font-mono-tui" id="app-cmd-input" spellcheck="false" type="text" value="health --filter stored"/>
+<span class="text-[10px] text-on-surface-variant ml-2 shrink-0 hidden sm:inline">Tab complete • ↑/↓ history</span>
+</div>
+<button class="px-3 py-1 rounded border border-primary text-primary hover:bg-primary/15 text-xs font-bold transition-none shrink-0" id="run-cmd-btn" type="button">
+          Run
+        </button>
+</div>
+<!-- Short Help / Status Row -->
+<div class="flex justify-between items-center text-[11px] text-on-surface-variant">
+<span>↵ inspect • c convert • r rotation queue • / filter • ? help • L lock</span>
+<span class="font-bold text-primary">passcloud • git: main (synced) • ? help • L lock</span>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const findingsData = {
+        chase: {
+          title: '# Chase Bank — stored password',
+          domain: 'chase.com',
+          badge: 'STORED SECRET',
+          badgeClass: 'border-secondary text-secondary',
+          desc: 'This password is stored encrypted in the vault rather than derived deterministically. Stored secrets require vault backup and cannot be regenerated from master key + recipe alone.',
+          primaryBtn: 'Convert to derived',
+          dockLine: '• selected: Chase Bank (stored password)'
+        },
+        wifi: {
+          title: '# Home Wi-Fi — stored password',
+          domain: 'router.local',
+          badge: 'STORED SECRET',
+          badgeClass: 'border-secondary text-secondary',
+          desc: 'This password is stored encrypted in the vault rather than derived deterministically. Stored secrets require vault backup and cannot be regenerated from master key + recipe alone.',
+          primaryBtn: 'Convert to derived',
+          dockLine: '• selected: Home Wi-Fi (stored password)'
+        },
+        '1password': {
+          title: '# 1Password Backup — stored password',
+          domain: '1password.com',
+          badge: 'STORED SECRET',
+          badgeClass: 'border-secondary text-secondary',
+          desc: 'This password is stored encrypted in the vault rather than derived deterministically. Stored secrets require vault backup and cannot be regenerated from master key + recipe alone.',
+          primaryBtn: 'Convert to derived',
+          dockLine: '• selected: 1Password Backup (stored password)'
+        },
+        github: {
+          title: '# GitHub — yearly rotation due',
+          domain: 'github.com',
+          badge: 'ROTATION DUE',
+          badgeClass: 'border-primary text-primary',
+          desc: 'Yearly rotation reminder is due for this derived item (counter #1). Incrementing the counter derives a fresh deterministic password without changing your master key.',
+          primaryBtn: 'Rotate counter',
+          dockLine: '• selected: GitHub (yearly rotation due)'
+        },
+        cloudflare: {
+          title: '# Cloudflare — yearly rotation due',
+          domain: 'dash.cloudflare.com',
+          badge: 'ROTATION DUE',
+          badgeClass: 'border-primary text-primary',
+          desc: 'Yearly rotation reminder is due for this derived item. Incrementing the counter derives a fresh deterministic password without changing your master key.',
+          primaryBtn: 'Rotate counter',
+          dockLine: '• selected: Cloudflare (yearly rotation due)'
+        },
+        aws: {
+          title: '# AWS Console — yearly rotation due',
+          domain: 'console.aws.amazon.com',
+          badge: 'ROTATION DUE',
+          badgeClass: 'border-primary text-primary',
+          desc: 'Yearly rotation reminder is due for this derived item. Incrementing the counter derives a fresh deterministic password without changing your master key.',
+          primaryBtn: 'Rotate counter',
+          dockLine: '• selected: AWS Console (yearly rotation due)'
+        },
+        stripe: {
+          title: '# Stripe — yearly rotation due',
+          domain: 'dashboard.stripe.com',
+          badge: 'ROTATION DUE',
+          badgeClass: 'border-primary text-primary',
+          desc: 'Yearly rotation reminder is due for this derived item. Incrementing the counter derives a fresh deterministic password without changing your master key.',
+          primaryBtn: 'Rotate counter',
+          dockLine: '• selected: Stripe (yearly rotation due)'
+        },
+        fastmail: {
+          title: '# Fastmail — yearly rotation due',
+          domain: 'fastmail.com',
+          badge: 'ROTATION DUE',
+          badgeClass: 'border-primary text-primary',
+          desc: 'Yearly rotation reminder is due for this derived item. Incrementing the counter derives a fresh deterministic password without changing your master key.',
+          primaryBtn: 'Rotate counter',
+          dockLine: '• selected: Fastmail (yearly rotation due)'
+        },
+        forum: {
+          title: '# Legacy Forum — Pronounceable (estimate: weaker)',
+          domain: 'forum.example.org',
+          badge: 'WEAK RECIPE',
+          badgeClass: 'border-error text-error',
+          desc: 'Pronounceable recipes have lower entropy than long Password (16+ chars) or Diceware (6+ words) recipes. Consider upgrading the recipe when rotating.',
+          primaryBtn: 'Upgrade recipe',
+          dockLine: '• selected: Legacy Forum (weak recipe)'
+        },
+        pin: {
+          title: '# Old Bank PIN — 4-digit PIN (estimate: weaker)',
+          domain: 'bank.example.com',
+          badge: 'WEAK RECIPE',
+          badgeClass: 'border-error text-error',
+          desc: '4-digit PINs have very small keyspace (10,000 combinations). Use only where the site enforces a 4-digit numeric PIN.',
+          primaryBtn: 'Upgrade recipe',
+          dockLine: '• selected: Old Bank PIN (weak recipe)'
+        }
+      };
+
+      const rows = document.querySelectorAll('.finding-row');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const titleEl = document.getElementById('inspector-title');
+      const domainEl = document.getElementById('inspector-domain');
+      const badgeEl = document.getElementById('inspector-badge');
+      const descEl = document.getElementById('inspector-desc');
+      const primaryBtnEl = document.getElementById('inspector-primary-btn');
+      const dockSelectedEl = document.getElementById('dock-selected-line');
+      const cmdInput = document.getElementById('app-cmd-input');
+
+      rows.forEach(row => {
+        row.addEventListener('click', () => {
+          rows.forEach(r => {
+            r.classList.remove('bg-surface-container-high', 'border-l-2', 'border-secondary', 'text-on-surface');
+            r.classList.add('text-on-surface-variant');
+            const chevron = r.querySelector('span > span:first-child');
+            if (chevron) {
+              chevron.classList.remove('text-secondary', 'font-bold');
+              chevron.classList.add('text-transparent');
+            }
+          });
+
+          row.classList.add('bg-surface-container-high', 'border-l-2', 'border-secondary', 'text-on-surface');
+          row.classList.remove('text-on-surface-variant');
+          const chevron = row.querySelector('span > span:first-child');
+          if (chevron) {
+            chevron.classList.remove('text-transparent');
+            chevron.classList.add('text-secondary', 'font-bold');
+          }
+
+          const data = findingsData[row.dataset.id];
+          if (data) {
+            titleEl.textContent = data.title;
+            domainEl.textContent = data.domain;
+            badgeEl.textContent = data.badge;
+            badgeEl.className = `px-2 py-0.5 rounded border text-[11px] font-bold shrink-0 ${data.badgeClass}`;
+            descEl.textContent = data.desc;
+            primaryBtnEl.textContent = data.primaryBtn;
+            dockSelectedEl.textContent = data.dockLine;
+          }
+        });
+      });
+
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.filter;
+          filterBtns.forEach(b => {
+            b.classList.remove('border-primary', 'bg-surface-container-high', 'text-primary', 'font-bold');
+            b.classList.add('border-outline-variant', 'text-on-surface-variant');
+          });
+          btn.classList.add('border-primary', 'bg-surface-container-high', 'text-primary', 'font-bold');
+          btn.classList.remove('border-outline-variant', 'text-on-surface-variant');
+
+          rows.forEach(r => {
+            if (filter === 'all' || r.dataset.category === filter) {
+              r.classList.remove('hidden');
+            } else {
+              r.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement !== cmdInput) {
+          e.preventDefault();
+          cmdInput.focus();
+        }
+      });
+    })();
+  </script>
+</body></html>

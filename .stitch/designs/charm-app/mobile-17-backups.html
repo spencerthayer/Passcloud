@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Encrypted backups &amp; import review</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#006a42",
+            "surface-variant": "#25252f",
+            "surface": "#0d0e14",
+            "surface-container-low": "#13131a",
+            "tertiary-dim": "#63f0aa",
+            "tertiary": "#ceffdf",
+            "tertiary-fixed": "#73ffb7",
+            "primary": "#b5a0ff",
+            "on-surface-variant": "#acaab3",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-tertiary-fixed": "#004b2e",
+            "secondary-fixed": "#ffc2cb",
+            "primary-container": "#a88fff",
+            "on-primary-container": "#270072",
+            "tertiary-container": "#73ffb7",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-high": "#1f1f28",
+            "on-secondary-fixed": "#6e002a",
+            "surface-bright": "#2b2b36",
+            "error-dim": "#d73357",
+            "on-surface": "#f5f2fc",
+            "inverse-surface": "#fcf8ff",
+            "primary-fixed": "#a88fff",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-error-container": "#ffb2b9",
+            "error-container": "#a70138",
+            "surface-container": "#191921",
+            "on-primary-fixed": "#000000",
+            "on-background": "#f5f2fc",
+            "on-primary": "#340091",
+            "on-error": "#490013",
+            "secondary-dim": "#ff6c8f",
+            "on-tertiary-container": "#00603c",
+            "surface-dim": "#0d0e14",
+            "inverse-primary": "#673cdf",
+            "background": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "on-secondary-container": "#ffd0d6",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary-dim": "#7d55f6",
+            "surface-container-lowest": "#000000",
+            "secondary-container": "#9b0b40",
+            "surface-container-highest": "#25252f",
+            "surface-tint": "#b5a0ff",
+            "error": "#ff6e84",
+            "on-secondary": "#480019",
+            "outline-variant": "#48474f",
+            "secondary": "#ff6c8f",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-primary-fixed-variant": "#31008b",
+            "outline": "#76747d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Space Grotesk"],
+            "display": ["Space Grotesk"],
+            "body": ["Space Grotesk"],
+            "label": ["Space Grotesk"]
+          },
+          "fontSize": {}
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tui-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary selection:text-on-primary">
+<div class="max-w-[390px] mx-auto p-3 flex flex-col gap-2.5 overflow-x-hidden">
+<!-- Top Compact Header -->
+<header class="flex flex-col gap-1.5 pb-1">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-low text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-transform duration-150" type="button">
+<span>← Settings</span>
+</button>
+<span class="px-2.5 py-1 rounded bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </span>
+</div>
+<div class="flex items-center justify-between px-1 text-[11px] text-on-surface-variant">
+<span>Personal › Backups &amp; Import</span>
+</div>
+</header>
+<!-- Segmented Control -->
+<nav aria-label="Backup mode" class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-2 rounded border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-import" onclick="switchTab('import')" type="button">
+        [Import Review]
+      </button>
+<button class="min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-primary hover:text-on-surface flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-export" onclick="switchTab('export')" type="button">
+        Export Backup
+      </button>
+</nav>
+<!-- Main Body: Import Review Task -->
+<main class="flex flex-col gap-2.5 pb-24 overflow-y-auto" id="panel-import">
+<!-- 1. Import Source Selector Card -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-primary">Import Source</h2>
+<span class="px-2 py-0.5 rounded border border-outline-variant text-[11px] text-on-surface-variant">
+            5 formats
+          </span>
+</div>
+<div class="flex flex-wrap gap-2" id="source-selector">
+<button class="source-btn min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-left hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="selectSource(this)" type="button">
+            Passcloud v3 encrypted
+          </button>
+<button class="source-btn min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-left hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="selectSource(this)" type="button">
+            Passcloud archive
+          </button>
+<button class="source-btn min-h-[44px] px-3 rounded border border-primary bg-surface-container-high text-primary text-xs font-semibold text-left active:scale-95 transition-transform duration-150" onclick="selectSource(this)" type="button">
+            1Password 1PUX/CSV
+          </button>
+<button class="source-btn min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-left hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="selectSource(this)" type="button">
+            Bitwarden JSON
+          </button>
+<button class="source-btn min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-left hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="selectSource(this)" type="button">
+            Browser CSV
+          </button>
+</div>
+<p class="text-[11px] leading-relaxed text-on-surface-variant border-t border-outline-variant/60 pt-2">
+          Master password required for encrypted files; wrong master leaves existing data untouched.
+        </p>
+</section>
+<!-- 2. Import Summary Card -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-primary">Review: 24 records</h2>
+<span class="px-2 py-0.5 rounded border border-secondary text-[11px] text-secondary font-medium">
+            18 stored
+          </span>
+</div>
+<div class="flex flex-col gap-1.5 text-xs">
+<div class="flex items-center justify-between py-1 border-b border-outline-variant/50">
+<span class="text-on-surface">18 stored passwords</span>
+<span class="px-1.5 py-0.5 rounded border border-error text-[10px] font-bold text-error tracking-tight">
+              STORED SECRET
+            </span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-outline-variant/50">
+<span class="text-on-surface">6 metadata records</span>
+<span class="text-[11px] text-tertiary-dim">derived-ready</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span class="text-on-surface">3 duplicates</span>
+<span class="text-[11px] text-secondary">merge / review</span>
+</div>
+</div>
+<!-- Security Warning Box -->
+<div class="rounded border border-error bg-error-container/20 p-2.5 text-[11px] leading-relaxed text-on-error-container">
+<span class="font-bold text-error">! SECURITY:</span> Plaintext CSV is sensitive and excluded from sync. Exact restore requires recipes &amp; settings—master key alone cannot restore stored secrets.
+        </div>
+</section>
+<!-- 3. Duplicates & Conflicts List -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-primary">Duplicates (3)</h2>
+<span class="text-[11px] text-on-surface-variant">Merge / Review</span>
+</div>
+<!-- Item 1 -->
+<div class="rounded border border-outline-variant bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="text-xs font-semibold text-on-surface">Chase Bank</div>
+<div class="text-[11px] text-on-surface-variant">chase.com</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-secondary/60 text-[10px] text-secondary">
+              Stored vs Stored
+            </span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container-low text-on-surface text-xs hover:border-primary active:scale-95 transition-transform duration-150" onclick="handleConflictAction(this, 'Reviewing Chase Bank')" type="button">
+              [Review]
+            </button>
+<button class="min-h-[44px] rounded border border-primary text-primary text-xs font-medium hover:bg-primary/10 active:scale-95 transition-transform duration-150" onclick="handleConflictAction(this, 'Merged Chase Bank')" type="button">
+              [Merge]
+            </button>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="rounded border border-outline-variant bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="text-xs font-semibold text-on-surface">GitHub</div>
+<div class="text-[11px] text-on-surface-variant">github.com</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/60 text-[10px] text-tertiary-dim">
+              Derived vs Stored
+            </span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container-low text-on-surface text-xs hover:border-primary active:scale-95 transition-transform duration-150" onclick="handleConflictAction(this, 'Reviewing GitHub')" type="button">
+              [Review]
+            </button>
+<button class="min-h-[44px] rounded border border-primary text-primary text-xs font-medium hover:bg-primary/10 active:scale-95 transition-transform duration-150" onclick="handleConflictAction(this, 'Merged GitHub')" type="button">
+              [Merge]
+            </button>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="rounded border border-outline-variant bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="text-xs font-semibold text-on-surface">Fastmail</div>
+<div class="text-[11px] text-on-surface-variant">fastmail.com</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-outline text-[10px] text-on-surface-variant">
+              Metadata match
+            </span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container-low text-on-surface text-xs hover:border-primary active:scale-95 transition-transform duration-150" onclick="handleConflictAction(this, 'Reviewing Fastmail')" type="button">
+              [Review]
+            </button>
+<button class="min-h-[44px] rounded border border-primary text-primary text-xs font-medium hover:bg-primary/10 active:scale-95 transition-transform duration-150" onclick="handleConflictAction(this, 'Merged Fastmail')" type="button">
+              [Merge]
+            </button>
+</div>
+</div>
+</section>
+</main>
+<!-- Export Backup Placeholder Panel (Hidden by default) -->
+<section class="hidden rounded-lg border border-outline-variant bg-surface-container-low p-3 flex flex-col gap-2.5" id="panel-export">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-primary">Export Encrypted Backup</h2>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim text-[11px] text-tertiary-dim">v3.4</span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+        Bundle derived recipes, metadata, and stored secrets into an Argon2id-encrypted Passcloud archive.
+      </p>
+<button class="min-h-[44px] px-3 rounded border border-primary text-primary text-xs font-semibold active:scale-95 transition-transform duration-150" onclick="switchTab('import')" type="button">
+        Return to Import Review
+      </button>
+</section>
+<!-- Footer Actions (2 rows, full-word tap labels, 44px min height) -->
+<footer class="flex flex-col gap-2 pt-1">
+<button class="min-h-[44px] w-full px-3 rounded border border-primary bg-primary/15 text-primary text-xs font-bold hover:bg-primary/25 active:scale-95 transition-transform duration-150" id="primary-import-btn" onclick="triggerImport()" type="button">
+        Import and add to rotation queue
+      </button>
+<div class="grid grid-cols-4 gap-2">
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+          Cancel
+        </button>
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="switchTab('export')" type="button">
+          Export
+        </button>
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+          Commands
+        </button>
+<button class="min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    function switchTab(tab) {
+      const importBtn = document.getElementById('tab-import');
+      const exportBtn = document.getElementById('tab-export');
+      const importPanel = document.getElementById('panel-import');
+      const exportPanel = document.getElementById('panel-export');
+
+      if (tab === 'import') {
+        importBtn.className = "min-h-[44px] px-2 rounded border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform duration-150";
+        importBtn.textContent = "[Import Review]";
+        exportBtn.className = "min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-primary hover:text-on-surface flex items-center justify-center active:scale-95 transition-transform duration-150";
+        exportBtn.textContent = "Export Backup";
+        importPanel.classList.remove('hidden');
+        exportPanel.classList.add('hidden');
+      } else {
+        exportBtn.className = "min-h-[44px] px-2 rounded border border-primary bg-surface-container text-primary text-xs font-semibold flex items-center justify-center active:scale-95 transition-transform duration-150";
+        exportBtn.textContent = "[Export Backup]";
+        importBtn.className = "min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-primary hover:text-on-surface flex items-center justify-center active:scale-95 transition-transform duration-150";
+        importBtn.textContent = "Import Review";
+        exportPanel.classList.remove('hidden');
+        importPanel.classList.add('hidden');
+      }
+    }
+
+    function selectSource(btn) {
+      const buttons = document.querySelectorAll('.source-btn');
+      buttons.forEach(b => {
+        b.className = "source-btn min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs text-left hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150";
+      });
+      btn.className = "source-btn min-h-[44px] px-3 rounded border border-primary bg-surface-container-high text-primary text-xs font-semibold text-left active:scale-95 transition-transform duration-150";
+    }
+
+    function handleConflictAction(btn, label) {
+      const original = btn.textContent;
+      btn.textContent = "✓ Done";
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1200);
+    }
+
+    function triggerImport() {
+      const btn = document.getElementById('primary-import-btn');
+      btn.textContent = "✓ Queued 24 records for rotation";
+      setTimeout(() => {
+        btn.textContent = "Import and add to rotation queue";
+      }, 2000);
+    }
+  </script>
+</body></html>

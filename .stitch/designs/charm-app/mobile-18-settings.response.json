@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "6511524099178858726",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/98b077314274439cab60f003f36283b2",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/98b077314274439cab60f003f36283b2:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/797bb3d6215d4631bfeaeac9dccdc9c6",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/797bb3d6215d4631bfeaeac9dccdc9c6:download",
+              "mimeType": "text/html"
+            },
+            "id": "70ea878142df4aefb011eb673746040c",
+            "generatedBy": "HatterAgent",
+            "width": "780",
+            "height": "1768",
+            "title": "Passcloud — Security, appearance & app settings (Mobile)",
+            "prompt": "1. Remove the invented `v3.2.0` software version label from the top sub-header/breadcrumb row (next to `Personal > Settings`). Keep `Algorithm compatibility (v3)` and `v3 frozen` intact in the accordion section below.\n2. Add generous bottom padding (e.g., `pb-24` / `padding-bottom: 96px`) to the main scrollable content container so that the bottom sections (Algorithm compatibility, Master-password change, Danger Zone) remain completely reachable and unobscured above the fixed footer.\n3. Ensure the fixed bottom footer has at most 4 full-width/evenly-distributed named tap controls (`Save`, `Reset`, `Commands`, `Help`), each with a minimum height of 44px (`min-h-[44px]`).\n4. Keep Always-master unlock only (`Always-master unlock • no biometrics or remembered key`) and keep the dark Charm TUI color scheme unchanged.",
+            "name": "projects/15698330418037271002/screens/70ea878142df4aefb011eb673746040c",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "on_error_container": "#ffb2b9",
+                "on_surface": "#f5f2fc",
+                "background": "#0d0e14",
+                "on_tertiary_container": "#00603c",
+                "on_surface_variant": "#acaab3",
+                "surface_container_lowest": "#000000",
+                "surface_container": "#191921",
+                "surface_bright": "#2b2b36",
+                "primary": "#b5a0ff",
+                "secondary_fixed_dim": "#ffadbb",
+                "tertiary_dim": "#63f0aa",
+                "on_primary": "#340091",
+                "surface_tint": "#b5a0ff",
+                "on_secondary_fixed_variant": "#9f1042",
+                "secondary_dim": "#ff6c8f",
+                "primary_container": "#a88fff",
+                "tertiary_fixed_dim": "#63f0aa",
+                "surface_container_highest": "#25252f",
+                "secondary": "#ff6c8f",
+                "surface_variant": "#25252f",
+                "on_error": "#490013",
+                "on_primary_fixed_variant": "#31008b",
+                "tertiary_container": "#73ffb7",
+                "tertiary": "#ceffdf",
+                "on_secondary_container": "#ffd0d6",
+                "on_primary_container": "#270072",
+                "on_secondary_fixed": "#6e002a",
+                "secondary_container": "#9b0b40",
+                "primary_fixed_dim": "#9c7eff",
+                "outline": "#76747d",
+                "error": "#ff6e84",
+                "surface": "#0d0e14",
+                "inverse_surface": "#fcf8ff",
+                "error_container": "#a70138",
+                "on_tertiary_fixed": "#004b2e",
+                "surface_dim": "#0d0e14",
+                "primary_dim": "#7d55f6",
+                "error_dim": "#d73357",
+                "on_tertiary": "#006a42",
+                "outline_variant": "#48474f",
+                "on_secondary": "#480019",
+                "inverse_on_surface": "#55545d",
+                "inverse_primary": "#673cdf",
+                "on_primary_fixed": "#000000",
+                "secondary_fixed": "#ffc2cb",
+                "primary_fixed": "#a88fff",
+                "surface_container_low": "#13131a",
+                "on_tertiary_fixed_variant": "#006b43",
+                "tertiary_fixed": "#73ffb7",
+                "on_background": "#f5f2fc",
+                "surface_container_high": "#1f1f28"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "secondary_fixed": "#ffc2cb",
+                    "surface_dim": "#0d0e14",
+                    "primary_dim": "#7d55f6",
+                    "on_secondary": "#480019",
+                    "primary_fixed_dim": "#9c7eff",
+                    "on_tertiary": "#006a42",
+                    "outline": "#76747d",
+                    "inverse_primary": "#673cdf",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_high": "#1f1f28",
+                    "on_tertiary_container": "#00603c",
+                    "surface": "#0d0e14",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_error_container": "#ffb2b9",
+                    "on_primary_fixed": "#000000",
+                    "primary_fixed": "#a88fff",
+                    "tertiary_fixed": "#73ffb7",
+                    "background": "#0d0e14",
+                    "tertiary_container": "#73ffb7",
+                    "on_error": "#490013",
+                    "on_primary": "#340091",
+                    "error_dim": "#d73357",
+                    "on_background": "#f5f2fc",
+                    "outline_variant": "#48474f",
+                    "secondary_container": "#9b0b40",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_surface": "#f5f2fc",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "inverse_surface": "#fcf8ff",
+                    "error_container": "#a70138",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "surface_tint": "#b5a0ff",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "surface_bright": "#2b2b36",
+                    "error": "#ff6e84",
+                    "on_primary_fixed_variant": "#31008b",
+                    "surface_container": "#191921",
+                    "primary": "#b5a0ff",
+                    "tertiary": "#ceffdf",
+                    "on_secondary_fixed": "#6e002a",
+                    "secondary": "#ff6c8f",
+                    "surface_variant": "#25252f",
+                    "surface_container_highest": "#25252f",
+                    "primary_container": "#a88fff",
+                    "secondary_dim": "#ff6c8f",
+                    "surface_container_low": "#13131a",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface_container_lowest": "#000000",
+                    "tertiary_dim": "#63f0aa",
+                    "inverse_on_surface": "#55545d",
+                    "on_primary_container": "#270072"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated **Passcloud — Security, appearance & app settings (Mobile)** (`Passcloud — Security, appearance & app settings (Mobile)`) while preserving the dark Charm TUI color scheme and Always-master unlock policy:\n\n- **Removed Invented Version Label**: Removed `v3.2.0` from the `Personal > Settings` header row, while keeping `Algorithm compatibility (v3)` and `v3 frozen` intact in the settings accordion.\n- **Unobscured Scroll Body**: Added bottom padding to the scrollable content area so lower sections (`Algorithm compatibility (v3)`, master-password change, and danger zone) remain reachable above the fixed footer.\n- **Accessible Footer Controls**: Kept the 4 full-width named tap controls (`Save`, `Reset`, `Commands`, `Help`) with a minimum tap height of `44px`."
+    },
+    {
+      "suggestion": "Expand the Algorithm & Master Password accordion"
+    },
+    {
+      "suggestion": "Review the Danger Zone section"
+    },
+    {
+      "suggestion": "Check other mobile screens for footer clearance"
+    }
+  ]
+}

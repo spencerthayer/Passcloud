@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Vault</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#000000",
+            "on-secondary-fixed": "#6e002a",
+            "on-error-container": "#ffb2b9",
+            "on-secondary-container": "#ffd0d6",
+            "background": "#0d0e14",
+            "error-container": "#a70138",
+            "primary-container": "#a88fff",
+            "secondary-fixed": "#ffc2cb",
+            "tertiary-container": "#73ffb7",
+            "surface-dim": "#0d0e14",
+            "on-primary-fixed-variant": "#31008b",
+            "on-secondary": "#480019",
+            "on-tertiary-container": "#00603c",
+            "secondary": "#ff6c8f",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-secondary-fixed-variant": "#9f1042",
+            "error-dim": "#d73357",
+            "on-surface": "#f5f2fc",
+            "inverse-on-surface": "#55545d",
+            "surface-container-high": "#1f1f28",
+            "surface-container": "#191921",
+            "primary-fixed": "#a88fff",
+            "tertiary-dim": "#63f0aa",
+            "on-surface-variant": "#acaab3",
+            "surface-container-low": "#13131a",
+            "on-tertiary": "#006a42",
+            "outline-variant": "#48474f",
+            "secondary-container": "#9b0b40",
+            "on-primary": "#340091",
+            "secondary-fixed-dim": "#ffadbb",
+            "tertiary": "#ceffdf",
+            "surface-container-highest": "#25252f",
+            "inverse-surface": "#fcf8ff",
+            "surface-bright": "#2b2b36",
+            "primary": "#b5a0ff",
+            "error": "#ff6e84",
+            "outline": "#76747d",
+            "primary-fixed-dim": "#9c7eff",
+            "secondary-dim": "#ff6c8f",
+            "primary-dim": "#7d55f6",
+            "on-primary-container": "#270072",
+            "surface": "#0d0e14",
+            "surface-container-lowest": "#000000",
+            "on-background": "#f5f2fc",
+            "surface-variant": "#25252f",
+            "inverse-primary": "#673cdf",
+            "on-tertiary-fixed-variant": "#006b43",
+            "tertiary-fixed": "#73ffb7",
+            "surface-tint": "#b5a0ff",
+            "on-tertiary-fixed": "#004b2e",
+            "on-error": "#490013"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="w-full max-w-[390px] mx-auto p-3 flex flex-col gap-2.5">
+<!-- Compact Header -->
+<header class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold text-xs px-2.5 py-1 rounded-full tracking-tight shrink-0">
+          Passcloud
+        </span>
+<button class="min-h-[44px] px-2.5 rounded-lg border border-outline-variant bg-surface-container-low flex items-center gap-2 text-xs text-on-surface hover:border-primary transition-colors active:scale-95" type="button">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed shrink-0" title="Synced"></span>
+<span class="font-medium truncate">Personal</span>
+<span class="material-symbols-outlined text-sm text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+<button class="min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-xs font-medium text-secondary hover:border-secondary transition-colors active:scale-95 flex items-center gap-1.5 shrink-0" id="lock-btn" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+</header>
+<!-- Views Row -->
+<nav aria-label="Vault views" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+<button class="view-pill min-h-[44px] px-3 rounded-lg border border-primary bg-surface-container-high text-primary text-xs font-semibold whitespace-nowrap shrink-0 active:scale-95 transition-transform" data-view="all" type="button">
+        All 128
+      </button>
+<button class="view-pill min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium whitespace-nowrap shrink-0 hover:border-outline active:scale-95 transition-transform" data-view="favorites" type="button">
+        Favorites 12
+      </button>
+<button class="view-pill min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium whitespace-nowrap shrink-0 hover:border-outline active:scale-95 transition-transform" data-view="recent" type="button">
+        Recent
+      </button>
+<button class="view-pill min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-secondary-fixed-dim text-xs font-medium whitespace-nowrap shrink-0 hover:border-outline active:scale-95 transition-transform" data-view="stored" type="button">
+        Stored 3 ⚠
+      </button>
+<button class="view-pill min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium whitespace-nowrap shrink-0 hover:border-outline active:scale-95 transition-transform" data-view="rotation" type="button">
+        Rotation 5
+      </button>
+<button class="view-pill min-h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-low text-error text-xs font-medium whitespace-nowrap shrink-0 hover:border-outline active:scale-95 transition-transform" data-view="weak" type="button">
+        Weak 2
+      </button>
+</nav>
+<!-- Tag Filter & Sort Bar -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+<button class="tag-pill px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface-variant hover:border-primary hover:text-primary transition-colors whitespace-nowrap shrink-0" type="button">#work</button>
+<button class="tag-pill px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface-variant hover:border-primary hover:text-primary transition-colors whitespace-nowrap shrink-0" type="button">#finance</button>
+<button class="tag-pill px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface-variant hover:border-primary hover:text-primary transition-colors whitespace-nowrap shrink-0" type="button">#social</button>
+<button class="tag-pill px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface-variant hover:border-primary hover:text-primary transition-colors whitespace-nowrap shrink-0" type="button">#dev</button>
+</div>
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-primary font-medium whitespace-nowrap shrink-0 hover:border-primary active:scale-95 transition-transform" id="sort-btn" type="button">
+        Sort: A-Z
+      </button>
+</div>
+<!-- Search / Filter Input -->
+<div class="relative">
+<input aria-label="Filter or type a site" class="w-full h-[44px] px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-0" id="vault-search" placeholder="/ filter or type a site" type="text" value=""/>
+</div>
+<!-- Account List (10 rows, >= 44px each) -->
+<main aria-label="Vault accounts" class="flex flex-col gap-1.5" id="account-list">
+<!-- 1. GitHub (selected) -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-secondary bg-surface-container-high flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.99]" data-login="spencer" data-selected="true" data-title="GitHub" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-secondary font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-bold text-on-surface truncate">GitHub</div>
+<div class="text-[11px] text-on-surface-variant truncate">spencer</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 2. Google -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="me@spencerthayer.com" data-selected="false" data-title="Google" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Google</div>
+<div class="text-[11px] text-on-surface-variant truncate">me@spencerthayer.com</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 3. Cloudflare -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="spencer@spencerthayer.com" data-selected="false" data-title="Cloudflare" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Cloudflare</div>
+<div class="text-[11px] text-on-surface-variant truncate">spencer@spencerthayer.com</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 4. Fastmail -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="spencer@fastmail.com" data-selected="false" data-title="Fastmail" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Fastmail</div>
+<div class="text-[11px] text-on-surface-variant truncate">spencer@fastmail.com</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 5. Chase Bank -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="spencer.thayer" data-selected="false" data-title="Chase Bank" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Chase Bank</div>
+<div class="text-[11px] text-on-surface-variant truncate">spencer.thayer</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-secondary-fixed-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-secondary-fixed-dim shrink-0">STORED ⚠</span>
+</button>
+<!-- 6. Figma -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="spencer@studio.io" data-selected="false" data-title="Figma" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Figma</div>
+<div class="text-[11px] text-on-surface-variant truncate">spencer@studio.io</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 7. Stripe -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="spencer@acme.dev" data-selected="false" data-title="Stripe" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Stripe</div>
+<div class="text-[11px] text-on-surface-variant truncate">spencer@acme.dev</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 8. AWS Console -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="admin-spencer" data-selected="false" data-title="AWS Console" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">AWS Console</div>
+<div class="text-[11px] text-on-surface-variant truncate">admin-spencer</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 9. Netflix -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="family@thayer.home" data-selected="false" data-title="Netflix" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Netflix</div>
+<div class="text-[11px] text-on-surface-variant truncate">family@thayer.home</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-tertiary-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-tertiary-fixed shrink-0">DERIVED</span>
+</button>
+<!-- 10. Home Wi-Fi -->
+<button class="account-row w-full min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 text-left hover:border-outline transition-colors active:scale-[0.99]" data-login="Thayer-5G" data-selected="false" data-title="Home Wi-Fi" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="row-indicator text-transparent font-bold text-xs shrink-0">&gt;</span>
+<div class="min-w-0">
+<div class="text-xs font-semibold text-on-surface truncate">Home Wi-Fi</div>
+<div class="text-[11px] text-on-surface-variant truncate">Thayer-5G</div>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded border border-secondary-fixed-dim/40 bg-surface-container-lowest text-[10px] font-semibold text-secondary-fixed-dim shrink-0">STORED</span>
+</button>
+</main>
+<!-- Footer: Two rows of full-word tap action buttons (44px min height, <= 4 actions per row) -->
+<footer class="flex flex-col gap-2 pt-1">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-2 rounded-lg border border-primary bg-surface-container-high text-primary text-xs font-semibold hover:bg-surface-variant active:scale-95 transition-transform" type="button">
+          Open
+        </button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-transform" id="copy-btn" type="button">
+          Copy
+        </button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-transform" type="button">
+          New
+        </button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface text-xs font-medium hover:border-primary active:scale-95 transition-transform" type="button">
+          Commands
+        </button>
+</div>
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-outline hover:text-on-surface active:scale-95 transition-transform" type="button">
+          Sync
+        </button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-outline hover:text-on-surface active:scale-95 transition-transform" type="button">
+          Health
+        </button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-outline hover:text-on-surface active:scale-95 transition-transform" type="button">
+          Settings
+        </button>
+<button class="min-h-[44px] px-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium hover:border-outline hover:text-on-surface active:scale-95 transition-transform" type="button">
+          Help
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const rows = document.querySelectorAll('.account-row');
+      const searchInput = document.getElementById('vault-search');
+      const viewPills = document.querySelectorAll('.view-pill');
+      const tagPills = document.querySelectorAll('.tag-pill');
+      const copyBtn = document.getElementById('copy-btn');
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          rows.forEach((r) => {
+            r.dataset.selected = 'false';
+            r.classList.remove('border-secondary', 'bg-surface-container-high');
+            r.classList.add('border-outline-variant', 'bg-surface-container-low');
+            const ind = r.querySelector('.row-indicator');
+            ind.classList.remove('text-secondary');
+            ind.classList.add('text-transparent');
+          });
+          row.dataset.selected = 'true';
+          row.classList.remove('border-outline-variant', 'bg-surface-container-low');
+          row.classList.add('border-secondary', 'bg-surface-container-high');
+          const ind = row.querySelector('.row-indicator');
+          ind.classList.remove('text-transparent');
+          ind.classList.add('text-secondary');
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        rows.forEach((row) => {
+          const title = row.dataset.title.toLowerCase();
+          const login = row.dataset.login.toLowerCase();
+          row.style.display = (!q || title.includes(q) || login.includes(q)) ? 'flex' : 'none';
+        });
+      });
+
+      viewPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          viewPills.forEach((p) => {
+            p.classList.remove('border-primary', 'bg-surface-container-high', 'text-primary', 'font-semibold');
+            p.classList.add('border-outline-variant', 'bg-surface-container-low', 'font-medium');
+          });
+          pill.classList.remove('border-outline-variant', 'bg-surface-container-low', 'font-medium');
+          pill.classList.add('border-primary', 'bg-surface-container-high', 'text-primary', 'font-semibold');
+        });
+      });
+
+      tagPills.forEach((tag) => {
+        tag.addEventListener('click', () => {
+          tag.classList.toggle('border-primary');
+          tag.classList.toggle('text-primary');
+          tag.classList.toggle('bg-surface-container-high');
+        });
+      });
+
+      copyBtn.addEventListener('click', () => {
+        const original = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        copyBtn.classList.add('border-tertiary-fixed', 'text-tertiary-fixed');
+        setTimeout(() => {
+          copyBtn.textContent = original;
+          copyBtn.classList.remove('border-tertiary-fixed', 'text-tertiary-fixed');
+        }, 1200);
+      });
+    })();
+  </script>
+</body></html>

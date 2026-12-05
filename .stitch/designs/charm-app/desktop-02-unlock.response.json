@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "12933454372960378105",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/c3a4a73151584db080c2f0a96b569fe7",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/c3a4a73151584db080c2f0a96b569fe7:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/7f90a85b468c454999d180ba88af1443",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/7f90a85b468c454999d180ba88af1443:download",
+              "mimeType": "text/html"
+            },
+            "id": "a1c680446d9541878264f07a4f934c85",
+            "generatedBy": "HatterAgent",
+            "width": "2560",
+            "height": "2048",
+            "title": "Passcloud — Compact Unlock & Deriving",
+            "prompt": "Redesign this Passcloud Unlock & deriving screen into a compact, intrinsic-height terminal window (~1280px wide, no fixed 900px/100vh heights, no flex:1/min-height spacers, no full-height border wrappers) so there is no unused vertical void between the content and the terminal dock.\n\nLayout & Structure:\n1. Header (32px): Passcloud badge, Personal vault switcher, navigation links (Vault, Generate, Health, Sync, Settings), Locked • offline-ready status, and Lock button.\n2. Main Content (intrinsic height, ~360-440px, 8-12px pane padding):\n   - Left: 440px compact 'Unlock Personal Vault' panel with Vault picker (Personal), Master password input with 'Show password' toggle, 'Unlock' button, small inline 'Deriving key (Argon2id)...' spinner state, Fingerprint words 'maroon outsmart' with 'Compare with your known words; not an unlock proof', and 'Offline-ready • local vault cached' status with 'Lock settings' link. No remember-me or biometrics.\n   - Right: Compact 'Vault Metadata' panel (read-only) beside it showing: Vaults (2 vaults: Personal, Work), Backup (Last local backup: yesterday), Sync credentials (hidden until unlocked), Policy (Always-master unlock • v3 frozen). Do not add a list or filler cards.\n3. Terminal / Command Dock (140px, immediately BELOW the main content, not stuck to the bottom of the viewport):\n   - 3 sanitized activity lines (e.g. '• vault locked • cleared decrypted state', '• local backup verified yesterday', '• offline-ready • 2 vaults available') — no decrypted data.\n   - Disabled 'App command' input with 'Unlock to use commands' placeholder and 'Run' button.\n   - Compact status/help row underneath: remove 'q quit' (use '? help' and 'L lock' or 'Enter unlock' instead).\n4. Visuals: Preserve the exact Charm TUI dark color scheme and JetBrains Mono typography. Brighten secondary copy slightly for readable contrast without changing hues. Remove any fake version labels.",
+            "name": "projects/15698330418037271002/screens/a1c680446d9541878264f07a4f934c85",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "outline_variant": "#48474f",
+                "on_secondary_container": "#ffd0d6",
+                "error_container": "#a70138",
+                "on_primary_container": "#270072",
+                "on_surface_variant": "#acaab3",
+                "on_secondary_fixed": "#6e002a",
+                "on_primary_fixed": "#000000",
+                "secondary_dim": "#ff6c8f",
+                "surface_variant": "#25252f",
+                "on_tertiary_fixed": "#004b2e",
+                "on_surface": "#f5f2fc",
+                "on_tertiary_container": "#00603c",
+                "on_tertiary": "#006a42",
+                "secondary_container": "#9b0b40",
+                "tertiary_fixed": "#73ffb7",
+                "on_tertiary_fixed_variant": "#006b43",
+                "inverse_primary": "#673cdf",
+                "outline": "#76747d",
+                "primary_fixed": "#a88fff",
+                "surface": "#0d0e14",
+                "primary_dim": "#7d55f6",
+                "surface_dim": "#0d0e14",
+                "surface_tint": "#b5a0ff",
+                "on_background": "#f5f2fc",
+                "surface_container_low": "#13131a",
+                "on_primary_fixed_variant": "#31008b",
+                "secondary_fixed": "#ffc2cb",
+                "inverse_on_surface": "#55545d",
+                "tertiary_fixed_dim": "#63f0aa",
+                "tertiary": "#ceffdf",
+                "primary": "#b5a0ff",
+                "tertiary_container": "#73ffb7",
+                "on_secondary_fixed_variant": "#9f1042",
+                "error_dim": "#d73357",
+                "on_secondary": "#480019",
+                "primary_fixed_dim": "#9c7eff",
+                "error": "#ff6e84",
+                "on_error_container": "#ffb2b9",
+                "on_error": "#490013",
+                "tertiary_dim": "#63f0aa",
+                "secondary": "#ff6c8f",
+                "surface_container_lowest": "#000000",
+                "background": "#0d0e14",
+                "inverse_surface": "#fcf8ff",
+                "on_primary": "#340091",
+                "surface_container": "#191921",
+                "secondary_fixed_dim": "#ffadbb",
+                "primary_container": "#a88fff",
+                "surface_container_highest": "#25252f",
+                "surface_bright": "#2b2b36",
+                "surface_container_high": "#1f1f28"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "DESKTOP",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_background": "#f5f2fc",
+                    "inverse_surface": "#fcf8ff",
+                    "surface_container_high": "#1f1f28",
+                    "tertiary_container": "#73ffb7",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "inverse_on_surface": "#55545d",
+                    "on_primary_fixed": "#000000",
+                    "error_dim": "#d73357",
+                    "surface_container": "#191921",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "primary_container": "#a88fff",
+                    "primary": "#b5a0ff",
+                    "on_primary_fixed_variant": "#31008b",
+                    "on_error_container": "#ffb2b9",
+                    "secondary": "#ff6c8f",
+                    "on_tertiary_container": "#00603c",
+                    "tertiary": "#ceffdf",
+                    "primary_dim": "#7d55f6",
+                    "surface_dim": "#0d0e14",
+                    "on_primary": "#340091",
+                    "surface_container_lowest": "#000000",
+                    "on_error": "#490013",
+                    "background": "#0d0e14",
+                    "primary_fixed_dim": "#9c7eff",
+                    "secondary_fixed": "#ffc2cb",
+                    "surface_container_highest": "#25252f",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_tertiary": "#006a42",
+                    "surface_tint": "#b5a0ff",
+                    "surface_container_low": "#13131a",
+                    "on_secondary_fixed": "#6e002a",
+                    "secondary_container": "#9b0b40",
+                    "on_surface_variant": "#acaab3",
+                    "secondary_dim": "#ff6c8f",
+                    "on_secondary": "#480019",
+                    "inverse_primary": "#673cdf",
+                    "tertiary_dim": "#63f0aa",
+                    "surface_bright": "#2b2b36",
+                    "surface_variant": "#25252f",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "error": "#ff6e84",
+                    "surface": "#0d0e14",
+                    "on_secondary_container": "#ffd0d6",
+                    "outline_variant": "#48474f",
+                    "primary_fixed": "#a88fff",
+                    "error_container": "#a70138",
+                    "outline": "#76747d",
+                    "on_surface": "#f5f2fc",
+                    "on_primary_container": "#270072",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_tertiary_fixed": "#004b2e"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have refined the unlock screen into **Passcloud — Compact Unlock & Deriving** (`Passcloud — Compact Unlock & Deriving`), preserving the Charm TUI color scheme and JetBrains Mono typography.\n\n### Key Density & Layout Fixes\n- **Compact Intrinsic-Height Window**: Removed fixed `900px`/`100vh` heights and `flex:1` spacers so the 32px header, main unlock content, and 140px command dock sit together in a tight ~1280px-wide terminal window with no unused vertical void.\n- **440px Unlock Panel & Vault Metadata**: Kept the compact **Unlock Personal Vault** form (vault picker, master password with `Show password`, `Unlock`, inline `Deriving key (Argon2id)...` state, `maroon outsmart` fingerprint words with verification disclaimer, `Offline-ready • local vault cached`, and `Lock settings` link) alongside the read-only **Vault Metadata** panel (`2 vaults (Personal, Work)`, `Last local backup: yesterday`, `hidden until unlocked`, `Always-master unlock • v3 frozen`).\n- **Locked Command Dock**: Positioned the 140px dock immediately below the content with 3 sanitized activity lines, a disabled **App command** input (`Unlock to use commands`) with a **Run** control, and a cleaned-up status row without `q quit` or fake version labels."
+    },
+    {
+      "suggestion": "Refine another desktop screen for compact density"
+    },
+    {
+      "suggestion": "Check contrast on secondary labels"
+    },
+    {
+      "suggestion": "Adjust spacing or padding"
+    }
+  ]
+}

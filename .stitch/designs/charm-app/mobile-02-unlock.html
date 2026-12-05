@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Unlock &amp; deriving</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#9f1042",
+            "tertiary": "#ceffdf",
+            "surface-container-highest": "#25252f",
+            "on-error-container": "#ffb2b9",
+            "tertiary-fixed": "#73ffb7",
+            "secondary-fixed-dim": "#ffadbb",
+            "surface-container-lowest": "#000000",
+            "surface": "#0d0e14",
+            "tertiary-dim": "#63f0aa",
+            "background": "#0d0e14",
+            "primary-fixed": "#a88fff",
+            "secondary-container": "#9b0b40",
+            "tertiary-container": "#73ffb7",
+            "on-primary-fixed": "#000000",
+            "on-primary": "#340091",
+            "primary-container": "#a88fff",
+            "on-background": "#f5f2fc",
+            "surface-container": "#191921",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-tertiary-container": "#00603c",
+            "primary": "#b5a0ff",
+            "on-error": "#490013",
+            "on-secondary-container": "#ffd0d6",
+            "outline-variant": "#48474f",
+            "on-tertiary-fixed-variant": "#006b43",
+            "primary-dim": "#7d55f6",
+            "surface-bright": "#2b2b36",
+            "surface-container-high": "#1f1f28",
+            "outline": "#76747d",
+            "on-surface-variant": "#acaab3",
+            "on-surface": "#f5f2fc",
+            "secondary-dim": "#ff6c8f",
+            "on-tertiary-fixed": "#004b2e",
+            "on-tertiary": "#006a42",
+            "surface-dim": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "error-dim": "#d73357",
+            "error": "#ff6e84",
+            "error-container": "#a70138",
+            "on-primary-container": "#270072",
+            "surface-tint": "#b5a0ff",
+            "on-secondary-fixed": "#6e002a",
+            "inverse-surface": "#fcf8ff",
+            "on-primary-fixed-variant": "#31008b",
+            "inverse-primary": "#673cdf",
+            "secondary": "#ff6c8f",
+            "on-secondary": "#480019",
+            "surface-container-low": "#13131a",
+            "secondary-fixed": "#ffc2cb",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-variant": "#25252f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 18px;
+      line-height: 1;
+    }
+    @keyframes tui-spin {
+      0% { content: "⠋"; }
+      10% { content: "⠙"; }
+      20% { content: "⠹"; }
+      30% { content: "⠸"; }
+      40% { content: "⠼"; }
+      50% { content: "⠴"; }
+      60% { content: "⠦"; }
+      70% { content: "⠧"; }
+      80% { content: "⠇"; }
+      90% { content: "⠏"; }
+      100% { content: "⠋"; }
+    }
+    .tui-spinner::before {
+      content: "⠋";
+      display: inline-block;
+      animation: tui-spin 0.8s linear infinite;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-background flex p-0 antialiased selection:bg-primary-dim selection:text-on-background">
+<div class="w-full max-w-[390px] bg-background text-on-background flex flex-col overflow-hidden shadow-none border border-outline-variant rounded-none sm:rounded-lg">
+<!-- Compact Top Header -->
+<header class="bg-surface shrink-0 px-3 py-2.5 flex items-center justify-between shadow-none"><div class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-primary shrink-0" data-icon="terminal">terminal</span><span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold text-xs px-2 py-0.5 rounded tracking-tight shrink-0">Passcloud</span><span class="text-outline text-xs shrink-0">/</span><span class="text-on-surface text-xs font-bold tracking-tight truncate">Unlock</span></div><div class="flex items-center gap-2 shrink-0"><button class="px-2 py-1 rounded border border-outline-variant bg-surface-container flex items-center gap-1 text-xs text-on-surface hover:border-primary active:scale-95 transition-transform duration-150" id="vault-picker-btn" type="button"><span class="material-symbols-outlined text-primary" data-icon="lock">lock</span><strong class="text-primary font-bold" id="vault-name">Personal</strong><span class="text-on-surface-variant">↕</span></button><div class="flex items-center gap-1 shrink-0"><span class="text-tertiary-dim text-xs font-medium">●</span><span class="text-on-surface-variant text-xs">offline</span></div></div></header>
+<!-- Independently Scrolling Body -->
+<main class="flex-1 overflow-y-auto overflow-x-hidden p-3 flex flex-col gap-2.5">
+<!-- 1. Vault Picker -->
+<!-- 2. Master Password Form -->
+<section class="border border-outline rounded bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between text-xs">
+<label class="text-primary font-bold" for="master-password">Master password</label>
+<span class="text-on-surface-variant">Argon2id</span>
+</div>
+<div class="relative flex items-center">
+<input autocomplete="current-password" class="w-full min-h-[44px] px-3 py-2 rounded border border-outline bg-surface text-on-surface placeholder-outline text-sm focus:border-primary focus:ring-0 focus:outline-none" id="master-password" placeholder="enter passphrase..." type="password"/>
+</div>
+<div class="flex items-center gap-2">
+<button class="flex-1 min-h-[44px] px-3 py-2 rounded border border-outline text-on-surface-variant text-xs font-medium hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150 flex items-center justify-center gap-1.5" id="toggle-password-btn" type="button">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+<span id="toggle-password-label">Show password</span>
+</button>
+</div>
+</section><div class="grid grid-cols-2 gap-1.5"><button class="min-h-[44px] px-1.5 py-1 rounded border border-primary bg-primary-dim/20 text-primary text-xs font-bold hover:bg-primary-dim/30 active:scale-95 transition-transform duration-150 truncate" id="footer-unlock-btn" type="button">Unlock</button><button class="min-h-[44px] px-1.5 py-1 rounded border border-outline-variant text-on-surface-variant text-xs hover:border-primary hover:text-on-surface active:scale-95 transition-transform duration-150 truncate" type="button">Help</button></div>
+<!-- 3. Fingerprint Words -->
+<section class="border border-outline-variant rounded bg-surface-container-low p-3 flex flex-col gap-1.5"><div class="flex items-center justify-between text-xs"><span class="text-on-surface-variant">Fingerprint words</span></div><div class="px-2.5 py-2 rounded border border-outline-variant bg-surface text-on-surface-variant text-xs tracking-wide">Shown after derivation</div><p class="text-xs text-on-surface-variant leading-relaxed">Compare, not proof</p></section>
+<!-- 4. Inline Status -->
+<section class="border border-outline-variant rounded bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center gap-2 text-xs text-primary" id="deriving-status">
+<span class="tui-spinner font-bold text-secondary"></span>
+<span>Deriving key (Argon2id)...</span>
+</div>
+<div class="flex items-center gap-2 text-xs text-tertiary-dim">
+<span>✓</span>
+<span>Offline ready • No sync credentials until unlocked</span>
+</div>
+</section>
+<!-- 5. Metadata -->
+<section class="px-1 pt-0.5 flex flex-col gap-1">
+<p class="text-xs text-on-surface-variant">
+          2 vaults • Last local backup yesterday
+        </p>
+</section>
+</main>
+<!-- Compact Footer (max 4 actions, 44px tap targets) -->
+</div>
+<script>
+    const vaults = ["Personal", "Work"];
+    let currentVaultIdx = 0;
+
+    const vaultPickerBtn = document.getElementById("vault-picker-btn");
+    const footerVaultsBtn = document.getElementById("footer-vaults-btn");
+    const vaultNameEl = document.getElementById("vault-name");
+
+    function cycleVault() {
+      currentVaultIdx = (currentVaultIdx + 1) % vaults.length;
+      vaultNameEl.textContent = vaults[currentVaultIdx];
+    }
+
+    vaultPickerBtn.addEventListener("click", cycleVault);
+    footerVaultsBtn.addEventListener("click", cycleVault);
+
+    const passwordInput = document.getElementById("master-password");
+    const togglePasswordBtn = document.getElementById("toggle-password-btn");
+    const togglePasswordLabel = document.getElementById("toggle-password-label");
+
+    togglePasswordBtn.addEventListener("click", () => {
+      const isMasked = passwordInput.type === "password";
+      passwordInput.type = isMasked ? "text" : "password";
+      togglePasswordLabel.textContent = isMasked ? "Hide password" : "Show password";
+    });
+
+    const unlockBtn = document.getElementById("unlock-btn");
+    const footerUnlockBtn = document.getElementById("footer-unlock-btn");
+    const derivingStatus = document.getElementById("deriving-status");
+
+    function triggerUnlock() {
+      derivingStatus.innerHTML = '<span class="tui-spinner font-bold text-secondary"></span><span>Deriving key (Argon2id)...</span>';
+      setTimeout(() => {
+        derivingStatus.innerHTML = '<span class="text-tertiary-dim font-bold">✓</span><span class="text-tertiary">Key derived • Ready</span>';
+      }, 1400);
+    }
+
+    unlockBtn.addEventListener("click", triggerUnlock);
+    footerUnlockBtn.addEventListener("click", triggerUnlock);
+  </script>
+</body></html>

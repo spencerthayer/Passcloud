@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Item editor &amp; templates</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed-dim": "#9c7eff",
+            "tertiary-dim": "#63f0aa",
+            "on-primary-fixed-variant": "#31008b",
+            "tertiary": "#ceffdf",
+            "inverse-primary": "#673cdf",
+            "surface": "#0d0e14",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-tertiary-container": "#00603c",
+            "on-background": "#f5f2fc",
+            "on-surface-variant": "#acaab3",
+            "surface-container-low": "#13131a",
+            "on-secondary-container": "#ffd0d6",
+            "secondary-container": "#9b0b40",
+            "on-error": "#490013",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-container-lowest": "#000000",
+            "secondary": "#ff6c8f",
+            "background": "#0d0e14",
+            "surface-tint": "#b5a0ff",
+            "surface-variant": "#25252f",
+            "on-error-container": "#ffb2b9",
+            "on-primary": "#340091",
+            "tertiary-container": "#73ffb7",
+            "primary-fixed": "#a88fff",
+            "outline-variant": "#48474f",
+            "primary": "#b5a0ff",
+            "secondary-fixed": "#ffc2cb",
+            "error-container": "#a70138",
+            "surface-dim": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "on-primary-container": "#270072",
+            "secondary-dim": "#ff6c8f",
+            "outline": "#76747d",
+            "primary-dim": "#7d55f6",
+            "surface-container-high": "#1f1f28",
+            "on-primary-fixed": "#000000",
+            "on-surface": "#f5f2fc",
+            "secondary-fixed-dim": "#ffadbb",
+            "surface-bright": "#2b2b36",
+            "primary-container": "#a88fff",
+            "error-dim": "#d73357",
+            "error": "#ff6e84",
+            "on-tertiary": "#006a42",
+            "surface-container-highest": "#25252f",
+            "on-tertiary-fixed": "#004b2e",
+            "on-secondary-fixed": "#6e002a",
+            "inverse-surface": "#fcf8ff",
+            "tertiary-fixed": "#73ffb7",
+            "on-secondary-fixed-variant": "#9f1042",
+            "surface-container": "#191921",
+            "on-secondary": "#480019"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen antialiased selection:bg-primary-dim selection:text-on-surface">
+<div class="max-w-[390px] mx-auto min-h-screen flex flex-col bg-surface overflow-x-hidden">
+<!-- Top Header -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-sm px-3 pt-3 pb-2 border-b border-outline-variant">
+<div class="flex items-center justify-between gap-2">
+<button class="min-h-[44px] px-2.5 rounded border border-outline text-on-surface hover:border-primary active:scale-95 transition-transform duration-150 flex items-center text-xs font-medium whitespace-nowrap" type="button">
+          ← GitHub
+        </button>
+<div class="flex items-center gap-2 min-w-0">
+<span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight whitespace-nowrap">
+            Passcloud
+          </span>
+<span class="px-2 py-0.5 rounded border border-secondary text-secondary text-[11px] font-semibold whitespace-nowrap" id="unsaved-badge">
+            Unsaved
+          </span>
+</div>
+</div>
+<div class="mt-1.5 flex items-center justify-between text-[11px] text-on-surface-variant">
+<span class="truncate">Personal › GitHub › Edit</span>
+<span class="text-outline shrink-0">v3</span>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 p-3 space-y-2.5 pb-20">
+<!-- Template Chooser -->
+<section class="border border-outline rounded-lg bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between">
+<button class="min-h-[44px] px-2 -my-1.5 rounded flex items-center gap-1.5 text-xs font-semibold text-primary hover:bg-surface-container active:scale-95 transition-transform" id="template-toggle" type="button">
+<span id="active-template-label">Template: Login ▾</span>
+</button>
+<span class="text-[11px] text-on-surface-variant">10 presets</span>
+</div>
+<div class="flex flex-wrap gap-1.5" id="template-chips">
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-primary bg-surface-container text-primary text-xs font-semibold" data-template="Login" type="button">Login</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="PIN" type="button">PIN</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Security questions" type="button">Security questions</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Identity" type="button">Identity</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="SSH key" type="button">SSH key</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Token" type="button">Token</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Seed" type="button">Seed</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Note" type="button">Note</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Card" type="button">Card</button>
+<button class="template-chip min-h-[36px] px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-on-surface text-xs" data-template="Custom" type="button">Custom</button>
+</div>
+</section>
+<!-- Item Identity & Metadata Group -->
+<section class="border border-outline rounded-lg bg-surface-container-low p-2.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold">Identity &amp; Metadata</span>
+<button aria-pressed="true" class="min-h-[44px] px-3 rounded border border-primary bg-surface-container text-primary text-xs font-semibold active:scale-95 transition-transform" id="favorite-btn" type="button">
+            ★ Favorite
+          </button>
+</div>
+<!-- Title Input -->
+<div class="space-y-1">
+<label class="block text-xs text-on-surface-variant" for="item-title">Title</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 rounded border border-outline bg-surface text-on-surface text-sm focus:border-primary focus:ring-0" id="item-title" type="text" value="GitHub"/>
+<p class="text-[11px] leading-snug text-secondary">
+            ! Changing title won't change recipes; recipe inputs are snapshotted.
+          </p>
+</div>
+<!-- Site Input -->
+<div class="space-y-1">
+<label class="block text-xs text-on-surface-variant" for="item-site">Site</label>
+<input class="w-full min-h-[44px] px-2.5 py-2 rounded border border-outline bg-surface text-on-surface text-sm focus:border-primary focus:ring-0" id="item-site" type="text" value="github.com"/>
+</div>
+<!-- Tags Row -->
+<div class="space-y-1">
+<span class="block text-xs text-on-surface-variant">Tags</span>
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="min-h-[36px] px-2.5 py-1 rounded border border-outline-variant bg-surface text-primary text-xs flex items-center">#work</span>
+<span class="min-h-[36px] px-2.5 py-1 rounded border border-outline-variant bg-surface text-primary text-xs flex items-center">#dev</span>
+<button class="min-h-[44px] px-3 py-1 rounded border border-dashed border-outline text-on-surface-variant hover:border-primary hover:text-primary text-xs font-medium active:scale-95 transition-transform" id="add-tag-btn" type="button">
+              + Tag
+            </button>
+</div>
+</div>
+</section>
+<!-- Ordered Fields Section -->
+<section class="space-y-2" id="fields-list">
+<div class="flex items-center justify-between px-0.5">
+<span class="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold">Ordered Fields</span>
+<span class="text-[11px] text-on-surface-variant">4 fields</span>
+</div>
+<!-- Field 1: Username -->
+<article class="field-card border border-outline rounded-lg bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold text-on-surface">Username</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] text-on-surface-variant">Kind: Text</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Move Username up" class="move-up min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↑</button>
+<button aria-label="Move Username down" class="move-down min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↓</button>
+<button aria-label="Remove Username" class="remove-field min-w-[44px] min-h-[44px] rounded border border-outline-variant text-error hover:border-error text-xs flex items-center justify-center active:scale-95" type="button">×</button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<div class="inline-flex rounded border border-outline-variant overflow-hidden">
+<button class="min-h-[36px] px-2.5 text-[11px] text-on-surface-variant hover:text-on-surface" type="button">Derived</button>
+<button class="min-h-[36px] px-2.5 text-[11px] bg-surface-container text-primary font-semibold border-l border-outline-variant" type="button">Stored (metadata)</button>
+</div>
+<label class="min-h-[44px] px-2 flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+<input class="rounded border-outline bg-surface text-primary focus:ring-0" type="checkbox"/>
+<span>Secret</span>
+</label>
+</div>
+<input aria-label="Username value" class="w-full min-h-[44px] px-2.5 py-2 rounded border border-outline bg-surface text-on-surface text-sm focus:border-primary focus:ring-0" type="text" value="spencer"/>
+</article>
+<!-- Field 2: Password -->
+<article class="field-card border border-primary rounded-lg bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold text-on-surface">Password</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] text-on-surface-variant">Kind: Password</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Move Password up" class="move-up min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↑</button>
+<button aria-label="Move Password down" class="move-down min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↓</button>
+<button aria-label="Remove Password" class="remove-field min-w-[44px] min-h-[44px] rounded border border-outline-variant text-error hover:border-error text-xs flex items-center justify-center active:scale-95" type="button">×</button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<div class="inline-flex rounded border border-tertiary-dim overflow-hidden">
+<button class="min-h-[36px] px-2.5 text-[11px] bg-surface-container text-tertiary-dim font-semibold" type="button">Derived (v3)</button>
+<button class="min-h-[36px] px-2.5 text-[11px] text-on-surface-variant hover:text-on-surface border-l border-outline-variant" type="button">Stored</button>
+</div>
+<span class="text-[11px] text-tertiary-dim">● deterministic</span>
+</div>
+<div class="px-2.5 py-2 rounded border border-outline-variant bg-surface text-xs text-tertiary-dim leading-relaxed">
+            site: github.com · login: spencer · 16 chars · counter 1
+          </div>
+</article>
+<!-- Field 3: One-time code (TOTP) -->
+<article class="field-card border border-secondary rounded-lg bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="text-xs font-bold text-on-surface">One-time code (TOTP)</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] text-on-surface-variant">Kind: TOTP</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Move One-time code up" class="move-up min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↑</button>
+<button aria-label="Move One-time code down" class="move-down min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↓</button>
+<button aria-label="Remove One-time code" class="remove-field min-w-[44px] min-h-[44px] rounded border border-outline-variant text-error hover:border-error text-xs flex items-center justify-center active:scale-95" type="button">×</button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<div class="inline-flex rounded border border-outline-variant overflow-hidden">
+<button class="min-h-[36px] px-2.5 text-[11px] text-on-surface-variant hover:text-on-surface" type="button">Derived</button>
+<button class="min-h-[36px] px-2.5 text-[11px] bg-surface-container text-primary font-semibold border-l border-outline-variant" type="button">Stored</button>
+</div>
+<label class="min-h-[44px] px-2 flex items-center gap-2 text-xs text-on-surface cursor-pointer">
+<input checked="" class="rounded border-secondary bg-surface text-secondary focus:ring-0" type="checkbox"/>
+<span>Secret [✓]</span>
+</label>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="px-2 py-0.5 rounded border border-secondary text-secondary text-[10px] font-bold tracking-wider">
+              STORED SECRET
+            </span>
+<span class="text-[11px] text-on-surface-variant">Encrypted at rest</span>
+</div>
+</article>
+<!-- Field 4: Notes -->
+<article class="field-card border border-outline rounded-lg bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<span class="text-xs font-bold text-on-surface">Notes</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant text-[10px] text-on-surface-variant">Kind: Note</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Move Notes up" class="move-up min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↑</button>
+<button aria-label="Move Notes down" class="move-down min-w-[44px] min-h-[44px] rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary text-xs flex items-center justify-center active:scale-95" type="button">↓</button>
+<button aria-label="Remove Notes" class="remove-field min-w-[44px] min-h-[44px] rounded border border-outline-variant text-error hover:border-error text-xs flex items-center justify-center active:scale-95" type="button">×</button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<div class="inline-flex rounded border border-outline-variant overflow-hidden">
+<button class="min-h-[36px] px-2.5 text-[11px] text-on-surface-variant hover:text-on-surface" type="button">Derived</button>
+<button class="min-h-[36px] px-2.5 text-[11px] bg-surface-container text-primary font-semibold border-l border-outline-variant" type="button">Stored</button>
+</div>
+<label class="min-h-[44px] px-2 flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+<input class="rounded border-outline bg-surface text-primary focus:ring-0" type="checkbox"/>
+<span>Secret</span>
+</label>
+</div>
+<textarea aria-label="Notes value" class="w-full px-2.5 py-2 rounded border border-outline bg-surface text-on-surface text-sm focus:border-primary focus:ring-0" rows="2">Recovery codes in safe</textarea>
+</article>
+</section>
+<!-- + Add field Button -->
+<button class="w-full min-h-[44px] px-3 rounded-lg border border-dashed border-primary text-primary hover:bg-surface-container-low text-xs font-semibold active:scale-95 transition-transform" id="add-field-btn" type="button">
+        + Add field
+      </button>
+</main>
+<!-- Sticky Footer -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface border-t border-outline-variant px-3 py-2">
+<div class="grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] px-2 rounded border border-primary bg-surface-container text-primary text-xs font-bold active:scale-95 transition-transform truncate" type="button">
+          Save
+        </button>
+<button class="min-h-[44px] px-2 rounded border border-outline text-on-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform truncate" type="button">
+          Cancel
+        </button>
+<button class="min-h-[44px] px-2 rounded border border-outline text-on-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform truncate" type="button">
+          Templates
+        </button>
+<button class="min-h-[44px] px-2 rounded border border-outline text-on-surface-variant hover:text-on-surface text-xs font-medium active:scale-95 transition-transform truncate" type="button">
+          Commands
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    (function () {
+      const chips = document.querySelectorAll('.template-chip');
+      const activeLabel = document.getElementById('active-template-label');
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          chips.forEach((c) => {
+            c.classList.remove('border-primary', 'bg-surface-container', 'text-primary', 'font-semibold');
+            c.classList.add('border-outline-variant', 'text-on-surface-variant');
+          });
+          chip.classList.remove('border-outline-variant', 'text-on-surface-variant');
+          chip.classList.add('border-primary', 'bg-surface-container', 'text-primary', 'font-semibold');
+          activeLabel.textContent = 'Template: ' + chip.dataset.template + ' ▾';
+        });
+      });
+
+      const favBtn = document.getElementById('favorite-btn');
+      favBtn.addEventListener('click', () => {
+        const isFav = favBtn.getAttribute('aria-pressed') === 'true';
+        favBtn.setAttribute('aria-pressed', String(!isFav));
+        if (!isFav) {
+          favBtn.textContent = '★ Favorite';
+          favBtn.classList.add('border-primary', 'bg-surface-container', 'text-primary');
+          favBtn.classList.remove('border-outline', 'text-on-surface-variant');
+        } else {
+          favBtn.textContent = '☆ Favorite';
+          favBtn.classList.remove('border-primary', 'bg-surface-container', 'text-primary');
+          favBtn.classList.add('border-outline', 'text-on-surface-variant');
+        }
+      });
+
+      const fieldsList = document.getElementById('fields-list');
+      fieldsList.addEventListener('click', (e) => {
+        const card = e.target.closest('.field-card');
+        if (!card) return;
+        if (e.target.closest('.move-up')) {
+          const prev = card.previousElementSibling;
+          if (prev && prev.classList.contains('field-card')) {
+            fieldsList.insertBefore(card, prev);
+          }
+        } else if (e.target.closest('.move-down')) {
+          const next = card.nextElementSibling;
+          if (next && next.classList.contains('field-card')) {
+            fieldsList.insertBefore(next, card);
+          }
+        } else if (e.target.closest('.remove-field')) {
+          card.remove();
+        }
+      });
+    })();
+  </script>
+</body></html>

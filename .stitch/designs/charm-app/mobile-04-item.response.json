@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "3758983745286056611",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/ef88ed85176940c48dd5468d1640b831",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/ef88ed85176940c48dd5468d1640b831:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/2d4b8879514c4da6a8a71a46039e87c1",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/2d4b8879514c4da6a8a71a46039e87c1:download",
+              "mimeType": "text/html"
+            },
+            "id": "623d36204263455c9a3f3ab757affcb0",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1768",
+            "title": "Item detail",
+            "prompt": "Create a single coherent 390x844 mobile phone PWA screen for Passcloud: Item detail (GitHub).\nFollow the Charm TUI design system (dark mode, JetBrains Mono monospace typography, Lip Gloss 1px borders, purple/pink/green/amber accents, 12px outer inset, 8-12px vertical gaps, intrinsic-height content, 44px minimum tap targets).\n\nCRITICAL LAYOUT RULES:\n- Single 390x844 phone view, NO horizontal overflow, NO fake OS status bar, NO permanent terminal log, NO clipped help-key row, NO full-height spacer inside field groups.\n- Compact breadcrumb header: 'Passcloud' badge, named Back button ('← Vault'), breadcrumb 'Personal › GitHub', and 'Edit' button.\n- Top item header: '# GitHub' title, favorite indicator (★), 'github.com' site, tags '#dev' '#work'.\n- Stacked intrinsic-height fields with 44px minimum tap targets and full-word tap labels:\n  1. Username: 'spencer' with 'Copy' button.\n  2. Password: masked '••••••••••••••••', 'DERIVED' badge, and compact 'Copy', 'Reveal', 'Large' buttons (no big isolated password card).\n  3. Compact recipe snapshot: 'v3 · site: github.com · login: spencer · 16 chars · counter 1'.\n  4. One-time code (TOTP): '482 913' with countdown ('19s left' + progress bar), 'STORED SECRET' warning badge, and 'Copy' button.\n  5. Notes: 'Recovery codes in safe' (encrypted metadata).\n- Metadata immediately following fields (not pinned to bottom): 'v3 · changed 3 days ago · 2 previous versions'.\n- Footer: compact 2-row or 1-row action bar (max 4 actions per row, 44px min height, full-word labels): primary 'Copy password' button, 'Edit', 'More', and 'Commands'.",
+            "name": "projects/15698330418037271002/screens/623d36204263455c9a3f3ab757affcb0",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "tertiary_container": "#73ffb7",
+                "background": "#0d0e14",
+                "on_background": "#f5f2fc",
+                "on_tertiary": "#006a42",
+                "surface_container_high": "#1f1f28",
+                "secondary_fixed_dim": "#ffadbb",
+                "secondary_fixed": "#ffc2cb",
+                "on_tertiary_fixed_variant": "#006b43",
+                "on_primary_fixed_variant": "#31008b",
+                "error": "#ff6e84",
+                "primary_dim": "#7d55f6",
+                "tertiary": "#ceffdf",
+                "on_primary_fixed": "#000000",
+                "on_secondary": "#480019",
+                "on_secondary_container": "#ffd0d6",
+                "primary": "#b5a0ff",
+                "error_container": "#a70138",
+                "on_error": "#490013",
+                "primary_container": "#a88fff",
+                "tertiary_dim": "#63f0aa",
+                "outline": "#76747d",
+                "on_primary": "#340091",
+                "on_error_container": "#ffb2b9",
+                "tertiary_fixed_dim": "#63f0aa",
+                "primary_fixed": "#a88fff",
+                "inverse_surface": "#fcf8ff",
+                "error_dim": "#d73357",
+                "on_surface": "#f5f2fc",
+                "surface_tint": "#b5a0ff",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary_fixed": "#6e002a",
+                "surface_variant": "#25252f",
+                "on_surface_variant": "#acaab3",
+                "surface_container_low": "#13131a",
+                "tertiary_fixed": "#73ffb7",
+                "surface": "#0d0e14",
+                "outline_variant": "#48474f",
+                "inverse_primary": "#673cdf",
+                "surface_container_highest": "#25252f",
+                "surface_container": "#191921",
+                "inverse_on_surface": "#55545d",
+                "on_primary_container": "#270072",
+                "secondary": "#ff6c8f",
+                "secondary_container": "#9b0b40",
+                "secondary_dim": "#ff6c8f",
+                "surface_bright": "#2b2b36",
+                "surface_dim": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "on_secondary_fixed_variant": "#9f1042",
+                "surface_container_lowest": "#000000",
+                "on_tertiary_container": "#00603c"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "on_surface_variant": "#acaab3",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_primary": "#340091",
+                    "surface_container_lowest": "#000000",
+                    "surface_container": "#191921",
+                    "surface_variant": "#25252f",
+                    "primary_fixed": "#a88fff",
+                    "surface_container_low": "#13131a",
+                    "on_surface": "#f5f2fc",
+                    "surface_bright": "#2b2b36",
+                    "inverse_primary": "#673cdf",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_primary_container": "#270072",
+                    "outline_variant": "#48474f",
+                    "surface_dim": "#0d0e14",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_secondary": "#480019",
+                    "tertiary": "#ceffdf",
+                    "inverse_on_surface": "#55545d",
+                    "tertiary_fixed": "#73ffb7",
+                    "tertiary_dim": "#63f0aa",
+                    "primary_fixed_dim": "#9c7eff",
+                    "background": "#0d0e14",
+                    "on_error": "#490013",
+                    "secondary": "#ff6c8f",
+                    "error": "#ff6e84",
+                    "surface": "#0d0e14",
+                    "on_tertiary_container": "#00603c",
+                    "on_background": "#f5f2fc",
+                    "on_primary_fixed": "#000000",
+                    "surface_tint": "#b5a0ff",
+                    "outline": "#76747d",
+                    "secondary_dim": "#ff6c8f",
+                    "secondary_fixed": "#ffc2cb",
+                    "tertiary_container": "#73ffb7",
+                    "surface_container_highest": "#25252f",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "primary_dim": "#7d55f6",
+                    "secondary_container": "#9b0b40",
+                    "on_error_container": "#ffb2b9",
+                    "error_container": "#a70138",
+                    "surface_container_high": "#1f1f28",
+                    "on_tertiary": "#006a42",
+                    "primary": "#b5a0ff",
+                    "on_primary_fixed_variant": "#31008b",
+                    "primary_container": "#a88fff",
+                    "error_dim": "#d73357",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "inverse_surface": "#fcf8ff"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the **Item detail** mobile screen (`390×844`) for Passcloud using the Charm TUI design system.\n\n### Key Highlights\n- **Compact Breadcrumb Header**: Named `← Vault` back route, `Passcloud` badge, `Personal › GitHub` breadcrumb, and `Edit` action.\n- **Item Summary**: `# GitHub` with favorite indicator (`★`), `github.com`, and `#dev` `#work` tags.\n- **Intrinsic-Height Field Groups**:\n  - **Username**: `spencer` with a `Copy` button.\n  - **Password**: Masked `••••••••••••••••` with `DERIVED` badge and `Copy`, `Reveal`, and `Large` actions.\n  - **Recipe Snapshot**: Compact inline summary (`v3 · site: github.com · login: spencer · 16 chars · counter 1`).\n  - **One-Time Code (TOTP)**: `482 913` with countdown (`17s left` + progress bar), `STORED SECRET` warning badge, and `Copy` button.\n  - **Notes**: `Recovery codes in safe` (`encrypted`).\n  - **Metadata**: `v3 · changed 3 days ago · 2 previous versions` placed immediately below the fields.\n- **Footer Actions**: Single-row 44px+ tap-target bar with `Copy password` (primary), `Edit`, `More`, and `Commands`."
+    },
+    {
+      "suggestion": "Create the mobile Edit item screen"
+    },
+    {
+      "suggestion": "Create the mobile Commands search view"
+    },
+    {
+      "suggestion": "Design the mobile Large-type password overlay"
+    }
+  ]
+}

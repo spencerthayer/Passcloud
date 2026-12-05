@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Security, appearance &amp; app settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-dim": "#d73357",
+            "secondary-container": "#9b0b40",
+            "on-tertiary": "#006a42",
+            "on-primary-fixed": "#000000",
+            "on-secondary-fixed": "#6e002a",
+            "secondary": "#ff6c8f",
+            "inverse-primary": "#673cdf",
+            "on-secondary-container": "#ffd0d6",
+            "tertiary-fixed": "#73ffb7",
+            "on-primary-container": "#270072",
+            "on-surface-variant": "#acaab3",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-tint": "#b5a0ff",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-container-high": "#1f1f28",
+            "secondary-fixed-dim": "#ffadbb",
+            "secondary-dim": "#ff6c8f",
+            "on-surface": "#f5f2fc",
+            "inverse-surface": "#fcf8ff",
+            "on-primary": "#340091",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-background": "#f5f2fc",
+            "surface-container-lowest": "#000000",
+            "on-tertiary-container": "#00603c",
+            "surface-dim": "#0d0e14",
+            "on-error": "#490013",
+            "error-container": "#a70138",
+            "tertiary": "#ceffdf",
+            "outline": "#76747d",
+            "background": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary-container": "#a88fff",
+            "outline-variant": "#48474f",
+            "tertiary-dim": "#63f0aa",
+            "surface-container-low": "#13131a",
+            "primary": "#b5a0ff",
+            "primary-fixed-dim": "#9c7eff",
+            "on-error-container": "#ffb2b9",
+            "surface-bright": "#2b2b36",
+            "surface-container": "#191921",
+            "surface-variant": "#25252f",
+            "surface": "#0d0e14",
+            "on-secondary": "#480019",
+            "primary-fixed": "#a88fff",
+            "primary-dim": "#7d55f6",
+            "surface-container-highest": "#25252f",
+            "error": "#ff6e84",
+            "on-tertiary-fixed": "#004b2e",
+            "tertiary-container": "#73ffb7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-mono text-xs antialiased w-screen flex flex-col selection:bg-primary selection:text-on-primary">
+<!-- TopNavBar (34px) -->
+<header class="bg-surface dark:bg-surface border-b border-outline dark:border-outline docked full-width top-0 shrink-0 flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto h-[32px]">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="flex items-center gap-1.5 px-2 py-0.5 rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary transition-none text-xs" type="button">
+<span class="text-tertiary-dim">●</span>
+<span>Personal</span>
+<span class="text-on-surface-variant">▾</span>
+</button>
+<nav class="hidden md:flex items-center gap-4 font-body font-mono text-sm tracking-normal">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-on-surface-variant hidden sm:inline">synced via git • 2m ago</span>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-secondary hover:border-secondary transition-none" id="lock-btn" type="button">
+        Lock
+      </button>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<button class="hover:text-primary dark:hover:text-primary transition-none flex items-center" data-icon="sync" title="Sync" type="button">
+<span class="material-symbols-outlined">sync</span>
+</button>
+<button class="hover:text-primary dark:hover:text-primary transition-none flex items-center" data-icon="terminal" title="Terminal" type="button">
+<span class="material-symbols-outlined">terminal</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Work Area (8px outer gutter, top-aligned intrinsic-height groups) -->
+<main class="p-2 flex flex-col gap-2 bg-background">
+<!-- Page Title Bar -->
+<div class="flex items-center justify-between px-2 py-1 border border-outline-variant rounded bg-surface-container-low shrink-0">
+<div class="flex items-center gap-2">
+<span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-secondary to-primary text-on-primary-fixed font-bold text-[11px]">SETTINGS</span>
+<h1 class="text-on-surface font-bold text-sm">Security, appearance &amp; app settings</h1>
+</div>
+<span class="text-on-surface-variant text-[11px]">vault: personal • v3</span>
+</div>
+<!-- 2-Pane Workbench -->
+<div class="flex gap-3 items-start">
+<!-- Left Column (~200px): Category List -->
+<aside aria-label="Settings categories" class="w-[200px] shrink-0 border border-outline-variant rounded bg-surface-container-low p-2 flex flex-col gap-1">
+<div class="text-[11px] text-on-surface-variant px-2 pb-1 border-b border-outline-variant mb-1">CATEGORIES</div>
+<button class="cat-btn text-left px-2 py-1 rounded bg-surface-container-high text-primary font-bold flex items-center justify-between transition-none" data-cat="security" type="button">
+<span>&gt; Security</span>
+</button>
+<button class="cat-btn text-left px-2 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container flex items-center justify-between transition-none" data-cat="appearance" type="button">
+<span>  Appearance</span>
+</button>
+<button class="cat-btn text-left px-2 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container flex items-center justify-between transition-none" data-cat="shortcuts" type="button">
+<span>  Shortcuts &amp; Help</span>
+</button>
+<button class="cat-btn text-left px-2 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container flex items-center justify-between transition-none" data-cat="offline" type="button">
+<span>  Offline &amp; Self-Host</span>
+</button>
+<button class="cat-btn text-left px-2 py-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container flex items-center justify-between transition-none" data-cat="algorithm" type="button">
+<span>  Algorithm &amp; Master</span>
+</button>
+<button class="cat-btn text-left px-2 py-1 rounded text-error hover:bg-surface-container flex items-center justify-between transition-none" data-cat="danger" type="button">
+<span>  Danger Zone</span>
+</button>
+</aside>
+<!-- Right Area: 2 Columns of Controls -->
+<div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+<!-- Column 1 -->
+<div class="flex flex-col gap-3">
+<!-- 1. Security -->
+<section class="border border-outline-variant rounded bg-surface-container-low p-2.5 flex flex-col gap-1.5" id="sec-security">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1">
+<span class="text-primary font-bold text-xs">1. Security</span>
+<span class="text-tertiary-dim text-[11px]">enforced</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Auto-lock</span>
+<button class="cycle-btn px-2 py-0.5 rounded border border-outline-variant text-primary hover:border-primary transition-none" data-options="1 min,5 min,15 min,30 min" type="button">5 min</button>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Lock when hidden/background</span>
+<button class="toggle-btn text-tertiary-dim font-bold hover:text-primary transition-none" data-enabled="true" type="button">[x] Enabled</button>
+</div>
+<div class="flex flex-col gap-0.5 px-1 py-1 hover:bg-surface-container rounded">
+<div class="flex items-center justify-between h-[24px]">
+<span class="text-on-surface">Clipboard clear</span>
+<button class="cycle-btn px-2 py-0.5 rounded border border-outline-variant text-primary hover:border-primary transition-none" data-options="15 sec,30 sec,60 sec" type="button">30 sec</button>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-tight">best effort while page open and permitted; never overwrite unrelated clipboard</p>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Reveal behavior</span>
+<button class="cycle-btn px-2 py-0.5 rounded border border-outline-variant text-primary hover:border-primary transition-none" data-options="Auto-hide 15s,Auto-hide 30s,Manual" type="button">Auto-hide 15s</button>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Always-master unlock</span>
+<span class="text-on-surface-variant text-[11px]">No remember key / no biometrics (enforced)</span>
+</div>
+</section>
+<!-- 2. Appearance -->
+<section class="border border-outline-variant rounded bg-surface-container-low p-2.5 flex flex-col gap-1.5" id="sec-appearance">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1">
+<span class="text-primary font-bold text-xs">2. Appearance</span>
+<span class="text-on-surface-variant text-[11px]">charm-tui</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Theme</span>
+<div aria-label="Theme" class="flex items-center gap-1" role="group">
+<button class="seg-btn px-1.5 py-0.5 rounded text-on-surface-variant hover:text-primary transition-none" type="button">System</button>
+<span class="text-outline-variant">/</span>
+<button class="seg-btn px-1.5 py-0.5 rounded text-on-surface-variant hover:text-primary transition-none" type="button">Light</button>
+<span class="text-outline-variant">/</span>
+<button class="seg-btn px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold transition-none" type="button">Dark</button>
+</div>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Density</span>
+<div aria-label="Density" class="flex items-center gap-1" role="group">
+<button class="seg-btn px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold transition-none" type="button">Compact</button>
+<span class="text-outline-variant">/</span>
+<button class="seg-btn px-1.5 py-0.5 rounded text-on-surface-variant hover:text-primary transition-none" type="button">Comfortable</button>
+</div>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Reduced motion</span>
+<button class="cycle-btn px-2 py-0.5 rounded border border-outline-variant text-primary hover:border-primary transition-none" data-options="Follow OS,Always,Off" type="button">Follow OS</button>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Contrast</span>
+<div aria-label="Contrast" class="flex items-center gap-1" role="group">
+<button class="seg-btn px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold transition-none" type="button">Standard</button>
+<span class="text-outline-variant">/</span>
+<button class="seg-btn px-1.5 py-0.5 rounded text-on-surface-variant hover:text-primary transition-none" type="button">High</button>
+</div>
+</div>
+</section>
+</div>
+<!-- Column 2 -->
+<div class="flex flex-col gap-3">
+<!-- 3. Shortcuts, Offline & Accessibility -->
+<section class="border border-outline-variant rounded bg-surface-container-low p-2.5 flex flex-col gap-1.5" id="sec-shortcuts">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1">
+<span class="text-primary font-bold text-xs">3. Shortcuts, Offline &amp; Accessibility</span>
+<span class="text-on-surface-variant text-[11px]">local</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Keyboard shortcuts &amp; help</span>
+<span class="text-secondary font-medium">? help • / filter • L lock</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Offline / PWA / Self-host</span>
+<span class="text-tertiary-dim">PWA ready • Self-host: local</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Accessibility options</span>
+<span class="text-on-surface-variant">Focus ring: High • SR hints: On</span>
+</div>
+</section>
+<!-- 4. Algorithm & Master Password -->
+<section class="border border-outline-variant rounded bg-surface-container-low p-2.5 flex flex-col gap-1.5" id="sec-algorithm">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1">
+<span class="text-primary font-bold text-xs">4. Algorithm &amp; Master Password</span>
+<span class="text-tertiary-dim text-[11px]">v3 frozen</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Algorithm compatibility</span>
+<span class="px-1.5 py-0.5 rounded border border-tertiary-dim text-tertiary-dim text-[11px]">v3 frozen</span>
+</div>
+<div class="flex items-center justify-between h-[28px] px-1 hover:bg-surface-container rounded">
+<span class="text-on-surface">Fingerprint display caution</span>
+<span class="text-on-surface-variant text-[11px]">Verify visual fingerprint before unlock</span>
+</div>
+<div class="flex flex-col gap-1.5 px-1 py-1.5 rounded bg-surface-container border border-outline-variant">
+<p class="text-[11px] text-secondary leading-tight">
+                changes all derived passwords; stored data can be re-encrypted but sites must be rotated
+              </p>
+<div class="flex justify-end">
+<button class="px-2 py-0.5 rounded border border-primary text-primary hover:bg-primary hover:text-on-primary transition-none text-xs" id="review-migration-btn" type="button">
+                  [Review migration]
+                </button>
+</div>
+</div>
+</section>
+<!-- 5. Danger Zone -->
+<section class="border border-error rounded bg-surface-container-low p-2.5 flex flex-col gap-1.5" id="sec-danger">
+<div class="flex items-center justify-between border-b border-error/40 pb-1">
+<span class="text-error font-bold text-xs">5. Danger Zone</span>
+<span class="text-error text-[11px]">irreversible</span>
+</div>
+<div class="flex items-center justify-between h-[30px] px-1">
+<span class="text-on-surface">Discard wrong-master legacy data</span>
+<button class="px-2 py-0.5 rounded border border-error text-error hover:bg-error hover:text-on-error transition-none text-xs" id="confirm-discard-btn" type="button">
+                [Confirm discard]
+              </button>
+</div>
+</section>
+</div>
+</div>
+</div>
+</main>
+<!-- Persistent 150px Terminal Dock -->
+<section aria-label="Terminal dock" class="shrink-0 bg-surface-container-low border-t border-outline flex flex-col justify-between h-[140px]">
+<!-- 3 Sanitized Activity Lines -->
+<div class="px-4 py-1.5 flex flex-col gap-0.5 text-[11px] overflow-y-auto flex-1" id="terminal-log">
+<div class="text-on-surface-variant"><span class="text-tertiary-dim">✓</span> loaded settings for vault 'personal'</div>
+<div class="text-on-surface-variant"><span class="text-primary">•</span> auto-lock: 5m • clipboard clear: 30s</div>
+<div class="text-on-surface-variant"><span class="text-secondary">⚡</span> v3 derivation engine active (always-master)</div>
+</div>
+<!-- Editable App Command Input Row -->
+<form class="px-4 py-1 border-t border-outline-variant bg-surface-container flex items-center justify-between gap-3" id="cmd-form">
+<div class="flex items-center gap-2 flex-1">
+<span class="text-primary font-bold shrink-0">personal &gt;</span>
+<input aria-label="App command" class="bg-transparent border-0 p-0 text-on-surface focus:ring-0 w-full text-xs font-mono" id="cmd-input" type="text" value="settings --security"/>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-on-surface-variant text-[11px] hidden sm:inline">Tab: complete • ↑/↓: history</span>
+<button class="px-2 py-0.5 rounded border border-primary text-primary hover:bg-primary hover:text-on-primary transition-none text-xs" type="submit">
+          [Run]
+        </button>
+</div>
+</form>
+<!-- Bottom Status Bar (Footer) -->
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline docked full-width bottom-0 flex justify-between items-center w-full px-4 py-1 font-body font-mono text-xs"><div class="flex items-center gap-4 text-on-surface-variant dark:text-on-surface-variant"><span>? help • / filter • L lock</span></div><div class="text-on-surface-variant dark:text-on-surface-variant">passcloud • git: main (synced) • ? help • L lock</div></footer>
+</section>
+<script>
+    (function () {
+      const logEl = document.getElementById('terminal-log');
+      function appendLog(prefix, colorClass, msg) {
+        const line = document.createElement('div');
+        line.className = 'text-on-surface-variant';
+        line.innerHTML = `<span class="${colorClass}">${prefix}</span> ${msg}`;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      // Category switching
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cat-btn').forEach(b => {
+            b.classList.remove('bg-surface-container-high', 'text-primary', 'font-bold');
+            if (b.dataset.cat !== 'danger') {
+              b.classList.add('text-on-surface-variant');
+            }
+            b.querySelector('span').textContent = '  ' + b.querySelector('span').textContent.replace(/^>\s*/, '').trim();
+          });
+          btn.classList.add('bg-surface-container-high', 'text-primary', 'font-bold');
+          btn.classList.remove('text-on-surface-variant');
+          const label = btn.querySelector('span').textContent.trim();
+          btn.querySelector('span').textContent = '> ' + label;
+          appendLog('•', 'text-primary', `focused category: ${label.toLowerCase()}`);
+        });
+      });
+
+      // Cycle buttons
+      document.querySelectorAll('.cycle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const opts = btn.dataset.options.split(',');
+          const idx = opts.indexOf(btn.textContent.trim());
+          const next = opts[(idx + 1) % opts.length];
+          btn.textContent = next;
+          appendLog('✓', 'text-tertiary-dim', `updated setting to '${next}'`);
+        });
+      });
+
+      // Toggle buttons
+      document.querySelectorAll('.toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const enabled = btn.dataset.enabled === 'true';
+          btn.dataset.enabled = (!enabled).toString();
+          btn.textContent = enabled ? '[ ] Disabled' : '[x] Enabled';
+          btn.classList.toggle('text-tertiary-dim', !enabled);
+          btn.classList.toggle('text-on-surface-variant', enabled);
+          appendLog('✓', 'text-tertiary-dim', `lock when hidden: ${!enabled ? 'enabled' : 'disabled'}`);
+        });
+      });
+
+      // Segmented controls
+      document.querySelectorAll('[role="group"]').forEach(group => {
+        const btns = group.querySelectorAll('.seg-btn');
+        btns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            btns.forEach(b => {
+              b.classList.remove('bg-primary', 'text-on-primary', 'font-bold');
+              b.classList.add('text-on-surface-variant');
+            });
+            btn.classList.add('bg-primary', 'text-on-primary', 'font-bold');
+            btn.classList.remove('text-on-surface-variant');
+            appendLog('✓', 'text-tertiary-dim', `${group.getAttribute('aria-label').toLowerCase()}: ${btn.textContent.trim()}`);
+          });
+        });
+      });
+
+      // Action buttons
+      document.getElementById('review-migration-btn').addEventListener('click', () => {
+        appendLog('⚡', 'text-secondary', 'migration preview: v3 master rotation requires re-encrypting 42 stored items');
+      });
+
+      document.getElementById('confirm-discard-btn').addEventListener('click', () => {
+        appendLog('!', 'text-error', 'discard legacy data: awaiting explicit confirmation (--force)');
+      });
+
+      document.getElementById('lock-btn').addEventListener('click', () => {
+        appendLog('•', 'text-secondary', 'vault locked (always-master enforced)');
+      });
+
+      // Terminal command form
+      document.getElementById('cmd-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('cmd-input');
+        const val = input.value.trim();
+        if (!val) return;
+        appendLog('&gt;', 'text-primary', `personal > ${val}`);
+        input.value = '';
+      });
+    })();
+  </script>
+</body></html>

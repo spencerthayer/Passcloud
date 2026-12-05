@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — TUI Workbench</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#0d0e14",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-container-highest": "#25252f",
+            "primary-container": "#a88fff",
+            "outline-variant": "#48474f",
+            "primary": "#b5a0ff",
+            "surface-container-lowest": "#000000",
+            "tertiary-fixed": "#73ffb7",
+            "tertiary-container": "#73ffb7",
+            "on-error-container": "#ffb2b9",
+            "on-secondary-fixed": "#6e002a",
+            "error-dim": "#d73357",
+            "on-secondary": "#480019",
+            "surface-container-low": "#13131a",
+            "secondary": "#ff6c8f",
+            "primary-dim": "#7d55f6",
+            "on-primary-fixed": "#000000",
+            "secondary-dim": "#ff6c8f",
+            "inverse-primary": "#673cdf",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-background": "#f5f2fc",
+            "secondary-fixed": "#ffc2cb",
+            "tertiary-dim": "#63f0aa",
+            "primary-fixed-dim": "#9c7eff",
+            "primary-fixed": "#a88fff",
+            "on-error": "#490013",
+            "on-tertiary": "#006a42",
+            "secondary-container": "#9b0b40",
+            "surface-container-high": "#1f1f28",
+            "outline": "#76747d",
+            "tertiary": "#ceffdf",
+            "tertiary-fixed-dim": "#63f0aa",
+            "on-primary": "#340091",
+            "error-container": "#a70138",
+            "on-surface": "#f5f2fc",
+            "surface-dim": "#0d0e14",
+            "on-tertiary-fixed": "#004b2e",
+            "inverse-surface": "#fcf8ff",
+            "error": "#ff6e84",
+            "inverse-on-surface": "#55545d",
+            "on-tertiary-container": "#00603c",
+            "on-secondary-container": "#ffd0d6",
+            "surface": "#0d0e14",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-surface-variant": "#c4c2cc",
+            "on-primary-container": "#270072",
+            "surface-container": "#191921",
+            "secondary-fixed-dim": "#ffadbb",
+            "surface-variant": "#25252f",
+            "surface-bright": "#2b2b36",
+            "surface-tint": "#b5a0ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body, input, button, select, textarea {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-size: 15px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #48474f;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex items-start justify-center p-3 text-xs antialiased">
+<div class="w-full max-w-[1280px] border border-outline rounded-lg bg-background overflow-hidden flex flex-col">
+<!-- 1. TOP HEADER (32px) -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs tracking-tight">Passcloud</span>
+<button class="flex items-center gap-1.5 px-2 py-0.5 rounded border border-outline-variant bg-surface-container text-on-surface hover:border-primary transition-none" id="header-vault-switcher">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed"></span>
+<span>vault: <strong class="text-primary">Personal</strong> ▾</span>
+</button>
+<nav class="hidden md:flex items-center gap-4 font-body font-mono text-sm tracking-normal">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-tertiary-fixed" data-icon="sync">sync</span>
+<span>synced via git • 2m ago</span>
+</div>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline text-secondary hover:border-secondary transition-none" id="lock-btn">
+<span class="material-symbols-outlined" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- 2. MAIN WORK AREA -->
+<main class="p-2 grid grid-cols-[260px_1fr_380px] gap-2 items-start">
+<!-- LEFT PANE (260px): VAULTS -->
+<section class="border border-outline rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold text-[11px] tracking-wide">VAULTS</span>
+<span class="text-on-surface-variant text-[11px]">2 configured</span>
+</div>
+<!-- Vault List -->
+<div class="flex flex-col gap-2">
+<!-- Active Vault: Personal -->
+<div class="border border-primary rounded p-2 bg-surface-container flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed"></span>
+<span class="font-bold text-on-surface">Personal</span>
+</div>
+<span class="text-tertiary-fixed text-[11px]">Unlocked</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>128 items</span>
+<span>shared repo</span>
+</div>
+<div class="flex items-center gap-2 pt-1 border-t border-outline-variant text-[11px]">
+<button class="text-primary hover:underline">Switch</button>
+<span class="text-outline">•</span>
+<button class="text-on-surface-variant hover:text-on-surface">Rename</button>
+<span class="text-outline">•</span>
+<button class="text-on-surface-variant hover:text-on-surface">Sync path</button>
+</div>
+</div>
+<!-- Secondary Vault: Work -->
+<div class="border border-outline-variant rounded p-2 bg-surface-container-low flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-bold text-on-surface-variant">Work</span>
+</div>
+<span class="text-secondary text-[11px]">Locked</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>42 items</span>
+<span>different master</span>
+</div>
+<div class="flex items-center gap-2 pt-1 border-t border-outline-variant text-[11px]">
+<button class="text-primary hover:underline">Switch</button>
+<span class="text-outline">•</span>
+<button class="text-on-surface-variant hover:text-on-surface">Rename</button>
+<span class="text-outline">•</span>
+<button class="text-on-surface-variant hover:text-on-surface">Sync path</button>
+</div>
+</div>
+</div>
+<!-- Compact Create Vault Form -->
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex flex-col gap-2">
+<div class="text-[11px] font-bold text-primary uppercase tracking-wider">Create Vault</div>
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant">Name</label>
+<input class="w-full h-7 px-2 rounded bg-surface-container-lowest border border-outline text-on-surface text-xs focus:border-primary focus:outline-none" id="new-vault-name" type="text" value="Travel"/>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="text-[11px] text-on-surface-variant">Master policy</span>
+<button class="text-left text-[11px] text-on-surface-variant hover:text-on-surface" id="toggle-master-policy" type="button">
+            [ ] Same master
+          </button>
+<button class="text-left text-[11px] text-tertiary-fixed" id="toggle-master-diff" type="button">
+            [x] Different master (prompts on switch)
+          </button>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="text-[11px] text-on-surface-variant">Repo layout</span>
+<button class="text-left text-[11px] text-on-surface-variant hover:text-on-surface" id="layout-separate" type="button">
+            ( ) Separate repo
+          </button>
+<button class="text-left text-[11px] text-primary" id="layout-shared" type="button">
+            (•) Folder in shared repo
+          </button>
+</div>
+<button class="w-full h-7 rounded border border-primary text-primary hover:bg-surface-container-highest text-xs font-bold transition-none" id="create-vault-btn">
+          [ Create Travel Vault ]
+        </button>
+</div>
+</section>
+<!-- CENTER PANE (1fr): VAULT DETAILS & SYNC MAPPING -->
+<section class="border border-outline rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold text-[11px] tracking-wide">VAULT DETAILS &amp; SYNC MAPPING</span>
+<span class="text-on-surface-variant text-[11px]">v3 key derivation</span>
+</div>
+<!-- Selected Vault Header -->
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed"></span>
+<div>
+<div class="text-sm font-bold text-on-surface">Personal</div>
+<div class="text-[11px] text-on-surface-variant">128 items • Unlocked • Active</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-2 py-1 rounded border border-outline text-on-surface hover:border-primary text-[11px]">Rename</button>
+<button class="px-2 py-1 rounded border border-outline text-on-surface hover:border-primary text-[11px]">Switch</button>
+<button class="px-2 py-1 rounded border border-outline text-primary hover:border-primary text-[11px]">Export backup</button>
+</div>
+</div>
+<!-- Sync & Repo Mapping -->
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-bold text-primary uppercase tracking-wider">Sync &amp; Repo Mapping</span>
+<span class="text-[11px] text-tertiary-fixed">git: main (synced)</span>
+</div>
+<div class="flex flex-col gap-1 bg-surface-container-lowest border border-outline-variant rounded p-2 text-[11px]">
+<div class="flex items-center justify-between">
+<span class="text-on-surface">Personal <span class="text-primary">-&gt;</span> <span class="text-tertiary-fixed">private/passwords/personal-id/</span></span>
+<span class="text-on-surface-variant">(Folder in shared repo)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Work <span class="text-outline">-&gt;</span> <span>private/work-vault</span></span>
+<span class="text-on-surface-variant">(Separate repo)</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-0.5">
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Repo mode</span>
+<div class="flex items-center gap-1.5">
+<button class="px-2 py-1 rounded border border-outline-variant text-on-surface-variant text-[11px] hover:border-outline">Separate repo</button>
+<button class="px-2 py-1 rounded border border-primary text-primary bg-surface-container-high text-[11px]">Folder in shared repo</button>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Sync target</span>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded border border-primary text-primary bg-surface-container-high text-[11px]">Git</button>
+<button class="px-2 py-1 rounded border border-outline-variant text-on-surface-variant text-[11px]">Folder</button>
+<button class="px-2 py-1 rounded border border-outline-variant text-on-surface-variant text-[11px]">Google Drive</button>
+<button class="px-2 py-1 rounded border border-outline-variant text-on-surface-variant text-[11px]">None</button>
+</div>
+</div>
+</div>
+</div>
+<!-- SMART LISTS & DEVICE-LOCAL RECENT -->
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex flex-col gap-2">
+<div class="text-[11px] font-bold text-primary uppercase tracking-wider">Smart Lists &amp; Device-Local Recent</div>
+<!-- Smart Lists -->
+<div class="flex flex-wrap items-center gap-1.5">
+<button class="px-2.5 py-1 rounded border border-primary text-primary bg-surface-container-high text-[11px]">All (128)</button>
+<button class="px-2.5 py-1 rounded border border-outline-variant text-on-surface hover:border-primary text-[11px]">Favorites (12)</button>
+<button class="px-2.5 py-1 rounded border border-outline-variant text-secondary hover:border-secondary text-[11px]">Stored (3)</button>
+<button class="px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant hover:border-primary text-[11px]">Rotation (5)</button>
+<button class="px-2.5 py-1 rounded border border-outline-variant text-error hover:border-error text-[11px]">Weak (2)</button>
+</div>
+<!-- Device-local Recent -->
+<div class="flex flex-col gap-1 pt-1 border-t border-outline-variant">
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-on-surface font-bold">Recent</span>
+<span class="text-secondary">Device-local only (not synced)</span>
+</div>
+<div class="divide-y divide-outline-variant border border-outline-variant rounded bg-surface-container-lowest">
+<div class="h-7 px-2 flex items-center justify-between hover:bg-surface-container-high cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="text-primary">▸</span>
+<span class="text-on-surface font-bold">GitHub</span>
+<span class="text-on-surface-variant text-[11px]">github.com</span>
+</div>
+<span class="text-tertiary-fixed text-[11px]">derived</span>
+</div>
+<div class="h-7 px-2 flex items-center justify-between hover:bg-surface-container-high cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="text-outline">•</span>
+<span class="text-on-surface">Cloudflare</span>
+<span class="text-on-surface-variant text-[11px]">dash.cloudflare.com</span>
+</div>
+<span class="text-tertiary-fixed text-[11px]">derived</span>
+</div>
+<div class="h-7 px-2 flex items-center justify-between hover:bg-surface-container-high cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="text-outline">•</span>
+<span class="text-on-surface">Fastmail</span>
+<span class="text-on-surface-variant text-[11px]">fastmail.com</span>
+</div>
+<span class="text-secondary text-[11px]">stored secret</span>
+</div>
+<div class="h-7 px-2 flex items-center justify-between hover:bg-surface-container-high cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="text-outline">•</span>
+<span class="text-on-surface">AWS Root</span>
+<span class="text-on-surface-variant text-[11px]">console.aws.amazon.com</span>
+</div>
+<span class="text-tertiary-fixed text-[11px]">derived</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- RIGHT PANE (380px): TAGS & ITEM ASSIGNMENT -->
+<section class="border border-outline rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed font-bold text-[11px] tracking-wide">TAGS &amp; ITEM ASSIGNMENT</span>
+<span class="text-on-surface-variant text-[11px]">4 tags</span>
+</div>
+<!-- Tag List with Counts -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between h-7 px-2 rounded border border-outline-variant bg-surface-container">
+<span class="text-primary font-bold">#work</span>
+<span class="text-on-surface-variant">(42)</span>
+</div>
+<div class="flex items-center justify-between h-7 px-2 rounded border border-primary bg-surface-container-high">
+<span class="text-primary font-bold">#dev</span>
+<span class="text-on-surface">(31)</span>
+</div>
+<div class="flex items-center justify-between h-7 px-2 rounded border border-outline-variant bg-surface-container">
+<span class="text-tertiary-fixed font-bold">#finance</span>
+<span class="text-on-surface-variant">(14)</span>
+</div>
+<div class="flex items-center justify-between h-7 px-2 rounded border border-outline-variant bg-surface-container">
+<span class="text-secondary font-bold">#social</span>
+<span class="text-on-surface-variant">(19)</span>
+</div>
+</div>
+<div class="px-2 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-[11px] text-on-surface-variant">
+        Note: Assigning tags does not change v3 derivation.
+      </div>
+<!-- Inline Tag Assignment Preview -->
+<div class="border border-outline-variant rounded p-2 bg-surface-container flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-[11px] text-on-surface-variant">Selected item</span>
+<span class="text-xs font-bold text-on-surface">GitHub (github.com)</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5" id="tag-assignment-list">
+<button class="tag-pill h-7 px-2 rounded border border-outline-variant text-on-surface-variant text-left text-[11px] hover:border-primary" data-tag="#work" type="button">
+            [ ] #work
+          </button>
+<button class="tag-pill h-7 px-2 rounded border border-primary text-primary bg-surface-container-high text-left text-[11px]" data-tag="#dev" type="button">
+            [x] #dev
+          </button>
+<button class="tag-pill h-7 px-2 rounded border border-outline-variant text-on-surface-variant text-left text-[11px] hover:border-primary" data-tag="#finance" type="button">
+            [ ] #finance
+          </button>
+<button class="tag-pill h-7 px-2 rounded border border-outline-variant text-on-surface-variant text-left text-[11px] hover:border-primary" data-tag="#social" type="button">
+            [ ] #social
+          </button>
+</div>
+<div class="flex items-center gap-1.5 pt-0.5">
+<input class="flex-1 h-7 px-2 rounded bg-surface-container-lowest border border-outline text-on-surface text-xs placeholder:text-on-surface-variant focus:border-primary focus:outline-none" id="new-tag-input" placeholder="+ New tag" type="text"/>
+<button class="h-7 px-2.5 rounded border border-outline text-primary hover:border-primary text-[11px]" id="add-tag-btn">Add</button>
+</div>
+</div>
+</section>
+</main>
+<!-- 3. PERSISTENT TERMINAL DOCK (~140px) -->
+<section class="shrink-0 border-t border-outline bg-surface-container-lowest flex flex-col">
+<!-- Activity Lines -->
+<div class="px-4 py-1.5 flex flex-col gap-0.5 text-[11px] max-h-[68px] overflow-y-auto" id="terminal-log">
+<div class="text-on-surface-variant">• vault Personal active (128 items, local recent: 4)</div>
+<div class="text-on-surface-variant">• sync mapping: Personal -&gt; private/passwords/personal-id/</div>
+<div class="text-tertiary-fixed">✓ tag #dev assigned to github.com (derivation unchanged)</div>
+</div>
+<!-- Editable App Command Prompt -->
+<div class="px-4 py-1.5 border-t border-outline-variant bg-surface-container-low flex items-center justify-between gap-3">
+<div class="flex items-center gap-2 flex-1">
+<span class="text-primary font-bold whitespace-nowrap">App command:</span>
+<span class="text-secondary font-bold whitespace-nowrap">personal &gt;</span>
+<input class="flex-1 h-6 bg-transparent border-none text-on-surface text-xs focus:outline-none focus:ring-0 p-0" id="app-command-input" type="text" value="vault create Travel"/>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-[11px] text-on-surface-variant hidden md:inline">Tab: complete • ↑/↓: history</span>
+<button class="px-2.5 py-0.5 rounded border border-primary text-primary hover:bg-surface-container-high text-[11px] font-bold" id="run-command-btn">Run</button>
+</div>
+</div>
+<!-- Bottom Status / Help Row & Footer -->
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 font-body font-mono text-xs">
+<div class="text-on-surface-variant">v switch • n new vault • r rename • t tag • ? help • L lock</div>
+<div class="flex items-center gap-3">
+<span class="text-primary dark:text-primary">passcloud • git: main (synced) • ? help • L lock</span>
+<div class="flex items-center gap-2">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-none" href="#">? help</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-none" href="#">L lock</a>
+</div>
+</div>
+</footer>
+</section>
+</div>
+<script>
+    const logContainer = document.getElementById('terminal-log');
+    function appendLog(text, colorClass = 'text-on-surface-variant') {
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = text;
+      logContainer.appendChild(line);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    // Tag pills toggle
+    document.querySelectorAll('.tag-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.getAttribute('data-tag');
+        const isChecked = btn.textContent.trim().startsWith('[x]');
+        if (isChecked) {
+          btn.textContent = `[ ] ${tag}`;
+          btn.className = 'tag-pill h-7 px-2 rounded border border-outline-variant text-on-surface-variant text-left text-[11px] hover:border-primary';
+          appendLog(`• tag ${tag} removed from github.com (derivation unchanged)`);
+        } else {
+          btn.textContent = `[x] ${tag}`;
+          btn.className = 'tag-pill h-7 px-2 rounded border border-primary text-primary bg-surface-container-high text-left text-[11px]';
+          appendLog(`✓ tag ${tag} assigned to github.com (derivation unchanged)`, 'text-tertiary-fixed');
+        }
+      });
+    });
+
+    // Run command
+    document.getElementById('run-command-btn').addEventListener('click', () => {
+      const input = document.getElementById('app-command-input');
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      appendLog(`personal > ${cmd}`, 'text-primary');
+      appendLog(`✓ executed: ${cmd}`, 'text-tertiary-fixed');
+      input.value = '';
+    });
+
+    document.getElementById('app-command-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById('run-command-btn').click();
+      }
+    });
+
+    // Create Vault button
+    document.getElementById('create-vault-btn').addEventListener('click', () => {
+      const name = document.getElementById('new-vault-name').value.trim() || 'Travel';
+      appendLog(`✓ created vault '${name}' (different master, folder in shared repo)`, 'text-tertiary-fixed');
+    });
+  </script>
+</body></html>

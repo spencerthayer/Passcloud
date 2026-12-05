@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Sync conflict resolution</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#25252f",
+            "secondary-fixed-dim": "#ffadbb",
+            "background": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "on-surface-variant": "#acaab3",
+            "surface-dim": "#0d0e14",
+            "primary": "#b5a0ff",
+            "on-primary": "#340091",
+            "inverse-surface": "#fcf8ff",
+            "outline-variant": "#48474f",
+            "on-tertiary-fixed-variant": "#006b43",
+            "on-tertiary-fixed": "#004b2e",
+            "on-secondary-container": "#ffd0d6",
+            "tertiary-fixed": "#73ffb7",
+            "surface": "#0d0e14",
+            "surface-container-high": "#1f1f28",
+            "primary-fixed": "#a88fff",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-container-low": "#13131a",
+            "outline": "#76747d",
+            "primary-fixed-dim": "#9c7eff",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-primary-container": "#270072",
+            "on-secondary-fixed": "#6e002a",
+            "secondary": "#ff6c8f",
+            "surface-bright": "#2b2b36",
+            "error": "#ff6e84",
+            "on-tertiary-container": "#00603c",
+            "secondary-fixed": "#ffc2cb",
+            "primary-container": "#a88fff",
+            "surface-container": "#191921",
+            "inverse-primary": "#673cdf",
+            "on-primary-fixed": "#000000",
+            "on-background": "#f5f2fc",
+            "surface-container-highest": "#25252f",
+            "tertiary": "#ceffdf",
+            "on-error": "#490013",
+            "on-error-container": "#ffb2b9",
+            "on-tertiary": "#006a42",
+            "surface-container-lowest": "#000000",
+            "on-surface": "#f5f2fc",
+            "tertiary-fixed-dim": "#63f0aa",
+            "error-dim": "#d73357",
+            "surface-tint": "#b5a0ff",
+            "error-container": "#a70138",
+            "secondary-container": "#9b0b40",
+            "primary-dim": "#7d55f6",
+            "tertiary-dim": "#63f0aa",
+            "tertiary-container": "#73ffb7",
+            "on-secondary": "#480019",
+            "secondary-dim": "#ff6c8f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body, html {
+      font-family: 'JetBrains Mono', monospace;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tui-box {
+      border-width: 1px;
+      border-style: solid;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col">
+<!-- Top Header -->
+<header class="bg-surface-container-low px-3 pt-2 pb-3 flex flex-col gap-2">
+<!-- Top Row: Back button + Passcloud pill badge -->
+<div class="flex items-center justify-between">
+<button class="min-h-[44px] px-2 -ml-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:bg-surface-variant rounded-lg active:scale-95 transition-transform duration-150" type="button">
+<span>← Sync</span>
+</button>
+<span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold tracking-tight">
+          Passcloud
+        </span>
+</div>
+<!-- Compact Breadcrumb -->
+<div class="text-[11px] text-on-surface-variant tracking-tight">
+<span>Personal</span>
+<span class="mx-1 text-outline">›</span>
+<span>Sync</span>
+<span class="mx-1 text-outline">›</span>
+<span class="text-on-surface font-medium">Conflict</span>
+</div>
+<!-- Screen Title & Status Badge -->
+<div class="flex flex-col gap-1.5">
+<h1 class="text-base font-bold text-on-surface tracking-tight leading-snug">
+          Sync conflict resolution
+        </h1>
+<div class="inline-flex items-center self-start gap-1.5 px-2 py-0.5 rounded bg-surface-container-high tui-box border-outline-variant text-[11px] text-tertiary-fixed-dim">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+<span>1 unresolved; local data safe</span>
+</div>
+</div>
+</header>
+<!-- Main Scrolling Body -->
+<main class="flex-1 px-[12px] py-[10px] flex flex-col gap-[10px] overflow-y-auto">
+<!-- 1. Item & Conflict Summary Card -->
+<section class="bg-surface-container tui-box border-outline-variant rounded-lg p-3 flex flex-col gap-2.5">
+<div class="flex items-start justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-sm font-bold text-on-surface"># GitHub</span>
+<span class="text-xs text-on-surface-variant">github.com</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container text-[11px] font-bold tracking-tight shrink-0">
+            CONFLICT
+          </span>
+</div>
+<!-- Stacked Local / Remote Switcher -->
+<div aria-label="Revision source" class="flex flex-col gap-1.5" role="group">
+<button class="min-h-[44px] w-full px-3 rounded-lg tui-box border-primary bg-primary-container text-on-primary-container text-xs font-bold text-left flex items-center justify-between active:scale-[0.99] transition-transform duration-150" id="btn-local" onclick="selectSource('local')" type="button">
+<span>[Local • Pixel 8]</span>
+<span class="text-[11px] font-semibold">ACTIVE</span>
+</button>
+<button class="min-h-[44px] w-full px-3 rounded-lg tui-box border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium text-left flex items-center justify-between hover:bg-surface-variant hover:text-on-surface active:scale-[0.99] transition-transform duration-150" id="btn-remote" onclick="selectSource('remote')" type="button">
+<span>[Remote • MacBook Pro]</span>
+<span class="text-[11px] text-outline">PREVIEW</span>
+</button>
+</div>
+<!-- Metadata Row -->
+<div class="pt-1 border-t border-outline-variant/50 flex flex-wrap items-center justify-between gap-1 text-[11px] text-on-surface-variant">
+<span>Local: <span class="text-on-surface">Today, 14:22</span></span>
+<span class="text-outline">vs</span>
+<span>Remote: <span class="text-on-surface">Today, 13:50</span></span>
+</div>
+</section>
+<!-- 2. Field Differences -->
+<section class="flex flex-col gap-[10px]">
+<!-- Password (DERIVED v3) -->
+<div class="bg-surface-container tui-box border-outline-variant rounded-lg p-3 flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-bold text-on-surface">Password</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high tui-box border-tertiary-fixed-dim/50 text-tertiary-fixed-dim text-[10px] font-bold">
+              DERIVED v3
+            </span>
+</div>
+<div class="px-2 py-1 rounded bg-surface-container-high tui-box border-primary/50 text-xs text-primary font-semibold">
+            Counter: Local 2 vs Remote 1
+          </div>
+<div class="text-[11px] text-on-surface-variant">
+            16 chars • a-Z 0-9 !@#
+          </div>
+<div class="text-xs text-on-surface tracking-widest select-none">
+            ••••••••••••••••
+          </div>
+</div>
+<!-- One-time code (TOTP) -->
+<div class="bg-surface-container tui-box border-outline-variant rounded-lg p-3 flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-bold text-on-surface">One-time code (TOTP)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high tui-box border-secondary/50 text-secondary text-[10px] font-bold">
+              STORED SECRET
+            </span>
+</div>
+<div class="text-xs text-on-surface-variant">
+            Local: <span class="text-on-surface font-medium">updated</span> • Remote: <span class="text-outline">unchanged</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs text-on-surface tracking-widest select-none">••••••</span>
+<span class="text-[10px] text-outline">ciphertext masked</span>
+</div>
+</div>
+<!-- Notes (Non-conflicting) -->
+<div class="bg-surface-container tui-box border-outline-variant rounded-lg p-3 flex flex-col gap-1">
+<div class="flex items-center justify-between gap-2">
+<span class="text-xs font-bold text-on-surface">Notes</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high tui-box border-outline-variant text-on-surface-variant text-[10px] font-medium">
+              Non-conflicting
+            </span>
+</div>
+<div class="text-xs text-on-surface-variant">
+            Local: <span class="text-on-surface">Recovery codes in safe (updated)</span>
+</div>
+</div>
+</section>
+<!-- 3. Deletion-vs-Edit Extra Case Row -->
+<section class="bg-surface-container-low tui-box border-error/60 rounded-lg p-3 flex flex-col gap-1">
+<div class="flex items-center gap-1.5 text-xs font-bold text-error">
+<span class="material-symbols-outlined text-sm" data-icon="warning">warning</span>
+<span>Deletion vs. edit: AWS Console</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+          Local edited (Today, 14:05) vs Remote deleted. Requires explicit choice.
+        </p>
+</section>
+<!-- 4. Preview & Safety Note -->
+<section class="bg-surface-container-low tui-box border-outline-variant/60 rounded-lg px-3 py-2">
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+          Loser revision preserved encrypted in history. Preview before commit; no silent time-based overwrite.
+        </p>
+</section>
+<!-- Inline Action Feedback Banner (hidden until action) -->
+<div class="hidden bg-surface-container-high tui-box border-primary rounded-lg px-3 py-2 text-xs text-primary font-medium" id="action-feedback"></div>
+</main>
+<!-- Footer Actions (two rows, 44px minimum tap targets, full-word labels) -->
+<footer class="bg-surface-container-low px-[12px] py-2.5 flex flex-col gap-2">
+<!-- Row 1 -->
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 rounded-lg bg-primary text-on-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150" onclick="handleAction('Keep local')" type="button">
+          Keep local
+        </button>
+<button class="min-h-[44px] px-3 rounded-lg tui-box border-outline-variant bg-surface-container text-on-surface text-xs font-semibold flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" onclick="handleAction('Keep remote')" type="button">
+          Keep remote
+        </button>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-2 rounded-lg tui-box border-outline-variant bg-surface-container text-primary text-xs font-semibold flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" onclick="handleAction('Merge non-conflicting')" type="button">
+          Merge non-conflicting
+        </button>
+<button class="min-h-[44px] px-3 rounded-lg tui-box border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium flex items-center justify-center hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" onclick="handleAction('Cancel')" type="button">
+          Cancel
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    function selectSource(source) {
+      const btnLocal = document.getElementById('btn-local');
+      const btnRemote = document.getElementById('btn-remote');
+
+      if (source === 'local') {
+        btnLocal.className = 'min-h-[44px] w-full px-3 rounded-lg tui-box border-primary bg-primary-container text-on-primary-container text-xs font-bold text-left flex items-center justify-between active:scale-[0.99] transition-transform duration-150';
+        btnLocal.innerHTML = '<span>[Local • Pixel 8]</span><span class="text-[11px] font-semibold">ACTIVE</span>';
+
+        btnRemote.className = 'min-h-[44px] w-full px-3 rounded-lg tui-box border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium text-left flex items-center justify-between hover:bg-surface-variant hover:text-on-surface active:scale-[0.99] transition-transform duration-150';
+        btnRemote.innerHTML = '<span>[Remote • MacBook Pro]</span><span class="text-[11px] text-outline">PREVIEW</span>';
+      } else {
+        btnRemote.className = 'min-h-[44px] w-full px-3 rounded-lg tui-box border-primary bg-primary-container text-on-primary-container text-xs font-bold text-left flex items-center justify-between active:scale-[0.99] transition-transform duration-150';
+        btnRemote.innerHTML = '<span>[Remote • MacBook Pro]</span><span class="text-[11px] font-semibold">ACTIVE</span>';
+
+        btnLocal.className = 'min-h-[44px] w-full px-3 rounded-lg tui-box border-outline-variant bg-surface-container-low text-on-surface-variant text-xs font-medium text-left flex items-center justify-between hover:bg-surface-variant hover:text-on-surface active:scale-[0.99] transition-transform duration-150';
+        btnLocal.innerHTML = '<span>[Local • Pixel 8]</span><span class="text-[11px] text-outline">PREVIEW</span>';
+      }
+    }
+
+    function handleAction(label) {
+      const feedback = document.getElementById('action-feedback');
+      feedback.textContent = '> ' + label + ' selected — ready to commit.';
+      feedback.classList.remove('hidden');
+    }
+  </script>
+</body></html>

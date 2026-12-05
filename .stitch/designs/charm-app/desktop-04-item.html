@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Item detail (GitHub)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#76747d",
+            "surface": "#0d0e14",
+            "secondary-fixed-dim": "#ffadbb",
+            "error-container": "#a70138",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-dim": "#0d0e14",
+            "on-secondary": "#480019",
+            "surface-container": "#191921",
+            "on-error": "#490013",
+            "tertiary-fixed": "#73ffb7",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-variant": "#25252f",
+            "secondary": "#ff6c8f",
+            "on-secondary-fixed": "#6e002a",
+            "on-tertiary-container": "#00603c",
+            "on-surface-variant": "#c4c2cc",
+            "error": "#ff6e84",
+            "on-background": "#f5f2fc",
+            "inverse-primary": "#673cdf",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container-low": "#13131a",
+            "on-secondary-container": "#ffd0d6",
+            "error-dim": "#d73357",
+            "on-primary-fixed": "#000000",
+            "surface-bright": "#2b2b36",
+            "on-surface": "#f5f2fc",
+            "tertiary": "#ceffdf",
+            "secondary-fixed": "#ffc2cb",
+            "on-primary": "#340091",
+            "secondary-container": "#9b0b40",
+            "surface-container-lowest": "#000000",
+            "primary-container": "#a88fff",
+            "tertiary-container": "#73ffb7",
+            "on-tertiary-fixed": "#004b2e",
+            "on-primary-container": "#270072",
+            "secondary-dim": "#ff6c8f",
+            "inverse-surface": "#fcf8ff",
+            "primary": "#b5a0ff",
+            "surface-tint": "#b5a0ff",
+            "surface-container-high": "#1f1f28",
+            "on-error-container": "#ffb2b9",
+            "primary-dim": "#7d55f6",
+            "background": "#0d0e14",
+            "on-tertiary": "#006a42",
+            "on-primary-fixed-variant": "#31008b",
+            "on-secondary-fixed-variant": "#9f1042",
+            "primary-fixed": "#a88fff",
+            "inverse-on-surface": "#55545d",
+            "outline-variant": "#48474f",
+            "tertiary-dim": "#63f0aa",
+            "surface-container-highest": "#25252f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body, input, button, select, textarea {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 14px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface w-full max-w-[1280px] mx-auto flex flex-col select-none">
+<!-- 1. Top Header (32px) -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto font-body text-xs tracking-normal">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs leading-none">Passcloud</span>
+<button class="flex items-center gap-1.5 px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary hover:text-primary transition-none" type="button">
+<span class="text-on-surface-variant">vault:</span>
+<span class="font-bold text-primary">Personal</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+<nav class="flex items-center gap-4 ml-2">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-0.5 transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary pb-0.5 transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary pb-0.5 transition-none" href="#">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary pb-0.5 transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary pb-0.5 transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+<span>synced via git · 2m ago</span>
+</div>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant text-secondary hover:border-secondary hover:bg-surface-container transition-none" type="button">
+<span class="material-symbols-outlined">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- 2. Main Work Area (intrinsic height, two-column desktop grid) -->
+<main class="p-2 flex gap-3">
+<!-- Left/Main Item Detail Pane -->
+<section class="w-[58%] flex flex-col gap-3">
+<!-- Lip Gloss Rounded Box -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-3">
+<!-- Header Bar -->
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2.5">
+<h1 class="text-base font-bold text-primary"># GitHub</h1>
+<span class="text-xs text-on-surface-variant">github.com</span>
+<div class="flex items-center gap-1.5 ml-1">
+<span class="px-1.5 py-0.5 text-[11px] rounded border border-outline-variant text-on-surface-variant bg-surface-container">#dev</span>
+<span class="px-1.5 py-0.5 text-[11px] rounded border border-outline-variant text-on-surface-variant bg-surface-container">#work</span>
+</div>
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;" title="Favorite">star</span>
+</div>
+<div class="flex items-center gap-1.5 text-xs">
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="logActivity('✓ copied entry summary for github.com')" type="button">Copy</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="bumpCounter()" type="button">Rotate</button>
+<button class="px-2 py-0.5 rounded border border-primary text-primary hover:bg-surface-container transition-none" type="button">Edit</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-error hover:border-error transition-none" type="button">Delete</button>
+</div>
+</div>
+<!-- Label/Value/Action Grid (compact, intrinsic height, 28-32px rows) -->
+<div class="flex flex-col divide-y divide-outline-variant/50 text-xs">
+<!-- Username Row -->
+<div class="h-8 flex items-center justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<span class="w-28 shrink-0 text-on-surface-variant">Username</span>
+<span class="text-on-surface font-medium truncate">spencer</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="copyField('username', 'spencer')" type="button">
+                Copy <span class="text-on-surface-variant ml-0.5">u</span>
+</button>
+</div>
+</div>
+<!-- Password Row -->
+<div class="h-8 flex items-center justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<span class="w-28 shrink-0 text-on-surface-variant">Password</span>
+<span class="text-on-surface font-medium tracking-wider" id="password-value">••••••••••••••••</span>
+<span class="px-1.5 py-0.5 text-[10px] rounded border border-tertiary-fixed-dim/60 text-tertiary-fixed-dim leading-none">DERIVED</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="copyField('password', '••••••••')" type="button">
+                Copy <span class="text-on-surface-variant ml-0.5">c</span>
+</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" id="reveal-btn" onclick="toggleReveal()" type="button">
+                Reveal <span class="text-on-surface-variant ml-0.5">r</span>
+</button>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="logActivity('• opened large-type overlay for github.com')" type="button">
+                Large-type <span class="text-on-surface-variant ml-0.5">L</span>
+</button>
+</div>
+</div>
+<!-- One-time code (TOTP) Row -->
+<div class="h-8 flex items-center justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<span class="w-28 shrink-0 text-on-surface-variant">One-time code</span>
+<span class="text-primary font-bold tracking-widest">482 913</span>
+<div class="flex items-center gap-1.5">
+<div class="w-16 h-1.5 bg-surface-container-highest rounded-full overflow-hidden border border-outline-variant/50">
+<div class="h-full bg-tertiary-fixed-dim" id="totp-bar" style="width: 63%;"></div>
+</div>
+<span class="text-[11px] text-on-surface-variant" id="totp-timer">19s left</span>
+</div>
+<span class="px-1.5 py-0.5 text-[10px] rounded border border-secondary/60 text-secondary leading-none">STORED SECRET</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="copyField('TOTP code', '482 913')" type="button">
+                Copy
+              </button>
+</div>
+</div>
+<!-- Notes Row -->
+<div class="h-8 flex items-center justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<span class="w-28 shrink-0 text-on-surface-variant">Notes</span>
+<span class="text-on-surface truncate">Recovery codes in safe</span>
+<span class="text-[11px] text-on-surface-variant">(encrypted metadata)</span>
+</div>
+</div>
+</div>
+<!-- Version & Updated Metadata Row directly below fields -->
+<div class="border-t border-outline-variant pt-2 flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>v3 · updated 3 days ago · 2 previous versions · last copied 2m ago</span>
+<span class="text-on-surface-variant">id: gh_9f2a1c</span>
+</div>
+</div>
+</section>
+<!-- Adjacent Compact Recipe & History Region -->
+<aside class="w-[42%] flex flex-col gap-3">
+<!-- Compact Snapshot Recipe Panel -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-xs font-bold text-secondary">Snapshot Recipe</span>
+<span class="text-[11px] text-tertiary-fixed-dim">deterministic · v3</span>
+</div>
+<div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+<div class="flex justify-between h-7 items-center border-b border-outline-variant/40">
+<span class="text-on-surface-variant">site</span>
+<span class="text-on-surface">github.com</span>
+</div>
+<div class="flex justify-between h-7 items-center border-b border-outline-variant/40">
+<span class="text-on-surface-variant">login</span>
+<span class="text-on-surface">spencer</span>
+</div>
+<div class="flex justify-between h-7 items-center border-b border-outline-variant/40">
+<span class="text-on-surface-variant">length</span>
+<span class="text-on-surface">16 chars</span>
+</div>
+<div class="flex justify-between h-7 items-center border-b border-outline-variant/40">
+<span class="text-on-surface-variant">charsets</span>
+<span class="text-on-surface">a-Z 0-9 !@#</span>
+</div>
+<div class="flex justify-between h-7 items-center col-span-2">
+<span class="text-on-surface-variant">counter</span>
+<div class="flex items-center gap-2">
+<span class="text-primary font-bold" id="recipe-counter">1</span>
+<button class="px-1.5 py-0.5 text-[11px] rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="bumpCounter()" type="button">
+                Bump -&gt; <span id="next-counter">2</span>
+</button>
+</div>
+</div>
+</div>
+<div class="mt-1 px-2 py-1.5 rounded border border-outline-variant/60 bg-surface text-[11px] flex items-center justify-between">
+<span class="text-on-surface-variant">masked preview</span>
+<span class="text-on-surface tracking-widest">k9••••••••••••!x</span>
+</div>
+</div>
+<!-- Recent Revisions / History Panel -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<span class="text-xs font-bold text-primary">Recent Revisions</span>
+<span class="text-[11px] text-on-surface-variant">3 versions</span>
+</div>
+<div class="flex flex-col divide-y divide-outline-variant/40 text-xs">
+<!-- v3 -->
+<div class="h-7 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="font-bold text-tertiary-fixed-dim w-6">v3</span>
+<span class="text-on-surface truncate">current, counter 1</span>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-[11px] text-on-surface-variant">3 days ago</span>
+<span class="px-1.5 py-0.5 text-[10px] rounded border border-outline-variant text-on-surface-variant">active</span>
+</div>
+</div>
+<!-- v2 -->
+<div class="h-7 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="font-bold text-on-surface-variant w-6">v2</span>
+<span class="text-on-surface-variant truncate">added TOTP secret</span>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-[11px] text-on-surface-variant">2 months ago</span>
+<button class="px-1.5 py-0.5 text-[10px] rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="logActivity('• restored v2 metadata for github.com')" type="button">Restore</button>
+</div>
+</div>
+<!-- v1 -->
+<div class="h-7 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="font-bold text-on-surface-variant w-6">v1</span>
+<span class="text-on-surface-variant truncate">initial entry</span>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="text-[11px] text-on-surface-variant">8 months ago</span>
+<button class="px-1.5 py-0.5 text-[10px] rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none" onclick="logActivity('• restored v1 metadata for github.com')" type="button">Restore</button>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- 3. Persistent Bottom Terminal Dock (140px, immediately below main content) -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2 font-body text-xs">
+<!-- Last 3 sanitized activity lines (no secret values) -->
+<div class="flex flex-col gap-0.5 text-[11px] leading-tight" id="activity-log">
+<div class="text-tertiary-fixed-dim">✓ copied password for github.com · clears in 30s</div>
+<div class="text-on-surface-variant">• synced vault personal via git (main)</div>
+<div class="text-on-surface-variant">• rotated counter -&gt; 1 on github.com</div>
+</div>
+<!-- Editable command prompt row -->
+<div class="flex items-center gap-2 border border-outline-variant rounded px-2.5 py-1 bg-surface-container-low">
+<span class="text-[11px] text-on-surface-variant shrink-0">App command</span>
+<span class="text-secondary font-bold shrink-0">personal &gt;</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-xs text-on-surface focus:ring-0 focus:outline-none" id="cmd-input" onkeydown="if(event.key==='Enter') runCommand()" type="text" value="open github"/>
+<span class="text-[11px] text-on-surface-variant hidden xl:inline shrink-0">Tab: complete · ↑↓: history · open | copy | generate | sync | help</span>
+<button class="px-2.5 py-0.5 rounded border border-primary text-primary hover:bg-surface-container transition-none shrink-0" onclick="runCommand()" type="button">Run</button>
+</div>
+<!-- Short help/status row underneath -->
+<div class="flex justify-between items-center w-full text-[11px] text-on-surface-variant">
+<div>c copy · u copy user · r reveal · R rotate · / filter · ? help · L lock</div>
+<div class="font-bold text-primary dark:text-primary">passcloud • git: main (synced) • ? help • L lock</div>
+</div>
+</footer>
+<script>
+    let revealed = false;
+    let counter = 1;
+    let totpSeconds = 19;
+
+    function toggleReveal() {
+      revealed = !revealed;
+      const valEl = document.getElementById('password-value');
+      const btnEl = document.getElementById('reveal-btn');
+      if (revealed) {
+        valEl.textContent = 'k9#mP2$vL8@qR4!x';
+        valEl.classList.add('text-tertiary-fixed-dim');
+        btnEl.innerHTML = 'Hide <span class="text-on-surface-variant ml-0.5">r</span>';
+        logActivity('• revealed derived password for github.com');
+      } else {
+        valEl.textContent = '••••••••••••••••';
+        valEl.classList.remove('text-tertiary-fixed-dim');
+        btnEl.innerHTML = 'Reveal <span class="text-on-surface-variant ml-0.5">r</span>';
+      }
+    }
+
+    function copyField(label, _val) {
+      logActivity(`✓ copied ${label} for github.com · clears in 30s`);
+    }
+
+    function bumpCounter() {
+      counter += 1;
+      document.getElementById('recipe-counter').textContent = counter;
+      document.getElementById('next-counter').textContent = counter + 1;
+      logActivity(`• rotated counter -> ${counter} on github.com`);
+    }
+
+    function logActivity(msg) {
+      const log = document.getElementById('activity-log');
+      const lines = Array.from(log.children);
+      if (lines.length >= 3) {
+        log.removeChild(lines[0]);
+      }
+      const div = document.createElement('div');
+      div.className = msg.startsWith('✓') ? 'text-tertiary-fixed-dim' : 'text-on-surface-variant';
+      div.textContent = msg;
+      log.appendChild(div);
+    }
+
+    function runCommand() {
+      const input = document.getElementById('cmd-input');
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      logActivity(`• executed: ${cmd}`);
+      input.value = '';
+    }
+
+    setInterval(() => {
+      totpSeconds = totpSeconds > 1 ? totpSeconds - 1 : 30;
+      document.getElementById('totp-timer').textContent = `${totpSeconds}s left`;
+      document.getElementById('totp-bar').style.width = `${Math.round((totpSeconds / 30) * 100)}%`;
+    }, 1000);
+  </script>
+</body></html>

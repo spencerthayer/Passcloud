@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Recovery Mode</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#191921",
+            "on-surface-variant": "#acaab3",
+            "surface-tint": "#b5a0ff",
+            "surface-dim": "#0d0e14",
+            "on-surface": "#f5f2fc",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-secondary-fixed": "#6e002a",
+            "primary-fixed": "#a88fff",
+            "error-dim": "#d73357",
+            "tertiary-fixed-dim": "#63f0aa",
+            "surface-container-low": "#13131a",
+            "background": "#0d0e14",
+            "on-error": "#490013",
+            "surface-bright": "#2b2b36",
+            "tertiary": "#ceffdf",
+            "primary": "#b5a0ff",
+            "outline-variant": "#48474f",
+            "surface-container-highest": "#25252f",
+            "on-error-container": "#ffb2b9",
+            "secondary-fixed": "#ffc2cb",
+            "tertiary-dim": "#63f0aa",
+            "error-container": "#a70138",
+            "tertiary-container": "#73ffb7",
+            "on-tertiary-container": "#00603c",
+            "primary-fixed-dim": "#9c7eff",
+            "surface": "#0d0e14",
+            "inverse-primary": "#673cdf",
+            "primary-container": "#a88fff",
+            "inverse-on-surface": "#55545d",
+            "primary-dim": "#7d55f6",
+            "tertiary-fixed": "#73ffb7",
+            "outline": "#76747d",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-primary-container": "#270072",
+            "error": "#ff6e84",
+            "on-primary-fixed": "#000000",
+            "surface-container-high": "#1f1f28",
+            "secondary-dim": "#ff6c8f",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-container-lowest": "#000000",
+            "on-primary-fixed-variant": "#31008b",
+            "secondary-container": "#9b0b40",
+            "inverse-surface": "#fcf8ff",
+            "on-primary": "#340091",
+            "on-tertiary": "#006a42",
+            "secondary": "#ff6c8f",
+            "on-secondary": "#480019",
+            "on-secondary-container": "#ffd0d6",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-variant": "#25252f",
+            "on-background": "#f5f2fc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-size: 15px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface flex flex-col font-mono text-xs antialiased selection:bg-primary selection:text-on-primary w-full max-w-[1280px] mx-auto">
+<!-- 1. 34px Top Header -->
+<header class="h-[34px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant text-on-surface hover:border-primary transition-none text-xs" type="button">
+<span>Personal</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="unfold_more">unfold_more</span>
+</button>
+</div>
+<nav class="hidden md:flex items-center gap-4 font-body font-mono text-sm tracking-normal">
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#vault">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#generate">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#health">Health</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#sync">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#settings">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-error font-medium flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-error"></span>
+        Locked • recovery mode
+      </span>
+<button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition-none flex items-center gap-1" type="button">
+<span class="material-symbols-outlined" data-icon="lock">lock</span>
+<span>Lock</span>
+</button>
+</div>
+</header>
+<!-- 2. Main Work Area (8px outer gutter, 12px section gaps, top-aligned intrinsic-height groups) -->
+<main class="p-2 grid grid-cols-12 gap-3 items-start">
+<!-- Left/Primary Column (~60% width -> 7 cols) -->
+<section class="col-span-12 lg:col-span-7 flex flex-col gap-3">
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-3">
+<!-- Pane Title -->
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2">
+<span class="bg-gradient-to-r from-secondary to-primary text-on-primary font-bold px-2 py-0.5 rounded-full text-[11px]">Error recovery &amp; empty states</span>
+<span class="text-on-surface-variant">personal.passcloud-enc</span>
+</div>
+<span class="text-error text-[11px] font-bold">[UNREADABLE VAULT]</span>
+</div>
+<!-- Clear Error Banner -->
+<div class="border border-error rounded bg-surface-container p-2.5 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-error mt-0.5" data-icon="error">error</span>
+<div class="flex flex-col gap-1">
+<p class="text-error font-bold">Wrong master password or damaged file; existing data has not been changed</p>
+<p class="text-on-surface-variant">Resetting master password will not recover existing derived passwords.</p>
+</div>
+</div>
+<!-- Fingerprint Words (Compare Only) -->
+<div class="border border-outline-variant rounded bg-surface-container p-2.5 flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Fingerprint words:</span>
+<span class="px-2 py-0.5 rounded border border-primary text-primary font-bold tracking-wide">maroon outsmart</span>
+</div>
+<span class="text-on-surface-variant text-[11px]">Compare with your known words; not an unlock proof</span>
+</div>
+<!-- Primary Actions Row -->
+<div class="flex flex-wrap items-center gap-2 pt-0.5">
+<button class="px-2.5 py-1 rounded border border-primary text-primary hover:bg-surface-container-high font-bold transition-none" onclick="logRecoveryAction('retry master password requested')" type="button">
+            [Retry master]
+          </button>
+<button class="px-2.5 py-1 rounded border border-outline text-on-surface hover:border-primary hover:text-primary transition-none" onclick="logRecoveryAction('import known backup dialog opened')" type="button">
+            [Import known backup]
+          </button>
+<button class="px-2.5 py-1 rounded border border-outline text-on-surface hover:border-primary hover:text-primary transition-none" onclick="logRecoveryAction('vault switcher opened')" type="button">
+            [Choose another vault]
+          </button>
+</div>
+<!-- Explicit Destructive Confirmation Section -->
+<div class="border border-error-dim rounded bg-surface-container p-2.5 flex flex-col gap-2 mt-1">
+<div class="flex items-center justify-between">
+<span class="text-error font-bold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-error" data-icon="warning">warning</span>
+              Discard locked data
+            </span>
+<span class="text-on-surface-variant text-[11px]">Explicit confirmation required • never default</span>
+</div>
+<ul class="text-on-surface-variant flex flex-col gap-0.5 pl-1">
+<li>• Cached encrypted vault blob (personal.passcloud-enc)</li>
+<li>• Local offline sync queue (0 pending)</li>
+<li>• Device-local recent items list</li>
+</ul>
+<div class="pt-1 flex items-center justify-between gap-2">
+<span class="text-on-surface-variant text-[11px]" id="discard-status">No local files modified.</span>
+<button class="px-2.5 py-1 rounded border border-error text-error hover:bg-error-container hover:text-on-error-container font-bold transition-none" onclick="confirmDiscard()" type="button">
+              [Confirm discard local data]
+            </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Right/Adjacent Column (~40% width -> 5 cols) -->
+<aside class="col-span-12 lg:col-span-5 flex flex-col gap-3">
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<span class="text-primary font-bold">Inline State Reference Strip</span>
+<span class="text-on-surface-variant text-[11px]">4 states</span>
+</div>
+<!-- 1. First empty vault -->
+<div class="border border-outline-variant rounded bg-surface-container p-2 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-on-surface-variant text-[11px]">1. First empty vault</span>
+<span class="text-on-surface font-medium">Vault is empty</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="px-2 py-0.5 rounded border border-primary text-primary hover:bg-surface-container-high transition-none" type="button">[New item]</button>
+<button class="px-2 py-0.5 rounded border border-outline text-on-surface-variant hover:text-primary hover:border-primary transition-none" type="button">[Import]</button>
+</div>
+</div>
+<!-- 2. No search results -->
+<div class="border border-outline-variant rounded bg-surface-container p-2 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-on-surface-variant text-[11px]">2. No search results</span>
+<span class="text-on-surface font-medium">No matching items for "git"</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button class="px-2 py-0.5 rounded border border-outline text-on-surface-variant hover:text-primary hover:border-primary transition-none" type="button">[Clear filter]</button>
+<button class="px-2 py-0.5 rounded border border-tertiary text-tertiary hover:bg-surface-container-high transition-none" type="button">[Generate for site]</button>
+</div>
+</div>
+<!-- 3. Offline sync -->
+<div class="border border-outline-variant rounded bg-surface-container p-2 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="text-on-surface-variant text-[11px]">3. Offline sync</span>
+<span class="text-secondary font-medium">Offline — Local edits kept</span>
+</div>
+<span class="text-on-surface-variant text-[11px] shrink-0">(queued for next sync)</span>
+</div>
+<!-- 4. Invalid recipe -->
+<div class="border border-error-dim rounded bg-surface-container p-2 flex flex-col gap-0.5">
+<span class="text-on-surface-variant text-[11px]">4. Invalid recipe</span>
+<span class="text-error font-medium">Invalid recipe: Enable at least one character set</span>
+</div>
+</div>
+</aside>
+</main>
+<!-- 3. Persistent 150px Terminal Dock at bottom -->
+<footer class="shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2 h-[140px]">
+<!-- 3 sanitized activity lines -->
+<div class="flex flex-col gap-0.5 text-on-surface-variant overflow-hidden" id="terminal-log">
+<div class="text-error">• unlock failed: wrong master password or damaged file</div>
+<div>• existing vault data unchanged; no decrypted data loaded</div>
+<div class="text-primary">• awaiting recovery action (retry, import backup, or switch vault)</div>
+</div>
+<!-- Disabled command prompt -->
+<div class="flex items-center gap-2 border border-outline-variant rounded bg-surface-container-low px-2.5 py-1"><label class="text-on-surface-variant text-[11px] shrink-0" for="app-command-input">App command</label><span class="text-on-surface-variant font-bold shrink-0">locked &gt;</span><input class="flex-1 bg-transparent border-0 p-0 text-xs text-on-surface-variant focus:ring-0 cursor-not-allowed" disabled="" id="app-command-input" type="text" value="Unlock to use commands"/><span class="text-on-surface-variant text-[11px] shrink-0 hidden md:inline">Tab complete • ↑↓ history</span><button class="px-2 py-0.5 rounded border border-outline-variant text-on-surface-variant opacity-50 cursor-not-allowed shrink-0" disabled="" type="button">[Run]</button></div>
+<!-- Bottom status bar -->
+<div class="flex justify-between items-center w-full text-xs text-on-surface-variant">
+<span>r retry • i import • v switch vault • ? help • L lock</span>
+<span class="text-primary font-bold">passcloud • locked • ? help • L lock</span>
+</div>
+</footer>
+<script>
+    function logRecoveryAction(msg) {
+      const log = document.getElementById('terminal-log');
+      const line = document.createElement('div');
+      line.className = 'text-on-surface';
+      line.textContent = '• ' + msg;
+      if (log.children.length >= 3) {
+        log.removeChild(log.firstElementChild);
+      }
+      log.appendChild(line);
+    }
+
+    function confirmDiscard() {
+      const status = document.getElementById('discard-status');
+      status.textContent = 'Confirmation armed — click again or press y to purge local cache.';
+      status.className = 'text-error text-[11px] font-bold';
+      logRecoveryAction('discard local data confirmation requested');
+    }
+  </script>
+</body></html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>First run &amp; connect existing vault — Passcloud</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#55545d",
+            "secondary-fixed": "#ffc2cb",
+            "on-error-container": "#ffb2b9",
+            "on-surface": "#f5f2fc",
+            "primary-dim": "#7d55f6",
+            "on-primary": "#340091",
+            "inverse-primary": "#673cdf",
+            "on-primary-container": "#270072",
+            "surface-container": "#191921",
+            "secondary-dim": "#ff6c8f",
+            "error": "#ff6e84",
+            "on-tertiary-fixed": "#004b2e",
+            "on-background": "#f5f2fc",
+            "on-primary-fixed": "#000000",
+            "on-secondary": "#480019",
+            "primary-container": "#a88fff",
+            "tertiary-fixed-dim": "#63f0aa",
+            "error-container": "#a70138",
+            "on-secondary-fixed-variant": "#9f1042",
+            "outline": "#76747d",
+            "on-tertiary-fixed-variant": "#006b43",
+            "secondary": "#ff6c8f",
+            "tertiary": "#ceffdf",
+            "surface": "#0d0e14",
+            "inverse-surface": "#fcf8ff",
+            "on-secondary-fixed": "#6e002a",
+            "secondary-container": "#9b0b40",
+            "surface-dim": "#0d0e14",
+            "primary": "#b5a0ff",
+            "on-primary-fixed-variant": "#31008b",
+            "on-tertiary": "#006a42",
+            "surface-container-high": "#1f1f28",
+            "surface-container-low": "#13131a",
+            "secondary-fixed-dim": "#ffadbb",
+            "tertiary-container": "#73ffb7",
+            "on-surface-variant": "#acaab3",
+            "surface-variant": "#25252f",
+            "outline-variant": "#48474f",
+            "background": "#0d0e14",
+            "on-secondary-container": "#ffd0d6",
+            "tertiary-fixed": "#73ffb7",
+            "on-error": "#490013",
+            "surface-bright": "#2b2b36",
+            "surface-container-lowest": "#000000",
+            "error-dim": "#d73357",
+            "tertiary-dim": "#63f0aa",
+            "primary-fixed-dim": "#9c7eff",
+            "on-tertiary-container": "#00603c",
+            "surface-tint": "#b5a0ff",
+            "primary-fixed": "#a88fff",
+            "surface-container-highest": "#25252f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-dim selection:text-on-surface">
+<div class="w-full max-w-[390px] min-h-[844px] mx-auto p-3 flex flex-col gap-2.5">
+<!-- Compact Header -->
+<header class="flex items-center justify-between py-1">
+<div class="flex items-center gap-2">
+<span class="bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-xs font-bold px-2.5 py-0.5 rounded-full tracking-tight">
+          Passcloud
+        </span>
+<span class="text-outline text-xs">/</span>
+<span class="text-on-surface-variant text-xs font-medium">First run</span>
+</div>
+</header>
+<!-- Mode Selector (44px tap targets) -->
+<div aria-label="Vault setup mode" class="grid grid-cols-2 gap-2" role="tablist">
+<button aria-selected="true" class="mode-btn min-h-[44px] px-2.5 py-2 rounded-lg border border-primary text-primary bg-surface-container-low text-xs font-semibold flex items-center justify-center text-center active:scale-95 transition-transform duration-150" data-mode="create" role="tab" type="button">
+        Create vault
+      </button>
+<button aria-selected="false" class="mode-btn min-h-[44px] px-2.5 py-2 rounded-lg border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-center text-center hover:border-outline active:scale-95 transition-transform duration-150" data-mode="open" role="tab" type="button">
+        Open encrypted backup
+      </button>
+</div>
+<!-- Compact Huh-style Numbered Setup Form -->
+<main class="flex flex-col gap-2.5">
+<!-- Step 1: Vault & Master Key -->
+<section class="border border-outline-variant rounded-lg p-3 bg-surface-container-low flex flex-col gap-2.5">
+<div class="flex items-center gap-2">
+<span class="text-secondary text-xs font-bold">1.</span>
+<h2 class="text-primary text-xs font-bold tracking-tight">Vault &amp; Master Key</h2>
+</div>
+<!-- Vault name input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="vault-name">
+            Vault name
+          </label>
+<input autocomplete="off" class="w-full min-h-[44px] px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface text-xs focus:outline-none focus:border-primary focus:ring-0" id="vault-name" type="text" value="Personal"/>
+</div>
+<!-- Master password input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="master-password">
+            Master password
+          </label>
+<input autocomplete="new-password" class="w-full min-h-[44px] px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface text-xs tracking-widest focus:outline-none focus:border-primary focus:ring-0" id="master-password" type="password" value="••••••••••••••••"/>
+</div>
+<!-- Confirm master password input -->
+<div class="flex flex-col gap-1">
+<label class="text-[11px] text-on-surface-variant" for="confirm-password">
+            Confirm master password
+          </label>
+<input autocomplete="new-password" class="w-full min-h-[44px] px-3 py-2 rounded border border-outline-variant bg-surface text-on-surface text-xs tracking-widest focus:outline-none focus:border-primary focus:ring-0" id="confirm-password" type="password" value="••••••••••••••••"/>
+</div>
+<!-- Guidance text -->
+<p class="text-[11px] leading-snug text-outline">
+          Use a long unique master password. Changing it changes every derived password.
+        </p>
+<!-- Checkbox (44px tap target) -->
+<label class="min-h-[44px] flex items-center gap-2.5 cursor-pointer select-none py-1">
+<input checked="" class="w-4 h-4 rounded border-outline bg-surface text-primary focus:ring-0 focus:ring-offset-0" id="recovery-ack" type="checkbox"/>
+<span class="text-[11px] leading-tight text-on-surface">
+            I understand there is no master password recovery
+          </span>
+</label>
+</section>
+<!-- Step 2: Optional Sync -->
+<section class="border border-outline-variant rounded-lg p-3 bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="text-secondary text-xs font-bold">2.</span>
+<h2 class="text-primary text-xs font-bold tracking-tight">Optional Sync (no login forced)</h2>
+</div>
+<div aria-label="Optional Sync" class="grid grid-cols-2 gap-2" role="radiogroup">
+<button aria-checked="true" class="sync-btn min-h-[44px] px-2.5 py-2 rounded border border-tertiary-fixed-dim text-tertiary-fixed-dim bg-surface text-xs font-semibold flex items-center justify-start gap-2 active:scale-95 transition-transform duration-150" data-sync="later" role="radio" type="button">
+<span class="text-xs">●</span>
+<span>Later</span>
+</button>
+<button aria-checked="false" class="sync-btn min-h-[44px] px-2.5 py-2 rounded border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-start gap-2 hover:border-outline active:scale-95 transition-transform duration-150" data-sync="folder" role="radio" type="button">
+<span class="text-xs">○</span>
+<span>Folder</span>
+</button>
+<button aria-checked="false" class="sync-btn min-h-[44px] px-2.5 py-2 rounded border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-start gap-2 hover:border-outline active:scale-95 transition-transform duration-150" data-sync="git" role="radio" type="button">
+<span class="text-xs">○</span>
+<span>Git</span>
+</button>
+<button aria-checked="false" class="sync-btn min-h-[44px] px-2.5 py-2 rounded border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-start gap-2 hover:border-outline active:scale-95 transition-transform duration-150" data-sync="gdrive" role="radio" type="button">
+<span class="text-xs">○</span>
+<span>Google Drive</span>
+</button>
+</div>
+</section>
+<!-- Subtle inline note for alternate route -->
+<p class="text-[11px] leading-snug text-outline px-1">
+        Have a backup? Switch to <span class="text-on-surface-variant">Open encrypted backup</span> to select a file and enter its existing master password without overwriting.
+      </p>
+</main>
+<!-- Footer: Single compact row of full-word action buttons (44px height) -->
+<footer class="flex items-center gap-2 pt-1">
+<button class="flex-1 min-h-[44px] px-4 py-2 rounded-lg border border-primary text-primary bg-surface-container-low text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150" type="button">
+        Create vault
+      </button>
+<button class="min-h-[44px] px-4 py-2 rounded-lg border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-center hover:border-outline active:scale-95 transition-transform duration-150" type="button">
+        Help
+      </button>
+</footer>
+</div>
+<script>
+    // Mode selector interaction
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modeButtons.forEach((b) => {
+          b.setAttribute('aria-selected', 'false');
+          b.className = 'mode-btn min-h-[44px] px-2.5 py-2 rounded-lg border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-center text-center hover:border-outline active:scale-95 transition-transform duration-150';
+        });
+        btn.setAttribute('aria-selected', 'true');
+        btn.className = 'mode-btn min-h-[44px] px-2.5 py-2 rounded-lg border border-primary text-primary bg-surface-container-low text-xs font-semibold flex items-center justify-center text-center active:scale-95 transition-transform duration-150';
+      });
+    });
+
+    // Sync option selector interaction
+    const syncButtons = document.querySelectorAll('.sync-btn');
+    syncButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncButtons.forEach((b) => {
+          b.setAttribute('aria-checked', 'false');
+          b.className = 'sync-btn min-h-[44px] px-2.5 py-2 rounded border border-outline-variant text-on-surface-variant bg-surface text-xs font-medium flex items-center justify-start gap-2 hover:border-outline active:scale-95 transition-transform duration-150';
+          b.querySelector('span:first-child').textContent = '○';
+        });
+        btn.setAttribute('aria-checked', 'true');
+        btn.className = 'sync-btn min-h-[44px] px-2.5 py-2 rounded border border-tertiary-fixed-dim text-tertiary-fixed-dim bg-surface text-xs font-semibold flex items-center justify-start gap-2 active:scale-95 transition-transform duration-150';
+        btn.querySelector('span:first-child').textContent = '●';
+      });
+    });
+  </script>
+</body></html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Legacy generator settings</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ceffdf",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-tertiary-fixed": "#004b2e",
+            "on-surface-variant": "#acaab3",
+            "secondary-dim": "#ff6c8f",
+            "tertiary-fixed": "#73ffb7",
+            "surface-container-lowest": "#000000",
+            "error-dim": "#d73357",
+            "surface-bright": "#2b2b36",
+            "surface-container-highest": "#25252f",
+            "on-primary-fixed-variant": "#31008b",
+            "on-secondary-fixed": "#6e002a",
+            "inverse-primary": "#673cdf",
+            "inverse-surface": "#fcf8ff",
+            "tertiary-dim": "#63f0aa",
+            "tertiary-fixed-dim": "#63f0aa",
+            "primary-container": "#a88fff",
+            "background": "#0d0e14",
+            "surface-container": "#191921",
+            "on-primary-container": "#270072",
+            "tertiary-container": "#73ffb7",
+            "on-surface": "#f5f2fc",
+            "primary-fixed-dim": "#9c7eff",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-primary": "#340091",
+            "surface-dim": "#0d0e14",
+            "on-error-container": "#ffb2b9",
+            "secondary": "#ff6c8f",
+            "on-tertiary-fixed-variant": "#006b43",
+            "secondary-fixed": "#ffc2cb",
+            "on-error": "#490013",
+            "surface-tint": "#b5a0ff",
+            "on-background": "#f5f2fc",
+            "inverse-on-surface": "#55545d",
+            "error": "#ff6e84",
+            "primary-fixed": "#a88fff",
+            "on-tertiary-container": "#00603c",
+            "outline": "#76747d",
+            "surface-container-low": "#13131a",
+            "primary-dim": "#7d55f6",
+            "primary": "#b5a0ff",
+            "on-primary-fixed": "#000000",
+            "surface-container-high": "#1f1f28",
+            "secondary-container": "#9b0b40",
+            "surface-variant": "#25252f",
+            "error-container": "#a70138",
+            "outline-variant": "#48474f",
+            "on-tertiary": "#006a42",
+            "on-secondary": "#480019",
+            "on-secondary-container": "#ffd0d6",
+            "surface": "#0d0e14"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+      box-sizing: border-box;
+    }
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tui-box {
+      border: 1px solid #48474f;
+      border-radius: 0.5rem;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col items-center overflow-x-hidden">
+<div class="w-full max-w-[390px] min-h-screen flex flex-col bg-background">
+<!-- Compact Breadcrumb Header -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm px-3 pt-3 pb-2">
+<div class="flex items-center justify-between gap-2 mb-2">
+<button class="min-h-[44px] px-2.5 inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container-low text-on-surface text-xs font-medium hover:bg-surface-variant active:scale-95 transition-transform duration-150" type="button">
+<span>← GitHub</span>
+</button>
+<div class="flex items-center gap-1.5">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-gradient-to-r from-secondary to-primary text-on-primary-fixed tracking-tight">
+            Passcloud
+          </span>
+<span class="px-2 py-0.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-[11px] font-medium">
+            v3 frozen
+          </span>
+</div>
+</div>
+<div class="flex items-baseline justify-between gap-2 px-0.5">
+<h1 class="text-sm font-bold text-primary tracking-tight">Legacy generator settings</h1>
+<span class="text-[11px] text-on-surface-variant">recipe::v3</span>
+</div>
+</header>
+<!-- Scrollable Body -->
+<main class="flex-1 px-3 py-2 space-y-2.5 pb-24">
+<!-- 1. Recipe Type (6 v3 types) -->
+<section class="tui-box bg-surface-container-low p-2.5">
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs font-bold text-primary">1. Recipe Type</span>
+<span class="text-[11px] text-on-surface-variant">6 v3 types</span>
+</div>
+<div class="grid grid-cols-3 gap-1.5" id="recipe-type-grid">
+<button class="recipe-pill min-h-[44px] px-2 rounded border border-secondary bg-secondary-container/40 text-on-surface text-xs font-bold flex items-center justify-center text-center active:scale-95 transition-transform duration-150" data-type="Password" type="button">
+            Password
+          </button>
+<button class="recipe-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center text-center hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" data-type="PIN" type="button">
+            PIN
+          </button>
+<button class="recipe-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center text-center hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" data-type="Username" type="button">
+            Username
+          </button>
+<button class="recipe-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center text-center hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" data-type="Phrase" type="button">
+            Phrase
+          </button>
+<button class="recipe-pill min-h-[44px] px-1 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-[11px] font-medium flex items-center justify-center text-center hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" data-type="Pronounceable" type="button">
+            Pronounceable
+          </button>
+<button class="recipe-pill min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center text-center hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" data-type="Diceware" type="button">
+            Diceware
+          </button>
+</div>
+<p class="mt-2 text-[11px] leading-snug text-on-surface-variant">
+          PIN: 4/6/8 · Diceware: 4–8 words · Username / Phrase / Pronounceable: automatic
+        </p>
+</section>
+<!-- 2. Target & Login -->
+<section class="tui-box bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">2. Target &amp; Login</span>
+<span class="text-[11px] text-tertiary-dim">derived</span>
+</div>
+<div>
+<label class="block text-[11px] text-on-surface-variant mb-1" for="site-input">Site</label>
+<input class="w-full min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface text-xs focus:outline-none focus:border-primary" id="site-input" type="text" value="https://www.GitHub.com/login"/>
+<p class="mt-1 text-[11px] text-tertiary-dim">Generating for github.com</p>
+</div>
+<div>
+<label class="block text-[11px] text-on-surface-variant mb-1" for="login-input">Login</label>
+<input class="w-full min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface text-xs focus:outline-none focus:border-primary" id="login-input" type="text" value="spencer"/>
+</div>
+</section>
+<!-- 3. Length & Counter -->
+<section class="tui-box bg-surface-container-low p-2.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">3. Length &amp; Counter</span>
+<span class="text-[11px] text-on-surface-variant">v3 params</span>
+</div>
+<div>
+<span class="block text-[11px] text-on-surface-variant mb-1.5">Length</span>
+<div class="grid grid-cols-6 gap-1.5" id="length-pills">
+<button class="len-pill min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-len="8" type="button">8</button>
+<button class="len-pill min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-len="12" type="button">12</button>
+<button class="len-pill min-h-[44px] rounded border border-secondary bg-secondary-container/40 text-on-surface text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150" data-len="16" type="button">16</button>
+<button class="len-pill min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-len="24" type="button">24</button>
+<button class="len-pill min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-len="32" type="button">32</button>
+<button class="len-pill min-h-[44px] rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-medium flex items-center justify-center hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-len="64" type="button">64</button>
+</div>
+</div>
+<div class="flex items-end justify-between gap-2">
+<div class="flex-1">
+<label class="block text-[11px] text-on-surface-variant mb-1" for="counter-val">Counter</label>
+<div class="min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-bold flex items-center" id="counter-val">1</div>
+</div>
+<button class="min-h-[44px] px-3.5 rounded border border-primary bg-surface-container text-primary text-xs font-bold hover:bg-surface-variant active:scale-95 transition-transform duration-150" id="rotate-btn" type="button">
+            +1 Rotate
+          </button>
+</div>
+<div class="flex items-center justify-between gap-2 pt-1 border-t border-outline-variant/60">
+<button class="min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-xs font-medium flex items-center gap-2 hover:bg-surface-variant active:scale-95 transition-transform duration-150" id="annual-toggle" type="button">
+<span class="font-bold text-on-surface-variant" id="annual-check">[ ]</span>
+<span>Annual change</span>
+</button>
+<input class="w-28 min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface text-xs text-center focus:outline-none focus:border-primary" id="year-input" type="text" value="Year 2026"/>
+</div>
+</section>
+<!-- 4. Advanced Character Options -->
+<section class="tui-box bg-surface-container-low p-2.5">
+<button class="w-full min-h-[44px] flex items-center justify-between text-left" id="adv-header" type="button">
+<span class="text-xs font-bold text-primary">4. Advanced Character Options</span>
+<span class="text-xs text-on-surface-variant" id="adv-chevron">[- collapse]</span>
+</button>
+<div class="grid grid-cols-2 gap-1.5 pt-1.5" id="adv-body">
+<button class="char-toggle min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-xs flex items-center gap-2 text-left hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-checked="true" type="button">
+<span class="check-box text-tertiary-dim font-bold">[x]</span>
+<span>Letters</span>
+</button>
+<button class="char-toggle min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-xs flex items-center gap-2 text-left hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-checked="true" type="button">
+<span class="check-box text-tertiary-dim font-bold">[x]</span>
+<span>Digits</span>
+</button>
+<button class="char-toggle min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-xs flex items-center gap-2 text-left hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-checked="true" type="button">
+<span class="check-box text-tertiary-dim font-bold">[x]</span>
+<span>Symbols</span>
+</button>
+<button class="char-toggle min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-xs flex items-center gap-2 text-left hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-checked="false" type="button">
+<span class="check-box text-on-surface-variant font-bold">[ ]</span>
+<span>Extended</span>
+</button>
+<button class="char-toggle min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-[11px] flex items-center gap-1.5 text-left hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-checked="true" type="button">
+<span class="check-box font-bold text-tertiary-dim">[x]</span>
+<span>No repeated chars</span>
+</button>
+<button class="char-toggle min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container text-on-surface text-[11px] flex items-center gap-1.5 text-left hover:bg-surface-variant active:scale-95 transition-transform duration-150" data-checked="true" type="button">
+<span class="check-box text-tertiary-dim font-bold">[x]</span>
+<span>Separate look-alikes</span>
+</button>
+</div>
+</section>
+<!-- 5. Live Preview -->
+<section class="tui-box bg-surface-container-low p-2.5 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">5. Live Preview</span>
+<span class="px-1.5 py-0.5 rounded border border-outline-variant bg-surface-container text-[10px] text-on-surface-variant">v3 frozen</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex-1 min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container-lowest text-on-surface text-xs tracking-widest flex items-center overflow-x-auto whitespace-nowrap" id="preview-output">
+            ••••••••••••••••
+          </div>
+<button class="min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-secondary text-xs font-bold hover:bg-surface-variant active:scale-95 transition-transform duration-150" id="reveal-btn" type="button">
+            Reveal
+          </button>
+</div>
+<button class="min-h-[44px] w-full flex items-center text-left text-[11px] text-on-surface-variant hover:text-on-surface" type="button">▸ Validation help (conditional rules)</button>
+</section>
+</main>
+<!-- Sticky Bottom Action Bar -->
+<footer class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface/95 backdrop-blur-sm border-t border-outline-variant px-3 py-2.5 z-40">
+<div class="grid grid-cols-2 gap-2">
+<button class="min-h-[44px] px-3 rounded border border-outline-variant bg-surface-container text-on-surface-variant text-xs font-bold hover:bg-surface-variant hover:text-on-surface active:scale-95 transition-transform duration-150" type="button">
+          Cancel
+        </button>
+<button class="min-h-[44px] px-3 rounded border border-primary bg-primary-container text-on-primary-container text-xs font-bold hover:opacity-90 active:scale-95 transition-transform duration-150" type="button">
+          Save recipe
+        </button>
+</div>
+</footer>
+</div>
+<script>
+    // Recipe Type selection
+    const recipePills = document.querySelectorAll('.recipe-pill');
+    recipePills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        recipePills.forEach(p => {
+          p.classList.remove('border-secondary', 'bg-secondary-container/40', 'text-on-surface', 'font-bold');
+          p.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant', 'font-medium');
+        });
+        pill.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant', 'font-medium');
+        pill.classList.add('border-secondary', 'bg-secondary-container/40', 'text-on-surface', 'font-bold');
+      });
+    });
+
+    // Length selection
+    let currentLen = 16;
+    let isRevealed = false;
+    const sampleSecret = 'k9#M2vP!xL7qR4wZ9nB3cT6yH8jD5fG1sA0pQ2eW4rU7iO9lK3mN5bV8xC1zX4';
+    const previewOutput = document.getElementById('preview-output');
+    const revealBtn = document.getElementById('reveal-btn');
+
+    function updatePreview() {
+      if (isRevealed) {
+        previewOutput.textContent = sampleSecret.slice(0, currentLen);
+      } else {
+        previewOutput.textContent = '•'.repeat(currentLen);
+      }
+    }
+
+    const lenPills = document.querySelectorAll('.len-pill');
+    lenPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        currentLen = parseInt(pill.dataset.len, 10);
+        lenPills.forEach(p => {
+          p.classList.remove('border-secondary', 'bg-secondary-container/40', 'text-on-surface', 'font-bold');
+          p.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant', 'font-medium');
+        });
+        pill.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant', 'font-medium');
+        pill.classList.add('border-secondary', 'bg-secondary-container/40', 'text-on-surface', 'font-bold');
+        updatePreview();
+      });
+    });
+
+    // Counter +1 Rotate
+    const counterVal = document.getElementById('counter-val');
+    document.getElementById('rotate-btn').addEventListener('click', () => {
+      counterVal.textContent = parseInt(counterVal.textContent, 10) + 1;
+    });
+
+    // Annual change toggle
+    const annualToggle = document.getElementById('annual-toggle');
+    const annualCheck = document.getElementById('annual-check');
+    const yearInput = document.getElementById('year-input');
+    let annualEnabled = true;
+    annualToggle.addEventListener('click', () => {
+      annualEnabled = !annualEnabled;
+      annualCheck.textContent = annualEnabled ? '[x]' : '[ ]';
+      annualCheck.className = annualEnabled ? 'text-tertiary-dim font-bold' : 'text-on-surface-variant font-bold';
+      yearInput.disabled = !annualEnabled;
+      yearInput.classList.toggle('opacity-50', !annualEnabled);
+    });
+
+    // Advanced Character Options collapsible
+    const advHeader = document.getElementById('adv-header');
+    const advBody = document.getElementById('adv-body');
+    const advChevron = document.getElementById('adv-chevron');
+    advHeader.addEventListener('click', () => {
+      const hidden = advBody.classList.toggle('hidden');
+      advChevron.textContent = hidden ? '[+ expand]' : '[- collapse]';
+    });
+
+    // Character toggles
+    document.querySelectorAll('.char-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const checked = btn.dataset.checked === 'true';
+        btn.dataset.checked = (!checked).toString();
+        const box = btn.querySelector('.check-box');
+        if (!checked) {
+          box.textContent = '[x]';
+          box.className = 'check-box text-tertiary-dim font-bold';
+        } else {
+          box.textContent = '[ ]';
+          box.className = 'check-box text-on-surface-variant font-bold';
+        }
+      });
+    });
+
+    // Reveal button
+    revealBtn.addEventListener('click', () => {
+      isRevealed = !isRevealed;
+      revealBtn.textContent = isRevealed ? 'Hide' : 'Reveal';
+      updatePreview();
+    });
+  </script>
+</body></html>

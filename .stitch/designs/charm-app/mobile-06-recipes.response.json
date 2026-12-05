@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "14158265335728089129",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/db779f1c324f416791c67465907b014b",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/db779f1c324f416791c67465907b014b:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/296d919f410f49bd9982b4ee10bef795",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/296d919f410f49bd9982b4ee10bef795:download",
+              "mimeType": "text/html"
+            },
+            "id": "8a10a2d116f2432d969b86054fffefc3",
+            "generatedBy": "HatterAgent",
+            "width": "780",
+            "height": "2460",
+            "title": "Passcloud — Legacy Generator Settings (Mobile)",
+            "prompt": "Update the Legacy generator settings mobile screen:\n1. In Section 4 (Advanced Character Options), set the default switches to:\n   - Letters: [x] (ON)\n   - Digits: [x] (ON)\n   - Symbols: [x] (ON)\n   - Extended: [ ] (OFF)\n   - No repeated chars: [x] (ON)\n   - Separate look-alikes: [x] (ON)\n2. In Section 3 (Length & Counter), set the Annual change switch to OFF (`[ ] Annual change`) while keeping the `Year 2026` field visible and available.\n3. In Section 5 (Live Preview), remove the active warning text \"No-repeat constraint: max length capped by unique charset size\" since length 16 is valid. Replace it with a subtle collapsed validation help disclosure (e.g. \"▸ Validation help (conditional rules)\") so no active error is shown.\n4. Keep all v3 type labels exactly as they are (Password, PIN, Username, Phrase, Pronounceable, Diceware).\n5. Ensure the layout is one clean scrolling form with an unobscured sticky/fixed Cancel and Save recipe footer, and ensure all interactive buttons, switches, and inputs have at least 44px height touch targets.",
+            "name": "projects/15698330418037271002/screens/8a10a2d116f2432d969b86054fffefc3",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "on_background": "#f5f2fc",
+                "background": "#0d0e14",
+                "error_dim": "#d73357",
+                "secondary_container": "#9b0b40",
+                "tertiary": "#ceffdf",
+                "inverse_surface": "#fcf8ff",
+                "on_secondary_fixed": "#6e002a",
+                "surface_tint": "#b5a0ff",
+                "on_error_container": "#ffb2b9",
+                "primary_fixed": "#a88fff",
+                "on_surface": "#f5f2fc",
+                "on_tertiary_container": "#00603c",
+                "secondary_fixed_dim": "#ffadbb",
+                "on_tertiary_fixed": "#004b2e",
+                "on_primary_fixed_variant": "#31008b",
+                "outline": "#76747d",
+                "surface_container": "#191921",
+                "on_primary": "#340091",
+                "primary_dim": "#7d55f6",
+                "tertiary_dim": "#63f0aa",
+                "on_primary_fixed": "#000000",
+                "inverse_primary": "#673cdf",
+                "surface_bright": "#2b2b36",
+                "surface_variant": "#25252f",
+                "secondary": "#ff6c8f",
+                "error_container": "#a70138",
+                "surface_container_lowest": "#000000",
+                "on_primary_container": "#270072",
+                "on_tertiary_fixed_variant": "#006b43",
+                "secondary_fixed": "#ffc2cb",
+                "error": "#ff6e84",
+                "secondary_dim": "#ff6c8f",
+                "surface": "#0d0e14",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_secondary": "#480019",
+                "on_surface_variant": "#acaab3",
+                "tertiary_container": "#73ffb7",
+                "surface_dim": "#0d0e14",
+                "inverse_on_surface": "#55545d",
+                "on_error": "#490013",
+                "primary_container": "#a88fff",
+                "surface_container_low": "#13131a",
+                "on_secondary_container": "#ffd0d6",
+                "primary": "#b5a0ff",
+                "surface_container_highest": "#25252f",
+                "tertiary_fixed_dim": "#63f0aa",
+                "primary_fixed_dim": "#9c7eff",
+                "surface_container_high": "#1f1f28",
+                "on_tertiary": "#006a42",
+                "outline_variant": "#48474f",
+                "tertiary_fixed": "#73ffb7"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "surface_container_highest": "#25252f",
+                    "primary_fixed": "#a88fff",
+                    "error": "#ff6e84",
+                    "inverse_primary": "#673cdf",
+                    "surface_container_high": "#1f1f28",
+                    "surface_variant": "#25252f",
+                    "on_secondary": "#480019",
+                    "on_tertiary": "#006a42",
+                    "on_error_container": "#ffb2b9",
+                    "on_secondary_container": "#ffd0d6",
+                    "surface_container_low": "#13131a",
+                    "outline": "#76747d",
+                    "on_background": "#f5f2fc",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_primary_fixed_variant": "#31008b",
+                    "inverse_surface": "#fcf8ff",
+                    "on_error": "#490013",
+                    "on_tertiary_fixed": "#004b2e",
+                    "surface_bright": "#2b2b36",
+                    "surface_container": "#191921",
+                    "on_primary_container": "#270072",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "surface_dim": "#0d0e14",
+                    "tertiary": "#ceffdf",
+                    "surface_container_lowest": "#000000",
+                    "outline_variant": "#48474f",
+                    "on_surface": "#f5f2fc",
+                    "inverse_on_surface": "#55545d",
+                    "surface_tint": "#b5a0ff",
+                    "secondary_dim": "#ff6c8f",
+                    "background": "#0d0e14",
+                    "primary": "#b5a0ff",
+                    "primary_dim": "#7d55f6",
+                    "on_tertiary_container": "#00603c",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "error_dim": "#d73357",
+                    "tertiary_container": "#73ffb7",
+                    "on_surface_variant": "#acaab3",
+                    "primary_fixed_dim": "#9c7eff",
+                    "secondary": "#ff6c8f",
+                    "on_primary_fixed": "#000000",
+                    "tertiary_dim": "#63f0aa",
+                    "secondary_fixed": "#ffc2cb",
+                    "primary_container": "#a88fff",
+                    "error_container": "#a70138",
+                    "surface": "#0d0e14",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_primary": "#340091",
+                    "secondary_container": "#9b0b40"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have updated the **Legacy generator settings** mobile screen (`Passcloud — Legacy Generator Settings (Mobile)`) with the requested defaults and layout improvements:\n\n- **Default Character Switches**: Set **No repeated chars** to `[x]` (ON) and **Separate look-alikes** to `[x]` (ON), alongside **Letters**, **Digits**, **Symbols** ON and **Extended** OFF.\n- **Annual Change**: Set **Annual change** to `[ ]` (OFF) while keeping the **Year 2026** field visible and available.\n- **Validation Help**: Removed the active `No-repeat constraint: max length capped by unique charset size` warning under **Live Preview** (since `16` is valid for the current charset) and replaced it with a collapsed `▸ Validation help (conditional rules)` disclosure.\n- **v3 Type Labels & Touch Targets**: Preserved all v3 type labels (`Password`, `PIN`, `Username`, `Phrase`, `Pronounceable`, `Diceware`) and ensured a single scrolling form with an unobscured **Cancel** / **Save recipe** footer and 44px touch targets."
+    },
+    {
+      "suggestion": "Expand validation help to preview conditional error state"
+    },
+    {
+      "suggestion": "Apply the same default switches to the desktop Legacy generator settings"
+    },
+    {
+      "suggestion": "Adjust spacing or contrast on any section"
+    }
+  ]
+}

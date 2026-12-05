@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "5135071281217009884",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/85d0c40b6fd942daa08846ee2f56443f",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/85d0c40b6fd942daa08846ee2f56443f:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/1dfe6120aa2549a2ade722a3f48aca31",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/1dfe6120aa2549a2ade722a3f48aca31:download",
+              "mimeType": "text/html"
+            },
+            "id": "16f446882b8b47f686854e50c965efe3",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "2120",
+            "title": "Sync destinations & status",
+            "prompt": "Design a 390x844 mobile PWA screen for Passcloud titled \"Sync destinations & status\" using the Charm TUI (Bubble Tea / Lip Gloss / Huh) dark monospace aesthetic.\n\nLayout & Constraints:\n- 12px outer inset, 8-12px vertical gaps, intrinsic-height sections (no full-height spacers), 44px minimum tap targets, full-word tap labels, no horizontal overflow.\n- Compact header: \"← Vault\" back button, \"Passcloud\" pill badge, breadcrumb \"Personal › Sync\", and status pill \"2 pending\".\n- Segmented control at top of body: \"[Destinations]\" (active) | \"Status\".\n- Section 1: \"Sync destinations (optional)\" with 44px-tall destination rows/cards:\n  1. Git (Personal — Connected, expanded):\n     - Status: \"Connected • Last synced 2m ago\"\n     - Repo: \"git@github.com:spencer/passcloud-vault.git (main)\"\n     - Pending: \"2 pending local changes\"\n     - Note: \"Encrypted files only. Plain hosted web git requires Tauri shell or CORS-enabled remote.\"\n     - Actions: \"Sync now\" and \"Configure\" buttons (44px).\n  2. Folder (Work — Chosen):\n     - Status: \"Chosen • Local folder sync\"\n     - Path: \"private/work-vault/\"\n     - Action: \"Change\" button.\n  3. Google Drive (Disconnected):\n     - Status: \"Disconnected • Optional cloud sync\"\n     - Note: \"OAuth via external browser (no password form)\"\n     - Action: \"Connect\" button.\n  4. Local only:\n     - Status: \"Always active • Offline-first vault\"\n- Section 2: \"Sync schedule (while unlocked)\"\n  - Toggle/radio options (44px tap targets): \"[x] On unlock\", \"[x] On change\", \"[ ] Every 5 min while unlocked\".\n  - Note: \"No background key persistence; syncs only while vault is unlocked.\"\n- Section 3: \"Offline pending queue\"\n  - Shows \"2 encrypted changes queued (local edits safe)\" with \"Retry queue\" button.\n- Footer: single row of 44px tap-target action buttons: \"Sync now\", \"Retry\", \"Commands\", \"Help\".",
+            "name": "projects/15698330418037271002/screens/16f446882b8b47f686854e50c965efe3",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "inverse_surface": "#fcf8ff",
+                "error_dim": "#d73357",
+                "surface_container_lowest": "#000000",
+                "secondary_fixed": "#ffc2cb",
+                "surface_bright": "#2b2b36",
+                "on_secondary_fixed_variant": "#9f1042",
+                "secondary_container": "#9b0b40",
+                "inverse_on_surface": "#55545d",
+                "secondary_fixed_dim": "#ffadbb",
+                "on_primary_fixed_variant": "#31008b",
+                "tertiary_dim": "#63f0aa",
+                "surface_tint": "#b5a0ff",
+                "primary_dim": "#7d55f6",
+                "outline": "#76747d",
+                "on_secondary_fixed": "#6e002a",
+                "surface_variant": "#25252f",
+                "on_primary": "#340091",
+                "on_error": "#490013",
+                "tertiary_container": "#73ffb7",
+                "on_tertiary_fixed": "#004b2e",
+                "tertiary": "#ceffdf",
+                "error": "#ff6e84",
+                "inverse_primary": "#673cdf",
+                "on_primary_fixed": "#000000",
+                "on_secondary": "#480019",
+                "surface_container_low": "#13131a",
+                "tertiary_fixed_dim": "#63f0aa",
+                "surface_container": "#191921",
+                "background": "#0d0e14",
+                "surface_container_high": "#1f1f28",
+                "primary_fixed": "#a88fff",
+                "on_primary_container": "#270072",
+                "on_surface_variant": "#acaab3",
+                "surface_container_highest": "#25252f",
+                "primary_fixed_dim": "#9c7eff",
+                "on_error_container": "#ffb2b9",
+                "on_tertiary": "#006a42",
+                "surface": "#0d0e14",
+                "on_secondary_container": "#ffd0d6",
+                "secondary": "#ff6c8f",
+                "on_tertiary_fixed_variant": "#006b43",
+                "outline_variant": "#48474f",
+                "primary_container": "#a88fff",
+                "on_tertiary_container": "#00603c",
+                "on_background": "#f5f2fc",
+                "primary": "#b5a0ff",
+                "error_container": "#a70138",
+                "surface_dim": "#0d0e14",
+                "on_surface": "#f5f2fc",
+                "tertiary_fixed": "#73ffb7",
+                "secondary_dim": "#ff6c8f"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "tertiary_dim": "#63f0aa",
+                    "on_error_container": "#ffb2b9",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface_container_highest": "#25252f",
+                    "primary_dim": "#7d55f6",
+                    "surface_variant": "#25252f",
+                    "error": "#ff6e84",
+                    "on_error": "#490013",
+                    "on_primary": "#340091",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_low": "#13131a",
+                    "secondary_container": "#9b0b40",
+                    "surface_container": "#191921",
+                    "primary_fixed_dim": "#9c7eff",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "tertiary": "#ceffdf",
+                    "inverse_primary": "#673cdf",
+                    "inverse_surface": "#fcf8ff",
+                    "on_secondary": "#480019",
+                    "tertiary_fixed": "#73ffb7",
+                    "primary": "#b5a0ff",
+                    "on_primary_container": "#270072",
+                    "secondary_fixed": "#ffc2cb",
+                    "secondary": "#ff6c8f",
+                    "on_primary_fixed": "#000000",
+                    "surface": "#0d0e14",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "primary_container": "#a88fff",
+                    "on_tertiary_container": "#00603c",
+                    "surface_tint": "#b5a0ff",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_background": "#f5f2fc",
+                    "inverse_on_surface": "#55545d",
+                    "on_tertiary": "#006a42",
+                    "secondary_dim": "#ff6c8f",
+                    "outline_variant": "#48474f",
+                    "surface_bright": "#2b2b36",
+                    "on_surface": "#f5f2fc",
+                    "surface_dim": "#0d0e14",
+                    "error_container": "#a70138",
+                    "error_dim": "#d73357",
+                    "primary_fixed": "#a88fff",
+                    "background": "#0d0e14",
+                    "surface_container_high": "#1f1f28",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_primary_fixed_variant": "#31008b",
+                    "tertiary_container": "#73ffb7",
+                    "outline": "#76747d",
+                    "on_tertiary_fixed": "#004b2e",
+                    "surface_container_lowest": "#000000",
+                    "on_secondary_fixed": "#6e002a"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have designed the **Sync destinations & status** mobile screen (`390×844`) for **Passcloud** using the existing **Charm TUI** design system.\n\n### Key Design Highlights\n- **Header & Navigation**: Compact breadcrumb header (`← Vault`, `Passcloud` badge, `Personal › Sync`, and `2 pending` status pill) with a `[Destinations] | Status` segmented control.\n- **Sync Destinations (Optional)**:\n  - **Git (Personal — Expanded)**: Shows `Connected • Last synced 2m ago`, repo path, `2 pending local changes`, encrypted-only & hosted web git note, and `Sync now` / `Configure` actions.\n  - **Folder (Work)**: Shows `Chosen • Local folder sync` (`private/work-vault/`) with a `Change` action.\n  - **Google Drive**: Shows `Disconnected • Optional cloud sync` with an OAuth-via-external-browser note and `Connect` button.\n  - **Local only**: Always-active offline-first fallback.\n- **Sync Schedule & Offline Queue**:\n  - Schedule toggles (`On unlock`, `On change`, `Every 5 min while unlocked`) with a note that no background keys are persisted.\n  - **Offline pending queue** showing `2 encrypted changes queued (local edits safe)` and a `Retry queue` action.\n- **Footer**: Single-row 44px tap targets (`Sync now`, `Retry`, `Commands`, `Help`)."
+    },
+    {
+      "suggestion": "Design the Status segment view"
+    },
+    {
+      "suggestion": "Design the Git Configure modal/route"
+    },
+    {
+      "suggestion": "Design the Desktop Sync destinations screen"
+    }
+  ]
+}

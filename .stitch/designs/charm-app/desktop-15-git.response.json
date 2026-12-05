@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "9424619990196680118",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/b3d9f755984b403ca11be63cf8ab7628",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/b3d9f755984b403ca11be63cf8ab7628:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/3a71df7983a14ec5aefebc0acc38c647",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/3a71df7983a14ec5aefebc0acc38c647:download",
+              "mimeType": "text/html"
+            },
+            "id": "cf116469a7aa4558aabe4e776bbceebb",
+            "generatedBy": "HatterAgent",
+            "width": "2560",
+            "height": "2048",
+            "title": "Passcloud — Compact Git & Folder Setup",
+            "prompt": "Refactor the layout of this screen into a compact, intrinsic-height terminal window (~1280px wide, 650-760px tall) with NO fixed 900px/100vh heights, NO flex:1/min-height spacers, and NO full-height border wrappers.\nStructure:\n1. 32px Header: Passcloud badge, Personal vault switcher, Vault / Generate / Health / Sync (active) / Settings, git status, Lock button.\n2. Main content (~420-500px tall, two-column intrinsic-height layout):\n   - Left column: Git & folder setup header + mode tabs ([Git Repository], Local Folder, Google Drive); Git Connection form (HTTPS Remote URL `https://git.example.com/me/vault.git`, Branch `main`, Auth mode `[Token (masked)]` / `SSH (native desktop supported)`, Personal Access Token masked input + Show, `[Test connection]` + status, `[Save & Connect]`); Repository Layout (`Shared repository (per-vault folders)` vs `Separate repository`); Security & Metadata Disclosures (\"Sync credentials stored encrypted on THIS device, never in URL or shared repo.\" and \"Commit metadata disclosure: item counts, file sizes, timing and git history remain visible; item contents encrypted.\").\n   - Right column: Opaque Vault Tree (`vault-id/vault.json`, `items/8f4a2c91.pc`, `3b7e1d04.pc`, `opaque-id.pc`) and Folder sync alternative (`[Choose existing encrypted vault folder]`, `[Create new sync folder]`, \"Opens existing encrypted vault without password-destructive overwrite.\").\n3. 140px Terminal Command Dock immediately BELOW the main content:\n   - 3 sanitized activity lines.\n   - Editable `App command` input (`personal > sync status`) with completion/history hints and `Run` button.\n   - Bottom status bar with `L lock` (remove any `q quit`).\nBrighten secondary copy for readable contrast without changing the Charm TUI hues or JetBrains Mono typography.",
+            "name": "projects/15698330418037271002/screens/cf116469a7aa4558aabe4e776bbceebb",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "tertiary_container": "#73ffb7",
+                "on_primary_fixed": "#000000",
+                "on_surface_variant": "#acaab3",
+                "background": "#0d0e14",
+                "tertiary_fixed": "#73ffb7",
+                "outline": "#76747d",
+                "error_container": "#a70138",
+                "on_primary": "#340091",
+                "on_tertiary_container": "#00603c",
+                "on_tertiary_fixed_variant": "#006b43",
+                "secondary": "#ff6c8f",
+                "inverse_primary": "#673cdf",
+                "inverse_surface": "#fcf8ff",
+                "error_dim": "#d73357",
+                "tertiary_dim": "#63f0aa",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary_fixed": "#6e002a",
+                "inverse_on_surface": "#55545d",
+                "on_error_container": "#ffb2b9",
+                "on_background": "#f5f2fc",
+                "secondary_fixed_dim": "#ffadbb",
+                "surface_dim": "#0d0e14",
+                "on_tertiary": "#006a42",
+                "primary": "#b5a0ff",
+                "on_surface": "#f5f2fc",
+                "surface": "#0d0e14",
+                "on_secondary_container": "#ffd0d6",
+                "surface_container_highest": "#25252f",
+                "secondary_dim": "#ff6c8f",
+                "on_error": "#490013",
+                "on_secondary_fixed_variant": "#9f1042",
+                "surface_variant": "#25252f",
+                "surface_container_high": "#1f1f28",
+                "surface_tint": "#b5a0ff",
+                "on_primary_fixed_variant": "#31008b",
+                "primary_fixed_dim": "#9c7eff",
+                "secondary_fixed": "#ffc2cb",
+                "primary_container": "#a88fff",
+                "on_primary_container": "#270072",
+                "tertiary_fixed_dim": "#63f0aa",
+                "surface_bright": "#2b2b36",
+                "surface_container": "#191921",
+                "tertiary": "#ceffdf",
+                "surface_container_low": "#13131a",
+                "secondary_container": "#9b0b40",
+                "primary_fixed": "#a88fff",
+                "surface_container_lowest": "#000000",
+                "error": "#ff6e84",
+                "on_secondary": "#480019",
+                "primary_dim": "#7d55f6",
+                "outline_variant": "#48474f"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "DESKTOP",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "primary_fixed": "#a88fff",
+                    "outline_variant": "#48474f",
+                    "on_primary_fixed_variant": "#31008b",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "on_error": "#490013",
+                    "secondary_container": "#9b0b40",
+                    "primary": "#b5a0ff",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_tertiary_container": "#00603c",
+                    "on_secondary_container": "#ffd0d6",
+                    "tertiary_fixed": "#73ffb7",
+                    "surface_container_highest": "#25252f",
+                    "on_primary_container": "#270072",
+                    "surface_container_high": "#1f1f28",
+                    "on_tertiary_fixed": "#004b2e",
+                    "on_surface": "#f5f2fc",
+                    "tertiary_dim": "#63f0aa",
+                    "surface_container_lowest": "#000000",
+                    "secondary_dim": "#ff6c8f",
+                    "surface_variant": "#25252f",
+                    "outline": "#76747d",
+                    "tertiary": "#ceffdf",
+                    "primary_dim": "#7d55f6",
+                    "tertiary_container": "#73ffb7",
+                    "on_background": "#f5f2fc",
+                    "on_surface_variant": "#acaab3",
+                    "surface_container_low": "#13131a",
+                    "inverse_primary": "#673cdf",
+                    "inverse_surface": "#fcf8ff",
+                    "surface_tint": "#b5a0ff",
+                    "primary_fixed_dim": "#9c7eff",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "primary_container": "#a88fff",
+                    "surface_bright": "#2b2b36",
+                    "surface": "#0d0e14",
+                    "background": "#0d0e14",
+                    "error_container": "#a70138",
+                    "error": "#ff6e84",
+                    "surface_container": "#191921",
+                    "on_secondary": "#480019",
+                    "on_secondary_fixed": "#6e002a",
+                    "inverse_on_surface": "#55545d",
+                    "on_primary": "#340091",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "on_error_container": "#ffb2b9",
+                    "on_tertiary": "#006a42",
+                    "error_dim": "#d73357",
+                    "surface_dim": "#0d0e14",
+                    "on_primary_fixed": "#000000",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "secondary": "#ff6c8f"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have refined **Git & folder setup** into **Passcloud — Compact Git & Folder Setup**, preserving the Charm TUI color scheme, JetBrains Mono typography, and all sync setup functionality.\n\n### Key Changes\n- **Compact Intrinsic-Height Window**: Removed fixed viewport-height wrappers and `flex: 1` spacers so the 32px header, two-column setup content, and 140px terminal command dock sit together in a tight ~1280px terminal window with no vertical void.\n- **Preserved Git & Folder Setup Content**: Kept the **Git Connection** form (`https://git.example.com/me/vault.git`, `main`, `Token (masked)` / `SSH (native desktop supported)`, `[Test connection]`, `[Save & Connect]`), **Repository Layout** (`Shared repository (per-vault folders)` vs. `Separate repository`), **Opaque Vault Tree** (`vault-id/vault.json`, `items/opaque-id.pc`), **Folder sync alternative**, and **Security & Metadata Disclosures**.\n- **Command Dock & Contrast**: Kept the **App command** input (`personal > sync status`), **Run** control, and 3 sanitized activity lines directly below the content, brightened secondary copy for readability, and used `L lock` in the status bar."
+    },
+    {
+      "suggestion": "Refine another desktop screen"
+    },
+    {
+      "suggestion": "Review mobile Git & folder setup"
+    },
+    {
+      "suggestion": "Adjust spacing or contrast"
+    }
+  ]
+}

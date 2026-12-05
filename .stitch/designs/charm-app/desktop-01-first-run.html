@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — First run &amp; connect existing vault</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#270072",
+            "surface-container-lowest": "#000000",
+            "on-tertiary-fixed": "#004b2e",
+            "primary-container": "#a88fff",
+            "on-primary-fixed": "#000000",
+            "tertiary-container": "#73ffb7",
+            "surface-dim": "#0d0e14",
+            "on-tertiary": "#006a42",
+            "on-surface": "#f5f2fc",
+            "tertiary-dim": "#63f0aa",
+            "surface-container-high": "#1f1f28",
+            "on-secondary-fixed": "#6e002a",
+            "on-background": "#f5f2fc",
+            "on-primary": "#340091",
+            "surface": "#0d0e14",
+            "inverse-on-surface": "#55545d",
+            "error-container": "#a70138",
+            "on-error-container": "#ffb2b9",
+            "secondary": "#ff6c8f",
+            "on-primary-fixed-variant": "#31008b",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-secondary-container": "#ffd0d6",
+            "tertiary-fixed": "#73ffb7",
+            "on-tertiary-container": "#00603c",
+            "primary-fixed": "#a88fff",
+            "secondary-dim": "#ff6c8f",
+            "inverse-primary": "#673cdf",
+            "outline": "#76747d",
+            "primary": "#b5a0ff",
+            "primary-dim": "#7d55f6",
+            "on-tertiary-fixed-variant": "#006b43",
+            "surface-bright": "#2b2b36",
+            "tertiary": "#ceffdf",
+            "on-error": "#490013",
+            "inverse-surface": "#fcf8ff",
+            "error-dim": "#d73357",
+            "secondary-fixed-dim": "#ffadbb",
+            "secondary-fixed": "#ffc2cb",
+            "on-secondary": "#480019",
+            "error": "#ff6e84",
+            "secondary-container": "#9b0b40",
+            "surface-container-low": "#13131a",
+            "surface-tint": "#b5a0ff",
+            "surface-variant": "#25252f",
+            "tertiary-fixed-dim": "#63f0aa",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container": "#191921",
+            "surface-container-highest": "#25252f",
+            "on-surface-variant": "#acaab3",
+            "outline-variant": "#48474f",
+            "background": "#0d0e14"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ],
+            "mono": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .material-symbols-outlined {
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-mono antialiased w-full max-w-[1280px] mx-auto my-4 border border-outline rounded-lg flex flex-col select-none">
+<!-- Top 34px Header Bar -->
+<header class="bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto shrink-0 font-body font-mono text-sm tracking-normal h-8">
+<div class="flex items-center gap-3">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs">Passcloud</span>
+<span class="text-xs text-on-surface-variant border border-outline-variant rounded px-1.5 py-0.5">vault: <span class="text-primary">Setup</span></span>
+<nav class="hidden md:flex items-center gap-4 ml-2 text-xs">
+<span class="text-on-surface-variant opacity-40 cursor-not-allowed">Vault</span>
+<span class="text-on-surface-variant opacity-40 cursor-not-allowed">Generate</span>
+<span class="text-on-surface-variant opacity-40 cursor-not-allowed">Health</span>
+<span class="text-on-surface-variant opacity-40 cursor-not-allowed">Sync</span>
+<span class="text-on-surface-variant opacity-40 cursor-not-allowed">Settings</span>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-on-surface-variant">First run · no active vault</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-secondary text-secondary bg-surface-container-low">
+<span class="material-symbols-outlined">lock</span>
+<span>Locked</span>
+</span>
+<div class="flex items-center gap-2 text-on-surface-variant opacity-40">
+<span class="material-symbols-outlined cursor-not-allowed" title="Sync">sync</span>
+<span class="material-symbols-outlined cursor-not-allowed" title="Terminal">terminal</span>
+</div>
+</div>
+</header>
+<!-- Main Workbench Area -->
+<main class="p-3 flex flex-col justify-start">
+<div class="w-full max-w-[1424px] mx-auto flex flex-col lg:flex-row items-start gap-3">
+<!-- Left / Primary Pane (~60% width): Create vault -->
+<section class="w-full lg:w-[60%] bg-surface-container-low border border-outline rounded-lg p-3 flex flex-col gap-3">
+<!-- Pane Header & Route Tabs -->
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded text-xs font-bold bg-primary text-on-primary" type="button">
+              Create vault
+            </button>
+<button class="px-2.5 py-1 rounded text-xs text-on-surface-variant border border-outline-variant hover:text-primary hover:border-primary transition-none" id="tab-open-backup" type="button">
+              Open encrypted backup
+            </button>
+</div>
+<span class="text-xs text-on-surface-variant">huh · setup_wizard</span>
+</div>
+<!-- Form Fields -->
+<form class="flex flex-col gap-3" id="create-vault-form" onsubmit="return false;">
+<!-- Vault Name -->
+<div class="flex flex-col gap-1">
+<label class="text-xs text-primary font-semibold" for="vault-name">Vault name</label>
+<input class="w-full bg-surface text-on-surface text-xs font-mono border border-outline rounded px-2.5 py-1.5 focus:outline-none focus:border-primary focus:ring-0" id="vault-name" type="text" value="Personal"/>
+</div>
+<!-- Master Password & Confirm -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<div class="flex flex-col gap-1">
+<label class="text-xs text-primary font-semibold" for="master-password">Master password</label>
+<input class="w-full bg-surface text-on-surface text-xs font-mono border border-outline rounded px-2.5 py-1.5 focus:outline-none focus:border-primary focus:ring-0" id="master-password" type="password" value="••••••••••••••••"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-xs text-primary font-semibold" for="confirm-password">Confirm master password</label>
+<input class="w-full bg-surface text-on-surface text-xs font-mono border border-outline rounded px-2.5 py-1.5 focus:outline-none focus:border-primary focus:ring-0" id="confirm-password" type="password" value="••••••••••••••••"/>
+</div>
+</div>
+<!-- Inline guidance text -->
+<p class="text-xs text-on-surface-variant leading-relaxed">
+<span class="text-secondary">!</span> Use a long unique master password. Changing it changes every derived password.
+          </p>
+<!-- Checkbox -->
+<label class="flex items-center gap-2 cursor-pointer text-xs text-on-surface py-0.5">
+<input checked="" class="rounded-sm bg-surface border-outline text-primary focus:ring-0 focus:ring-offset-0" id="recovery-ack" type="checkbox"/>
+<span>I understand there is no master password recovery</span>
+</label>
+<!-- Optional sync choice selector -->
+<div class="flex flex-col gap-1.5 pt-1 border-t border-outline-variant">
+<div class="flex items-center justify-between">
+<span class="text-xs text-primary font-semibold">Optional sync target</span>
+<span class="text-xs text-on-surface-variant">no login forced</span>
+</div>
+<div class="flex flex-wrap items-center gap-2" id="sync-selector">
+<button class="sync-pill px-2.5 py-1 rounded text-xs border border-primary bg-surface-container-high text-primary font-semibold" data-sync="Later" type="button">
+                ● Later
+              </button>
+<button class="sync-pill px-2.5 py-1 rounded text-xs border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary" data-sync="Folder" type="button">
+                ○ Folder
+              </button>
+<button class="sync-pill px-2.5 py-1 rounded text-xs border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary" data-sync="Git" type="button">
+                ○ Git
+              </button>
+<button class="sync-pill px-2.5 py-1 rounded text-xs border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary" data-sync="Google Drive" type="button">
+                ○ Google Drive
+              </button>
+</div>
+</div>
+<!-- Primary Action -->
+<div class="pt-1 flex items-center justify-between">
+<button class="px-3 py-1.5 rounded text-xs font-bold border border-primary text-primary bg-surface-container-high hover:bg-primary hover:text-on-primary transition-none" id="create-vault-btn" type="submit">
+              [ Create Personal Vault ]
+            </button>
+<span class="text-xs text-on-surface-variant">Enter to submit</span>
+</div>
+</form>
+</section>
+<!-- Right / Adjacent Pane (~40% width): Open encrypted backup & Vault Model Summary -->
+<aside class="w-full lg:w-[40%] flex flex-col gap-3">
+<!-- Top Card: Open encrypted backup -->
+<section class="bg-surface-container-low border border-outline rounded-lg p-3 flex flex-col gap-3" id="backup-card">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<h2 class="text-xs font-bold text-secondary">Open encrypted backup</h2>
+<span class="text-xs text-on-surface-variant">.passcloud-backup</span>
+</div>
+<!-- File picker row -->
+<div class="flex flex-col gap-1">
+<label class="text-xs text-on-surface-variant">Backup file</label>
+<div class="flex items-center gap-2">
+<div class="flex-1 bg-surface border border-outline rounded px-2.5 py-1.5 text-xs text-on-surface-variant truncate">
+                Select .passcloud-backup file...
+              </div>
+<button class="px-2.5 py-1.5 rounded text-xs border border-outline text-on-surface hover:border-primary hover:text-primary transition-none shrink-0" type="button">
+                Browse
+              </button>
+</div>
+</div>
+<!-- Existing master password -->
+<div class="flex flex-col gap-1">
+<label class="text-xs text-on-surface-variant" for="backup-password">Existing master password</label>
+<input class="w-full bg-surface text-on-surface text-xs font-mono border border-outline rounded px-2.5 py-1.5 focus:outline-none focus:border-primary focus:ring-0" id="backup-password" type="password" value="••••••••••••••••"/>
+</div>
+<p class="text-xs text-on-surface-variant">
+            Opens existing vault without overwriting or creating over it.
+          </p>
+<div>
+<button class="px-3 py-1.5 rounded text-xs font-bold border border-secondary text-secondary bg-surface hover:bg-secondary hover:text-on-secondary transition-none" type="button">
+              [ Unlock &amp; Open Backup ]
+            </button>
+</div>
+</section>
+<!-- Bottom Card: Security & Derivation -->
+<section class="bg-surface-container-low border border-outline rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between border-b border-outline-variant pb-1.5">
+<h2 class="text-xs font-bold text-tertiary">Security &amp; Derivation</h2>
+<span class="text-xs text-on-surface-variant">derived</span>
+</div>
+<ul class="flex flex-col gap-1.5 text-xs text-on-surface-variant">
+<li class="flex items-start gap-2">
+<span class="text-tertiary">•</span>
+<span>Always-master unlock (no biometrics or remembered key)</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="text-tertiary">•</span>
+<span>Per-field Derived or Stored modes</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="text-tertiary">•</span>
+<span>Sync &amp; encrypted backups are optional</span>
+</li>
+</ul>
+</section>
+</aside>
+</div>
+</main>
+<!-- Persistent 150px Terminal Dock at the bottom -->
+<section class="shrink-0 bg-surface-container-lowest border-t border-outline flex flex-col justify-between h-[140px]">
+<!-- Activity Log + Disabled Command Prompt -->
+<div class="px-4 py-2 flex flex-col gap-1.5 flex-1 justify-between overflow-hidden">
+<div class="flex flex-col gap-0.5 text-xs font-mono">
+<div class="text-on-surface-variant">• passcloud initialized (derivation engine ready)</div>
+<div class="text-primary">• no active vault detected — awaiting setup or backup</div>
+<div class="text-on-surface-variant">• sync: none configured (optional)</div>
+</div>
+<!-- Disabled Command Prompt Row -->
+<div class="flex items-center gap-2 pt-1 border-t border-outline-variant">
+<span class="text-xs text-on-surface-variant shrink-0">App command</span><span class="text-xs font-bold text-secondary shrink-0">locked &gt;</span>
+<input class="flex-1 bg-transparent border-0 text-xs font-mono text-on-surface-variant placeholder:text-on-surface-variant/50 focus:ring-0 p-0 cursor-not-allowed" disabled="" placeholder="Unlock to use commands" type="text"/>
+<button class="px-2.5 py-0.5 rounded text-xs border border-outline-variant text-on-surface-variant opacity-50 cursor-not-allowed" disabled="" type="button">
+          Run
+        </button>
+</div>
+</div>
+<!-- Bottom Status / Help Bar (Footer) -->
+<footer class="bg-surface dark:bg-surface border-t border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 font-body font-mono text-xs shrink-0">
+<div class="text-on-surface-variant dark:text-on-surface-variant">
+        Enter: submit • Tab: next field • ? help
+      </div>
+<div class="text-on-surface-variant dark:text-on-surface-variant">passcloud • locked • ? help • L lock</div>
+</footer>
+</section>
+<script>
+    // Sync choice pill selector
+    const syncPills = document.querySelectorAll('.sync-pill');
+    syncPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        syncPills.forEach(p => {
+          const label = p.getAttribute('data-sync');
+          p.textContent = `○ ${label}`;
+          p.className = 'sync-pill px-2.5 py-1 rounded text-xs border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:border-primary';
+        });
+        const activeLabel = pill.getAttribute('data-sync');
+        pill.textContent = `● ${activeLabel}`;
+        pill.className = 'sync-pill px-2.5 py-1 rounded text-xs border border-primary bg-surface-container-high text-primary font-semibold';
+      });
+    });
+
+    // Dynamic vault button label
+    const vaultNameInput = document.getElementById('vault-name');
+    const createVaultBtn = document.getElementById('create-vault-btn');
+    vaultNameInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim() || 'Personal';
+      createVaultBtn.textContent = `[ Create ${val} Vault ]`;
+    });
+
+    // Highlight backup card when clicking "Open encrypted backup" tab
+    const tabOpenBackup = document.getElementById('tab-open-backup');
+    const backupCard = document.getElementById('backup-card');
+    const backupPassword = document.getElementById('backup-password');
+    tabOpenBackup.addEventListener('click', () => {
+      backupCard.classList.remove('border-outline');
+      backupCard.classList.add('border-secondary');
+      backupPassword.focus();
+      setTimeout(() => {
+        backupCard.classList.remove('border-secondary');
+        backupCard.classList.add('border-outline');
+      }, 1200);
+    });
+  </script>
+</body></html>

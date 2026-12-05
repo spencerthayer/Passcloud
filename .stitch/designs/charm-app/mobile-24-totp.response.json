@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "8352377355556413486",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/38317250c01349c28fea287242d67008",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/38317250c01349c28fea287242d67008:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/f83327172af64db9870238e29235f798",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/f83327172af64db9870238e29235f798:download",
+              "mimeType": "text/html"
+            },
+            "id": "091f423fc9834feab2f9c8fbb69aecae",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1768",
+            "title": "Passcloud — TOTP setup & stored seed warning (Mobile)",
+            "prompt": "Create a 390x844 mobile phone PWA screen for Passcloud titled \"TOTP setup & stored seed warning\" using the Charm TUI design system (dark background, monospace JetBrains Mono typography, Lip Gloss borders, purple/pink/green/red semantic accents, 12px outer inset, 8-12px vertical gaps, 44px minimum tap targets, no fake OS status bar, no horizontal overflow, no full-height spacers).\n\nHeader & Breadcrumb:\n- Top bar with named Back button \"← GitHub\" on the left and \"Passcloud\" pill badge on the right.\n- Compact breadcrumb: \"Personal › GitHub › TOTP setup\".\n\nMain Scrolling Body (intrinsic height, compact cards):\n1. Stored Secret Warning Card:\n   - Header: \"Add authenticator to GitHub\" with a prominent \"STORED SECRET\" badge.\n   - Clear disclosure: \"This seed is ASSIGNED BY THE WEBSITE and must be STORED ENCRYPTED, never derived by Passcloud. No derive switch is available for assigned TOTP seeds.\"\n2. Setup Method Row:\n   - Two equal 44px-tall tap buttons side by side: \"Scan QR\" (with note/subtext \"Camera permission requested on tap\") and \"Paste setup key\" (with brief clipboard caution: \"Clipboard cleared best-effort after paste\").\n3. TOTP Fields Card:\n   - \"Issuer\" input: \"GitHub\"\n   - \"Account\" input: \"spencer\"\n   - \"Base32 seed\" masked input: \"••••••••••••••••\" with a \"Reveal\" button.\n   - Collapsed inline validation disclosure: \"▶ Validation: invalid base32 example\"\n   - Collapsed advanced disclosure: \"▶ Advanced (6 digits · 30s · SHA1)\"\n4. Test Code Demo Card:\n   - Label: \"TEST CODE PREVIEW\" with \"17s left\"\n   - Large 6-digit demo code: \"482 913\" with a thin progress bar.\n   - Note: \"Seeds are never logged to command history.\"\n\nFooter Actions:\n- Single compact row of full-word tap buttons (44px min height): \"Save\" (primary), \"Cancel\", \"Commands\", \"Help\".",
+            "name": "projects/15698330418037271002/screens/091f423fc9834feab2f9c8fbb69aecae",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "secondary_fixed_dim": "#ffadbb",
+                "surface_container_lowest": "#000000",
+                "on_tertiary": "#006a42",
+                "surface_variant": "#25252f",
+                "surface_container_high": "#1f1f28",
+                "primary_fixed": "#a88fff",
+                "on_secondary_fixed": "#6e002a",
+                "error_container": "#a70138",
+                "inverse_primary": "#673cdf",
+                "surface_dim": "#0d0e14",
+                "surface": "#0d0e14",
+                "primary_fixed_dim": "#9c7eff",
+                "surface_bright": "#2b2b36",
+                "on_secondary_container": "#ffd0d6",
+                "tertiary_dim": "#63f0aa",
+                "tertiary_fixed": "#73ffb7",
+                "secondary_container": "#9b0b40",
+                "primary": "#b5a0ff",
+                "on_tertiary_fixed_variant": "#006b43",
+                "primary_dim": "#7d55f6",
+                "tertiary": "#ceffdf",
+                "secondary": "#ff6c8f",
+                "error_dim": "#d73357",
+                "on_secondary": "#480019",
+                "on_tertiary_container": "#00603c",
+                "error": "#ff6e84",
+                "tertiary_container": "#73ffb7",
+                "inverse_surface": "#fcf8ff",
+                "tertiary_fixed_dim": "#63f0aa",
+                "inverse_on_surface": "#55545d",
+                "on_surface_variant": "#acaab3",
+                "secondary_fixed": "#ffc2cb",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_primary_container": "#270072",
+                "on_background": "#f5f2fc",
+                "outline_variant": "#48474f",
+                "on_error_container": "#ffb2b9",
+                "surface_container_highest": "#25252f",
+                "outline": "#76747d",
+                "on_surface": "#f5f2fc",
+                "on_error": "#490013",
+                "background": "#0d0e14",
+                "on_primary_fixed": "#000000",
+                "secondary_dim": "#ff6c8f",
+                "surface_container_low": "#13131a",
+                "on_primary": "#340091",
+                "surface_tint": "#b5a0ff",
+                "surface_container": "#191921",
+                "primary_container": "#a88fff",
+                "on_primary_fixed_variant": "#31008b"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "inverse_on_surface": "#55545d",
+                    "on_surface_variant": "#acaab3",
+                    "outline": "#76747d",
+                    "tertiary_container": "#73ffb7",
+                    "tertiary": "#ceffdf",
+                    "tertiary_dim": "#63f0aa",
+                    "on_primary_fixed_variant": "#31008b",
+                    "on_error_container": "#ffb2b9",
+                    "surface_container": "#191921",
+                    "primary_container": "#a88fff",
+                    "error_dim": "#d73357",
+                    "secondary": "#ff6c8f",
+                    "surface_container_highest": "#25252f",
+                    "inverse_surface": "#fcf8ff",
+                    "secondary_fixed": "#ffc2cb",
+                    "outline_variant": "#48474f",
+                    "primary_fixed": "#a88fff",
+                    "on_tertiary_fixed": "#004b2e",
+                    "surface_container_high": "#1f1f28",
+                    "on_background": "#f5f2fc",
+                    "on_tertiary": "#006a42",
+                    "surface_tint": "#b5a0ff",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "error": "#ff6e84",
+                    "secondary_container": "#9b0b40",
+                    "error_container": "#a70138",
+                    "on_error": "#490013",
+                    "inverse_primary": "#673cdf",
+                    "background": "#0d0e14",
+                    "on_primary_fixed": "#000000",
+                    "primary_fixed_dim": "#9c7eff",
+                    "on_tertiary_container": "#00603c",
+                    "on_primary": "#340091",
+                    "primary": "#b5a0ff",
+                    "surface_dim": "#0d0e14",
+                    "on_primary_container": "#270072",
+                    "surface_container_lowest": "#000000",
+                    "on_secondary_container": "#ffd0d6",
+                    "on_secondary": "#480019",
+                    "on_surface": "#f5f2fc",
+                    "on_secondary_fixed": "#6e002a",
+                    "surface": "#0d0e14",
+                    "tertiary_fixed": "#73ffb7",
+                    "primary_dim": "#7d55f6",
+                    "secondary_dim": "#ff6c8f",
+                    "surface_container_low": "#13131a",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "surface_bright": "#2b2b36",
+                    "surface_variant": "#25252f",
+                    "on_secondary_fixed_variant": "#9f1042"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have created the mobile **Passcloud — TOTP setup & stored seed warning** screen (`Passcloud — TOTP setup & stored seed warning (Mobile)`) using the existing Charm TUI design system.\n\n### Key Details\n- **Header & Navigation**: Named `← GitHub` back route, `Passcloud` badge, and compact `Personal › GitHub › TOTP setup` breadcrumb.\n- **Stored Secret Warning**: Clearly states that the TOTP seed is **ASSIGNED BY THE WEBSITE** and must be **STORED ENCRYPTED**, never derived by Passcloud, with no derive switch available.\n- **Setup Actions**: Side-by-side `Scan QR` (camera permission requested only on tap) and `Paste setup key` (with best-effort clipboard clear disclosure).\n- **Form & Disclosures**: Includes `Issuer` (`GitHub`), `Account` (`spencer`), masked `Base32 seed` with `Reveal`, plus collapsed disclosures for `Validation: invalid base32 example` and `Advanced (6 digits · 30s · SHA1)`.\n- **Test Code Preview & Footer**: Displays the 6-digit `482 913` countdown demo with a note that seeds are never logged to command history, followed by a single-row 44px-tap-target footer (`Save`, `Cancel`, `Commands`, `Help`)."
+    },
+    {
+      "suggestion": "Expand the Advanced TOTP parameters disclosure"
+    },
+    {
+      "suggestion": "Show the invalid Base32 inline validation state"
+    },
+    {
+      "suggestion": "Create the desktop compact version of TOTP setup"
+    }
+  ]
+}

@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# Build Passcloud and serve it locally for review, detached from the terminal.
-# Stop it with ./stop. Usage: ./start   (PORT=9000 ./start to change the port)
-#
-# Serves dist/ with `wrangler dev`, the same runtime as production, so
-# public/_headers (CSP etc.) and the SPA fallback apply exactly as deployed.
-# Localhost only: service workers, WebCrypto (saved sites) and the clipboard
-# need a secure context, which a plain-http LAN address is not.
+# Build the design demo and serve it on the local network, detached.
+# Stop with ./stop. PORT=9000 ./start selects another port.
+# Use only on a trusted network. LAN HTTP does not enable secure-context
+# features such as clipboard access or PWA installation.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -13,26 +10,17 @@ cd "$(dirname "$0")"
 PID_FILE=".preview.pid"
 PORT_FILE=".preview.port"
 LOG_FILE=".preview.log"
-WRANGLER="node_modules/.bin/wrangler"
+VITE="$(pwd)/node_modules/.bin/vite"
 
 if ! command -v node >/dev/null 2>&1; then
   echo "node is required." >&2
   exit 1
 fi
-[ -x "$WRANGLER" ] || npm install
+[ -x "$VITE" ] || npm install
 
-# Rebuild every time; a running preview picks up the new dist/ on its own,
-# and the service worker updates the open page on the next load.
-npm run build
-
-if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-  PORT="$(cat "$PORT_FILE" 2>/dev/null || echo "?")"
-  echo "Already running (pid $(cat "$PID_FILE")), rebuilt."
-  echo "  Local: http://localhost:$PORT/"
-  echo "  Stop with: ./stop"
-  exit 0
-fi
-rm -f "$PID_FILE" "$PORT_FILE"
+# Restart our own preview so an older localhost-only server cannot be reused.
+if [ -f "$PID_FILE" ]; then ./stop; fi
+"$VITE" build mockups/original --outDir ../../.preview.dist
 
 PORT="${PORT:-8787}"
 
@@ -43,7 +31,7 @@ if lsof -nP -tiTCP:"$PORT" -sTCP:LISTEN &>/dev/null; then
 fi
 
 echo "$PORT" > "$PORT_FILE"
-nohup "$WRANGLER" dev --port "$PORT" --ip 127.0.0.1 --show-interactive-dev-session=false \
+nohup "$VITE" preview mockups/original --outDir ../../.preview.dist --host 0.0.0.0 --strictPort --port "$PORT" \
   > "$LOG_FILE" 2>&1 < /dev/null &
 echo $! > "$PID_FILE"
 
@@ -61,13 +49,21 @@ if ! curl -fsS -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then
 fi
 
 echo
-echo "  PASSCLOUD — preview is running (pid $(cat "$PID_FILE"))"
+echo "  PASSCLOUD — design demo is running (pid $(cat "$PID_FILE"))"
 echo "  ------------------------------------------------------"
 echo "  Local:     http://localhost:$PORT/"
-echo "  Extension: npm run build:ext, then load dist-ext/ unpacked"
+node --input-type=module - "$PORT" <<'NODE'
+import { networkInterfaces } from 'node:os';
+for (const addresses of Object.values(networkInterfaces())) {
+  for (const address of addresses ?? []) {
+    if (address.family === 'IPv4' && !address.internal) {
+      console.log(`  Network:   http://${address.address}:${process.argv[2]}/`);
+    }
+  }
+}
+NODE
+echo "  Phone:     connect to the same Wi-Fi and open a Network URL"
 echo "  Log:       $LOG_FILE"
 echo "  Stop with: ./stop"
 echo
-
-open -a "Firefox Developer Edition" "http://localhost:$PORT/" 2>/dev/null ||
-  open "http://localhost:$PORT/" 2>/dev/null || true
+# The printed URLs work in any desktop or phone browser.

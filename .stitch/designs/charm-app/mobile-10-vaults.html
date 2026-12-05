@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Passcloud — Vaults, tags &amp; organization</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#270072",
+            "tertiary-fixed": "#73ffb7",
+            "on-tertiary-container": "#00603c",
+            "primary-fixed": "#a88fff",
+            "tertiary-container": "#73ffb7",
+            "tertiary-dim": "#63f0aa",
+            "background": "#0d0e14",
+            "surface-container-lowest": "#000000",
+            "secondary-dim": "#ff6c8f",
+            "on-primary-fixed-variant": "#31008b",
+            "on-tertiary": "#006a42",
+            "surface-container-highest": "#25252f",
+            "tertiary": "#ceffdf",
+            "tertiary-fixed-dim": "#63f0aa",
+            "error": "#ff6e84",
+            "on-primary-fixed": "#000000",
+            "on-error": "#490013",
+            "error-dim": "#d73357",
+            "primary-dim": "#7d55f6",
+            "surface-tint": "#b5a0ff",
+            "error-container": "#a70138",
+            "inverse-on-surface": "#55545d",
+            "surface-variant": "#25252f",
+            "inverse-surface": "#fcf8ff",
+            "secondary-fixed": "#ffc2cb",
+            "surface-container": "#191921",
+            "on-secondary-container": "#ffd0d6",
+            "on-tertiary-fixed": "#004b2e",
+            "on-surface-variant": "#acaab3",
+            "surface-container-high": "#1f1f28",
+            "surface-dim": "#0d0e14",
+            "on-secondary-fixed": "#6e002a",
+            "primary": "#b5a0ff",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-background": "#f5f2fc",
+            "surface-bright": "#2b2b36",
+            "outline-variant": "#48474f",
+            "on-error-container": "#ffb2b9",
+            "inverse-primary": "#673cdf",
+            "on-surface": "#f5f2fc",
+            "on-secondary": "#480019",
+            "on-secondary-fixed-variant": "#9f1042",
+            "on-tertiary-fixed-variant": "#006b43",
+            "outline": "#76747d",
+            "secondary": "#ff6c8f",
+            "on-primary": "#340091",
+            "primary-container": "#a88fff",
+            "surface-container-low": "#13131a",
+            "primary-fixed-dim": "#9c7eff",
+            "secondary-container": "#9b0b40",
+            "surface": "#0d0e14"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined' !important;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    body {
+      background-color: #0d0e14;
+      color: #f5f2fc;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center overflow-x-hidden">
+<div class="w-full max-w-[390px] min-h-screen flex flex-col px-3 pt-2 pb-20 gap-2.5">
+<!-- 1. Compact Breadcrumb Header -->
+<header class="flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<a class="min-h-[44px] px-2.5 inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface hover:border-primary active:scale-95 transition-transform duration-150 text-xs font-medium shrink-0" href="#vault">
+<span>←</span>
+<span>Vault</span>
+</a>
+<div class="flex items-center gap-1.5 min-w-0 justify-end">
+<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-secondary to-primary-dim text-on-primary-fixed text-[11px] font-bold tracking-tight shrink-0">Passcloud</span>
+<span class="text-[11px] text-on-surface-variant truncate">Personal › Organization</span>
+<span class="inline-flex items-center gap-1 text-[11px] text-tertiary-fixed shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed"></span>
+<span>Synced</span>
+</span>
+</div>
+</div>
+<div class="flex items-center justify-between px-0.5">
+<h1 class="text-sm font-bold tracking-tight text-on-surface">Vaults, tags &amp; organization</h1>
+</div>
+</header>
+<!-- 2. Segmented Control (44px height) -->
+<div aria-label="Organization view" class="grid grid-cols-2 gap-1.5 p-1 rounded-lg border border-outline-variant bg-surface-container-low" role="tablist">
+<button aria-selected="true" class="min-h-[36px] h-[36px] rounded border border-primary bg-surface-container-high text-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-vaults" onclick="switchTab('vaults')" role="tab" type="button">
+        [Vaults]
+      </button>
+<button aria-selected="false" class="min-h-[36px] h-[36px] rounded border border-transparent text-on-surface-variant hover:text-on-surface text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150" id="tab-tags" onclick="switchTab('tags')" role="tab" type="button">
+        Tags
+      </button>
+</div>
+<!-- 3. Vaults List & Active "Personal" Details -->
+<section class="flex flex-col gap-2.5" id="section-vaults">
+<!-- Vault Switcher Cards -->
+<div class="flex flex-col gap-2">
+<!-- Personal (Active) -->
+<div class="rounded-lg border border-primary bg-surface-container p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed shrink-0"></span>
+<span class="text-xs font-bold text-on-surface">Personal</span>
+<span class="text-[11px] text-tertiary-fixed">Unlocked</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<span class="px-1.5 py-0.5 rounded border border-outline-variant bg-surface-container-high text-[10px] text-on-surface-variant">128 items</span>
+<button class="min-h-[44px] px-2.5 rounded border border-outline-variant bg-surface-container-low text-xs text-primary hover:border-primary active:scale-95 transition-transform duration-150" onclick="showToast('Rename: Personal')" type="button">
+                Rename
+              </button>
+</div>
+</div>
+<div class="text-[11px] text-on-surface-variant truncate">
+            sync: <span class="text-on-surface">private/passwords/personal-id/</span>
+</div>
+</div>
+<!-- Work (Inactive) -->
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="text-xs font-bold text-on-surface">Work</span>
+<span class="text-[11px] text-secondary truncate">Locked • Master required</span>
+</div>
+<button class="min-h-[44px] px-3 rounded border border-outline bg-surface-container text-xs font-medium text-on-surface hover:border-primary active:scale-95 transition-transform duration-150 shrink-0" onclick="showToast('Switching to Work (Master required)')" type="button">
+              Switch
+            </button>
+</div>
+<div class="text-[11px] text-on-surface-variant truncate">
+            sync: <span class="text-on-surface-variant">private/work-vault</span>
+</div>
+</div>
+</div>
+<!-- Active Vault Details ("Personal") -->
+<div class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-bold text-primary">Active Vault: Personal</span>
+<span class="text-[10px] text-on-surface-variant">Repo layout</span>
+</div>
+<div aria-label="Repo layout" class="grid grid-cols-2 gap-2" role="radiogroup">
+<button class="min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-[11px] text-on-surface-variant hover:border-primary text-center active:scale-95 transition-transform duration-150" id="repo-separate" onclick="selectRepoLayout('separate')" type="button">
+            Separate repo
+          </button>
+<button class="min-h-[44px] px-2 rounded border border-primary bg-surface-container-high text-[11px] font-bold text-tertiary-fixed text-center active:scale-95 transition-transform duration-150" id="repo-shared" onclick="selectRepoLayout('shared')" type="button">
+            Folder in shared repo
+          </button>
+</div>
+<div class="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 flex flex-col gap-1 text-[11px]">
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant shrink-0">Personal -&gt;</span>
+<span class="text-tertiary-fixed truncate">private/passwords/personal-id/</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-on-surface-variant shrink-0">Work -&gt;</span>
+<span class="text-on-surface-variant truncate">private/work-vault</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Compact Create Vault Form ("Travel") -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-bold text-on-surface">Create new vault</h2>
+<span class="text-[10px] text-on-surface-variant">Huh form</span>
+</div>
+<label class="flex flex-col gap-1">
+<span class="text-[11px] text-on-surface-variant">Vault name</span>
+<input class="min-h-[44px] w-full rounded border border-outline-variant bg-surface-container-lowest px-2.5 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" type="text" value="Travel"/>
+</label>
+<div class="flex flex-col gap-1.5">
+<span class="text-[11px] text-on-surface-variant">Master key mode</span>
+<div aria-label="Master key mode" class="grid grid-cols-2 gap-2" role="radiogroup">
+<button class="min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-[11px] text-on-surface-variant hover:border-primary active:scale-95 transition-transform duration-150" id="key-same" onclick="selectKeyMode('same')" type="button">
+            Same master
+          </button>
+<button class="min-h-[44px] px-2 rounded border border-primary bg-surface-container-high text-[11px] font-bold text-primary active:scale-95 transition-transform duration-150" id="key-different" onclick="selectKeyMode('different')" type="button">
+            Different master
+          </button>
+</div>
+<p class="text-[11px] text-secondary leading-snug" id="key-helper">
+          Prompts for master password on switch; never auto-unlocks
+        </p>
+</div>
+<button class="min-h-[44px] w-full rounded border border-primary bg-primary-dim text-on-primary-fixed text-xs font-bold hover:bg-primary active:scale-95 transition-transform duration-150" onclick="showToast('Created vault: Travel')" type="button">
+        Create Travel vault
+      </button>
+</section>
+<!-- 5. Tags & Smart Lists Summary -->
+<section class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 flex flex-col gap-2" id="section-tags">
+<div class="flex items-center justify-between gap-2">
+<h2 class="text-xs font-bold text-on-surface">Tags &amp; smart lists</h2>
+<span class="text-[10px] text-tertiary-fixed">v3 safe</span>
+</div>
+<p class="text-[11px] text-on-surface-variant">
+        Assigning tags never changes v3 derivation.
+      </p>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-1 rounded border border-outline-variant bg-surface-container text-[11px] text-primary">#work (42)</span>
+<span class="px-2 py-1 rounded border border-outline-variant bg-surface-container text-[11px] text-primary">#dev (31)</span>
+<span class="px-2 py-1 rounded border border-outline-variant bg-surface-container text-[11px] text-primary">#finance (14)</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 text-[11px]">
+<div class="px-2 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface flex items-center justify-between">
+<span>Favorites</span>
+<span class="text-on-surface-variant">(12)</span>
+</div>
+<div class="px-2 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface flex items-center justify-between">
+<span>Recent</span>
+<span class="text-on-surface-variant">(device-local)</span>
+</div>
+<div class="px-2 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface flex items-center justify-between">
+<span>Stored</span>
+<span class="text-secondary">(3)</span>
+</div>
+<div class="px-2 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface flex items-center justify-between">
+<span>Rotation</span>
+<span class="text-secondary">(5)</span>
+</div>
+</div>
+</section>
+</div>
+<!-- 6. Footer Actions (1 row of 4 full-word 44px tap targets) -->
+<footer class="fixed bottom-0 left-0 right-0 z-50 flex justify-center bg-surface border-t border-outline-variant">
+<div class="w-full max-w-[390px] px-3 py-1.5 grid grid-cols-4 gap-1.5">
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container-low text-[11px] font-medium text-on-surface hover:border-primary active:scale-95 transition-transform duration-150" onclick="showToast('Action: New Vault')" type="button">
+        New Vault
+      </button>
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container-low text-[11px] font-medium text-on-surface hover:border-primary active:scale-95 transition-transform duration-150" onclick="showToast('Action: Switch')" type="button">
+        Switch
+      </button>
+<button class="min-h-[44px] rounded border border-outline-variant bg-surface-container-low text-[11px] font-medium text-on-surface hover:border-primary active:scale-95 transition-transform duration-150" onclick="showToast('Action: Rename')" type="button">
+        Rename
+      </button>
+<button class="min-h-[44px] rounded border border-primary bg-surface-container-high text-[11px] font-bold text-primary hover:border-primary active:scale-95 transition-transform duration-150" onclick="showToast('Action: Commands')" type="button">
+        Commands
+      </button>
+</div>
+</footer>
+<!-- Subtle TUI Toast -->
+<div class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 hidden px-3 py-1.5 rounded-lg border border-primary bg-surface-container-high text-[11px] text-on-surface whitespace-nowrap" id="tui-toast"></div>
+<script>
+    function switchTab(tab) {
+      const tabVaults = document.getElementById('tab-vaults');
+      const tabTags = document.getElementById('tab-tags');
+      const sectionTags = document.getElementById('section-tags');
+
+      if (tab === 'vaults') {
+        tabVaults.className = 'min-h-[36px] h-[36px] rounded border border-primary bg-surface-container-high text-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150';
+        tabVaults.textContent = '[Vaults]';
+        tabVaults.setAttribute('aria-selected', 'true');
+
+        tabTags.className = 'min-h-[36px] h-[36px] rounded border border-transparent text-on-surface-variant hover:text-on-surface text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150';
+        tabTags.textContent = 'Tags';
+        tabTags.setAttribute('aria-selected', 'false');
+      } else {
+        tabTags.className = 'min-h-[36px] h-[36px] rounded border border-primary bg-surface-container-high text-primary text-xs font-bold flex items-center justify-center active:scale-95 transition-transform duration-150';
+        tabTags.textContent = '[Tags]';
+        tabTags.setAttribute('aria-selected', 'true');
+
+        tabVaults.className = 'min-h-[36px] h-[36px] rounded border border-transparent text-on-surface-variant hover:text-on-surface text-xs font-medium flex items-center justify-center active:scale-95 transition-transform duration-150';
+        tabVaults.textContent = 'Vaults';
+        tabVaults.setAttribute('aria-selected', 'false');
+
+        sectionTags.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function selectRepoLayout(mode) {
+      const sep = document.getElementById('repo-separate');
+      const shared = document.getElementById('repo-shared');
+      if (mode === 'separate') {
+        sep.className = 'min-h-[44px] px-2 rounded border border-primary bg-surface-container-high text-[11px] font-bold text-tertiary-fixed text-center active:scale-95 transition-transform duration-150';
+        shared.className = 'min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-[11px] text-on-surface-variant hover:border-primary text-center active:scale-95 transition-transform duration-150';
+      } else {
+        shared.className = 'min-h-[44px] px-2 rounded border border-primary bg-surface-container-high text-[11px] font-bold text-tertiary-fixed text-center active:scale-95 transition-transform duration-150';
+        sep.className = 'min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-[11px] text-on-surface-variant hover:border-primary text-center active:scale-95 transition-transform duration-150';
+      }
+    }
+
+    function selectKeyMode(mode) {
+      const same = document.getElementById('key-same');
+      const diff = document.getElementById('key-different');
+      const helper = document.getElementById('key-helper');
+      if (mode === 'same') {
+        same.className = 'min-h-[44px] px-2 rounded border border-primary bg-surface-container-high text-[11px] font-bold text-primary active:scale-95 transition-transform duration-150';
+        diff.className = 'min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-[11px] text-on-surface-variant hover:border-primary active:scale-95 transition-transform duration-150';
+        helper.textContent = 'Unlocks automatically with your primary master key';
+        helper.className = 'text-[11px] text-on-surface-variant leading-snug';
+      } else {
+        diff.className = 'min-h-[44px] px-2 rounded border border-primary bg-surface-container-high text-[11px] font-bold text-primary active:scale-95 transition-transform duration-150';
+        same.className = 'min-h-[44px] px-2 rounded border border-outline-variant bg-surface-container text-[11px] text-on-surface-variant hover:border-primary active:scale-95 transition-transform duration-150';
+        helper.textContent = 'Prompts for master password on switch; never auto-unlocks';
+        helper.className = 'text-[11px] text-secondary leading-snug';
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('tui-toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 1800);
+    }
+  </script>
+</body></html>

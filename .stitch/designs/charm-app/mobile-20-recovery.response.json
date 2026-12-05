@@ -1,0 +1,196 @@
+{
+  "projectId": "15698330418037271002",
+  "sessionId": "4539464666392997441",
+  "outputComponents": [
+    {
+      "design": {
+        "screens": [
+          {
+            "screenshot": {
+              "name": "projects/15698330418037271002/files/6d3a2c9acf114932aaa0e7552d27b97d",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/6d3a2c9acf114932aaa0e7552d27b97d:download"
+            },
+            "htmlCode": {
+              "name": "projects/15698330418037271002/files/7df39d5a94aa4682a8cad065a2b129db",
+              "downloadUrl": "https://stitch.googleapis.com/v1/projects/15698330418037271002/files/7df39d5a94aa4682a8cad065a2b129db:download",
+              "mimeType": "text/html"
+            },
+            "id": "f378cf50dcc546bf8f3f71a8092da977",
+            "generatedBy": "figaro_agent",
+            "width": "780",
+            "height": "1768",
+            "title": "Error recovery & empty states",
+            "prompt": "Create a 390x844 mobile phone PWA screen for Passcloud titled \"Error recovery & empty states\", using the Charm TUI design system (dark mode, JetBrains Mono monospace typography, Lip Gloss rounded borders, #7D56F4 purple accents, 12px outer inset, 44px minimum tap targets, 8-12px vertical gaps).\n\nLayout & Navigation:\n- Compact header: Named Back button (\"← Unlock\"), \"Passcloud\" pill badge, and breadcrumb \"Personal › Recovery\".\n- Main Recovery Card (primary task):\n  - Alert banner with clear message: \"Wrong master password or damaged file; existing data has not been changed.\"\n  - Fingerprint words box: \"Fingerprint words (compare only): maroon outsmart\" with note \"Compare with your known words; not an unlock proof. Resetting master will not recover existing derived passwords.\"\n  - Primary & secondary 44px tap-target action buttons stacked cleanly:\n    - \"Retry master\" (primary purple outline/fill)\n    - \"Import known backup\"\n    - \"Choose another vault\"\n- Explicit Destructive Section (separated, never default):\n  - Red-bordered card: \"Discard locked data\"\n  - Explicit destructive confirmation listing exactly which device-local data would be removed: \"• Cached encrypted vault file (Personal)\\n• Local offline pending queue\\n• Device-local recent list\"\n  - Unchecked confirmation checkbox: \"[ ] I understand device-local data will be removed\"\n  - Disabled/secondary red button: \"Discard locked data\"\n- Inline Disclosure (compact, not a multi-state wall):\n  - Collapsed/compact disclosure row: \"▸ Other help states\" with a brief subtitle (\"Empty vault, no search results, offline sync, invalid recipe\") so the user can expand on tap without cluttering the recovery screen.\n- Footer: Single row of full-word tap actions (max 4): \"Retry\", \"Import\", \"Vaults\", \"Help\".\n\nStrict constraints:\n- Render ONE coherent 390px phone view, NOT a collage.\n- Intrinsic-height content, no full-height spacer inside field groups, no horizontal overflow, no permanent terminal log.",
+            "name": "projects/15698330418037271002/screens/f378cf50dcc546bf8f3f71a8092da977",
+            "theme": {
+              "colorMode": "DARK",
+              "font": "SPACE_GROTESK",
+              "roundness": "ROUND_EIGHT",
+              "customColor": "#7D56F4",
+              "headlineFont": "SPACE_GROTESK",
+              "bodyFont": "SPACE_GROTESK",
+              "labelFont": "SPACE_GROTESK",
+              "namedColors": {
+                "error_dim": "#d73357",
+                "on_tertiary": "#006a42",
+                "secondary_container": "#9b0b40",
+                "inverse_surface": "#fcf8ff",
+                "inverse_on_surface": "#55545d",
+                "primary_fixed_dim": "#9c7eff",
+                "tertiary_fixed": "#73ffb7",
+                "secondary_fixed_dim": "#ffadbb",
+                "on_secondary_container": "#ffd0d6",
+                "on_background": "#f5f2fc",
+                "on_tertiary_container": "#00603c",
+                "surface_bright": "#2b2b36",
+                "surface_container_highest": "#25252f",
+                "on_tertiary_fixed_variant": "#006b43",
+                "surface_tint": "#b5a0ff",
+                "primary_dim": "#7d55f6",
+                "primary": "#b5a0ff",
+                "surface_variant": "#25252f",
+                "on_tertiary_fixed": "#004b2e",
+                "on_secondary_fixed_variant": "#9f1042",
+                "on_primary_container": "#270072",
+                "outline_variant": "#48474f",
+                "on_error_container": "#ffb2b9",
+                "secondary_fixed": "#ffc2cb",
+                "on_surface": "#f5f2fc",
+                "surface_container_low": "#13131a",
+                "on_error": "#490013",
+                "error": "#ff6e84",
+                "inverse_primary": "#673cdf",
+                "surface_dim": "#0d0e14",
+                "surface": "#0d0e14",
+                "surface_container_lowest": "#000000",
+                "outline": "#76747d",
+                "background": "#0d0e14",
+                "tertiary_dim": "#63f0aa",
+                "on_secondary": "#480019",
+                "tertiary_container": "#73ffb7",
+                "primary_fixed": "#a88fff",
+                "secondary": "#ff6c8f",
+                "surface_container_high": "#1f1f28",
+                "tertiary": "#ceffdf",
+                "surface_container": "#191921",
+                "secondary_dim": "#ff6c8f",
+                "primary_container": "#a88fff",
+                "tertiary_fixed_dim": "#63f0aa",
+                "on_primary_fixed_variant": "#31008b",
+                "on_primary_fixed": "#000000",
+                "error_container": "#a70138",
+                "on_primary": "#340091",
+                "on_surface_variant": "#acaab3",
+                "on_secondary_fixed": "#6e002a"
+              },
+              "colorVariant": "VIBRANT",
+              "overrideSecondaryColor": "#FF5F87",
+              "overrideTertiaryColor": "#04B575",
+              "overrideNeutralColor": "#16161D",
+              "spacingScale": 2,
+              "headlineFontFamily": "Space Grotesk",
+              "bodyFontFamily": "Space Grotesk",
+              "labelFontFamily": "Space Grotesk"
+            },
+            "deviceType": "MOBILE",
+            "screenType": "DESIGN",
+            "screenMetadata": {
+              "agentType": "PRO_AGENT",
+              "status": "COMPLETE"
+            },
+            "designSystem": {
+              "name": "assets/10759095372904188261",
+              "designSystem": {
+                "displayName": "Charm TUI",
+                "theme": {
+                  "colorMode": "DARK",
+                  "font": "SPACE_GROTESK",
+                  "roundness": "ROUND_EIGHT",
+                  "customColor": "#7D56F4",
+                  "headlineFont": "SPACE_GROTESK",
+                  "bodyFont": "SPACE_GROTESK",
+                  "labelFont": "SPACE_GROTESK",
+                  "namedColors": {
+                    "on_error": "#490013",
+                    "on_surface": "#f5f2fc",
+                    "on_primary_fixed": "#000000",
+                    "background": "#0d0e14",
+                    "on_background": "#f5f2fc",
+                    "error_dim": "#d73357",
+                    "on_error_container": "#ffb2b9",
+                    "primary_dim": "#7d55f6",
+                    "error_container": "#a70138",
+                    "on_tertiary_fixed_variant": "#006b43",
+                    "surface_container_highest": "#25252f",
+                    "inverse_primary": "#673cdf",
+                    "surface_container": "#191921",
+                    "inverse_on_surface": "#55545d",
+                    "secondary_container": "#9b0b40",
+                    "on_primary_container": "#270072",
+                    "primary_container": "#a88fff",
+                    "error": "#ff6e84",
+                    "tertiary": "#ceffdf",
+                    "on_tertiary": "#006a42",
+                    "surface_tint": "#b5a0ff",
+                    "surface_container_low": "#13131a",
+                    "primary": "#b5a0ff",
+                    "on_secondary_container": "#ffd0d6",
+                    "secondary_fixed_dim": "#ffadbb",
+                    "on_primary": "#340091",
+                    "surface_container_high": "#1f1f28",
+                    "tertiary_fixed_dim": "#63f0aa",
+                    "outline": "#76747d",
+                    "primary_fixed_dim": "#9c7eff",
+                    "surface_variant": "#25252f",
+                    "surface": "#0d0e14",
+                    "secondary": "#ff6c8f",
+                    "on_secondary": "#480019",
+                    "tertiary_dim": "#63f0aa",
+                    "on_tertiary_container": "#00603c",
+                    "outline_variant": "#48474f",
+                    "surface_container_lowest": "#000000",
+                    "secondary_fixed": "#ffc2cb",
+                    "on_secondary_fixed": "#6e002a",
+                    "on_surface_variant": "#acaab3",
+                    "secondary_dim": "#ff6c8f",
+                    "tertiary_fixed": "#73ffb7",
+                    "on_primary_fixed_variant": "#31008b",
+                    "primary_fixed": "#a88fff",
+                    "inverse_surface": "#fcf8ff",
+                    "on_secondary_fixed_variant": "#9f1042",
+                    "tertiary_container": "#73ffb7",
+                    "surface_bright": "#2b2b36",
+                    "on_tertiary_fixed": "#004b2e",
+                    "surface_dim": "#0d0e14"
+                  },
+                  "colorVariant": "VIBRANT",
+                  "overrideSecondaryColor": "#FF5F87",
+                  "overrideTertiaryColor": "#04B575",
+                  "overrideNeutralColor": "#16161D",
+                  "spacingScale": 2,
+                  "headlineFontFamily": "Space Grotesk",
+                  "bodyFontFamily": "Space Grotesk",
+                  "labelFontFamily": "Space Grotesk"
+                }
+              },
+              "version": "2"
+            }
+          }
+        ],
+        "theme": {}
+      }
+    },
+    {
+      "text": "I have generated the mobile **Error recovery & empty states** screen (`Error recovery & empty states`) for Passcloud using the Charm TUI design system (`[Design_System]`).\n\n### Design Highlights\n- **Compact Navigation**: Named Back route (`← Unlock`), `Passcloud` pill badge, and `Personal › Recovery` breadcrumb.\n- **Primary Recovery Task**:\n  - Clear error banner: *\"Wrong master password or damaged file; existing data has not been changed.\"*\n  - **Fingerprint words (compare only)**: Displays `maroon outsmart` with an explicit note that it is not an unlock proof and that resetting the master password will not recover existing derived passwords.\n  - **44px+ Tap Targets**: `Retry master`, `Import known backup`, and `Choose another vault`.\n- **Explicit Destructive Confirmation**: `Discard locked data` is isolated in a red-bordered section with an unchecked confirmation checkbox and an explicit list of the device-local data that would be removed.\n- **Compact Disclosure**: An inline `▸ Other help states` disclosure row keeps the phone view focused on recovery without turning into a multi-state wall.\n- **Footer**: Single row of full-word tap actions (`Retry`, `Import`, `Vaults`, `Help`)."
+    },
+    {
+      "suggestion": "Expand the \"Other help states\" disclosure view"
+    },
+    {
+      "suggestion": "Create the desktop version of Error recovery & empty states"
+    },
+    {
+      "suggestion": "Adjust button hierarchy or spacing"
+    }
+  ]
+}

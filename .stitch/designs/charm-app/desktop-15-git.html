@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Git &amp; folder setup</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#340091",
+            "surface-container-low": "#13131a",
+            "on-surface-variant": "#c8c6d0",
+            "secondary": "#ff6c8f",
+            "tertiary-dim": "#63f0aa",
+            "background": "#0d0e14",
+            "secondary-fixed": "#ffc2cb",
+            "on-tertiary-fixed-variant": "#006b43",
+            "primary-fixed-dim": "#9c7eff",
+            "surface-container": "#191921",
+            "on-tertiary-fixed": "#004b2e",
+            "surface-tint": "#b5a0ff",
+            "secondary-container": "#9b0b40",
+            "error-dim": "#d73357",
+            "inverse-primary": "#673cdf",
+            "on-secondary-container": "#ffd0d6",
+            "on-primary-container": "#270072",
+            "primary-fixed": "#a88fff",
+            "surface-container-highest": "#25252f",
+            "secondary-dim": "#ff6c8f",
+            "tertiary-fixed-dim": "#63f0aa",
+            "tertiary": "#ceffdf",
+            "outline": "#76747d",
+            "tertiary-fixed": "#73ffb7",
+            "surface-bright": "#2b2b36",
+            "primary-dim": "#7d55f6",
+            "on-error": "#490013",
+            "surface-container-lowest": "#000000",
+            "on-tertiary": "#006a42",
+            "on-tertiary-container": "#00603c",
+            "primary-container": "#a88fff",
+            "error-container": "#a70138",
+            "on-secondary": "#480019",
+            "on-primary-fixed-variant": "#31008b",
+            "surface-dim": "#0d0e14",
+            "inverse-surface": "#fcf8ff",
+            "surface-variant": "#25252f",
+            "on-background": "#f5f2fc",
+            "surface": "#0d0e14",
+            "surface-container-high": "#1f1f28",
+            "secondary-fixed-dim": "#ffadbb",
+            "on-surface": "#f5f2fc",
+            "on-error-container": "#ffb2b9",
+            "primary": "#b5a0ff",
+            "tertiary-container": "#73ffb7",
+            "error": "#ff6e84",
+            "on-secondary-fixed": "#6e002a",
+            "on-primary-fixed": "#000000",
+            "inverse-on-surface": "#55545d",
+            "outline-variant": "#48474f",
+            "on-secondary-fixed-variant": "#9f1042"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Space Grotesk"
+            ],
+            "display": [
+              "Space Grotesk"
+            ],
+            "body": [
+              "Space Grotesk"
+            ],
+            "label": [
+              "Space Grotesk"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body, * {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .charm-pill-gradient {
+      background: linear-gradient(90deg, #ff6c8f 0%, #b5a0ff 100%);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-secondary selection:text-on-secondary">
+<div class="w-[1280px] max-w-full mx-auto flex flex-col bg-background">
+<!-- 1. TOP HEADER (32px) -->
+<header class="h-[32px] shrink-0 bg-surface dark:bg-surface border-b border-outline dark:border-outline flex justify-between items-center w-full px-4 py-1 max-w-full mx-auto font-body font-mono text-sm tracking-normal">
+<div class="flex items-center gap-4">
+<span class="font-headline font-bold text-on-primary bg-primary px-2 py-0.5 rounded-full text-xs leading-none">Passcloud</span>
+<button class="flex items-center gap-1 text-xs text-on-surface border border-outline-variant rounded px-2 py-0.5 hover:border-primary transition-none" type="button">
+<span class="text-tertiary-dim">●</span>
+<span>Personal</span>
+<span class="text-on-surface-variant text-[10px]">▾</span>
+</button>
+<nav class="flex items-center gap-4 text-xs">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Vault</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Generate</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Health</a>
+<a class="text-primary dark:text-primary font-bold border-b-2 border-primary pb-1 transition-none" href="#">Sync</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary transition-none" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-3 text-xs">
+<span class="text-on-surface-variant">• git: not connected</span>
+<button class="border border-outline-variant rounded px-2 py-0.5 text-on-surface hover:border-secondary hover:text-secondary transition-none" type="button">
+          Lock
+        </button>
+</div>
+</header>
+<!-- 2. MAIN WORKBENCH AREA -->
+<main class="p-2.5 grid grid-cols-12 gap-2.5 items-start">
+<!-- LEFT/MAIN COLUMN (Git Connection & Layout) -->
+<section class="col-span-7 flex flex-col gap-2.5">
+<!-- Header Badge & Mode Selector -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5">
+<span class="charm-pill-gradient text-on-primary-fixed font-bold text-xs px-2.5 py-0.5 rounded-full">
+                Git &amp; folder setup
+              </span>
+<span class="text-xs text-on-surface-variant">
+                Optional sync • credentials stored encrypted on THIS device
+              </span>
+</div>
+<span class="text-[11px] text-tertiary-dim border border-outline-variant rounded px-1.5 py-0.5">
+              v3 engine
+            </span>
+</div>
+<!-- Mode selector tabs/toggle -->
+<div class="flex items-center gap-2 text-xs pt-1 border-t border-outline-variant/60">
+<button class="mode-tab text-primary font-bold border border-primary bg-surface-container px-2.5 py-1 rounded transition-none" data-mode="git" type="button">
+              [Git Repository]
+            </button>
+<button class="mode-tab text-on-surface-variant border border-outline-variant px-2.5 py-1 rounded hover:text-on-surface transition-none" data-mode="folder" type="button">
+              Local Folder
+            </button>
+<button class="mode-tab text-on-surface-variant border border-outline-variant px-2.5 py-1 rounded hover:text-on-surface transition-none" data-mode="gdrive" type="button">
+              Google Drive
+            </button>
+</div>
+</div>
+<!-- Git Connection Form (Huh-style) -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-primary">▎ Git Connection</span>
+<span class="text-[11px] text-on-surface-variant">Huh? form • Tab to navigate</span>
+</div>
+<div class="grid grid-cols-12 gap-2 text-xs">
+<div class="col-span-9 flex flex-col gap-1">
+<label class="text-on-surface-variant text-[11px]" for="remote-url">Remote URL</label>
+<input class="w-full bg-surface-container border border-outline-variant rounded px-2.5 py-1 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="remote-url" type="text" value="https://git.example.com/me/vault.git"/>
+</div>
+<div class="col-span-3 flex flex-col gap-1">
+<label class="text-on-surface-variant text-[11px]" for="branch-name">Branch</label>
+<input class="w-full bg-surface-container border border-outline-variant rounded px-2.5 py-1 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="branch-name" type="text" value="main"/>
+</div>
+</div>
+<!-- Auth mode toggle -->
+<div class="flex flex-col gap-1 text-xs">
+<span class="text-on-surface-variant text-[11px]">Auth mode</span>
+<div class="flex items-center gap-2">
+<button class="text-secondary font-bold border border-secondary bg-surface-container px-2.5 py-1 rounded transition-none" id="auth-token-btn" type="button">
+                [Token (masked)]
+              </button>
+<button class="text-on-surface-variant border border-outline-variant px-2.5 py-1 rounded hover:text-on-surface transition-none" id="auth-ssh-btn" type="button">
+                SSH (native desktop supported)
+              </button>
+</div>
+</div>
+<!-- Masked token input -->
+<div class="flex flex-col gap-1 text-xs">
+<label class="text-on-surface-variant text-[11px]" for="token-input">Personal Access Token</label>
+<div class="flex items-center gap-2">
+<input class="flex-1 bg-surface-container border border-outline-variant rounded px-2.5 py-1 text-xs text-on-surface focus:border-primary focus:ring-0 focus:outline-none" id="token-input" type="password" value="pc_live_9f8a7b6c5d4e3f2a1b0c"/>
+<button class="border border-outline-variant rounded px-2.5 py-1 text-xs text-on-surface-variant hover:text-primary hover:border-primary transition-none" id="toggle-token-btn" type="button">
+                Show
+              </button>
+</div>
+</div>
+<!-- Action row -->
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/60 text-xs">
+<div class="flex items-center gap-2.5">
+<button class="border border-outline rounded px-3 py-1 text-on-surface hover:border-primary hover:text-primary transition-none" id="test-conn-btn" type="button">
+                [Test connection]
+              </button>
+<span class="text-on-surface-variant text-[11px]" id="test-status">Ready to test</span>
+</div>
+<button class="border border-primary bg-primary/15 text-primary font-bold rounded px-3 py-1 hover:bg-primary/25 transition-none" type="button">
+              [Save &amp; Connect]
+            </button>
+</div>
+</div>
+<!-- Repository Layout selector -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-1.5 text-xs">
+<span class="font-bold text-primary">▎ Repository Layout</span>
+<div class="flex items-center gap-6">
+<label class="flex items-center gap-2 cursor-pointer text-on-surface">
+<input checked="" class="text-primary bg-surface-container border-outline focus:ring-0" name="repo-layout" type="radio"/>
+<span>(•) Shared repository (per-vault folders)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer text-on-surface-variant hover:text-on-surface">
+<input class="text-primary bg-surface-container border-outline focus:ring-0" name="repo-layout" type="radio"/>
+<span>( ) Separate repository</span>
+</label>
+</div>
+</div>
+<!-- Security & Metadata Disclosures -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-1 text-xs">
+<div class="flex items-center gap-2 text-tertiary-dim font-bold">
+<span>⚑</span>
+<span>Security &amp; Metadata Disclosures</span>
+</div>
+<p class="text-on-surface text-[11px] leading-relaxed">
+            • Sync credentials stored encrypted on THIS device, never in URL or shared repo.
+          </p>
+<p class="text-on-surface-variant text-[11px] leading-relaxed">
+            • Commit metadata disclosure: item counts, file sizes, timing and git history remain visible; item contents encrypted.
+          </p>
+</div>
+</section>
+<!-- RIGHT COLUMN (Opaque Structure & Folder Alternative) -->
+<aside class="col-span-5 flex flex-col gap-2.5">
+<!-- Opaque Vault Tree preview -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-secondary">▎ Opaque Vault Tree</span>
+<span class="text-[11px] text-tertiary-dim">encrypted payloads</span>
+</div>
+<pre class="bg-surface-container border border-outline-variant rounded p-2.5 text-xs leading-relaxed text-on-surface overflow-x-auto"><span class="text-primary font-bold">vault-id/</span>
+  ├── <span class="text-tertiary-dim">vault.json</span>
+  └── <span class="text-primary">items/</span>
+      ├── <span class="text-on-surface">8f4a2c91.pc</span>
+      ├── <span class="text-on-surface">3b7e1d04.pc</span>
+      └── <span class="text-on-surface-variant">opaque-id.pc</span></pre>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+            Opaque filenames &amp; encrypted payloads; no plaintext titles or URLs in repo.
+          </p>
+</div>
+<!-- Folder Alternative panel -->
+<div class="border border-outline-variant rounded-lg bg-surface-container-low p-2.5 flex flex-col gap-2 text-xs">
+<div class="flex items-center justify-between">
+<span class="font-bold text-primary">▎ Folder sync alternative</span>
+<span class="text-[11px] text-on-surface-variant">local / NAS / iCloud</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<button class="w-full text-left border border-outline-variant rounded px-2.5 py-1.5 text-on-surface hover:border-primary hover:text-primary transition-none" type="button">
+              [Choose existing encrypted vault folder]
+            </button>
+<button class="w-full text-left border border-outline-variant rounded px-2.5 py-1.5 text-on-surface hover:border-primary hover:text-primary transition-none" type="button">
+              [Create new sync folder]
+            </button>
+</div>
+<p class="text-[11px] text-tertiary-dim leading-relaxed">
+            ✓ Opens existing encrypted vault without password-destructive overwrite.
+          </p>
+</div>
+</aside>
+</main>
+<!-- 3. PERSISTENT TERMINAL DOCK (140px height immediately below main content) -->
+<footer class="h-[140px] shrink-0 bg-surface dark:bg-surface border-t border-outline dark:border-outline flex flex-col justify-between px-4 py-2 font-body font-mono text-xs">
+<!-- 3 sanitized activity lines -->
+<div class="flex flex-col gap-0.5 text-[11px] leading-snug" id="terminal-log">
+<div class="text-on-surface">• opened sync setup (git &amp; folder)</div>
+<div class="text-on-surface-variant">• credentials policy: encrypted on this device only</div>
+<div class="text-tertiary-dim">• ready • v3 derivation engine</div>
+</div>
+<!-- Editable command prompt row -->
+<div class="flex items-center gap-2 border border-outline-variant rounded bg-surface-container-low px-2.5 py-1">
+<span class="text-[11px] text-on-surface-variant shrink-0">App command</span>
+<span class="text-secondary font-bold shrink-0">personal &gt;</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-xs text-on-surface focus:ring-0 focus:outline-none" id="cmd-input" type="text" value="sync status"/>
+<span class="text-[11px] text-on-surface-variant shrink-0">Tab: complete • ↑/↓: history</span>
+<button class="border border-primary text-primary font-bold rounded px-2.5 py-0.5 text-[11px] hover:bg-primary/15 transition-none shrink-0" id="cmd-run-btn" type="button">
+          [Run]
+        </button>
+</div>
+<!-- Bottom status/help row -->
+<div class="flex justify-between items-center text-[11px] text-on-surface-variant">
+<span>Tab next field • Enter test • ? help • L lock</span>
+<span>passcloud • local • ? help</span>
+</div>
+</footer>
+</div>
+<script>
+    const tokenInput = document.getElementById('token-input');
+    const toggleTokenBtn = document.getElementById('toggle-token-btn');
+    toggleTokenBtn.addEventListener('click', () => {
+      const isPassword = tokenInput.type === 'password';
+      tokenInput.type = isPassword ? 'text' : 'password';
+      toggleTokenBtn.textContent = isPassword ? 'Hide' : 'Show';
+    });
+
+    const testConnBtn = document.getElementById('test-conn-btn');
+    const testStatus = document.getElementById('test-status');
+    testConnBtn.addEventListener('click', () => {
+      testStatus.textContent = '✓ Connected (main • 38ms)';
+      testStatus.className = 'text-tertiary-dim text-[11px] font-bold';
+    });
+
+    const cmdInput = document.getElementById('cmd-input');
+    const cmdRunBtn = document.getElementById('cmd-run-btn');
+    const terminalLog = document.getElementById('terminal-log');
+    cmdRunBtn.addEventListener('click', () => {
+      const val = cmdInput.value.trim();
+      if (!val) return;
+      const lines = terminalLog.querySelectorAll('div');
+      if (lines.length >= 3) {
+        lines[0].remove();
+      }
+      const entry = document.createElement('div');
+      entry.className = 'text-primary';
+      entry.textContent = `• executed: ${val} (local-only mode)`;
+      terminalLog.appendChild(entry);
+    });
+  </script>
+</body></html>
