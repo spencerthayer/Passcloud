@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — macOS Menu Bar</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#0073e0",
+            "on-error": "#ffffff",
+            "secondary": "#405f91",
+            "on-tertiary-fixed-variant": "#793100",
+            "outline": "#717786",
+            "outline-variant": "#c0c6d6",
+            "surface-variant": "#e2e2e7",
+            "tertiary-container": "#c25300",
+            "on-secondary-fixed": "#001b3e",
+            "inverse-primary": "#aac7ff",
+            "tertiary": "#9a4100",
+            "secondary-container": "#a6c4fd",
+            "primary-fixed": "#d6e3ff",
+            "surface-container": "#ededf2",
+            "on-primary-container": "#fefcff",
+            "secondary-fixed": "#d6e3ff",
+            "tertiary-fixed": "#ffdbcb",
+            "background": "#f9f9fe",
+            "on-tertiary-fixed": "#341100",
+            "surface": "#f9f9fe",
+            "on-background": "#1a1c1f",
+            "on-tertiary-container": "#fffbff",
+            "surface-dim": "#d9dade",
+            "on-primary-fixed": "#001b3e",
+            "surface-container-high": "#e8e8ed",
+            "secondary-fixed-dim": "#aac7ff",
+            "surface-bright": "#f9f9fe",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-tint": "#005db8",
+            "inverse-surface": "#2e3034",
+            "surface-container-low": "#f3f3f8",
+            "primary-fixed-dim": "#aac7ff",
+            "primary": "#005ab3",
+            "tertiary-fixed-dim": "#ffb691",
+            "on-surface-variant": "#414754",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#f0f0f5",
+            "on-secondary-fixed-variant": "#264778",
+            "on-primary-fixed-variant": "#00468d",
+            "on-secondary-container": "#315182",
+            "surface-container-highest": "#e2e2e7",
+            "on-surface": "#1a1c1f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Inter"],
+            "display": ["Inter"],
+            "body": ["Inter"],
+            "label": ["Inter"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen w-full overflow-hidden bg-surface text-on-surface select-none">
+<!-- Soft, blurred macOS desktop wallpaper (airy light-mode abstract gradient) -->
+<div class="fixed inset-0 -z-10 overflow-hidden bg-surface">
+<div class="absolute -top-32 -left-24 h-[620px] w-[620px] rounded-full bg-primary-fixed/60 blur-3xl"></div>
+<div class="absolute top-1/4 right-1/4 h-[540px] w-[540px] rounded-full bg-secondary-container/45 blur-3xl"></div>
+<div class="absolute -bottom-32 left-1/3 h-[580px] w-[680px] rounded-full bg-tertiary-fixed/35 blur-3xl"></div>
+<div class="absolute top-1/2 -right-20 h-[460px] w-[460px] rounded-full bg-primary-fixed-dim/30 blur-3xl"></div>
+<div class="absolute inset-0 bg-surface/20 backdrop-blur-[2px]"></div>
+</div>
+<!-- macOS System Menu Bar (TopNavBar) -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 h-7 bg-surface/80 dark:bg-inverse-surface/80 backdrop-blur-md shadow-sm dark:shadow-none font-body text-sm font-medium text-on-surface dark:text-inverse-on-surface">
+<!-- Left: Product Name & Navigation Links -->
+<div class="flex items-center gap-1">
+<span class="text-sm font-semibold text-on-surface dark:text-inverse-on-surface px-2 py-0.5 rounded hover:bg-surface-container cursor-default tracking-tight">Passcloud</span>
+<nav class="hidden sm:flex items-center gap-0.5">
+<button class="px-2 py-0.5 text-xs font-medium text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface rounded transition-all duration-150 active:scale-95" type="button">File</button>
+<button class="px-2 py-0.5 text-xs font-medium text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface rounded transition-all duration-150 active:scale-95" type="button">Edit</button>
+<button class="px-2 py-0.5 text-xs font-medium text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface rounded transition-all duration-150 active:scale-95" type="button">View</button>
+<button class="px-2 py-0.5 text-xs font-medium text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface rounded transition-all duration-150 active:scale-95" type="button">Window</button>
+<button class="px-2 py-0.5 text-xs font-medium text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface rounded transition-all duration-150 active:scale-95" type="button">Help</button>
+</nav>
+</div>
+<!-- Right: Trailing Icon Actions -->
+<div class="flex items-center gap-1.5">
+<!-- Highlighted Passcloud key icon (active blue-tinted pill) -->
+<button aria-label="Passcloud" class="flex items-center justify-center px-2 py-0.5 bg-primary/15 dark:bg-inverse-primary/20 text-primary dark:text-inverse-primary rounded transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="vpn_key" data-weight="fill" style="font-variation-settings: 'FILL' 1;">vpn_key</span>
+</button>
+<button aria-label="Wi-Fi" class="flex items-center justify-center px-1.5 py-0.5 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container rounded transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="wifi">wifi</span>
+</button>
+<button aria-label="Battery" class="flex items-center justify-center px-1.5 py-0.5 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container rounded transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="battery_full">battery_full</span>
+</button>
+<button aria-label="Spotlight Search" class="flex items-center justify-center px-1.5 py-0.5 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container rounded transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="search">search</span>
+</button>
+<button aria-label="Control Center" class="flex items-center justify-center px-1.5 py-0.5 text-on-surface-variant dark:text-surface-variant hover:bg-surface-container rounded transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="tune">tune</span>
+</button>
+<span class="text-xs font-medium text-on-surface pl-1.5">Tue 9:41 AM</span>
+</div>
+</header>
+<!-- Main Desktop Canvas -->
+<main class="relative w-full h-screen pt-10 px-6 flex items-start justify-end">
+<!-- Workspace Cluster: Popover + Drag Affordance + Torn-off Detail Panel -->
+<div class="flex flex-col lg:flex-row items-start gap-0 mt-1 mr-1 lg:mr-4">
+<!-- 1. Passcloud Menu-Bar Popover (~380px wide) -->
+<section aria-label="Passcloud Quick Picker" class="w-[380px] rounded-xl bg-surface-container-lowest/80 backdrop-blur-2xl shadow-2xl ring-1 ring-outline-variant/40 overflow-hidden flex flex-col">
+<!-- Search Field -->
+<div class="p-3 pb-2">
+<div class="relative flex items-center bg-surface-container-low/90 rounded-lg px-2.5 py-1.5 ring-1 ring-outline-variant/30 focus-within:ring-primary/50 focus-within:bg-surface-container-lowest transition-all">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant mr-2" data-icon="search">search</span>
+<input class="w-full bg-transparent border-none p-0 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0" placeholder="Search or type a site…" type="text"/>
+<kbd class="ml-2 shrink-0 px-1.5 py-0.5 text-[11px] font-medium text-on-surface-variant bg-surface-container-lowest rounded shadow-sm ring-1 ring-outline-variant/40">⌘K</kbd>
+</div>
+</div>
+<!-- Horizontal Scrolling Chip Row -->
+<div class="px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+<button class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary transition-colors" type="button">Favorites</button>
+<button class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container/80 text-on-surface-variant hover:bg-surface-container-high transition-colors" type="button">Recently used</button>
+<button class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container/80 text-on-surface-variant hover:bg-surface-container-high transition-colors" type="button">work</button>
+<button class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container/80 text-on-surface-variant hover:bg-surface-container-high transition-colors" type="button">finance</button>
+<button class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container/80 text-on-surface-variant hover:bg-surface-container-high transition-colors" type="button">social</button>
+<button class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container/80 text-on-surface-variant hover:bg-surface-container-high transition-colors" type="button">dev</button>
+<button class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-tertiary-fixed/60 text-on-tertiary-fixed-variant hover:bg-tertiary-fixed transition-colors" type="button">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-container"></span>
+<span>Stored secrets 3</span>
+</button>
+</div>
+<!-- Short List of 6 Items -->
+<div class="px-2 py-1.5 space-y-0.5">
+<!-- Item 1: GitHub (Selected / Highlighted) -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-primary-container text-on-primary-container shadow-sm transition-all text-left" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-on-primary-container/15 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]" data-icon="code">code</span>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-semibold leading-tight truncate">GitHub</div>
+<div class="text-xs text-on-primary-container/80 truncate">spencer</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-primary-container/80" data-icon="chevron_right">chevron_right</span>
+</button>
+<!-- Item 2: Google -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-container/70 text-on-surface transition-all text-left" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low ring-1 ring-outline-variant/30 flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="mail">mail</span>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium leading-tight truncate">Google</div>
+<div class="text-xs text-on-surface-variant truncate">me@spencerthayer.com</div>
+</div>
+</div>
+</button>
+<!-- Item 3: Cloudflare -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-container/70 text-on-surface transition-all text-left" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low ring-1 ring-outline-variant/30 flex items-center justify-center shrink-0 text-tertiary-container">
+<span class="material-symbols-outlined text-[18px]" data-icon="cloud">cloud</span>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium leading-tight truncate">Cloudflare</div>
+<div class="text-xs text-on-surface-variant truncate">spencer@studio.io</div>
+</div>
+</div>
+</button>
+<!-- Item 4: Fastmail -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-container/70 text-on-surface transition-all text-left" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low ring-1 ring-outline-variant/30 flex items-center justify-center shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[18px]" data-icon="alternate_email">alternate_email</span>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium leading-tight truncate">Fastmail</div>
+<div class="text-xs text-on-surface-variant truncate">spencer@fastmail.com</div>
+</div>
+</div>
+</button>
+<!-- Item 5: Chase Bank (with subtle stored-secret warning dot) -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-container/70 text-on-surface transition-all text-left" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="relative w-8 h-8 rounded-lg bg-surface-container-low ring-1 ring-outline-variant/30 flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="account_balance">account_balance</span>
+<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-tertiary-container ring-2 ring-surface-container-lowest" title="Stored secret"></span>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium leading-tight truncate">Chase Bank</div>
+<div class="text-xs text-on-surface-variant truncate">spencer.thayer</div>
+</div>
+</div>
+</button>
+<!-- Item 6: Figma -->
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-container/70 text-on-surface transition-all text-left" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low ring-1 ring-outline-variant/30 flex items-center justify-center shrink-0 text-on-surface">
+<span class="material-symbols-outlined text-[18px]" data-icon="draw">draw</span>
+</div>
+<div class="min-w-0">
+<div class="text-sm font-medium leading-tight truncate">Figma</div>
+<div class="text-xs text-on-surface-variant truncate">spencer@figma.design</div>
+</div>
+</div>
+</button>
+</div>
+<!-- Compact Footer -->
+<div class="mt-1 px-3 py-2 bg-surface-container-low/60 border-t border-outline-variant/30 flex items-center justify-between text-xs text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Synced via git · 2 min ago</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Settings" class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="settings">settings</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-lowest hover:bg-surface-container text-on-surface font-medium ring-1 ring-outline-variant/40 shadow-sm transition-all active:scale-95" type="button">
+<span>Lock</span>
+<span class="text-[10px] text-on-surface-variant">⌘L</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Subtle Drag Affordance Connector -->
+<div class="hidden lg:flex items-center justify-center self-center px-1.5 -mt-12">
+<div class="flex flex-col items-center gap-1 opacity-60">
+<div class="w-6 h-px bg-outline-variant/70"></div>
+<div class="w-1.5 h-6 rounded-full bg-surface-container-lowest/80 ring-1 ring-outline-variant/50 shadow-sm flex items-center justify-center">
+<div class="w-0.5 h-3 rounded-full bg-outline/50"></div>
+</div>
+<div class="w-6 h-px bg-outline-variant/70"></div>
+</div>
+</div>
+<!-- 2. Torn-off Floating Detail Panel (~420px wide) -->
+<section aria-label="GitHub Credential Details" class="w-[420px] mt-4 lg:mt-3 rounded-xl bg-surface-container-lowest/85 backdrop-blur-2xl shadow-2xl ring-1 ring-outline-variant/40 overflow-hidden flex flex-col">
+<!-- macOS Window Titlebar with Traffic Lights -->
+<div class="px-3.5 pt-3 pb-1 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-error/85 ring-1 ring-error/30"></span>
+<span class="w-3 h-3 rounded-full bg-tertiary-fixed-dim ring-1 ring-tertiary/30"></span>
+<span class="w-3 h-3 rounded-full bg-primary-fixed-dim ring-1 ring-primary/30"></span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant/70">Vault Item</span>
+</div>
+<!-- Item Header: GitHub -->
+<div class="px-4 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-on-surface text-surface flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[24px]" data-icon="code">code</span>
+</div>
+<div>
+<h1 class="text-base font-semibold text-on-surface leading-tight">GitHub</h1>
+<p class="text-xs text-on-surface-variant">github.com</p>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-container text-on-surface-variant">dev</span>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-container text-on-surface-variant">work</span>
+</div>
+</div>
+<!-- Grouped Inset Rows -->
+<div class="px-4 pb-3 space-y-2.5">
+<!-- Username Row -->
+<div class="rounded-xl bg-surface-container-low/80 ring-1 ring-outline-variant/30 px-3.5 py-2.5 flex items-center justify-between">
+<div>
+<div class="text-[11px] font-medium text-on-surface-variant">Username</div>
+<div class="text-sm font-medium text-on-surface mt-0.5">spencer</div>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium shadow-sm hover:bg-primary transition-all active:scale-95" onclick="copyFeedback(this)" type="button">Copy</button>
+</div>
+<!-- Password Row -->
+<div class="rounded-xl bg-surface-container-low/80 ring-1 ring-outline-variant/30 px-3.5 py-2.5 space-y-2">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-medium text-on-surface-variant">Password</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/15 text-primary">Derived</span>
+</div>
+<div class="text-sm font-mono font-medium text-on-surface mt-1 tracking-wider" id="password-display">••••••••••••••••</div>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium shadow-sm hover:bg-primary transition-all active:scale-95 shrink-0" onclick="copyFeedback(this)" type="button">Copy</button>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/25">
+<span class="text-[11px] text-on-surface-variant">16 chars · a–Z 0–9 !@# · counter 1</span>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" onclick="togglePassword()" title="Reveal password" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="visibility" id="reveal-icon">visibility</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Large type" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="text_fields">text_fields</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Rotate counter" type="button">
+<span class="material-symbols-outlined text-[16px] leading-none" data-icon="refresh">refresh</span>
+</button>
+</div>
+</div>
+</div>
+<!-- One-time Code Row -->
+<div class="rounded-xl bg-surface-container-low/80 ring-1 ring-outline-variant/30 px-3.5 py-2.5 space-y-1.5">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<!-- Countdown Ring -->
+<div class="relative w-7 h-7 flex items-center justify-center shrink-0">
+<svg class="w-7 h-7 -rotate-90" viewbox="0 0 28 28">
+<circle class="text-outline-variant/30" cx="14" cy="14" fill="none" r="11" stroke="currentColor" stroke-width="2.5"></circle>
+<circle class="text-primary transition-all duration-1000" cx="14" cy="14" fill="none" id="totp-ring" r="11" stroke="currentColor" stroke-dasharray="69.1" stroke-dashoffset="18" stroke-linecap="round" stroke-width="2.5"></circle>
+</svg>
+<span class="absolute text-[9px] font-semibold text-on-surface-variant" id="totp-seconds">22</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="text-[11px] font-medium text-on-surface-variant">One-time code</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-tertiary-fixed/80 text-on-tertiary-fixed-variant">Stored secret</span>
+</div>
+<div class="text-base font-mono font-semibold text-on-surface tracking-widest mt-0.5">482 913</div>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium shadow-sm hover:bg-primary transition-all active:scale-95 shrink-0" onclick="copyFeedback(this)" type="button">Copy</button>
+</div>
+<p class="text-[11px] text-on-tertiary-fixed-variant/90 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]" data-icon="lock">lock</span>
+<span>Stored encrypted in the vault, not derived</span>
+</p>
+</div>
+<!-- Notes Row -->
+<div class="rounded-xl bg-surface-container-low/80 ring-1 ring-outline-variant/30 px-3.5 py-2.5">
+<div class="text-[11px] font-medium text-on-surface-variant">Notes</div>
+<div class="text-xs text-on-surface mt-0.5">Recovery codes printed, in safe</div>
+</div>
+</div>
+<!-- Detail Footer -->
+<div class="px-4 py-2.5 bg-surface-container-low/60 border-t border-outline-variant/30 text-[11px] text-on-surface-variant flex items-center justify-between">
+<span>Changed 3 days ago · 2 previous versions</span>
+</div>
+</section>
+</div>
+</main>
+<script>
+    function copyFeedback(btn) {
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1200);
+    }
+
+    let revealed = false;
+    function togglePassword() {
+      const display = document.getElementById('password-display');
+      const icon = document.getElementById('reveal-icon');
+      revealed = !revealed;
+      if (revealed) {
+        display.textContent = 'k9#P!m2vQx@7Lz4R';
+        icon.textContent = 'visibility_off';
+      } else {
+        display.textContent = '••••••••••••••••';
+        icon.textContent = 'visibility';
+      }
+    }
+
+    // Subtle TOTP countdown simulation
+    let seconds = 22;
+    const ring = document.getElementById('totp-ring');
+    const secLabel = document.getElementById('totp-seconds');
+    const circumference = 69.1;
+    setInterval(() => {
+      seconds = seconds > 1 ? seconds - 1 : 30;
+      secLabel.textContent = seconds;
+      const offset = circumference - (seconds / 30) * circumference;
+      ring.style.strokeDashoffset = offset;
+    }, 1000);
+  </script>
+</body></html>

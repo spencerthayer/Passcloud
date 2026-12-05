@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Passcloud</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#7D56F4",
+            "background-light": "#f6f6f8",
+            "background-dark": "#141022",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --tui-bg: #141022;
+      --tui-surface: #1a1b26;
+      --tui-purple: #7D56F4;
+      --tui-pink: #FF5F87;
+      --tui-magenta: #EE6FF8;
+      --tui-mint: #04B575;
+      --tui-amber: #FFB86C;
+      --tui-dim: #626262;
+      --tui-text: #E2E0F0;
+      --tui-border: #383354;
+    }
+
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--tui-bg);
+      color: var(--tui-text);
+      margin: 0;
+      padding: 0;
+      overscroll-behavior: none;
+    }
+
+    .tui-pill-gradient {
+      background: linear-gradient(90deg, var(--tui-purple), var(--tui-magenta));
+      color: #141022;
+    }
+
+    .tui-border-thin {
+      border: 1px solid var(--tui-border);
+    }
+
+    .tui-tab-active {
+      border: 1px solid var(--tui-magenta);
+      color: var(--tui-magenta);
+    }
+
+    .tui-selection-bar {
+      color: var(--tui-magenta);
+    }
+
+    .tui-selected-title {
+      color: var(--tui-magenta);
+    }
+
+    .tui-dim {
+      color: var(--tui-dim);
+    }
+
+    .tui-mint {
+      color: var(--tui-mint);
+    }
+
+    .tui-amber {
+      color: var(--tui-amber);
+    }
+
+    .tui-pink {
+      color: var(--tui-pink);
+    }
+
+    .tui-cursor {
+      display: inline-block;
+      color: var(--tui-magenta);
+      animation: tui-blink 1.1s steps(2, start) infinite;
+    }
+
+    @keyframes tui-blink {
+      to {
+        visibility: hidden;
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-dark text-white min-h-screen flex justify-center">
+<main class="w-full max-w-md min-h-screen flex flex-col justify-between bg-background-dark px-3 pt-3">
+<!-- Top Section: Header + Tabs + Filter -->
+<div class="flex flex-col">
+<!-- 1. Header -->
+<header class="flex items-center justify-between py-1.5 px-1">
+<div class="flex items-center gap-2">
+<span class="tui-pill-gradient font-bold text-xs px-1.5 py-0.5 rounded tracking-tight whitespace-pre"> Passcloud </span>
+<span class="tui-dim text-xs">Personal</span>
+</div>
+<div class="flex items-center gap-1.5" title="Synced">
+<span class="tui-mint text-xs leading-none">●</span>
+</div>
+</header>
+<!-- 2. Tabs -->
+<nav aria-label="Vault filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 px-1 text-xs whitespace-nowrap">
+<button class="tui-tab-active rounded px-2 py-0.5 font-medium transition-transform active:scale-95" data-tab="all" type="button">[All 128]</button>
+<button class="tui-dim rounded px-1.5 py-0.5 hover:text-white transition-transform active:scale-95" data-tab="fav" type="button">Fav 12</button>
+<button class="tui-dim rounded px-1.5 py-0.5 hover:text-white transition-transform active:scale-95" data-tab="recent" type="button">Recent</button>
+<button class="tui-amber rounded px-1.5 py-0.5 hover:text-white transition-transform active:scale-95" data-tab="warn" type="button">⚠3</button>
+<button class="tui-dim rounded px-1.5 py-0.5 hover:text-white transition-transform active:scale-95" data-tab="rot" type="button">Rot 5</button>
+<button class="tui-dim rounded px-1.5 py-0.5 hover:text-white transition-transform active:scale-95" data-tab="weak" type="button">Weak 2</button>
+</nav>
+<!-- 3. Filter prompt line -->
+<div class="flex items-center px-1 py-1.5 text-xs border-b border-primary/20 mb-1 cursor-text" id="filter-bar">
+<span class="text-primary font-bold mr-1">/</span>
+<span class="text-white" id="filter-input-text"></span>
+<span class="tui-cursor">█</span>
+<span class="tui-dim ml-1" id="filter-placeholder">filter or type a site</span>
+</div>
+<!-- 4. List: 10 two-line delegates, each 56px tall tap target -->
+<section aria-label="Vault entries" class="flex flex-col divide-y divide-transparent" id="vault-list">
+<!-- 1. GitHub (SELECTED) -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="GitHub" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title tui-selected-title text-sm font-bold leading-tight truncate">GitHub</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">spencer</span>
+</div>
+</button>
+<!-- 2. Google -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Google" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Google</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">me@spencerthayer.com</span>
+</div>
+</button>
+<!-- 3. Cloudflare -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Cloudflare" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Cloudflare</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">spencer@spencerthayer.com</span>
+</div>
+</button>
+<!-- 4. Fastmail -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Fastmail" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Fastmail</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">spencer@fastmail.com</span>
+</div>
+</button>
+<!-- 5. Chase Bank (amber warning) -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Chase Bank" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<div class="flex items-center gap-1.5">
+<span class="row-title text-sm font-normal leading-tight truncate">Chase Bank</span>
+<span class="tui-amber text-xs leading-none" title="Warning">⚠</span>
+</div>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">spencer.thayer</span>
+</div>
+</button>
+<!-- 6. Figma -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Figma" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Figma</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">spencer@studio.io</span>
+</div>
+</button>
+<!-- 7. Stripe -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Stripe" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Stripe</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">spencer@acme.dev</span>
+</div>
+</button>
+<!-- 8. AWS Console -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="AWS Console" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">AWS Console</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">admin-spencer</span>
+</div>
+</button>
+<!-- 9. Netflix -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Netflix" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Netflix</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">family@thayer.home</span>
+</div>
+</button>
+<!-- 10. Home Wi-Fi -->
+<button class="vault-row h-14 w-full flex items-center text-left px-1 active:scale-[0.99] transition-transform" data-item="Home Wi-Fi" type="button">
+<span class="tui-selection-bar font-bold text-base mr-2 leading-none select-none opacity-0">┃</span>
+<div class="flex flex-col justify-center min-w-0 flex-1">
+<span class="row-title text-sm font-normal leading-tight truncate">Home Wi-Fi</span>
+<span class="tui-dim text-xs leading-tight truncate mt-0.5">Thayer-5G</span>
+</div>
+</button>
+</section>
+<!-- Subtle pagination dots -->
+<div aria-label="Page 1 of 4" class="flex items-center justify-center gap-1.5 py-2 text-xs select-none">
+<span class="text-primary">●</span>
+<span class="tui-dim">○</span>
+<span class="tui-dim">○</span>
+<span class="tui-dim">○</span>
+</div>
+</div>
+<!-- 5. Bottom key bar (thumb zone, safe-area padding) -->
+<footer class="sticky bottom-0 bg-background-dark pt-2 safe-bottom">
+<div class="hidden text-xs tui-mint px-1 pb-1.5 truncate" id="status-line"></div>
+<div class="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar py-1">
+<button class="tui-border-thin rounded px-2 py-1 text-xs whitespace-nowrap active:scale-95 transition-transform" data-key="open" type="button">
+<span class="text-white font-bold">↵</span> <span class="tui-dim">open</span>
+</button>
+<button class="tui-border-thin rounded px-2 py-1 text-xs whitespace-nowrap active:scale-95 transition-transform" data-key="copy" type="button">
+<span class="text-white font-bold">c</span> <span class="tui-dim">copy</span>
+</button>
+<button class="tui-border-thin rounded px-2 py-1 text-xs whitespace-nowrap active:scale-95 transition-transform" data-key="filter" type="button">
+<span class="text-white font-bold">/</span> <span class="tui-dim">filter</span>
+</button>
+<button class="tui-border-thin rounded px-2 py-1 text-xs whitespace-nowrap active:scale-95 transition-transform" data-key="new" type="button">
+<span class="text-white font-bold">n</span> <span class="tui-dim">new</span>
+</button>
+<button class="tui-border-thin rounded px-2 py-1 text-xs whitespace-nowrap active:scale-95 transition-transform" data-key="lock" type="button">
+<span class="text-white font-bold">L</span> <span class="tui-dim">lock</span>
+</button>
+<button class="tui-border-thin rounded px-2 py-1 text-xs whitespace-nowrap active:scale-95 transition-transform" data-key="help" type="button">
+<span class="text-white font-bold">?</span> <span class="tui-dim">help</span>
+</button>
+</div>
+</footer>
+</main>
+<script>
+    (function () {
+      const rows = document.querySelectorAll('.vault-row');
+      const tabs = document.querySelectorAll('[data-tab]');
+      const statusLine = document.getElementById('status-line');
+      let selectedItem = 'GitHub';
+      let statusTimer = null;
+
+      function showStatus(msg) {
+        statusLine.textContent = msg;
+        statusLine.classList.remove('hidden');
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          statusLine.classList.add('hidden');
+        }, 1800);
+      }
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          rows.forEach((r) => {
+            r.querySelector('.tui-selection-bar').classList.add('opacity-0');
+            const title = r.querySelector('.row-title');
+            title.classList.remove('tui-selected-title', 'font-bold');
+            title.classList.add('font-normal');
+          });
+          row.querySelector('.tui-selection-bar').classList.remove('opacity-0');
+          const activeTitle = row.querySelector('.row-title');
+          activeTitle.classList.add('tui-selected-title', 'font-bold');
+          activeTitle.classList.remove('font-normal');
+          selectedItem = row.getAttribute('data-item');
+        });
+      });
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.classList.remove('tui-tab-active', 'font-medium');
+            if (t.getAttribute('data-tab') !== 'warn') {
+              t.classList.add('tui-dim');
+            }
+            t.textContent = t.textContent.replace(/^\[|\]$/g, '');
+          });
+          tab.classList.add('tui-tab-active', 'font-medium');
+          tab.classList.remove('tui-dim');
+          tab.textContent = '[' + tab.textContent + ']';
+        });
+      });
+
+      document.querySelector('[data-key="copy"]').addEventListener('click', () => {
+        showStatus('✓ copied secret for ' + selectedItem);
+      });
+
+      document.querySelector('[data-key="open"]').addEventListener('click', () => {
+        showStatus('→ opening ' + selectedItem);
+      });
+    })();
+  </script>
+</body></html>

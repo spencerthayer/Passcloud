@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Personal Vault</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&amp;family=Sora:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#b5cea4",
+            "on-primary-container": "#fffbff",
+            "primary": "#5e4fa3",
+            "surface": "#fef7ff",
+            "on-primary-fixed-variant": "#49398c",
+            "surface-tint": "#6152a6",
+            "on-secondary-fixed": "#0d2005",
+            "inverse-primary": "#cabeff",
+            "on-tertiary-fixed-variant": "#295000",
+            "on-surface": "#20182d",
+            "tertiary-container": "#54802d",
+            "on-surface-variant": "#484551",
+            "inverse-surface": "#352c43",
+            "surface-bright": "#fef7ff",
+            "surface-container-high": "#f0e3ff",
+            "secondary": "#4e6542",
+            "primary-container": "#7768be",
+            "tertiary-fixed": "#bff28f",
+            "on-tertiary-container": "#f9ffec",
+            "primary-fixed-dim": "#cabeff",
+            "background": "#fef7ff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#536946",
+            "on-tertiary-fixed": "#0d2000",
+            "surface-dim": "#e2d5f2",
+            "on-background": "#20182d",
+            "surface-variant": "#ebddfb",
+            "on-secondary-fixed-variant": "#374c2c",
+            "error": "#ba1a1a",
+            "secondary-fixed": "#d1eabe",
+            "on-primary-fixed": "#1c0160",
+            "tertiary": "#3d6715",
+            "on-error": "#ffffff",
+            "on-primary": "#ffffff",
+            "outline": "#797582",
+            "surface-container-highest": "#ebddfb",
+            "tertiary-fixed-dim": "#a4d576",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#faf0ff",
+            "primary-fixed": "#e6deff",
+            "surface-container": "#f5eaff",
+            "secondary-container": "#cee8bb",
+            "inverse-on-surface": "#f7edff",
+            "outline-variant": "#c9c4d3",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": [
+              "Sora"
+            ],
+            "label-md": [
+              "DM Sans"
+            ],
+            "body-md": [
+              "DM Sans"
+            ],
+            "headline-sm": [
+              "Sora"
+            ],
+            "body-sm": [
+              "DM Sans"
+            ],
+            "label-sm": [
+              "DM Sans"
+            ],
+            "body-lg": [
+              "DM Sans"
+            ],
+            "headline-md": [
+              "Sora"
+            ],
+            "headline-lg-mobile": [
+              "Sora"
+            ],
+            "label-lg": [
+              "DM Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "500"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "500"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Top Navigation Shell -->
+<header class="sticky top-0 z-30 w-full bg-surface-container-low/95 backdrop-blur-md shadow-sm">
+<div class="flex flex-col md:flex-row justify-between items-center w-full max-w-7xl mx-auto px-4 md:px-8 py-4 gap-4">
+<!-- Left: Brand + Greeting -->
+<div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">cloud_lock</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-primary font-bold tracking-tight">Passcloud</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Personal</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Good evening, Spencer</p>
+</div>
+</div>
+</div>
+<!-- Center: Wide Search Pill -->
+<div class="w-full md:max-w-md lg:max-w-lg flex-1">
+<div class="relative flex items-center w-full">
+<span class="material-symbols-outlined absolute left-4 text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full pl-11 pr-16 py-2.5 rounded-full bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/70 font-body-md text-body-md border-0 ring-1 ring-outline-variant/60 focus:ring-2 focus:ring-primary shadow-sm transition-all" id="search-input" placeholder="Search or type a site…" type="text"/>
+<span class="absolute right-3 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">⌘K</span>
+</div>
+</div>
+<!-- Right: Segmented Control -->
+<nav aria-label="Vault views" class="flex items-center p-1 rounded-full bg-surface-container w-full md:w-auto justify-center">
+<button class="nav-tab px-4 py-1.5 rounded-full bg-surface-container-lowest text-primary font-label-lg text-label-lg font-bold shadow-sm transition-all duration-200 active:scale-95" data-nav="all">
+          All 128
+        </button>
+<button class="nav-tab px-4 py-1.5 rounded-full text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 active:scale-95" data-nav="favorites">
+          Favorites 12
+        </button>
+<button class="nav-tab px-4 py-1.5 rounded-full text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 active:scale-95" data-nav="recent">
+          Recent
+        </button>
+</nav>
+</div>
+<!-- Second Line: Tag Filter Pills + Stored Secrets Warning -->
+<div class="w-full max-w-7xl mx-auto px-4 md:px-8 pb-3.5 pt-0.5 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2 flex-wrap">
+<button class="tag-pill px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface shadow-sm transition-all active:scale-95" data-tag="work">
+          work
+        </button>
+<button class="tag-pill px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface shadow-sm transition-all active:scale-95" data-tag="finance">
+          finance
+        </button>
+<button class="tag-pill px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface shadow-sm transition-all active:scale-95" data-tag="social">
+          social
+        </button>
+<button class="tag-pill px-4 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface shadow-sm transition-all active:scale-95" data-tag="dev">
+          dev
+        </button>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-error-container/70 text-on-error-container font-label-lg text-label-lg hover:bg-error-container transition-all active:scale-95">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>3 stored secrets</span>
+</button>
+</div>
+</header>
+<!-- Main Content: 4-Column Visual Tile Gallery -->
+<main class="max-w-7xl mx-auto px-4 md:px-8 py-8 pb-28 md:mr-[44%] lg:mr-[40%]">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="tile-grid">
+<!-- Tile 1: GitHub (Selected) -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left ring-2 ring-primary shadow-md hover:shadow-lg transition-all duration-200 active:scale-95" data-fav="true" data-tags="dev work" onclick="openSheet('GitHub')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            G
+          </div>
+<span class="material-symbols-outlined text-primary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">GitHub</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer</p>
+</div>
+</button>
+<!-- Tile 2: Google -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="true" data-tags="work social" onclick="openSheet('Google')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            G
+          </div>
+<span class="material-symbols-outlined text-primary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Google</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">me@spencerthayer.com</p>
+</div>
+</button>
+<!-- Tile 3: Cloudflare -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="dev work" onclick="openSheet('Cloudflare')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            C
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Cloudflare</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer@thayer.family</p>
+</div>
+</button>
+<!-- Tile 4: Fastmail -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="social work" onclick="openSheet('Fastmail')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            F
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Fastmail</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer@fastmail.com</p>
+</div>
+</button>
+<!-- Tile 5: Chase Bank (Stored Secret Dot) -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="finance" onclick="openSheet('Chase Bank')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            C
+          </div>
+<span class="w-3 h-3 rounded-full bg-error ring-4 ring-error-container/60" title="Contains stored secret"></span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Chase Bank</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer.thayer</p>
+</div>
+</button>
+<!-- Tile 6: Figma -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="work dev" onclick="openSheet('Figma')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            F
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Figma</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer@studio.co</p>
+</div>
+</button>
+<!-- Tile 7: Stripe -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="finance work" onclick="openSheet('Stripe')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            S
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Stripe</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer@passcloud.app</p>
+</div>
+</button>
+<!-- Tile 8: AWS Console -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="dev work" onclick="openSheet('AWS Console')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            A
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">AWS Console</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">spencer-admin</p>
+</div>
+</button>
+<!-- Tile 9: Netflix -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="social" onclick="openSheet('Netflix')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-error-container text-on-error-container flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            N
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Netflix</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">family@thayer.home</p>
+</div>
+</button>
+<!-- Tile 10: Home Wi-Fi -->
+<button class="account-tile group relative aspect-square rounded-lg bg-surface-container-lowest p-6 flex flex-col justify-between text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 active:scale-95" data-fav="false" data-tags="social" onclick="openSheet('Home Wi-Fi')">
+<div class="flex items-start justify-between w-full">
+<div class="w-16 h-16 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-headline-md text-headline-md shadow-sm">
+            H
+          </div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Home Wi-Fi</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">Thayer_5G</p>
+</div>
+</button>
+</div>
+</main>
+<!-- Bottom-Left Floating Pill -->
+<div class="fixed bottom-6 left-6 flex items-center gap-3 px-4 py-2.5 rounded-full bg-surface-container-lowest/95 backdrop-blur-md shadow-lg ring-1 ring-outline-variant/40 z-50">
+<div class="flex items-center gap-2 text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-tertiary text-[18px]">sync</span>
+<span>Synced via git · 2 min ago</span>
+</div>
+<div class="w-px h-4 bg-outline-variant/60"></div>
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-primary font-label-lg text-label-lg hover:bg-surface-container-high transition-all active:scale-95">
+<span class="material-symbols-outlined text-[16px]">lock</span>
+<span>Lock ⌘L</span>
+</button>
+</div>
+<!-- Dimmed Scrim -->
+<div class="fixed inset-0 z-40 bg-on-surface/20 transition-opacity duration-300" id="sheet-scrim" onclick="closeSheet()"></div>
+<!-- Slide-Over Sheet (40% width on desktop) -->
+<aside aria-label="Account details" class="fixed top-0 right-0 z-50 h-full w-full md:w-[44%] lg:w-[40%] bg-surface shadow-2xl flex flex-col justify-between overflow-y-auto no-scrollbar transition-transform duration-300" id="detail-sheet">
+<div class="p-6 md:p-8 space-y-6">
+<!-- Sheet Top Bar / Close -->
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-md text-headline-md shadow-sm shrink-0">
+            G
+          </div>
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">GitHub</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">github.com</p>
+<div class="flex items-center gap-2 mt-2">
+<span class="px-3 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md">dev</span>
+<span class="px-3 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md">work</span>
+</div>
+</div>
+</div>
+<button aria-label="Close details" class="p-2 rounded-full bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all active:scale-95" onclick="closeSheet()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Stacked Friendly Cards -->
+<div class="space-y-4">
+<!-- Username Card -->
+<div class="rounded-lg bg-surface-container-lowest p-5 shadow-sm flex items-center justify-between gap-4">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant">Username</p>
+<p class="font-body-lg text-body-lg text-on-surface font-medium mt-0.5">spencer</p>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-all active:scale-95 shrink-0" onclick="copyValue(this, 'spencer', 'Copy ⌘C')">
+            Copy ⌘C
+          </button>
+</div>
+<!-- Password Card -->
+<div class="rounded-lg bg-surface-container-lowest p-5 shadow-sm space-y-4">
+<div class="flex items-start justify-between gap-4">
+<div>
+<div class="flex items-center gap-2">
+<p class="font-label-md text-label-md text-on-surface-variant">Password</p>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">verified</span>
+                  Derived
+                </span>
+</div>
+<p class="font-headline-sm text-headline-sm text-on-surface tracking-wider mt-1" id="password-display">••••••••••••••••</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">16 chars · a–Z 0–9 !@# · counter 1</p>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-all active:scale-95 shrink-0" onclick="copyValue(this, 'k9#Px!7vQ2mL@4zR', 'Copy')">
+              Copy
+            </button>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all active:scale-95" id="reveal-btn" onclick="togglePassword()">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span>Reveal</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all active:scale-95">
+<span class="material-symbols-outlined text-[16px]">text_fields</span>
+<span>Large type</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-all active:scale-95">
+<span class="material-symbols-outlined text-[16px]">refresh</span>
+<span>Rotate</span>
+</button>
+</div>
+</div>
+<!-- One-Time Code Card -->
+<div class="rounded-lg bg-surface-container-lowest p-5 shadow-sm space-y-3">
+<div class="flex items-start justify-between gap-4">
+<div>
+<div class="flex items-center gap-2">
+<p class="font-label-md text-label-md text-on-surface-variant">One-time code</p>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  Stored secret
+                </span>
+</div>
+<div class="flex items-center gap-3 mt-1.5">
+<p class="font-headline-md text-headline-md text-on-surface tracking-widest">482 913</p>
+<!-- Circular Countdown Indicator -->
+<div class="relative w-7 h-7 flex items-center justify-center" title="22s remaining">
+<svg class="w-7 h-7 -rotate-90" viewbox="0 0 28 28">
+<circle class="text-surface-container-high" cx="14" cy="14" fill="none" r="11" stroke="currentColor" stroke-width="3"></circle>
+<circle class="text-primary" cx="14" cy="14" fill="none" r="11" stroke="currentColor" stroke-dasharray="69.1" stroke-dashoffset="20" stroke-linecap="round" stroke-width="3"></circle>
+</svg>
+<span class="absolute font-label-sm text-[9px] text-on-surface-variant">22</span>
+</div>
+</div>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-lg text-label-lg hover:bg-primary-fixed-dim transition-all active:scale-95 shrink-0" onclick="copyValue(this, '482913', 'Copy')">
+              Copy
+            </button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Stored encrypted in the vault, not derived</p>
+</div>
+<!-- Notes Card -->
+<div class="rounded-lg bg-surface-container-lowest p-5 shadow-sm">
+<p class="font-label-md text-label-md text-on-surface-variant">Notes</p>
+<p class="font-body-md text-body-md text-on-surface mt-1">Recovery codes printed, in safe</p>
+</div>
+</div>
+<!-- Subtle Footer Text -->
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center pt-2">
+        Changed 3 days ago · 2 previous versions
+      </p>
+</div>
+<!-- Bottom Action -->
+<div class="p-6 md:p-8 pt-4 bg-surface-container-low/80 backdrop-blur-sm">
+<button class="w-full py-3.5 px-6 rounded-full bg-secondary-container text-on-secondary-container font-label-lg text-label-lg font-bold hover:bg-secondary-fixed-dim transition-all active:scale-95 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">autorenew</span>
+<span>Rotate password</span>
+</button>
+</div>
+</aside>
+<script>
+    let isRevealed = false;
+    function togglePassword() {
+      const display = document.getElementById('password-display');
+      const btn = document.getElementById('reveal-btn');
+      isRevealed = !isRevealed;
+      if (isRevealed) {
+        display.textContent = 'k9#Px!7vQ2mL@4zR';
+        btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">visibility_off</span><span>Hide</span>';
+      } else {
+        display.textContent = '••••••••••••••••';
+        btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">visibility</span><span>Reveal</span>';
+      }
+    }
+
+    function copyValue(button, text, originalLabel) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      button.textContent = 'Copied!';
+      setTimeout(() => {
+        button.textContent = originalLabel;
+      }, 1500);
+    }
+
+    function closeSheet() {
+      document.getElementById('detail-sheet').classList.add('translate-x-full');
+      document.getElementById('sheet-scrim').classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    function openSheet(name) {
+      document.getElementById('detail-sheet').classList.remove('translate-x-full');
+      document.getElementById('sheet-scrim').classList.remove('opacity-0', 'pointer-events-none');
+    }
+
+    // Search filter
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll('.account-tile').forEach(tile => {
+        const text = tile.innerText.toLowerCase();
+        tile.style.display = text.includes(q) ? 'flex' : 'none';
+      });
+    });
+
+    // Keyboard shortcut Cmd+K
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+      }
+      if (e.key === 'Escape') {
+        closeSheet();
+      }
+    });
+  </script>
+</body></html>

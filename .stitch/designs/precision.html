@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;font-size:13px;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-error-container":"#ff97a3","on-surface-variant":"#aaabb3","inverse-on-surface":"#545558","secondary-fixed-dim":"#d3d2eb","outline":"#74757c","on-primary-fixed-variant":"#4d4f74","secondary-container":"#393a4d","surface-tint":"#c2c3ee","tertiary-container":"#f5cdfa","on-primary-fixed":"#313356","on-secondary-fixed-variant":"#595a6f","tertiary":"#fddfff","surface-container-high":"#1e1f25","background":"#0d0e11","tertiary-dim":"#e6c0eb","tertiary-fixed":"#f5cdfa","surface-container":"#18191e","primary-fixed":"#d0d1fd","tertiary-fixed-dim":"#e6c0eb","on-secondary-container":"#bebdd5","secondary-dim":"#b7b7cf","error-dim":"#c44b5f","on-tertiary":"#694a6f","secondary-fixed":"#e1e0f9","on-primary":"#3b3d61","surface":"#0d0e11","surface-container-lowest":"#000000","error-container":"#871c34","surface-dim":"#0d0e11","on-background":"#e4e5ed","on-tertiary-fixed":"#4c2f52","on-secondary":"#3e3f52","on-secondary-fixed":"#3d3e51","surface-container-highest":"#23262c","primary-container":"#4d4f74","primary-dim":"#b4b5e0","on-tertiary-container":"#604266","primary-fixed-dim":"#c2c3ee","on-primary-container":"#e1e0ff","outline-variant":"#46484e","inverse-surface":"#faf8fd","primary":"#c2c3ee","on-tertiary-fixed-variant":"#6a4b70","secondary":"#c5c4dd","inverse-primary":"#5a5c82","error":"#f97386","surface-variant":"#23262c","surface-container-low":"#121317","on-error":"#490013","surface-bright":"#2a2c32","on-surface":"#e4e5ed"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Geist"],"display":["Geist"],"body":["Geist"],"label":["Geist"]},"fontSize":{}}}};</script></head><body class="bg-surface font-body text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-60 bg-surface-container-low border-r border-outline-variant z-50 flex flex-col justify-between"><div class="flex flex-col overflow-y-auto"><div class="h-14 px-4 flex items-center gap-2.5 border-b border-outline-variant shrink-0"><div class="w-6 h-6 rounded bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[16px]">shield_lock</span></div><span class="font-headline font-semibold text-sm tracking-tight text-on-surface">Passcloud</span></div><div class="px-3 pt-3 pb-2"><button class="w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" type="button"><span class="flex items-center gap-2 font-medium"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">folder_managed</span>Personal</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">unfold_more</span></button></div><nav class="px-2 py-2 flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary-container font-medium rounded"><a aria-current="page" class="flex items-center justify-between px-2.5 py-1.5 transition-colors bg-primary-container text-on-primary-container font-medium rounded" data-path="all-items" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">inbox</span>All items</span><span class="text-[11px] font-mono text-on-surface-variant">128</span></a><a class="flex items-center justify-between px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="favorites" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">star</span>Favorites</span><span class="text-[11px] font-mono text-on-surface-variant">12</span></a><a class="flex items-center justify-between px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="recently-used" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">history</span>Recently used</span></a><div class="mt-4 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">Tags</div><a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="tag-work" href="#"><span class="material-symbols-outlined text-[16px]">tag</span>work</a><a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="tag-finance" href="#"><span class="material-symbols-outlined text-[16px]">tag</span>finance</a><a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="tag-social" href="#"><span class="material-symbols-outlined text-[16px]">tag</span>social</a><a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="tag-dev" href="#"><span class="material-symbols-outlined text-[16px]">tag</span>dev</a><div class="mt-4 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">Smart lists</div><a class="flex items-center justify-between px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="stored-secrets" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-error">warning</span>Stored secrets</span><span class="text-[11px] font-mono text-error">3</span></a><a class="flex items-center justify-between px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="rotation-due" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">autorenew</span>Rotation due</span><span class="text-[11px] font-mono text-on-surface-variant">5</span></a><a class="flex items-center justify-between px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="weak-recipes" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">password</span>Weak recipes</span><span class="text-[11px] font-mono text-on-surface-variant">2</span></a></nav></div><div class="p-3 border-t border-outline-variant flex flex-col gap-2.5 bg-surface-container-low"><div class="flex items-center gap-1.5 text-[11px] text-on-surface-variant px-1"><span class="material-symbols-outlined text-[14px]">sync</span><span>Synced via git · 2 min ago</span></div><a class="w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-[13px]" data-path="lock" href="#"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">lock</span>Lock</span><kbd class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant">⌘L</kbd></a></div></aside><div class="pl-60"><header class="fixed top-0 left-60 right-0 h-14 bg-surface/80 backdrop-blur-xl border-b border-outline-variant z-40 px-8 flex items-center justify-end gap-4"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></header><main class="relative pt-14 w-full px-8 bg-surface"><div class="flex flex-col w-full">
+<div class="flex w-[calc(100%+4rem)] -mx-8 h-[calc(100vh-3.5rem)] overflow-hidden bg-surface text-on-surface text-[13px]">
+<!-- 1. ITEM LIST COLUMN (340px wide) -->
+<section aria-label="Vault items" class="w-[340px] shrink-0 flex flex-col border-r border-outline-variant bg-surface-container-low">
+<!-- Search & Sort Header -->
+<div class="p-3 border-b border-outline-variant flex flex-col gap-2.5 shrink-0">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 pointer-events-none">search</span>
+<input class="w-full bg-surface-container border border-outline-variant rounded pl-8 pr-11 py-1.5 text-[13px] text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" id="vault-search" placeholder="Search or type a site…" type="text"/>
+<kbd class="absolute right-2 text-[11px] font-mono px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant pointer-events-none">⌘K</kbd>
+</div>
+<div class="flex items-center justify-between px-0.5">
+<button class="flex items-center gap-1 text-[12px] text-on-surface-variant hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded px-1 py-0.5" type="button">
+<span>Recently used</span>
+<span class="material-symbols-outlined text-[15px]">expand_more</span>
+</button>
+<span class="text-[11px] font-mono text-on-surface-variant">10 items</span>
+</div>
+</div>
+<!-- Compact Item Rows -->
+<div aria-label="Credentials" class="flex-1 overflow-y-auto p-1.5 flex flex-col gap-0.5" id="vault-list" role="listbox">
+<!-- 1. GitHub (SELECTED) -->
+<button aria-selected="true" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left bg-primary-container/35 border border-primary/40 text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="github" role="option" type="button">
+<div class="w-7 h-7 rounded bg-primary-container text-on-primary-container flex items-center justify-center font-semibold text-[12px] shrink-0">G</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">GitHub</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">spencer</div>
+</div>
+</button>
+<!-- 2. Google (with favorite star) -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="google" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">G</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Google</span>
+<span class="material-symbols-outlined text-[14px] text-primary shrink-0" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">me@spencerthayer.com</div>
+</div>
+</button>
+<!-- 3. Cloudflare -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="cloudflare" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">C</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Cloudflare</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">spencer@…</div>
+</div>
+</button>
+<!-- 4. Fastmail -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="fastmail" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">F</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Fastmail</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">spencer@fastmail.com</div>
+</div>
+</button>
+<!-- 5. Chase Bank (with stored-secret dot) -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="chase" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">C</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Chase Bank</span>
+<span class="w-2 h-2 rounded-full bg-error shrink-0" title="Stored secret"></span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">spencer.thayer</div>
+</div>
+</button>
+<!-- 6. Figma -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="figma" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">F</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Figma</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">spencer@acme.io</div>
+</div>
+</button>
+<!-- 7. Stripe -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="stripe" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">S</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Stripe</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">billing@acme.io</div>
+</div>
+</button>
+<!-- 8. AWS Console -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="aws" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">A</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">AWS Console</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">root-admin</div>
+</div>
+</button>
+<!-- 9. Netflix -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="netflix" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">N</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Netflix</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">family@spencerthayer.com</div>
+</div>
+</button>
+<!-- 10. Home Wi-Fi -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-3 px-2.5 py-2 rounded text-left border border-transparent hover:bg-surface-container-high text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-item="wifi" role="option" type="button">
+<div class="w-7 h-7 rounded bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-semibold text-[12px] shrink-0">H</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="font-medium text-on-surface truncate">Home Wi-Fi</span>
+</div>
+<div class="text-[12px] text-on-surface-variant truncate">Thayer-5G</div>
+</div>
+</button>
+</div>
+</section>
+<!-- 2. DETAIL PANE (flex-1) -->
+<section aria-label="Item details" class="flex-1 min-w-0 flex flex-col bg-surface overflow-y-auto">
+<div class="max-w-3xl w-full px-8 py-7 flex flex-col">
+<!-- Header -->
+<div class="flex items-start justify-between gap-4 pb-6 border-b border-outline-variant">
+<div class="flex items-center gap-4 min-w-0">
+<div class="w-12 h-12 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center font-semibold text-lg shrink-0" id="detail-avatar">G</div>
+<div class="min-w-0">
+<div class="flex items-center gap-2.5">
+<h1 class="text-lg font-semibold text-on-surface tracking-tight truncate" id="detail-title">GitHub</h1>
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant text-[11px] font-medium">dev</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant text-[11px] font-medium">work</span>
+</div>
+</div>
+<a class="inline-flex items-center gap-1 text-[13px] text-on-surface-variant hover:text-primary transition-colors mt-0.5" href="#" id="detail-site">
+<span>github.com</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</a>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button aria-label="Toggle favorite" class="p-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" id="fav-toggle" type="button">
+<span class="material-symbols-outlined text-[18px]" id="fav-icon">star</span>
+</button>
+<button class="px-3 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors text-[13px] font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" type="button">
+              Edit
+            </button>
+</div>
+</div>
+<!-- Field Rows -->
+<div class="flex flex-col">
+<!-- Username -->
+<div class="py-4 border-b border-outline-variant flex items-center justify-between gap-4">
+<div class="min-w-0">
+<div class="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant mb-1">Username</div>
+<div class="text-[13px] text-on-surface font-medium select-all" id="detail-username">spencer</div>
+</div>
+<button class="copy-btn flex items-center gap-2 px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0" data-copy="spencer" type="button">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<kbd class="text-[11px] font-mono text-on-surface-variant">⇧⌘C</kbd>
+</button>
+</div>
+<!-- Password -->
+<div class="py-4 border-b border-outline-variant flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-4">
+<div class="min-w-0">
+<div class="flex items-center gap-2 mb-1">
+<span class="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">Password</span>
+<span class="px-1.5 py-0.5 rounded bg-primary-container/40 text-primary text-[10px] font-medium tracking-wide uppercase">Derived</span>
+</div>
+<div class="font-mono text-[14px] text-on-surface tracking-wider select-all" id="detail-password">••••••••••••••••</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button aria-label="Reveal password" class="p-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" id="reveal-btn" type="button">
+<span class="material-symbols-outlined text-[16px]" id="reveal-icon">visibility</span>
+</button>
+<button aria-label="Large type" class="p-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" type="button">
+<span class="material-symbols-outlined text-[16px]">zoom_in</span>
+</button>
+<button class="copy-btn flex items-center gap-2 px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary" data-copy="xK9#mP2$vL8@nQ4!" type="button">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<kbd class="text-[11px] font-mono text-on-surface-variant">⌘C</kbd>
+</button>
+</div>
+</div>
+<div class="flex items-center justify-between text-[12px] text-on-surface-variant">
+<span class="font-mono">16 chars · a–Z 0–9 !@# · counter 1</span>
+<button class="text-primary hover:underline font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded px-1" type="button">Rotate</button>
+</div>
+</div>
+<!-- One-time code -->
+<div class="py-4 border-b border-outline-variant flex flex-col gap-2">
+<div class="flex items-center justify-between gap-4">
+<div class="min-w-0">
+<div class="flex items-center gap-2 mb-1">
+<span class="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">One-time code</span>
+<span class="px-1.5 py-0.5 rounded bg-error-container/50 text-on-error-container text-[10px] font-medium tracking-wide uppercase">Stored secret</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-mono text-[18px] font-semibold text-on-surface tracking-widest select-all" id="otp-code">482 913</span>
+<svg aria-hidden="true" class="w-4 h-4 -rotate-90 text-primary" viewbox="0 0 20 20">
+<circle cx="10" cy="10" fill="none" r="8" stroke="currentColor" stroke-opacity="0.2" stroke-width="2.5"></circle>
+<circle cx="10" cy="10" fill="none" id="otp-ring" r="8" stroke="currentColor" stroke-dasharray="50.26" stroke-dashoffset="15" stroke-linecap="round" stroke-width="2.5"></circle>
+</svg>
+</div>
+</div>
+<button class="copy-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0" data-copy="482913" type="button">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<span class="text-[12px]">Copy</span>
+</button>
+</div>
+<p class="text-[12px] text-on-surface-variant">Stored encrypted in the vault, not derived</p>
+</div>
+<!-- Notes -->
+<div class="py-4 border-b border-outline-variant">
+<div class="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant mb-1">Notes</div>
+<div class="text-[13px] text-on-surface">Recovery codes printed, in safe</div>
+</div>
+</div>
+<!-- Footer Meta -->
+<div class="pt-5 text-[12px] text-on-surface-variant">
+          Changed 3 days ago · 2 previous versions
+        </div>
+</div>
+</section>
+</div>
+<!-- 3. TOAST (bottom right) -->
+<div aria-live="polite" class="fixed bottom-5 right-6 z-50 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface-container-highest border border-outline-variant text-on-surface shadow-xl text-[12px] font-medium transition-opacity duration-200" id="vault-toast" role="status">
+<span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+<span>Copied · clears in 30s</span>
+</div>
+</div>
+<script>
+  (function () {
+    const searchInput = document.getElementById('vault-search');
+    const rows = document.querySelectorAll('.vault-row');
+    const revealBtn = document.getElementById('reveal-btn');
+    const revealIcon = document.getElementById('reveal-icon');
+    const passwordEl = document.getElementById('detail-password');
+    const favToggle = document.getElementById('fav-toggle');
+    const favIcon = document.getElementById('fav-icon');
+    const toast = document.getElementById('vault-toast');
+    const otpRing = document.getElementById('otp-ring');
+
+    let isRevealed = false;
+    let isFav = false;
+    let toastTimer = null;
+
+    function showToast() {
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-copy');
+        if (navigator.clipboard && val) {
+          navigator.clipboard.writeText(val).catch(() => {});
+        }
+        showToast();
+      });
+    });
+
+    if (revealBtn) {
+      revealBtn.addEventListener('click', () => {
+        isRevealed = !isRevealed;
+        passwordEl.textContent = isRevealed ? 'xK9#mP2$vL8@nQ4!' : '••••••••••••••••';
+        revealIcon.textContent = isRevealed ? 'visibility_off' : 'visibility';
+      });
+    }
+
+    if (favToggle) {
+      favToggle.addEventListener('click', () => {
+        isFav = !isFav;
+        favIcon.style.fontVariationSettings = isFav ? "'FILL' 1" : "'FILL' 0";
+        favIcon.classList.toggle('text-primary', isFav);
+      });
+    }
+
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        rows.forEach((r) => {
+          r.setAttribute('aria-selected', 'false');
+          r.classList.remove('bg-primary-container/35', 'border-primary/40');
+          r.classList.add('border-transparent', 'hover:bg-surface-container-high');
+        });
+        row.setAttribute('aria-selected', 'true');
+        row.classList.add('bg-primary-container/35', 'border-primary/40');
+        row.classList.remove('border-transparent', 'hover:bg-surface-container-high');
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInput?.focus();
+      }
+    });
+
+    // Subtle OTP countdown ring animation
+    let seconds = 21;
+    const circumference = 50.26;
+    setInterval(() => {
+      seconds = seconds <= 1 ? 30 : seconds - 1;
+      const offset = circumference * (1 - seconds / 30);
+      if (otpRing) {
+        otpRing.style.strokeDashoffset = offset.toFixed(2);
+      }
+    }, 1000);
+  })();
+</script></main></div></body></html>

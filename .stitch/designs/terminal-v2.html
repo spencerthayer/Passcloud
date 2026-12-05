@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PASSCLOUD — Terminal Password Database</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed-dim": "#c7c6c6",
+            "surface-dim": "#121414",
+            "surface-container": "#1f2020",
+            "on-error": "#690005",
+            "on-tertiary-fixed-variant": "#464747",
+            "secondary-fixed": "#e3e2e2",
+            "inverse-primary": "#5e5e5e",
+            "tertiary-fixed": "#e3e2e2",
+            "tertiary-container": "#919090",
+            "inverse-surface": "#e3e2e2",
+            "surface-container-high": "#292a2a",
+            "surface-bright": "#393939",
+            "on-surface": "#e3e2e2",
+            "surface-container-low": "#1b1c1c",
+            "tertiary-fixed-dim": "#c7c6c6",
+            "on-secondary-fixed-variant": "#464747",
+            "tertiary": "#c7c6c6",
+            "on-primary-container": "#292a2a",
+            "surface-variant": "#343535",
+            "secondary": "#c7c6c6",
+            "primary-fixed": "#e3e2e2",
+            "surface-container-lowest": "#0d0e0f",
+            "secondary-fixed-dim": "#c7c6c6",
+            "on-tertiary": "#303031",
+            "on-tertiary-container": "#292a2a",
+            "error-container": "#93000a",
+            "outline-variant": "#444748",
+            "outline": "#8e9192",
+            "inverse-on-surface": "#303031",
+            "on-secondary": "#303031",
+            "surface": "#121414",
+            "on-background": "#e3e2e2",
+            "on-surface-variant": "#c4c7c7",
+            "secondary-container": "#464747",
+            "on-primary-fixed": "#1b1c1c",
+            "on-secondary-fixed": "#1b1c1c",
+            "surface-container-highest": "#343535",
+            "on-error-container": "#ffdad6",
+            "background": "#121414",
+            "on-primary": "#303031",
+            "on-tertiary-fixed": "#1b1c1c",
+            "surface-tint": "#c7c6c6",
+            "on-primary-fixed-variant": "#464747",
+            "primary": "#c7c6c6",
+            "error": "#ffb4ab",
+            "primary-container": "#919090",
+            "on-secondary-container": "#b6b5b5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Space Grotesk"],
+            "headline-sm": ["Space Grotesk"],
+            "body-sm": ["Space Grotesk"],
+            "label-md": ["Space Grotesk"],
+            "body-md": ["Space Grotesk"],
+            "headline-lg": ["Space Grotesk"],
+            "headline-lg-mobile": ["Space Grotesk"],
+            "label-lg": ["Space Grotesk"],
+            "label-sm": ["Space Grotesk"],
+            "body-lg": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .tui-cursor {
+      animation: blink 1.1s step-end infinite;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121414;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #343535;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #444748;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md h-screen w-screen overflow-hidden flex flex-col select-none">
+<!-- 1. TOP BAR & TERMINAL TAB STRIP -->
+<header class="shrink-0 bg-surface-container border-b border-outline-variant">
+<!-- Top Status / Utility Bar -->
+<div class="flex items-center justify-between px-4 py-2 gap-4">
+<div class="flex items-center gap-4 min-w-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">terminal</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">PASSCLOUD</span>
+</div>
+<span class="text-outline-variant">|</span>
+<div class="flex items-center gap-2 font-label-md text-label-md">
+<span class="text-on-surface-variant">Vault:</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant text-on-surface">Personal</span>
+</div>
+<span class="text-outline-variant hidden sm:inline">|</span>
+<div class="hidden sm:flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
+<span>Synced via git · 2 min ago</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<!-- Inline Search Input -->
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 pointer-events-none">search</span>
+<input class="bg-surface-container-lowest border border-outline-variant rounded-lg pl-8 pr-12 py-1 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-0 w-64 transition-colors duration-150" id="search-input" placeholder="Search or type a site…" type="text"/>
+<kbd class="absolute right-2 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label-sm text-label-sm text-on-surface-variant pointer-events-none">⌘K</kbd>
+</div>
+<!-- Lock Action -->
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high hover:text-on-surface text-on-surface-variant font-label-md text-label-md transition-colors duration-150" id="lock-btn" type="button">
+<span class="material-symbols-outlined text-[15px]">lock</span>
+<span>Lock</span>
+<span class="text-outline-variant ml-0.5">(⌘L)</span>
+</button>
+</div>
+</div>
+<!-- Terminal-Style Tab Strip of Saved Views -->
+<nav aria-label="Saved views" class="flex items-center gap-1 px-4 py-1.5 bg-surface-container-low border-t border-outline-variant overflow-x-auto">
+<button class="view-tab px-2.5 py-1 rounded bg-surface-container-highest text-on-surface border border-outline font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="All 128" type="button">
+        All <span class="text-on-surface-variant ml-1 tabular-nums">128</span>
+</button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="Favorites 12" type="button">
+        Favorites <span class="text-outline ml-1 tabular-nums">12</span>
+</button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="Recent" type="button">
+        Recent
+      </button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="#work" type="button">
+        #work
+      </button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="#finance" type="button">
+        #finance
+      </button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="#social" type="button">
+        #social
+      </button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="#dev" type="button">
+        #dev
+      </button>
+<button class="view-tab px-2.5 py-1 rounded text-error hover:bg-error-container hover:text-on-error-container font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="Stored 3" type="button">
+        ⚠ Stored <span class="ml-1 tabular-nums">3</span>
+</button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="Rotation 5" type="button">
+        Rotation <span class="text-outline ml-1 tabular-nums">5</span>
+</button>
+<button class="view-tab px-2.5 py-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md whitespace-nowrap transition-colors duration-150" data-view="Weak 2" type="button">
+        Weak <span class="text-outline ml-1 tabular-nums">2</span>
+</button>
+</nav>
+</header>
+<!-- MAIN WORKSPACE: UPPER 60% TABLE + LOWER 40% SPLIT -->
+<main class="flex-1 min-h-0 flex flex-col">
+<!-- 2. UPPER 60% — FULL-WIDTH SPREADSHEET-DENSE DATA TABLE -->
+<section class="h-[60%] min-h-0 bg-surface flex flex-col border-b border-outline-variant">
+<div class="flex-1 overflow-auto">
+<table class="w-full border-collapse text-left tabular-nums">
+<thead class="sticky top-0 z-10 bg-surface-container border-b border-outline-variant font-label-md text-label-md text-on-surface-variant">
+<tr>
+<th class="w-12 px-3 py-2 border-r border-outline-variant text-right">#</th>
+<th class="px-3 py-2 border-r border-outline-variant cursor-pointer hover:text-on-surface">
+<div class="flex items-center justify-between gap-2">
+<span>Site</span>
+<span class="text-primary">▲</span>
+</div>
+</th>
+<th class="px-3 py-2 border-r border-outline-variant cursor-pointer hover:text-on-surface">
+<div class="flex items-center justify-between gap-2">
+<span>Login</span>
+<span class="text-outline-variant">↕</span>
+</div>
+</th>
+<th class="px-3 py-2 border-r border-outline-variant cursor-pointer hover:text-on-surface">
+<div class="flex items-center justify-between gap-2">
+<span>Kind</span>
+<span class="text-outline-variant">↕</span>
+</div>
+</th>
+<th class="px-3 py-2 border-r border-outline-variant cursor-pointer hover:text-on-surface">
+<div class="flex items-center justify-between gap-2">
+<span>Recipe</span>
+<span class="text-outline-variant">↕</span>
+</div>
+</th>
+<th class="px-3 py-2 border-r border-outline-variant text-right cursor-pointer hover:text-on-surface">
+<div class="flex items-center justify-end gap-2">
+<span>Counter</span>
+<span class="text-outline-variant">↕</span>
+</div>
+</th>
+<th class="px-3 py-2 border-r border-outline-variant cursor-pointer hover:text-on-surface">
+<div class="flex items-center justify-between gap-2">
+<span>Tags</span>
+<span class="text-outline-variant">↕</span>
+</div>
+</th>
+<th class="px-3 py-2 cursor-pointer hover:text-on-surface text-right">
+<div class="flex items-center justify-end gap-2">
+<span>Changed</span>
+<span class="text-outline-variant">↕</span>
+</div>
+</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant font-body-sm text-body-sm" id="vault-table-body">
+<tr class="vault-row bg-surface-container-high text-on-surface cursor-pointer" data-row="01">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-primary font-label-md">01</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg text-on-surface">GitHub <span class="text-on-surface-variant font-body-sm">(github.com)</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container-highest border border-outline-variant font-label-sm text-label-sm text-on-surface">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">16c · a–Z 0–9 !@#</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">1</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">dev, work</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">3d ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="02">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">02</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Google</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">me@spencerthayer.com</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">20c · a–Z 0–9 !@#</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">1</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">work, dev</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">14d ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="03">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">03</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Cloudflare</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer@spencerthayer.com</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">24c · a–Z 0–9 !@#</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">2</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">dev, work</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">1mo ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="04">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">04</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Fastmail</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer@fastmail.com</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">16c · a–Z 0–9</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">1</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">work, social</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">2mo ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="05">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">05</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Chase Bank</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer.thayer</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm">⚠ Stored</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-outline">—</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-outline">—</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">finance</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">5d ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="06">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">06</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Figma</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer@studio.io</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">16c · a–Z 0–9 !@#</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">1</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">work, dev</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">3w ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="07">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">07</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Stripe</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer@acme.dev</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">20c · a–Z 0–9 !@#</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">3</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">work, finance</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">2w ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="08">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">08</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">AWS Console</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">admin-spencer</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">24c · a–Z 0–9 !@#</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">1</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">dev, work</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">4d ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="09">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">09</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Netflix</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">spencer@home.net</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">Derived</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">12c · a–Z 0–9</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right">1</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-on-surface-variant">social</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">6mo ago</td>
+</tr>
+<tr class="vault-row hover:bg-surface-container-low text-on-surface cursor-pointer transition-colors duration-150" data-row="10">
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-on-surface-variant">10</td>
+<td class="px-3 py-1.5 border-r border-outline-variant font-label-lg">Home Wi-Fi</td>
+<td class="px-3 py-1.5 border-r border-outline-variant">SSID: Passcloud_5G</td>
+<td class="px-3 py-1.5 border-r border-outline-variant"><span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm">⚠ Stored</span></td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-outline">—</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-right text-outline">—</td>
+<td class="px-3 py-1.5 border-r border-outline-variant text-outline">—</td>
+<td class="px-3 py-1.5 text-right text-on-surface-variant">8mo ago</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- 3. LOWER 40% — HORIZONTAL SPLIT (LEFT: RECORD INSPECTOR, RIGHT: SCROLLBACK LOG) -->
+<section class="h-[40%] min-h-0 grid grid-cols-12 bg-surface-container-low">
+<!-- Left Pane: Record Inspector (7 cols) -->
+<div class="col-span-7 border-r border-outline-variant flex flex-col min-h-0">
+<div class="px-4 py-2 bg-surface-container border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-primary">[RECORD INSPECTOR]</span>
+<span class="font-label-lg text-label-lg text-on-surface" id="inspector-title">github.com</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+<span>tags:</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant">dev</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant">work</span>
+</div>
+</div>
+<div class="p-4 overflow-y-auto space-y-2.5 font-body-sm text-body-sm">
+<div class="grid grid-cols-[100px_1fr] items-baseline gap-2">
+<span class="text-on-surface-variant font-label-md">username:</span>
+<span class="text-on-surface" id="inspector-username">spencer</span>
+</div>
+<div class="grid grid-cols-[100px_1fr] items-center gap-2">
+<span class="text-on-surface-variant font-label-md">password:</span>
+<div class="flex flex-wrap items-center gap-2">
+<span class="text-on-surface tracking-widest" id="inspector-password">••••••••••••••••</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label-sm text-label-sm text-on-surface">[Derived]</span>
+<span class="text-on-surface-variant">(16 chars · a–Z 0–9 !@# · counter 1)</span>
+<div class="flex items-center gap-1 ml-1">
+<button class="px-2 py-0.5 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors duration-150" id="btn-reveal" type="button">reveal</button>
+<button class="px-2 py-0.5 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors duration-150" id="btn-copy" type="button">copy</button>
+<button class="px-2 py-0.5 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors duration-150" type="button">large type</button>
+<button class="px-2 py-0.5 rounded bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors duration-150" type="button">rotate</button>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-[100px_1fr] items-baseline gap-2">
+<span class="text-on-surface-variant font-label-md">otp:</span>
+<div class="flex flex-wrap items-center gap-2">
+<span class="text-on-surface font-label-lg tabular-nums">482 913</span>
+<span class="text-on-surface-variant tabular-nums">(19s countdown)</span>
+<span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm">[⚠ Stored secret]</span>
+<span class="text-on-surface-variant">— "Stored encrypted in the vault, not derived"</span>
+</div>
+</div>
+<div class="grid grid-cols-[100px_1fr] items-baseline gap-2">
+<span class="text-on-surface-variant font-label-md">notes:</span>
+<span class="text-on-surface">Recovery codes printed, in safe</span>
+</div>
+<div class="grid grid-cols-[100px_1fr] items-baseline gap-2">
+<span class="text-on-surface-variant font-label-md">meta:</span>
+<span class="text-on-surface-variant">Changed 3 days ago · 2 previous versions</span>
+</div>
+</div>
+</div>
+<!-- Right Pane: Scrollback Log (5 cols) -->
+<div class="col-span-5 flex flex-col min-h-0 bg-surface-container-lowest">
+<div class="px-4 py-2 bg-surface-container border-b border-outline-variant flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary">[SCROLLBACK LOG]</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">session: #049a</span>
+</div>
+<div class="p-4 overflow-y-auto space-y-1.5 font-body-sm text-body-sm tabular-nums" id="scrollback-log">
+<div class="flex items-start gap-2">
+<span class="text-outline shrink-0">14:22:08</span>
+<span class="text-primary shrink-0">[ok]</span>
+<span class="text-on-surface">copy github.password → clipboard, clears in 30s</span>
+</div>
+<div class="flex items-start gap-2">
+<span class="text-outline shrink-0">14:20:41</span>
+<span class="text-primary shrink-0">[sync]</span>
+<span class="text-on-surface-variant">sync pull ok · Synced via git · 2 min ago</span>
+</div>
+<div class="flex items-start gap-2">
+<span class="text-outline shrink-0">14:19:55</span>
+<span class="text-on-surface-variant shrink-0">[nav]</span>
+<span class="text-on-surface-variant">select github.com (row 01)</span>
+</div>
+<div class="flex items-start gap-2">
+<span class="text-outline shrink-0">14:19:12</span>
+<span class="text-on-surface-variant shrink-0">[view]</span>
+<span class="text-on-surface-variant">filter view: All (128 items)</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- 4. VERY BOTTOM — COMMAND LINE -->
+<footer class="shrink-0 bg-surface-container border-t border-outline-variant px-4 py-2 flex items-center justify-between gap-4">
+<div class="flex items-center gap-2 flex-1 min-w-0 font-body-md text-body-md">
+<span class="text-primary font-label-lg shrink-0">passcloud:personal&gt;</span>
+<div class="flex items-center min-w-0">
+<span class="text-on-surface truncate" id="cli-text">copy github --field password</span>
+<span class="tui-cursor inline-block w-2 h-4 bg-primary ml-0.5 align-middle"></span>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0 font-label-md text-label-md text-on-surface-variant">
+<span>[↵] run</span>
+<span>[⌘K] search</span>
+<span>[⌘L] lock</span>
+</div>
+</footer>
+<script>
+    (function () {
+      const rows = document.querySelectorAll('.vault-row');
+      const revealBtn = document.getElementById('btn-reveal');
+      const copyBtn = document.getElementById('btn-copy');
+      const passwordEl = document.getElementById('inspector-password');
+      const scrollbackEl = document.getElementById('scrollback-log');
+      const searchInput = document.getElementById('search-input');
+      let revealed = false;
+
+      function appendLog(tag, message) {
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8);
+        const entry = document.createElement('div');
+        entry.className = 'flex items-start gap-2';
+        entry.innerHTML = `<span class="text-outline shrink-0">${ts}</span><span class="text-primary shrink-0">[${tag}]</span><span class="text-on-surface">${message}</span>`;
+        scrollbackEl.prepend(entry);
+      }
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          rows.forEach((r) => {
+            r.classList.remove('bg-surface-container-high');
+            r.querySelector('td').classList.remove('text-primary', 'font-label-md');
+            r.querySelector('td').classList.add('text-on-surface-variant');
+          });
+          row.classList.add('bg-surface-container-high');
+          row.querySelector('td').classList.add('text-primary', 'font-label-md');
+          row.querySelector('td').classList.remove('text-on-surface-variant');
+          const rowNum = row.getAttribute('data-row');
+          const siteName = row.children[1].textContent.trim();
+          appendLog('nav', `select ${siteName} (row ${rowNum})`);
+        });
+      });
+
+      if (revealBtn) {
+        revealBtn.addEventListener('click', () => {
+          revealed = !revealed;
+          passwordEl.textContent = revealed ? 'v9#Kp2!mQx7$Lz4R' : '••••••••••••••••';
+          passwordEl.classList.toggle('tracking-widest', !revealed);
+          revealBtn.textContent = revealed ? 'hide' : 'reveal';
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          appendLog('ok', 'copy github.password → clipboard, clears in 30s');
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+    })();
+  </script>
+</body></html>

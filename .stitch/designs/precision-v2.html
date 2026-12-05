@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Personal / dev / GitHub</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#f5cdfa",
+            "surface-variant": "#23262c",
+            "on-surface-variant": "#aaabb3",
+            "surface-bright": "#2a2c32",
+            "on-secondary-container": "#bebdd5",
+            "on-tertiary-container": "#604266",
+            "tertiary-container": "#f5cdfa",
+            "background": "#0d0e11",
+            "secondary-dim": "#b7b7cf",
+            "on-background": "#e4e5ed",
+            "surface": "#0d0e11",
+            "outline-variant": "#46484e",
+            "on-secondary-fixed-variant": "#595a6f",
+            "primary-dim": "#b4b5e0",
+            "on-primary-fixed": "#313356",
+            "error": "#f97386",
+            "on-error-container": "#ff97a3",
+            "on-primary-fixed-variant": "#4d4f74",
+            "on-primary": "#3b3d61",
+            "tertiary-dim": "#e6c0eb",
+            "surface-container": "#18191e",
+            "on-tertiary": "#694a6f",
+            "on-surface": "#e4e5ed",
+            "surface-container-low": "#121317",
+            "surface-container-highest": "#23262c",
+            "outline": "#74757c",
+            "secondary-fixed-dim": "#d3d2eb",
+            "on-tertiary-fixed-variant": "#6a4b70",
+            "surface-tint": "#c2c3ee",
+            "error-container": "#871c34",
+            "secondary": "#c5c4dd",
+            "primary-fixed-dim": "#c2c3ee",
+            "surface-container-high": "#1e1f25",
+            "tertiary-fixed-dim": "#e6c0eb",
+            "primary": "#c2c3ee",
+            "inverse-primary": "#5a5c82",
+            "on-secondary": "#3e3f52",
+            "surface-container-lowest": "#000000",
+            "secondary-fixed": "#e1e0f9",
+            "inverse-surface": "#faf8fd",
+            "tertiary": "#fddfff",
+            "on-tertiary-fixed": "#4c2f52",
+            "secondary-container": "#393a4d",
+            "inverse-on-surface": "#545558",
+            "surface-dim": "#0d0e11",
+            "primary-fixed": "#d0d1fd",
+            "primary-container": "#4d4f74",
+            "on-primary-container": "#e1e0ff",
+            "on-error": "#490013",
+            "on-secondary-fixed": "#3d3e51",
+            "error-dim": "#c44b5f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Geist", "sans-serif"],
+            "display": ["Geist", "sans-serif"],
+            "body": ["Geist", "sans-serif"],
+            "label": ["Geist", "sans-serif"],
+            "mono": ["Geist Mono", "monospace"]
+          },
+          "fontSize": {}
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0d0e11;
+      color: #e4e5ed;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #23262c;
+      border-radius: 9999px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: #46484e;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface text-[13px] leading-5 h-screen overflow-hidden flex selection:bg-primary-container selection:text-on-primary-container">
+<aside class="bg-surface-container-low dark:bg-surface-container-low font-body text-[13px] text-on-surface dark:text-on-surface w-60 shrink-0 h-screen border-r border-outline-variant/60 dark:border-outline-variant/60 flex flex-col justify-between px-2 py-3 transition-all duration-200 select-none" id="sidebar">
+<div class="flex flex-col min-h-0 flex-1">
+<div class="flex items-center justify-between px-2 py-1.5 mb-2 rounded-lg hover:bg-surface-container-high transition-colors duration-150 cursor-pointer group">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[15px] text-on-surface-variant group-hover:text-on-surface transition-colors">arrow_drop_down</span>
+<div class="w-5 h-5 rounded bg-primary-container text-on-primary-container flex items-center justify-center text-[11px] font-semibold shrink-0">
+            P
+          </div>
+<div class="min-w-0">
+<div class="font-headline text-[13px] font-semibold text-on-surface dark:text-on-surface truncate leading-tight">Personal</div>
+<div class="text-[11px] text-on-surface-variant truncate leading-tight">Passcloud Vault</div>
+</div>
+</div>
+<button class="p-1 rounded hover:bg-surface-variant text-on-surface-variant hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity" id="collapse-sidebar-btn" title="Collapse sidebar">
+<span class="material-symbols-outlined text-[15px]">left_panel_close</span>
+</button>
+</div>
+<div class="overflow-y-auto scrollbar-thin flex-1 space-y-4 pr-0.5">
+<div>
+<button class="w-full flex items-center justify-between px-1.5 py-1 text-[11px] font-medium text-on-surface-variant hover:text-on-surface rounded transition-colors" data-tree-toggle="collections-list" type="button">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] transition-transform duration-150">arrow_drop_down</span>
+<span>Collections</span>
+</span>
+</button>
+<div class="mt-0.5 space-y-0.5" id="collections-list">
+<div>
+<button class="w-full flex items-center justify-between px-2 py-1 rounded-lg text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-150" data-tree-toggle="all-items-leaves" type="button">
+<span class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant transition-transform duration-150">arrow_drop_down</span>
+<span class="material-symbols-outlined text-[15px] text-on-surface-variant">inventory_2</span>
+<span class="truncate font-medium">All items</span>
+</span>
+<span class="text-[11px] text-on-surface-variant tabular-nums">128</span>
+</button>
+<div class="mt-0.5 ml-4 pl-2 border-l border-outline-variant/40 space-y-0.5" id="all-items-leaves">
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg bg-primary-container/50 text-primary dark:text-primary font-medium transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+<span class="truncate">GitHub</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Google</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Cloudflare</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Fastmail</span>
+</a>
+<a class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="flex items-center gap-2 min-w-0">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Chase Bank</span>
+</span>
+<span class="material-symbols-outlined text-[13px] text-error shrink-0" title="Stored secret">warning</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Figma</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Stripe</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">AWS Console</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Netflix</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-transparent shrink-0"></span>
+<span class="truncate">Home Wi-Fi</span>
+</a>
+</div>
+</div>
+<a class="flex items-center justify-between px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="material-symbols-outlined text-[15px]">star</span>
+<span class="truncate">Favorites</span>
+</span>
+<span class="text-[11px] text-on-surface-variant tabular-nums">12</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+<span class="truncate">Recently used</span>
+</span>
+</a>
+</div>
+</div>
+<div>
+<button class="w-full flex items-center justify-between px-1.5 py-1 text-[11px] font-medium text-on-surface-variant hover:text-on-surface rounded transition-colors" data-tree-toggle="tags-list" type="button">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] transition-transform duration-150">arrow_drop_down</span>
+<span>Tags</span>
+</span>
+</button>
+<div class="mt-0.5 space-y-0.5" id="tags-list">
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="truncate">work</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="truncate">finance</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="truncate">social</span>
+</a>
+<a class="flex items-center gap-2 px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="truncate">dev</span>
+</a>
+</div>
+</div>
+<div>
+<button class="w-full flex items-center justify-between px-1.5 py-1 text-[11px] font-medium text-on-surface-variant hover:text-on-surface rounded transition-colors" data-tree-toggle="smart-lists" type="button">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] transition-transform duration-150">arrow_drop_down</span>
+<span>Smart lists</span>
+</span>
+</button>
+<div class="mt-0.5 space-y-0.5" id="smart-lists">
+<a class="flex items-center justify-between px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="material-symbols-outlined text-[15px] text-error">key</span>
+<span class="truncate">Stored secrets</span>
+</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-error-container/30 text-on-error-container text-[11px] tabular-nums">
+<span class="material-symbols-outlined text-[11px]">warning</span>
+                3
+              </span>
+</a>
+<a class="flex items-center justify-between px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="material-symbols-outlined text-[15px]">autorenew</span>
+<span class="truncate">Rotation due</span>
+</span>
+<span class="text-[11px] text-on-surface-variant tabular-nums">5</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" href="#">
+<span class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant/60">arrow_right</span>
+<span class="material-symbols-outlined text-[15px]">warning</span>
+<span class="truncate">Weak recipes</span>
+</span>
+<span class="text-[11px] text-on-surface-variant tabular-nums">2</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-2 mt-2 border-t border-outline-variant/40">
+<button class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container/60 hover:bg-primary-container text-on-primary-container font-medium text-[13px] transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>New item</span>
+</button>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0 h-screen bg-surface">
+<header class="bg-surface dark:bg-surface font-body text-[13px] text-on-surface dark:text-on-surface h-11 shrink-0 border-b border-outline-variant/60 dark:border-outline-variant/60 flex justify-between items-center w-full px-4">
+<div class="flex items-center gap-2 min-w-0">
+<button class="hidden p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" id="expand-sidebar-btn" title="Expand sidebar">
+<span class="material-symbols-outlined text-[16px]">left_panel_open</span>
+</button>
+<nav aria-label="Breadcrumb" class="font-headline text-[13px] font-medium text-on-surface dark:text-on-surface flex items-center gap-1.5 truncate">
+<span class="text-on-surface-variant hover:text-on-surface cursor-pointer transition-colors">Personal</span>
+<span class="text-outline">/</span>
+<span class="text-on-surface-variant hover:text-on-surface cursor-pointer transition-colors">dev</span>
+<span class="text-outline">/</span>
+<span class="text-on-surface font-medium">GitHub</span>
+</nav>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/50 text-on-surface-variant hover:text-on-surface transition-colors duration-150" id="search-trigger" type="button">
+<span class="material-symbols-outlined text-[15px]">search</span>
+<span class="text-[12px]">Search or type a site…</span>
+<kbd class="ml-2 px-1.5 py-0.5 text-[10px] font-mono rounded bg-surface-container-highest text-on-surface-variant border border-outline-variant/40">⌘K</kbd>
+</button>
+<div class="hidden sm:flex items-center gap-1.5 text-[12px] text-on-surface-variant px-2 py-1">
+<span class="material-symbols-outlined text-[15px] text-primary">cloud_done</span>
+<span>Synced via git · 2 min ago</span>
+</div>
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface border border-transparent hover:border-outline-variant/50 transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px]">lock</span>
+<span class="text-[12px] font-medium">Lock</span>
+<kbd class="px-1 py-0.5 text-[10px] font-mono rounded bg-surface-container-highest text-on-surface-variant">⌘L</kbd>
+</button>
+</div>
+</header>
+<main class="flex-1 overflow-y-auto scrollbar-thin px-6 sm:px-10 py-12">
+<div class="max-w-[720px] mx-auto">
+<div class="relative flex items-start justify-between mb-6">
+<div>
+<div class="w-14 h-14 rounded-xl bg-surface-container-high border border-outline-variant/60 flex items-center justify-center mb-5">
+<svg aria-hidden="true" class="w-8 h-8 text-on-surface" fill="currentColor" viewbox="0 0 24 24">
+<path clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill-rule="evenodd"></path>
+</svg>
+</div>
+<h1 class="font-display text-4xl font-semibold tracking-tight text-on-surface">GitHub</h1>
+</div>
+<div class="hidden sm:flex flex-col items-center pt-16 pr-1" title="Version history: 3 revisions">
+<div class="w-2 h-2 rounded-full bg-primary ring-4 ring-primary/15"></div>
+<div class="w-px h-4 bg-outline-variant/60"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-outline-variant"></div>
+<div class="w-px h-4 bg-outline-variant/60"></div>
+<div class="w-1.5 h-1.5 rounded-full bg-outline-variant"></div>
+</div>
+</div>
+<div class="border-y border-outline-variant/40 py-2.5 mb-8 space-y-1 text-[13px]">
+<div class="grid grid-cols-[120px_1fr] items-center py-1 px-1 rounded hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px]">language</span>
+<span>Site</span>
+</div>
+<div class="flex items-center gap-2">
+<a class="font-mono text-[12.5px] text-on-surface hover:text-primary underline decoration-outline-variant underline-offset-4 transition-colors" href="https://github.com" rel="noopener noreferrer" target="_blank">github.com</a>
+</div>
+</div>
+<div class="grid grid-cols-[120px_1fr] items-center py-1 px-1 rounded hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px]">label</span>
+<span>Tags</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/50 text-[11.5px] text-on-surface">dev</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/50 text-[11.5px] text-on-surface">work</span>
+</div>
+</div>
+<div class="grid grid-cols-[120px_1fr] items-center py-1 px-1 rounded hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+<span>Changed</span>
+</div>
+<div class="text-on-surface-variant">3 days ago</div>
+</div>
+<div class="grid grid-cols-[120px_1fr] items-center py-1 px-1 rounded hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px]">history</span>
+<span>Versions</span>
+</div>
+<div class="text-on-surface-variant hover:text-on-surface cursor-pointer transition-colors">2 previous versions</div>
+</div>
+</div>
+<div class="space-y-4">
+<div class="group relative flex items-start gap-2 -ml-10 pl-10">
+<div class="absolute left-0 top-2.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="Add block" type="button">
+<span class="material-symbols-outlined text-[15px]">add</span>
+</button>
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface cursor-grab" title="Drag block" type="button">
+<span class="material-symbols-outlined text-[15px]">drag_indicator</span>
+</button>
+</div>
+<div class="flex-1 rounded-lg border border-outline-variant/50 bg-surface-container-low/60 hover:border-outline-variant px-4 py-3 transition-colors">
+<div class="flex items-center justify-between gap-4">
+<div class="min-w-0">
+<div class="text-[11px] font-medium text-on-surface-variant mb-1">Username</div>
+<div class="font-mono text-[14px] text-on-surface select-all" id="username-value">spencer</div>
+</div>
+<button class="copy-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-[12px] transition-colors" data-copy="spencer" type="button">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</div>
+</div>
+<div class="group relative flex items-start gap-2 -ml-10 pl-10">
+<div class="absolute left-0 top-2.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="Add block" type="button">
+<span class="material-symbols-outlined text-[15px]">add</span>
+</button>
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface cursor-grab" title="Drag block" type="button">
+<span class="material-symbols-outlined text-[15px]">drag_indicator</span>
+</button>
+</div>
+<div class="flex-1 rounded-lg border border-outline-variant/50 bg-surface-container-low/60 hover:border-outline-variant px-4 py-3 transition-colors">
+<div class="flex flex-wrap items-start justify-between gap-4">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="text-[11px] font-medium text-on-surface-variant">Password</span>
+<span class="px-1.5 py-0.5 rounded bg-primary-container/50 text-primary text-[10.5px] font-medium">Derived</span>
+</div>
+<div class="font-mono text-[15px] tracking-wider text-on-surface select-all" id="password-display">••••••••••••••••</div>
+<div class="mt-1.5 text-[11.5px] text-on-surface-variant font-mono">16 chars · a–Z 0–9 !@# · counter 1</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" id="toggle-password-btn" title="Reveal password" type="button">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+</button>
+<button class="copy-btn p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" data-copy="K9#mP2$vL8@xQ4!n" title="Copy password" type="button">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" id="large-type-btn" title="Large type" type="button">
+<span class="material-symbols-outlined text-[16px]">zoom_in</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Rotate password" type="button">
+<span class="material-symbols-outlined text-[16px]">autorenew</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="group relative flex items-start gap-2 -ml-10 pl-10">
+<div class="absolute left-0 top-2.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="Add block" type="button">
+<span class="material-symbols-outlined text-[15px]">add</span>
+</button>
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface cursor-grab" title="Drag block" type="button">
+<span class="material-symbols-outlined text-[15px]">drag_indicator</span>
+</button>
+</div>
+<div class="flex-1 rounded-lg border border-outline-variant/60 bg-surface-container px-4 py-3.5 transition-colors">
+<div class="flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="relative w-8 h-8 shrink-0 flex items-center justify-center mt-0.5" title="Time remaining">
+<svg class="w-8 h-8 -rotate-90" viewbox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="15" stroke="#23262c" stroke-width="2.5"></circle>
+<circle cx="18" cy="18" fill="none" id="totp-ring" r="15" stroke="#c2c3ee" stroke-dasharray="94.25" stroke-dashoffset="25" stroke-linecap="round" stroke-width="2.5"></circle>
+</svg>
+<span class="absolute text-[10px] font-mono text-on-surface-variant tabular-nums" id="totp-seconds">22</span>
+</div>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="text-[11px] font-medium text-on-surface-variant">One-time code</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-error-container/30 text-on-error-container text-[10.5px] font-medium">
+<span class="material-symbols-outlined text-[12px]">warning</span>
+                        Stored secret
+                      </span>
+</div>
+<div class="font-mono text-xl font-semibold tracking-[0.15em] text-on-surface select-all" id="totp-code">482 913</div>
+<div class="mt-1 text-[11.5px] text-on-surface-variant">Stored encrypted in the vault, not derived</div>
+</div>
+</div>
+<button class="copy-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-[12px] transition-colors" data-copy="482913" type="button">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</div>
+</div>
+<div class="group relative flex items-start gap-2 -ml-10 pl-10 pt-2">
+<div class="absolute left-0 top-2.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="Add block" type="button">
+<span class="material-symbols-outlined text-[15px]">add</span>
+</button>
+<button class="p-0.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface cursor-grab" title="Drag block" type="button">
+<span class="material-symbols-outlined text-[15px]">drag_indicator</span>
+</button>
+</div>
+<div class="flex-1 px-1 py-1">
+<p class="text-[13.5px] text-on-surface leading-relaxed">Recovery codes printed, in safe</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<div class="hidden fixed inset-0 z-50 bg-surface-container-lowest/80 backdrop-blur-sm flex items-center justify-center p-6" id="large-type-modal">
+<div class="bg-surface-container border border-outline-variant rounded-xl p-6 max-w-lg w-full text-center">
+<div class="flex items-center justify-between mb-4">
+<span class="text-[12px] font-medium text-on-surface-variant">GitHub — Derived Password</span>
+<button class="p-1 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" id="close-large-type">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="font-mono text-2xl sm:text-3xl tracking-wider text-on-surface py-6 px-4 rounded-lg bg-surface-container-low border border-outline-variant/50 select-all">
+        K9#mP2$vL8@xQ4!n
+      </div>
+</div>
+</div>
+<div class="hidden fixed bottom-5 right-5 z-50 px-3 py-2 rounded-lg bg-surface-container-highest border border-outline-variant text-[12px] text-on-surface flex items-center gap-2" id="toast">
+<span class="material-symbols-outlined text-[15px] text-primary">check_circle</span>
+<span id="toast-message">Copied to clipboard</span>
+</div>
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const collapseBtn = document.getElementById('collapse-sidebar-btn');
+    const expandBtn = document.getElementById('expand-sidebar-btn');
+
+    collapseBtn.addEventListener('click', () => {
+      sidebar.classList.add('hidden');
+      expandBtn.classList.remove('hidden');
+    });
+
+    expandBtn.addEventListener('click', () => {
+      sidebar.classList.remove('hidden');
+      expandBtn.classList.add('hidden');
+    });
+
+    document.querySelectorAll('[data-tree-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-tree-toggle');
+        const target = document.getElementById(targetId);
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (target) {
+          const isHidden = target.classList.toggle('hidden');
+          if (icon) {
+            icon.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+          }
+        }
+      });
+    });
+
+    const passwordDisplay = document.getElementById('password-display');
+    const togglePasswordBtn = document.getElementById('toggle-password-btn');
+    let passwordVisible = false;
+
+    togglePasswordBtn.addEventListener('click', () => {
+      passwordVisible = !passwordVisible;
+      passwordDisplay.textContent = passwordVisible ? 'K9#mP2$vL8@xQ4!n' : '••••••••••••••••';
+      togglePasswordBtn.querySelector('.material-symbols-outlined').textContent = passwordVisible ? 'visibility_off' : 'visibility';
+    });
+
+    const largeTypeModal = document.getElementById('large-type-modal');
+    document.getElementById('large-type-btn').addEventListener('click', () => {
+      largeTypeModal.classList.remove('hidden');
+    });
+    document.getElementById('close-large-type').addEventListener('click', () => {
+      largeTypeModal.classList.add('hidden');
+    });
+    largeTypeModal.addEventListener('click', (e) => {
+      if (e.target === largeTypeModal) largeTypeModal.classList.add('hidden');
+    });
+
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+    let toastTimeout;
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = btn.getAttribute('data-copy');
+        if (navigator.clipboard && text) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        toastMessage.textContent = 'Copied to clipboard';
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 1800);
+      });
+    });
+
+    const totpRing = document.getElementById('totp-ring');
+    const totpSeconds = document.getElementById('totp-seconds');
+    const circumference = 94.25;
+    let remaining = 22;
+
+    setInterval(() => {
+      remaining = remaining <= 1 ? 30 : remaining - 1;
+      totpSeconds.textContent = remaining;
+      const offset = circumference - (remaining / 30) * circumference;
+      totpRing.style.strokeDashoffset = offset;
+    }, 1000);
+  </script>
+</body></html>

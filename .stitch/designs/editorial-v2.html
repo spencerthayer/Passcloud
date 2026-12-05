@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Passcloud — Editorial Vault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#001e30",
+            "on-primary-fixed": "#3a0b00",
+            "primary": "#ae3200",
+            "inverse-on-surface": "#f3f0e9",
+            "surface-dim": "#dcdad3",
+            "outline-variant": "#e4beb3",
+            "error-container": "#ffdad6",
+            "on-secondary-container": "#742408",
+            "on-secondary": "#ffffff",
+            "primary-container": "#ff5a1f",
+            "on-surface-variant": "#5b4038",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#ffdbd0",
+            "background": "#fcf9f2",
+            "on-tertiary-fixed-variant": "#004b71",
+            "on-secondary-fixed": "#3a0b00",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#002e47",
+            "tertiary-fixed": "#cbe6ff",
+            "secondary-container": "#fe8c68",
+            "surface-bright": "#fcf9f2",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "surface-tint": "#ae3200",
+            "outline": "#8f7067",
+            "surface": "#fcf9f2",
+            "on-secondary-fixed-variant": "#7e2b0f",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-highest": "#e5e2db",
+            "inverse-primary": "#ffb59e",
+            "secondary-fixed-dim": "#ffb59e",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#ffdbd0",
+            "secondary": "#9d4224",
+            "tertiary-container": "#009ae1",
+            "inverse-surface": "#31312c",
+            "on-surface": "#1c1c18",
+            "surface-container-high": "#ebe8e1",
+            "tertiary-fixed-dim": "#8ecdff",
+            "surface-container": "#f1eee7",
+            "on-background": "#1c1c18",
+            "primary-fixed-dim": "#ffb59e",
+            "on-primary-fixed-variant": "#852400",
+            "tertiary": "#006494",
+            "surface-variant": "#e5e2db",
+            "surface-container-low": "#f6f3ec",
+            "on-primary-container": "#541400"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Newsreader"
+            ],
+            "display": [
+              "Newsreader"
+            ],
+            "body": [
+              "Geist"
+            ],
+            "label": [
+              "Geist"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Masthead -->
+<header class="bg-background dark:bg-inverse-surface border-b border-outline-variant dark:border-outline w-full">
+<div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 w-full max-w-7xl mx-auto px-6 py-4">
+<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+<h1 class="font-headline text-2xl font-bold tracking-tight text-on-background dark:text-inverse-on-surface">Passcloud</h1>
+<span class="text-xs text-on-surface-variant font-body">Wednesday, 3 December</span>
+<span class="text-xs text-on-surface-variant font-body flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
+          Personal
+        </span>
+<span class="text-xs text-on-surface-variant font-body">Synced via git · 2 min ago</span>
+</div>
+<div class="flex items-center gap-3 w-full lg:w-auto">
+<div class="relative flex-1 lg:w-72">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-base text-on-surface-variant pointer-events-none">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded pl-9 pr-12 py-1.5 text-sm text-on-background placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-0 transition-colors duration-150" id="vault-search" placeholder="Search or type a site…" type="text"/>
+<kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-body text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded border border-outline-variant">⌘K</kbd>
+</div>
+<button class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest hover:border-primary hover:text-primary text-sm text-on-background transition-colors duration-150 shrink-0" onclick="showToast('Vault locked')" type="button">
+<span class="material-symbols-outlined text-base">lock</span>
+<span>Lock</span>
+<kbd class="text-[11px] text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded border border-outline-variant">⌘L</kbd>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Editorial Bento Grid -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 auto-rows-min">
+<!-- Large Lead Tile (2x2): Now Open — GitHub -->
+<section class="lg:col-span-7 lg:row-span-2 bg-surface-container-lowest border border-outline-variant rounded p-6 lg:p-8 flex flex-col justify-between">
+<div>
+<!-- Lead Header -->
+<div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-outline-variant">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="inline-block w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-xs font-medium tracking-wide text-primary">Now open</span>
+</div>
+<h2 class="font-headline text-4xl lg:text-5xl font-semibold tracking-tight text-on-background">GitHub</h2>
+<p class="text-sm text-on-surface-variant mt-1">github.com</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 text-xs rounded border border-outline-variant bg-surface-container-low text-on-surface-variant">dev</span>
+<span class="px-2.5 py-1 text-xs rounded border border-outline-variant bg-surface-container-low text-on-surface-variant">work</span>
+</div>
+</div>
+<!-- Fields -->
+<div class="divide-y divide-outline-variant">
+<!-- Username -->
+<div class="py-4 flex items-center justify-between gap-4">
+<div>
+<div class="text-xs text-on-surface-variant mb-1">Username</div>
+<div class="text-base font-medium text-on-background">spencer</div>
+</div>
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-outline-variant hover:border-primary hover:text-primary text-xs text-on-surface-variant transition-colors duration-150" onclick="copyText('spencer', 'Username copied')" type="button">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+<!-- Password -->
+<div class="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<div class="flex items-center gap-2 mb-1.5">
+<span class="text-xs text-on-surface-variant">Password</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-surface-container text-on-surface-variant border border-outline-variant">Derived</span>
+</div>
+<div class="text-lg tracking-widest font-medium text-on-background transition-all" id="password-display">••••••••••••••••</div>
+<div class="text-xs text-on-surface-variant mt-1.5">16 chars · a–Z 0–9 !@# · counter 1</div>
+</div>
+<div class="flex flex-wrap items-center gap-1.5">
+<button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-outline-variant hover:border-primary hover:text-primary text-xs text-on-surface-variant transition-colors duration-150" id="reveal-btn" onclick="togglePassword()" type="button">
+<span class="material-symbols-outlined text-sm">visibility</span>
+<span>Reveal</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-outline-variant hover:border-primary hover:text-primary text-xs text-on-surface-variant transition-colors duration-150" onclick="copyText('k9#mP2!xQ7vL4@nR', 'Password copied')" type="button">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-outline-variant hover:border-primary hover:text-primary text-xs text-on-surface-variant transition-colors duration-150" onclick="toggleLargeType()" type="button">
+<span class="material-symbols-outlined text-sm">text_fields</span>
+<span>Large type</span>
+</button>
+<button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-outline-variant hover:border-primary hover:text-primary text-xs text-on-surface-variant transition-colors duration-150" onclick="showToast('Counter incremented to 2')" type="button">
+<span class="material-symbols-outlined text-sm">autorenew</span>
+<span>Rotate</span>
+</button>
+</div>
+</div>
+<!-- One-time code -->
+<div class="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<div class="flex flex-wrap items-center gap-2 mb-1.5">
+<span class="text-xs text-on-surface-variant">One-time code</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-primary-fixed text-on-primary-fixed border border-outline-variant">Stored secret</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-headline text-2xl font-semibold tracking-wider text-on-background">482 913</span>
+<!-- Countdown Ring -->
+<div class="flex items-center gap-1.5 text-xs text-on-surface-variant" title="Refreshes every 30s">
+<svg class="w-4 h-4 -rotate-90" viewbox="0 0 20 20">
+<circle class="text-surface-container-highest" cx="10" cy="10" fill="none" r="8" stroke="currentColor" stroke-width="2"></circle>
+<circle class="text-primary-container transition-all duration-1000" cx="10" cy="10" fill="none" id="totp-ring" r="8" stroke="currentColor" stroke-dasharray="50.26" stroke-dashoffset="16" stroke-width="2"></circle>
+</svg>
+<span id="totp-seconds">21s</span>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant mt-1.5">Stored encrypted in the vault, not derived</p>
+</div>
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-outline-variant hover:border-primary hover:text-primary text-xs text-on-surface-variant transition-colors duration-150 self-start sm:self-center" onclick="copyText('482913', 'One-time code copied')" type="button">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+<!-- Notes -->
+<div class="py-4">
+<div class="text-xs text-on-surface-variant mb-1">Notes</div>
+<p class="text-sm text-on-background">Recovery codes printed, in safe</p>
+</div>
+</div>
+</div>
+<!-- Bottom Metadata -->
+<div class="pt-5 mt-4 border-t border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
+<span>Changed 3 days ago · 2 previous versions</span>
+<span class="font-headline italic">Entry 01 of 128</span>
+</div>
+</section>
+<!-- Tall Tile: Recently used (01–10) -->
+<section class="lg:col-span-5 lg:row-span-2 bg-surface-container-low border border-outline-variant rounded p-6 flex flex-col justify-between">
+<div>
+<div class="flex items-baseline justify-between pb-4 border-b border-outline-variant">
+<h2 class="font-headline text-xl font-semibold text-on-background">Recently used</h2>
+<span class="text-xs text-on-surface-variant">Index 01–10</span>
+</div>
+<ol class="divide-y divide-outline-variant mt-1">
+<li class="py-2.5 flex items-baseline justify-between gap-3 bg-surface-container-lowest -mx-2 px-2 rounded">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm font-semibold text-primary w-5">01</span>
+<span class="text-sm font-medium text-on-background">GitHub</span>
+</div>
+<span class="text-xs text-on-surface-variant truncate">spencer</span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">02</span>
+<span class="text-sm text-on-background">Google</span>
+</div>
+<span class="text-xs text-on-surface-variant truncate">me@spencerthayer.com</span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">03</span>
+<span class="text-sm text-on-background">Cloudflare</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">04</span>
+<span class="text-sm text-on-background">Fastmail</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">05</span>
+<span class="text-sm text-on-background">Chase Bank</span>
+</div>
+<span class="text-[11px] px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed">Stored</span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">06</span>
+<span class="text-sm text-on-background">Figma</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">07</span>
+<span class="text-sm text-on-background">Stripe</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">08</span>
+<span class="text-sm text-on-background">AWS Console</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">09</span>
+<span class="text-sm text-on-background">Netflix</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+<li class="py-2.5 flex items-baseline justify-between gap-3">
+<div class="flex items-baseline gap-3">
+<span class="font-headline text-sm text-on-surface-variant w-5">10</span>
+<span class="text-sm text-on-background">Home Wi-Fi</span>
+</div>
+<span class="text-xs text-on-surface-variant"></span>
+</li>
+</ol>
+</div>
+</section>
+<!-- Tile: Favorites (12) -->
+<section class="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col justify-between">
+<div class="flex items-baseline justify-between mb-4">
+<h2 class="font-headline text-xl font-semibold text-on-background">Favorites</h2>
+<span class="text-xs text-on-surface-variant">12</span>
+</div>
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="w-11 h-11 rounded border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-headline text-lg font-semibold text-on-background flex items-center justify-center transition-colors duration-150" onclick="showToast('Opened GitHub')" title="GitHub" type="button">G</button>
+<button class="w-11 h-11 rounded border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-headline text-lg font-semibold text-on-background flex items-center justify-center transition-colors duration-150" onclick="showToast('Opened Google')" title="Google" type="button">G</button>
+<button class="w-11 h-11 rounded border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-headline text-lg font-semibold text-on-background flex items-center justify-center transition-colors duration-150" onclick="showToast('Opened Cloudflare')" title="Cloudflare" type="button">C</button>
+<button class="w-11 h-11 rounded border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-headline text-lg font-semibold text-on-background flex items-center justify-center transition-colors duration-150" onclick="showToast('Opened Fastmail')" title="Fastmail" type="button">F</button>
+<button class="w-11 h-11 rounded border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-headline text-lg font-semibold text-on-background flex items-center justify-center transition-colors duration-150" onclick="showToast('Opened Figma')" title="Figma" type="button">F</button>
+<button class="w-11 h-11 rounded border border-outline-variant bg-surface-container-low hover:border-primary hover:text-primary font-headline text-lg font-semibold text-on-background flex items-center justify-center transition-colors duration-150" onclick="showToast('Opened Stripe')" title="Stripe" type="button">S</button>
+</div>
+</section>
+<!-- Tile: Needs attention -->
+<section class="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col justify-between">
+<h2 class="font-headline text-xl font-semibold text-on-background mb-4">Needs attention</h2>
+<div class="grid grid-cols-3 gap-4 pt-1">
+<div class="border-l-2 border-primary-container pl-3">
+<div class="font-headline text-3xl font-semibold text-primary">3</div>
+<div class="text-xs text-on-surface-variant mt-1 leading-snug">Stored secrets</div>
+</div>
+<div class="border-l border-outline-variant pl-3">
+<div class="font-headline text-3xl font-semibold text-on-background">5</div>
+<div class="text-xs text-on-surface-variant mt-1 leading-snug">Rotation due</div>
+</div>
+<div class="border-l border-outline-variant pl-3">
+<div class="font-headline text-3xl font-semibold text-on-background">2</div>
+<div class="text-xs text-on-surface-variant mt-1 leading-snug">Weak recipes</div>
+</div>
+</div>
+</section>
+<!-- Tile: Tags -->
+<section class="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded p-6 flex flex-col justify-between">
+<div class="flex items-baseline justify-between mb-4">
+<h2 class="font-headline text-xl font-semibold text-on-background">Tags</h2>
+<span class="text-xs text-on-surface-variant">All items 128</span>
+</div>
+<div class="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+<span class="font-headline text-2xl font-medium text-on-background hover:text-primary cursor-pointer transition-colors">work</span>
+<span class="font-headline text-lg text-on-surface-variant hover:text-primary cursor-pointer transition-colors">finance</span>
+<span class="font-headline text-xl text-on-surface-variant hover:text-primary cursor-pointer transition-colors">social</span>
+<span class="font-headline text-3xl font-semibold text-primary hover:opacity-80 cursor-pointer transition-opacity">dev</span>
+</div>
+</section>
+<!-- Thin Tile: Vault health statement -->
+<section class="lg:col-span-12 bg-surface-container-low border border-outline-variant rounded px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<p class="font-headline text-lg text-on-background">
+          125 of 128 passwords are derived, never stored.
+        </p>
+<span class="text-xs text-on-surface-variant">Deterministic derivation · Zero-knowledge local state</span>
+</section>
+</div>
+</main>
+<!-- Footer Rule -->
+<footer class="bg-background dark:bg-inverse-surface border-t border-outline-variant dark:border-outline w-full mt-auto">
+<div class="flex flex-col sm:flex-row justify-between items-center gap-2 w-full max-w-7xl mx-auto px-6 py-4 text-xs text-on-surface-variant font-body">
+<div class="flex items-center gap-3">
+<span class="font-headline text-sm font-semibold text-on-background">Passcloud</span>
+<span>v2.4.0 — On-Device Password Derivation</span>
+</div>
+<div class="flex items-center gap-2">
+<span>Command palette</span>
+<kbd class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded border border-outline-variant">⌘K</kbd>
+</div>
+</div>
+</footer>
+<!-- Toast Notification -->
+<div class="fixed bottom-6 right-6 bg-inverse-surface text-inverse-on-surface text-xs px-4 py-2.5 rounded opacity-0 pointer-events-none transition-opacity duration-200" id="toast">
+    Copied to clipboard
+  </div>
+<script>
+    let revealed = false;
+    let largeType = false;
+    const realPassword = "k9#mP2!xQ7vL4@nR";
+    const maskedPassword = "••••••••••••••••";
+
+    function togglePassword() {
+      revealed = !revealed;
+      const el = document.getElementById("password-display");
+      const btn = document.getElementById("reveal-btn");
+      el.textContent = revealed ? realPassword : maskedPassword;
+      btn.querySelector("span:last-child").textContent = revealed ? "Hide" : "Reveal";
+    }
+
+    function toggleLargeType() {
+      largeType = !largeType;
+      const el = document.getElementById("password-display");
+      if (largeType) {
+        el.classList.remove("text-lg");
+        el.classList.add("text-2xl", "font-headline");
+        if (!revealed) togglePassword();
+      } else {
+        el.classList.remove("text-2xl", "font-headline");
+        el.classList.add("text-lg");
+      }
+    }
+
+    function copyText(text, message) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(message);
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2000);
+    }
+
+    // Live TOTP countdown
+    let seconds = 21;
+    setInterval(() => {
+      seconds = seconds > 1 ? seconds - 1 : 30;
+      const secEl = document.getElementById("totp-seconds");
+      const ringEl = document.getElementById("totp-ring");
+      if (secEl && ringEl) {
+        secEl.textContent = seconds + "s";
+        const circumference = 50.26;
+        const offset = circumference - (seconds / 30) * circumference;
+        ringEl.style.strokeDashoffset = offset;
+      }
+    }, 1000);
+
+    // ⌘K / Ctrl+K focus search
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document.getElementById("vault-search").focus();
+      }
+    });
+  </script>
+</body></html>

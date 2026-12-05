@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Passcloud — Personal › GitHub</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&amp;family=Public+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#7D56F4",
+            "background-light": "#f6f6f8",
+            "background-dark": "#141022",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --charm-purple: #7D56F4;
+      --charm-pink: #FF5F87;
+      --charm-magenta: #EE6FF8;
+      --charm-mint: #04B575;
+      --charm-amber: #FFB86C;
+      --charm-dim: #626262;
+      --charm-border: #3A3452;
+      --charm-text: #E2DFEC;
+      --charm-bg: #141022;
+    }
+
+    * {
+      font-family: 'JetBrains Mono', monospace !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--charm-bg);
+      color: var(--charm-text);
+      margin: 0;
+      padding: 0;
+      overscroll-behavior: none;
+    }
+
+    .tui-shell {
+      max-width: 390px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+
+    .pill-gradient {
+      background: linear-gradient(90deg, var(--charm-pink), var(--charm-purple));
+      color: #141022;
+      font-weight: 700;
+    }
+
+    .pill-pink {
+      background-color: var(--charm-pink);
+      color: #141022;
+      font-weight: 700;
+    }
+
+    .badge-mint {
+      border: 1px solid var(--charm-mint);
+      color: var(--charm-mint);
+      background-color: rgba(4, 181, 117, 0.08);
+    }
+
+    .badge-amber {
+      border: 1px solid var(--charm-amber);
+      color: var(--charm-amber);
+      background-color: rgba(255, 184, 108, 0.08);
+    }
+
+    .lip-gloss-box {
+      border: 1px solid var(--charm-border);
+      border-radius: 8px;
+      background-color: transparent;
+    }
+
+    .huh-field {
+      min-height: 56px;
+      padding: 10px 12px;
+      border-left: 2px solid transparent;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+
+    .huh-field.is-focused {
+      border-left: 3px solid var(--charm-magenta);
+      background-color: rgba(238, 111, 248, 0.04);
+    }
+
+    .charm-dim {
+      color: var(--charm-dim);
+    }
+
+    .charm-mint {
+      color: var(--charm-mint);
+    }
+
+    .charm-pink {
+      color: var(--charm-pink);
+    }
+
+    .charm-amber {
+      color: var(--charm-amber);
+    }
+
+    .bubbles-track {
+      height: 4px;
+      background-color: #252038;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+
+    .bubbles-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--charm-pink), var(--charm-purple));
+      transition: width 1s linear;
+    }
+
+    .key-chip {
+      border: 1px solid var(--charm-border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: transparent;
+      color: var(--charm-dim);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 120ms ease, transform 100ms ease, color 120ms ease;
+    }
+
+    .key-chip:active {
+      transform: scale(0.95);
+      border-color: var(--charm-magenta);
+    }
+
+    .key-chip .key-cap {
+      color: var(--charm-text);
+      font-weight: 700;
+    }
+
+    .bracket-key {
+      color: var(--charm-dim);
+      cursor: pointer;
+      padding: 4px 2px;
+      border-radius: 4px;
+      transition: color 120ms ease, transform 100ms ease;
+    }
+
+    .bracket-key:active {
+      transform: scale(0.95);
+      color: var(--charm-magenta);
+    }
+
+    .bracket-key span {
+      color: var(--charm-pink);
+      font-weight: 700;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: var(--charm-mint);
+      display: inline-block;
+      box-shadow: 0 0 6px rgba(4, 181, 117, 0.6);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-dark antialiased selection:bg-primary selection:text-white">
+<div class="tui-shell justify-between gap-2">
+<!-- 1. Header -->
+<header class="flex items-center justify-between px-1 py-1.5">
+<div class="flex items-center gap-2 min-w-0">
+<span class="pill-gradient px-1.5 py-0.5 rounded text-xs tracking-tight shrink-0"> Passcloud </span>
+<span class="charm-dim text-xs truncate">Personal › GitHub</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0" title="Synced">
+<span class="sync-dot"></span>
+</div>
+</header>
+<!-- 2. Lip Gloss Rounded-Corner Box (Main Screen Area) -->
+<main class="lip-gloss-box flex-1 flex flex-col justify-between p-3 overflow-y-auto">
+<div>
+<!-- Glamour-rendered Heading & Metadata -->
+<div class="mb-3 pb-2.5 border-b border-dashed border-[#2C2640]">
+<div class="flex items-center justify-between gap-2 mb-1.5">
+<span class="pill-pink px-2 py-0.5 rounded text-xs tracking-tight"># GitHub</span>
+<span class="charm-dim text-[11px]">#dev #work</span>
+</div>
+<div class="text-xs charm-dim pl-0.5">github.com</div>
+</div>
+<!-- 3. Huh-style Vertical Fields (56px+ tap rows) -->
+<div class="flex flex-col gap-1">
+<!-- Username -->
+<div class="huh-field cursor-pointer" data-field="username" onclick="focusField(this)">
+<div class="text-[11px] text-primary font-bold mb-1">Username</div>
+<div class="text-sm tracking-tight select-all">spencer</div>
+</div>
+<!-- Password (Focused Field with Magenta '┃' left border) -->
+<div class="huh-field is-focused cursor-pointer" data-field="password" onclick="focusField(this)">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] text-primary font-bold">Password</span>
+<span class="badge-mint text-[10px] px-1.5 py-0.5 rounded font-bold tracking-tight"> DERIVED </span>
+</div>
+<div class="text-sm tracking-widest font-medium mb-1 break-all" id="password-value">●●●●●●●●●●●●●●●●</div>
+<div class="text-[11px] charm-dim mb-2">16 chars · a–Z 0–9 !@# · counter 1</div>
+<!-- Tappable bracket keys -->
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" onclick="event.stopPropagation()">
+<button class="bracket-key" onclick="toggleReveal()" type="button"><span>[r]</span> <span id="reveal-label" style="color: var(--charm-dim); font-weight: 400;">reveal</span></button>
+<button class="bracket-key" onclick="copyItem('password')" type="button"><span>[c]</span> copy</button>
+<button class="bracket-key" onclick="showStatus('counter 1 → 2 (preview)')" type="button"><span>[R]</span> rotate</button>
+<button class="bracket-key" onclick="toggleLarge()" type="button"><span>[L]</span> large</button>
+</div>
+</div>
+<!-- One-time code -->
+<div class="huh-field cursor-pointer" data-field="totp" onclick="focusField(this)">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] text-primary font-bold">One-time code</span>
+<span class="badge-amber text-[10px] px-1.5 py-0.5 rounded font-bold tracking-tight"> STORED SECRET </span>
+</div>
+<div class="flex items-center justify-between gap-3 mb-1.5">
+<span class="text-base font-bold tracking-widest" id="totp-code">482 913</span>
+<span class="text-[11px] charm-dim" id="totp-timer">19s left</span>
+</div>
+<!-- Bubbles gradient progress bar -->
+<div class="bubbles-track w-full mb-1.5">
+<div class="bubbles-fill" id="totp-bar" style="width: 63.3%;"></div>
+</div>
+<div class="text-[10px] charm-dim">stored encrypted in the vault, not derived</div>
+</div>
+<!-- Notes -->
+<div class="huh-field cursor-pointer" data-field="notes" onclick="focusField(this)">
+<div class="text-[11px] text-primary font-bold mb-1">Notes</div>
+<div class="text-xs leading-relaxed">Recovery codes printed, in safe.</div>
+</div>
+</div>
+</div>
+<!-- Dim footer at the bottom of the box -->
+<div class="mt-3 pt-2 border-t border-dashed border-[#2C2640] text-[11px] charm-dim">
+        changed 3 days ago · 2 previous versions
+      </div>
+</main>
+<!-- 4. Status line below the box -->
+<div class="px-1 py-0.5 text-xs charm-mint flex items-center gap-1.5" id="status-line">
+<span>✓</span>
+<span id="status-text">copied · clears in 30s</span>
+</div>
+<!-- 5. Bottom key bar (two rows of rounded tappable key chips in thumb zone) -->
+<nav aria-label="TUI Keybindings" class="flex flex-col gap-1.5 pt-0.5">
+<!-- Row 1 -->
+<div class="grid grid-cols-4 gap-1.5">
+<button class="key-chip" onclick="showStatus('← back to Personal')" type="button">
+<span class="key-cap">esc</span><span>back</span>
+</button>
+<button class="key-chip" onclick="copyItem('password')" type="button">
+<span class="key-cap">c</span><span>copy</span>
+</button>
+<button class="key-chip" onclick="copyItem('username')" type="button">
+<span class="key-cap">u</span><span>user</span>
+</button>
+<button class="key-chip" onclick="toggleReveal()" type="button">
+<span class="key-cap">r</span><span id="bottom-reveal-label">reveal</span>
+</button>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-4 gap-1.5">
+<button class="key-chip" onclick="showStatus('/ filter mode')" type="button">
+<span class="key-cap">/</span><span>filter</span>
+</button>
+<button class="key-chip" onclick="showStatus('+ new entry')" type="button">
+<span class="key-cap">n</span><span>new</span>
+</button>
+<button class="key-chip" onclick="showStatus('? keybindings')" type="button">
+<span class="key-cap">?</span><span>help</span>
+</button>
+<button class="key-chip" onclick="showStatus('vault locked')" type="button">
+<span class="key-cap">L</span><span>lock</span>
+</button>
+</div>
+</nav>
+</div>
+<script>
+    let revealed = false;
+    let largeMode = false;
+    let clearTimer = null;
+    let clearSeconds = 30;
+    let totpSeconds = 19;
+
+    const MASKED_PW = '●●●●●●●●●●●●●●●●';
+    const REAL_PW = 'k9#mP2$vL8!qX4@n';
+
+    function focusField(el) {
+      document.querySelectorAll('.huh-field').forEach(f => f.classList.remove('is-focused'));
+      el.classList.add('is-focused');
+    }
+
+    function toggleReveal() {
+      revealed = !revealed;
+      const pwEl = document.getElementById('password-value');
+      const lbl1 = document.getElementById('reveal-label');
+      const lbl2 = document.getElementById('bottom-reveal-label');
+      pwEl.textContent = revealed ? REAL_PW : MASKED_PW;
+      lbl1.textContent = revealed ? 'hide' : 'reveal';
+      lbl2.textContent = revealed ? 'hide' : 'reveal';
+    }
+
+    function toggleLarge() {
+      largeMode = !largeMode;
+      const pwEl = document.getElementById('password-value');
+      if (largeMode) {
+        pwEl.classList.remove('text-sm');
+        pwEl.classList.add('text-lg', 'font-bold');
+      } else {
+        pwEl.classList.remove('text-lg', 'font-bold');
+        pwEl.classList.add('text-sm');
+      }
+    }
+
+    function copyItem(type) {
+      const val = type === 'username' ? 'spencer' : REAL_PW;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      clearSeconds = 30;
+      if (clearTimer) clearInterval(clearTimer);
+      updateCopyStatus();
+      clearTimer = setInterval(() => {
+        clearSeconds--;
+        if (clearSeconds <= 0) {
+          clearInterval(clearTimer);
+          document.getElementById('status-text').textContent = 'clipboard cleared';
+        } else {
+          updateCopyStatus();
+        }
+      }, 1000);
+    }
+
+    function updateCopyStatus() {
+      document.getElementById('status-text').textContent = `copied · clears in ${clearSeconds}s`;
+    }
+
+    function showStatus(msg) {
+      if (clearTimer) clearInterval(clearTimer);
+      document.getElementById('status-text').textContent = msg;
+    }
+
+    // Bubbles TOTP countdown
+    setInterval(() => {
+      totpSeconds--;
+      if (totpSeconds <= 0) {
+        totpSeconds = 30;
+      }
+      document.getElementById('totp-timer').textContent = `${totpSeconds}s left`;
+      const pct = (totpSeconds / 30) * 100;
+      document.getElementById('totp-bar').style.width = `${pct}%`;
+    }, 1000);
+  </script>
+</body></html>

@@ -1,0 +1,244 @@
+{
+  "generatedAt": "2026-12-02T23:03:16-0800",
+  "account": "me@spencerthayer.com",
+  "projects": [
+    {
+      "slug": "precision",
+      "title": "Passcloud v4 \u00b7 1 Precision",
+      "projectId": "4809351640381391019",
+      "designSystem": "assets/12084654476514102247",
+      "url": "https://stitch.withgoogle.com/projects/4809351640381391019",
+      "fonts": [
+        "GEIST",
+        "GEIST"
+      ],
+      "mode": "DARK",
+      "seed": "#7C83FF",
+      "screens": [
+        {
+          "round": 1,
+          "screen": "projects/4809351640381391019/screens/7a9ccbb3932b4c56a9c25c3a41e650bf",
+          "files": [
+            "designs/precision.png",
+            "designs/precision.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Document",
+          "screen": "projects/4809351640381391019/screens/9a8d9dcf63484ea2b8dd62bd44e05ab9",
+          "files": [
+            "designs/precision-v2.png",
+            "designs/precision-v2.html"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "command",
+      "title": "Passcloud v4 \u00b7 2 Command",
+      "projectId": "6044344340489964980",
+      "designSystem": "assets/17822277313636569890",
+      "url": "https://stitch.withgoogle.com/projects/6044344340489964980",
+      "fonts": [
+        "INTER",
+        "INTER"
+      ],
+      "mode": "DARK",
+      "seed": "#FF5F57",
+      "screens": [
+        {
+          "round": 1,
+          "screen": "projects/6044344340489964980/screens/0ec6941b5d8c4e04a61b55e43fca8409",
+          "files": [
+            "designs/command.png",
+            "designs/command.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Spotlight",
+          "screen": "projects/6044344340489964980/screens/686ad30b47b04ff59c9e267e9042f0df",
+          "files": [
+            "designs/command-v2.png",
+            "designs/command-v2.html"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "glass",
+      "title": "Passcloud v4 \u00b7 3 Glass",
+      "projectId": "682751494458914055",
+      "designSystem": "assets/2441565809952582724",
+      "url": "https://stitch.withgoogle.com/projects/682751494458914055",
+      "fonts": [
+        "INTER",
+        "INTER"
+      ],
+      "mode": "LIGHT",
+      "seed": "#0A84FF",
+      "screens": [
+        {
+          "round": 1,
+          "screen": "projects/682751494458914055/screens/036282471a4948a7bf1ecbfe6ba403ff",
+          "files": [
+            "designs/glass.png",
+            "designs/glass.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Menu-bar popover",
+          "screen": "projects/682751494458914055/screens/57386d105ea942318e2cc092db7b9135",
+          "files": [
+            "designs/glass-v2.png",
+            "designs/glass-v2.html"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "terminal",
+      "title": "Passcloud v4 \u00b7 4 Terminal",
+      "projectId": "3252246744187593346",
+      "designSystem": "assets/18059871648974261760",
+      "url": "https://stitch.withgoogle.com/projects/3252246744187593346",
+      "fonts": [
+        "SPACE_GROTESK",
+        "SPACE_GROTESK"
+      ],
+      "mode": "DARK",
+      "seed": "#3DDC84",
+      "screens": [
+        {
+          "round": 1,
+          "screen": "projects/3252246744187593346/screens/377cfae5621342db9be0f0495fee8843",
+          "files": [
+            "designs/terminal.png",
+            "designs/terminal.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Data table + command line",
+          "screen": "projects/3252246744187593346/screens/bc8e2a99dfb9452192f229c0ff59e42b",
+          "files": [
+            "designs/terminal-v2.png",
+            "designs/terminal-v2.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Data table + command line (mobile)",
+          "screen": "projects/3252246744187593346/screens/66545c8fd0f445b08291b645d7c7c94e",
+          "files": [
+            "designs/terminal-v2-mobile.png",
+            "designs/terminal-v2-mobile.html"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "soft",
+      "title": "Passcloud v4 \u00b7 5 Soft",
+      "projectId": "5964656212493451959",
+      "designSystem": "assets/17614324895404469240",
+      "url": "https://stitch.withgoogle.com/projects/5964656212493451959",
+      "fonts": [
+        "SORA",
+        "DM_SANS"
+      ],
+      "mode": "LIGHT",
+      "seed": "#7C5CFF",
+      "screens": [
+        {
+          "round": 1,
+          "screen": "projects/5964656212493451959/screens/0b32ddc844f3490aa364024fb216d929",
+          "files": [
+            "designs/soft.png",
+            "designs/soft.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Tile gallery + sheet",
+          "screen": "projects/5964656212493451959/screens/73a0621df5a94de6b4cbc2e6b42f7d69",
+          "files": [
+            "designs/soft-v2.png",
+            "designs/soft-v2.html"
+          ],
+          "edited": "scrim/grid fix"
+        }
+      ]
+    },
+    {
+      "slug": "editorial",
+      "title": "Passcloud v4 \u00b7 6 Editorial",
+      "projectId": "10237535089538728833",
+      "designSystem": "assets/3625414175054496923",
+      "url": "https://stitch.withgoogle.com/projects/10237535089538728833",
+      "fonts": [
+        "NEWSREADER",
+        "GEIST"
+      ],
+      "mode": "LIGHT",
+      "seed": "#FF5A1F",
+      "screens": [
+        {
+          "round": 1,
+          "screen": "projects/10237535089538728833/screens/a6a48cd9498142d5ab314c9c0e7956f4",
+          "files": [
+            "designs/editorial.png",
+            "designs/editorial.html"
+          ]
+        },
+        {
+          "round": 2,
+          "concept": "Bento dashboard",
+          "screen": "projects/10237535089538728833/screens/f5e89f5d714544799af981ecb98951dd",
+          "files": [
+            "designs/editorial-v2.png",
+            "designs/editorial-v2.html"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "charm",
+      "title": "Passcloud v4 \u00b7 7 Charm TUI",
+      "projectId": "15698330418037271002",
+      "designSystem": "assets/10759095372904188261",
+      "url": "https://stitch.withgoogle.com/projects/15698330418037271002",
+      "screens": [
+        {
+          "slug": "charm-desktop",
+          "id": "781ceedc44e84836a8514d5fc64e6fad",
+          "screen": "projects/15698330418037271002/screens/781ceedc44e84836a8514d5fc64e6fad",
+          "files": [
+            "designs/charm-desktop.png",
+            "designs/charm-desktop.html"
+          ]
+        },
+        {
+          "slug": "charm-mobile-list",
+          "id": "6156e49685f744d996e40d7a487f2ff2",
+          "screen": "projects/15698330418037271002/screens/6156e49685f744d996e40d7a487f2ff2",
+          "files": [
+            "designs/charm-mobile-list.png",
+            "designs/charm-mobile-list.html"
+          ]
+        },
+        {
+          "slug": "charm-mobile-item",
+          "id": "be77ce0944b0410895b54b30751921c1",
+          "screen": "projects/15698330418037271002/screens/be77ce0944b0410895b54b30751921c1",
+          "files": [
+            "designs/charm-mobile-item.png",
+            "designs/charm-mobile-item.html"
+          ]
+        }
+      ]
+    }
+  ]
+}

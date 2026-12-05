@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><title>Passcloud</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Sora:wght@400..700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-secondary-container":"#536946","on-secondary-fixed":"#0d2005","outline":"#797582","on-tertiary-fixed":"#0d2000","on-secondary":"#ffffff","on-tertiary":"#ffffff","tertiary-fixed-dim":"#a4d576","on-error":"#ffffff","tertiary":"#3d6715","on-primary-fixed-variant":"#49398c","background":"#fef7ff","surface-dim":"#e2d5f2","error":"#ba1a1a","surface":"#fef7ff","on-tertiary-container":"#f9ffec","inverse-surface":"#352c43","surface-container-lowest":"#ffffff","on-surface-variant":"#484551","secondary-fixed-dim":"#b5cea4","inverse-on-surface":"#f7edff","on-primary":"#ffffff","on-error-container":"#93000a","surface-variant":"#ebddfb","surface-tint":"#6152a6","surface-container-low":"#faf0ff","on-background":"#20182d","surface-container":"#f5eaff","on-surface":"#20182d","tertiary-fixed":"#bff28f","error-container":"#ffdad6","surface-container-highest":"#ebddfb","primary-container":"#7768be","primary-fixed":"#e6deff","on-primary-container":"#fffbff","primary":"#5e4fa3","surface-bright":"#fef7ff","surface-container-high":"#f0e3ff","inverse-primary":"#cabeff","primary-fixed-dim":"#cabeff","tertiary-container":"#54802d","on-tertiary-fixed-variant":"#295000","on-secondary-fixed-variant":"#374c2c","secondary-fixed":"#d1eabe","secondary-container":"#cee8bb","outline-variant":"#c9c4d3","secondary":"#4e6542","on-primary-fixed":"#1c0160"},"borderRadius":{"DEFAULT":"1rem","lg":"2rem","xl":"3rem","full":"9999px"},"spacing":{"margin":"2rem","space-md":"1rem","gutter":"1.5rem","space-xl":"2.5rem","space-sm":"0.5rem","space-lg":"1.5rem","space-xs":"0.25rem"},"fontFamily":{"headline-sm":["Sora"],"label-sm":["DM Sans"],"label-md":["DM Sans"],"body-md":["DM Sans"],"headline-lg-mobile":["Sora"],"headline-md":["Sora"],"label-lg":["DM Sans"],"body-lg":["DM Sans"],"body-sm":["DM Sans"],"headline-lg":["Sora"]},"fontSize":{"headline-sm":["22px",{"lineHeight":"28px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","fontWeight":"500"}],"label-md":["12px",{"lineHeight":"16px","fontWeight":"500"}],"body-md":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-lg-mobile":["28px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-md":["28px",{"lineHeight":"36px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-lg":["14px",{"lineHeight":"20px","fontWeight":"500"}],"body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}],"body-sm":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-lg":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"600"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-60 bg-surface-container-low z-50 flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-lg overflow-y-auto"><div class="flex flex-col gap-space-md px-space-sm"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-DEFAULT bg-primary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-on-primary text-[20px]">shield_lock</span></div><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Passcloud</span></div><button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" type="button"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px] text-primary">folder_shared</span><span class="font-label-lg text-label-lg">Personal</span></div><span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span></button></div><nav class="flex flex-col gap-space-lg" data-active-classes="bg-primary-container text-on-primary-container font-bold"><div class="flex flex-col gap-space-xs"><a aria-current="page" class="flex items-center justify-between px-space-md py-space-sm rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary bg-primary-container text-on-primary-container font-bold" data-path="all-items" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">apps</span><span class="font-label-lg text-label-lg">All items</span></div><span class="font-label-md text-label-md opacity-80">128</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="favorites" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">star</span><span class="font-label-lg text-label-lg">Favorites</span></div><span class="font-label-md text-label-md opacity-80">12</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="recently-used" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-label-lg text-label-lg">Recently used</span></div></a></div><div class="flex flex-col gap-space-xs"><div class="px-space-md pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Tags</div><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="work" href="#"><span class="material-symbols-outlined text-[18px]">label</span><span class="font-label-lg text-label-lg">work</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="finance" href="#"><span class="material-symbols-outlined text-[18px]">label</span><span class="font-label-lg text-label-lg">finance</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="social" href="#"><span class="material-symbols-outlined text-[18px]">label</span><span class="font-label-lg text-label-lg">social</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="dev" href="#"><span class="material-symbols-outlined text-[18px]">label</span><span class="font-label-lg text-label-lg">dev</span></a></div><div class="flex flex-col gap-space-xs"><div class="px-space-md pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Smart lists</div><a class="flex items-center justify-between px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="stored-secrets" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">key</span><span class="font-label-lg text-label-lg">Stored secrets</span></div><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-error"></span><span class="font-label-md text-label-md opacity-80">3</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="rotation-due" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">autorenew</span><span class="font-label-lg text-label-lg">Rotation due</span></div><span class="font-label-md text-label-md opacity-80">5</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="weak-recipes" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">gpp_maybe</span><span class="font-label-lg text-label-lg">Weak recipes</span></div><span class="font-label-md text-label-md opacity-80">2</span></a></div></nav></div><div class="flex flex-col gap-space-sm pt-space-md"><div class="flex items-center gap-space-xs px-space-sm text-on-surface-variant"><span class="w-2 h-2 rounded-full bg-tertiary"></span><span class="font-label-sm text-label-sm">Synced via git · 2 min ago</span></div><a class="w-full flex items-center justify-between px-space-md py-space-sm rounded-full bg-surface-container-high text-on-surface hover:bg-primary-container hover:text-on-primary-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-path="unlock-vault" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">lock</span><span class="font-label-lg text-label-lg">Lock</span></div><kbd class="px-space-sm py-space-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm">⌘L</kbd></a></div></aside><div class="pl-60"><header class="fixed top-0 left-60 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-margin flex items-center justify-end gap-space-md"><button aria-label="Search" class="p-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" type="button"><span class="material-symbols-outlined text-[22px]">search</span></button><button aria-label="Add item" class="p-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" type="button"><span class="material-symbols-outlined text-[22px]">add</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></header><main class="relative pt-16 bg-surface w-full px-margin"><div class="flex flex-col w-full">
+<div class="flex flex-col lg:flex-row gap-space-xl py-space-lg w-full items-start">
+<!-- Left Column: Item List (340px) -->
+<section aria-label="Vault items" class="w-full lg:w-[340px] shrink-0 flex flex-col gap-space-md">
+<!-- Top Greeting -->
+<div class="px-space-xs pt-space-xs">
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Good evening, Spencer</h1>
+</div>
+<!-- Search Field -->
+<div class="relative flex items-center w-full">
+<span class="material-symbols-outlined absolute left-space-md text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full pl-11 pr-14 py-3 rounded-full bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary transition-shadow" id="vault-search" placeholder="Search or type a site…" type="text"/>
+<kbd class="absolute right-space-sm px-space-sm py-space-xs rounded-DEFAULT bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm shadow-sm pointer-events-none">⌘K</kbd>
+</div>
+<!-- Sort Control -->
+<div class="flex items-center justify-between px-space-sm pt-space-xs">
+<button class="flex items-center gap-space-xs text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg rounded-full px-space-sm py-space-xs hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" type="button">
+<span>Recently used</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface-variant">10 items</span>
+</div>
+<!-- Item List Rows -->
+<div aria-label="Password items" class="flex flex-col gap-space-sm" id="vault-item-list" role="listbox">
+<!-- 1. GitHub (SELECTED) -->
+<button aria-selected="true" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-primary-fixed/70 text-on-surface ring-2 ring-primary shadow-sm text-left transition-all hover:bg-primary-fixed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="github" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-primary text-on-primary flex items-center justify-center shrink-0 font-headline-sm text-headline-sm shadow-sm">G</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-lg text-label-lg text-on-surface font-bold truncate">GitHub</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">spencer</p>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</button>
+<!-- 2. Google -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="google" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">G</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Google</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">me@spencerthayer.com</p>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</button>
+<!-- 3. Cloudflare -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="cloudflare" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">C</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Cloudflare</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">spencer@…</p>
+</div>
+</button>
+<!-- 4. Fastmail -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="fastmail" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">F</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Fastmail</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">spencer@fastmail.com</p>
+</div>
+</button>
+<!-- 5. Chase Bank (with cautionary stored-secret dot) -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="chase" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-error-container text-on-error-container flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">C</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Chase Bank</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">spencer_t</p>
+</div>
+<div class="flex items-center gap-space-xs shrink-0" title="Contains stored secret">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+</div>
+</button>
+<!-- 6. Figma -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="figma" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-secondary text-on-secondary flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">F</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Figma</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">spencer@studio.co</p>
+</div>
+</button>
+<!-- 7. Stripe -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="stripe" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-primary text-on-primary flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">S</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Stripe</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">billing@studio.co</p>
+</div>
+</button>
+<!-- 8. AWS Console -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="aws" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-tertiary text-on-tertiary flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">A</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">AWS Console</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">spencer-admin</p>
+</div>
+</button>
+<!-- 9. Netflix -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="netflix" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-error-container text-on-error-container flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">N</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Netflix</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">family@thayer.home</p>
+</div>
+</button>
+<!-- 10. Home Wi-Fi -->
+<button aria-selected="false" class="vault-row w-full flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low text-on-surface text-left transition-all hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-item="wifi" role="option" type="button">
+<div class="w-12 h-12 rounded-DEFAULT bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 font-headline-sm text-headline-sm">H</div>
+<div class="flex-1 min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate block">Home Wi-Fi</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">ThayerNet_5G</p>
+</div>
+</button>
+</div>
+</section>
+<!-- Right Column: Detail Pane (flexible width) -->
+<section aria-label="Item details" class="flex-1 min-w-0 w-full flex flex-col gap-space-lg">
+<!-- Detail Header -->
+<div class="flex flex-wrap items-start justify-between gap-space-md bg-surface-container-low rounded-lg p-space-xl shadow-sm">
+<div class="flex items-center gap-space-lg min-w-0">
+<div class="w-16 h-16 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0 font-headline-lg text-headline-lg shadow-sm">G</div>
+<div class="flex flex-col gap-space-xs min-w-0">
+<div class="flex items-center gap-space-sm flex-wrap">
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">GitHub</h2>
+<div class="flex items-center gap-space-xs">
+<span class="px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md">dev</span>
+<span class="px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md">work</span>
+</div>
+</div>
+<a class="inline-flex items-center gap-space-xs text-primary hover:underline font-body-md text-body-md w-fit" href="https://github.com" rel="noopener noreferrer" target="_blank">
+<span>github.com</span>
+<span class="material-symbols-outlined text-[16px]">open_in_new</span>
+</a>
+</div>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<button aria-label="Toggle favorite" class="p-space-sm rounded-full bg-surface-container-high text-primary hover:bg-surface-container-highest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" id="favorite-toggle" type="button">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button class="px-space-lg py-space-sm rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-label-lg text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" type="button">
+            Edit
+          </button>
+</div>
+</div>
+<!-- Field Cards -->
+<div class="flex flex-col gap-space-md">
+<!-- Username Card -->
+<div class="bg-surface-container-low rounded-lg p-space-lg shadow-sm flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs min-w-0">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Username</span>
+<span class="font-body-lg text-body-lg text-on-surface font-medium truncate" id="username-value">spencer</span>
+</div>
+<button class="copy-btn flex items-center gap-space-sm px-space-lg py-space-sm rounded-full bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-copy="spencer" type="button">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span class="font-label-lg text-label-lg">Copy</span>
+<kbd class="px-space-xs py-0.5 rounded-DEFAULT bg-on-primary/20 text-on-primary font-label-sm text-label-sm">⇧⌘C</kbd>
+</button>
+</div>
+<!-- Password Card -->
+<div class="bg-surface-container-low rounded-lg p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs min-w-0">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Password</span>
+<span class="px-space-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Derived</span>
+</div>
+<span class="font-mono text-body-lg text-on-surface tracking-widest select-all" data-masked="true" id="password-value">••••••••••••••••</span>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<button aria-label="Reveal password" class="p-space-sm rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" id="reveal-password-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+<button aria-label="Large type" class="p-space-sm rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" id="large-type-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">format_size</span>
+</button>
+<button class="copy-btn flex items-center gap-space-sm px-space-lg py-space-sm rounded-full bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-copy="k9#mP2$vL8!qR4@x" type="button">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span class="font-label-lg text-label-lg">Copy</span>
+<kbd class="px-space-xs py-0.5 rounded-DEFAULT bg-on-primary/20 text-on-primary font-label-sm text-label-sm">⌘C</kbd>
+</button>
+</div>
+</div>
+<!-- Recipe Line -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<span class="font-body-sm text-body-sm text-on-surface-variant">16 chars · a–Z 0–9 !@# · counter 1</span>
+<button class="font-label-lg text-label-lg text-primary hover:underline rounded-full px-space-sm py-space-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" type="button">
+              Rotate
+            </button>
+</div>
+</div>
+<!-- One-time code Card -->
+<div class="bg-surface-container-low rounded-lg p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">One-time code</span>
+<span class="px-space-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">Stored secret</span>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-headline-md text-headline-md text-on-surface tracking-wider" id="totp-value">482 913</span>
+<!-- Circular Countdown Ring -->
+<div class="relative w-7 h-7 flex items-center justify-center text-primary" title="Code refreshes in 18s">
+<svg class="w-7 h-7 -rotate-90" viewbox="0 0 28 28">
+<circle cx="14" cy="14" fill="none" r="11" stroke="currentColor" stroke-opacity="0.2" stroke-width="3"></circle>
+<circle cx="14" cy="14" fill="none" id="totp-ring" r="11" stroke="currentColor" stroke-dasharray="69.115" stroke-dashoffset="27" stroke-linecap="round" stroke-width="3"></circle>
+</svg>
+</div>
+</div>
+</div>
+<button class="copy-btn flex items-center gap-space-sm px-space-lg py-space-sm rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-copy="482913" type="button">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span class="font-label-lg text-label-lg">Copy</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Stored encrypted in the vault, not derived</p>
+</div>
+<!-- Notes Card -->
+<div class="bg-surface-container-low rounded-lg p-space-lg shadow-sm flex flex-col gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Notes</span>
+<p class="font-body-md text-body-md text-on-surface">Recovery codes printed, in safe</p>
+</div>
+</div>
+<!-- Footer Meta -->
+<div class="px-space-sm pt-space-xs">
+<p class="font-label-md text-label-md text-on-surface-variant">Changed 3 days ago · 2 previous versions</p>
+</div>
+</section>
+</div>
+<!-- Floating Pill Toast (bottom right) -->
+<div aria-live="polite" class="fixed bottom-6 right-8 z-50 flex items-center gap-space-sm px-space-lg py-space-sm rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg transition-all duration-300" id="copy-toast" role="status">
+<span class="material-symbols-outlined text-[18px] text-tertiary-fixed">check_circle</span>
+<span class="font-label-lg text-label-lg" id="toast-text">Copied · clears in 30s</span>
+</div>
+</div>
+<script>
+  (function () {
+    const rows = document.querySelectorAll('.vault-row');
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        rows.forEach((r) => {
+          r.setAttribute('aria-selected', 'false');
+          r.classList.remove('bg-primary-fixed/70', 'ring-2', 'ring-primary', 'shadow-sm');
+          r.classList.add('bg-surface-container-low');
+        });
+        row.setAttribute('aria-selected', 'true');
+        row.classList.remove('bg-surface-container-low');
+        row.classList.add('bg-primary-fixed/70', 'ring-2', 'ring-primary', 'shadow-sm');
+      });
+    });
+
+    const revealBtn = document.getElementById('reveal-password-btn');
+    const passwordEl = document.getElementById('password-value');
+    if (revealBtn && passwordEl) {
+      revealBtn.addEventListener('click', () => {
+        const isMasked = passwordEl.getAttribute('data-masked') === 'true';
+        if (isMasked) {
+          passwordEl.textContent = 'k9#mP2$vL8!qR4@x';
+          passwordEl.setAttribute('data-masked', 'false');
+          passwordEl.classList.remove('tracking-widest');
+          revealBtn.querySelector('span').textContent = 'visibility_off';
+        } else {
+          passwordEl.textContent = '••••••••••••••••';
+          passwordEl.setAttribute('data-masked', 'true');
+          passwordEl.classList.add('tracking-widest');
+          revealBtn.querySelector('span').textContent = 'visibility';
+        }
+      });
+    }
+
+    const toast = document.getElementById('copy-toast');
+    const toastText = document.getElementById('toast-text');
+    let countdownInterval;
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-copy');
+        if (navigator.clipboard && val) {
+          navigator.clipboard.writeText(val).catch(() => {});
+        }
+        let seconds = 30;
+        if (toastText) toastText.textContent = `Copied · clears in ${seconds}s`;
+        if (toast) {
+          toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+        }
+        clearInterval(countdownInterval);
+        countdownInterval = setInterval(() => {
+          seconds -= 1;
+          if (seconds <= 0) {
+            clearInterval(countdownInterval);
+            if (toast) toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+          } else if (toastText) {
+            toastText.textContent = `Copied · clears in ${seconds}s`;
+          }
+        }, 1000);
+      });
+    });
+  })();
+</script></main></div></body></html>
