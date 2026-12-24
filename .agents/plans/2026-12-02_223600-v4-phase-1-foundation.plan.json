@@ -204,14 +204,37 @@
           "subject": "docs: document the command line"
         }
       ]
+    },
+    {
+      "date": "2026-12-23",
+      "start": "23:19",
+      "end": "23:20",
+      "minutes": 1,
+      "hours": 0.02,
+      "caseTask": "",
+      "taskIds": [
+        "t19-verify"
+      ],
+      "title": "Verification",
+      "actions": [
+        "t19-verify: full checks, second large comparison, audit and an end-to-end check against the v3 web app; parity list ticked in f491620."
+      ],
+      "commits": [
+        {
+          "repo": "Passcloud",
+          "hash": "f491620",
+          "time": "23:20",
+          "subject": "docs: tick the phase 1 parity list"
+        }
+      ]
     }
   ],
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 33,
-      "hours": 0.55,
-      "clock": "0h 33m",
+      "minutes": 34,
+      "hours": 0.57,
+      "clock": "0h 34m",
       "suggestedTimesheet": "0:30"
     }
   }
