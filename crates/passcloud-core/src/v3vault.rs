@@ -38,7 +38,7 @@ pub fn open_v3_backup(key: &MasterKey, text: &str) -> Result<Vec<SiteConfig>> {
         .decrypt(&iv.into(), Payload { msg: &data, aad: b"passcloud-vault-v3" })
         .map(Zeroizing::new)
         .map_err(|_| Error::WrongMasterOrDamaged)?;
-    let vault: Vault = serde_json::from_slice(&plain).map_err(|_| Error::UnsupportedVersion)?;
+    let vault: Vault = serde_json::from_slice(&plain).map_err(|_| Error::WrongMasterOrDamaged)?;
     if vault.version != 3 {
         return Err(Error::UnsupportedVersion);
     }

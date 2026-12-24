@@ -1,0 +1,371 @@
+use std::{fmt, str::FromStr};
+
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::{Map, Value};
+use zeroize::Zeroizing;
+
+use crate::{GenerateError, Hlc, MasterKey, PassType, SiteConfig, generate, normalize_site};
+
+/// 128 random bits as 26 lowercase base32 characters. Also a file name, so parsing accepts nothing else.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+pub struct Id(String);
+
+impl Id {
+    const LENGTH: usize = 26;
+
+    pub fn random() -> Self {
+        let mut bytes = [0; 16];
+        getrandom::fill(&mut bytes).expect("the system has random numbers");
+        Self::from_bytes(bytes)
+    }
+
+    pub(crate) fn from_bytes(bytes: [u8; 16]) -> Self {
+        let bits = u128::from_be_bytes(bytes);
+        // 128 bits are 25 groups of five and one of three, which is padded with zeros on the right.
+        let group = |i: usize| if i == 25 { (bits << 2) & 31 } else { (bits >> (123 - 5 * i)) & 31 };
+        Self((0..Self::LENGTH).map(|i| char::from(b"abcdefghijklmnopqrstuvwxyz234567"[group(i) as usize])).collect())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for Id {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl FromStr for Id {
+    type Err = &'static str;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let valid = text.len() == Self::LENGTH && text.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'));
+        if valid { Ok(Self(text.to_owned())) } else { Err("not a Passcloud ID") }
+    }
+}
+
+impl<'de> Deserialize<'de> for Id {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        String::deserialize(d)?.parse().map_err(serde::de::Error::custom)
+    }
+}
+
+/// Text that is wiped when dropped and never printed.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Secret(String);
+
+impl Secret {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self(text.into())
+    }
+
+    pub fn reveal(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Drop for Secret {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.0);
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[hidden]")
+    }
+}
+
+/// One account or secret. `extra` keeps what a newer version wrote, so saving here does not lose it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Item {
+    pub id: Id,
+    pub template: Template,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site: Option<String>,
+    /// The first tag is the item's group in lists.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub favorite: bool,
+    pub fields: Vec<Field>,
+    pub created: Hlc,
+    pub updated: Hlc,
+    /// Earlier versions, newest first.
+    #[serde(default)]
+    pub history: Vec<Revision>,
+    #[serde(default)]
+    pub deleted: bool,
+    /// When the item was last deleted. Versions from before then are gone for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub purged: Option<Hlc>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Template {
+    Login,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Revision {
+    pub updated: Hlc,
+    pub title: String,
+    pub fields: Vec<Field>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Field {
+    pub id: String,
+    pub label: String,
+    pub kind: FieldKind,
+    pub value: FieldValue,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FieldKind {
+    Username,
+    Password,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "mode", rename_all = "camelCase")]
+pub enum FieldValue {
+    /// `secret` marks a kept secret: it cannot be made again, so it needs a backup.
+    Stored {
+        text: Secret,
+        secret: bool,
+    },
+    Derived {
+        recipe: Recipe,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Recipe {
+    V3(V3Recipe),
+}
+
+/// A v3 recipe, with the site and login it was made for. Renaming the item does not touch it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct V3Recipe {
+    #[serde(flatten)]
+    pub config: SiteConfig,
+    /// For yearly passwords: keep using this year instead of the current one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub year: Option<i32>,
+}
+
+impl V3Recipe {
+    pub fn new(config: SiteConfig) -> Self {
+        Self { config, year: None }
+    }
+
+    pub fn resolve(&self, key: &MasterKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
+        generate(key, &self.config, self.year.unwrap_or(this_year))
+    }
+
+    /// `16 characters`, `4-digit PIN`, `6 words`.
+    pub fn summary(&self) -> String {
+        let n = self.config.length;
+        match self.config.kind {
+            PassType::Password => format!("{n} characters"),
+            PassType::Pin => format!("{n}-digit PIN"),
+            PassType::Username => "Username".into(),
+            PassType::Phrase => "Phrase".into(),
+            PassType::Noun => "Pronounceable".into(),
+            PassType::Diceware => format!("{n} words"),
+        }
+    }
+}
+
+impl Item {
+    fn blank(title: String, site: Option<String>, login: &str, password: FieldValue) -> Self {
+        let field = |id: &str, label: &str, kind, value| Field {
+            id: id.into(),
+            label: label.into(),
+            kind,
+            value,
+            extra: Map::new(),
+        };
+        let never: Hlc = "0:0:0".parse().expect("a valid time");
+        Self {
+            id: Id::random(),
+            template: Template::Login,
+            title,
+            site,
+            tags: Vec::new(),
+            favorite: false,
+            fields: vec![
+                field(
+                    "username",
+                    "Login",
+                    FieldKind::Username,
+                    FieldValue::Stored { text: Secret::new(login), secret: false },
+                ),
+                field("password", "Password", FieldKind::Password, password),
+            ],
+            created: never.clone(),
+            updated: never,
+            history: Vec::new(),
+            deleted: false,
+            purged: None,
+            extra: Map::new(),
+        }
+    }
+
+    /// An account whose password is made from a recipe. Titled after the site.
+    pub fn derived(recipe: V3Recipe) -> Self {
+        let site = normalize_site(&recipe.config.site);
+        let login = recipe.config.login.clone();
+        Self::blank(site.clone(), Some(site), &login, FieldValue::Derived { recipe: Recipe::V3(recipe) })
+    }
+
+    /// An account whose password was given by someone else and has to be kept.
+    pub fn kept(title: impl Into<String>, login: &str, secret: Secret) -> Self {
+        Self::blank(title.into(), None, login, FieldValue::Stored { text: secret, secret: true })
+    }
+
+    pub fn password(&self) -> Option<&FieldValue> {
+        password_in(&self.fields)
+    }
+
+    pub fn recipe(&self) -> Option<&V3Recipe> {
+        recipe_in(&self.fields)
+    }
+
+    pub fn is_kept(&self) -> bool {
+        matches!(self.password(), Some(FieldValue::Stored { .. }))
+    }
+
+    pub fn login(&self) -> &str {
+        self.fields
+            .iter()
+            .find_map(|f| match &f.value {
+                FieldValue::Stored { text, .. } if f.kind == FieldKind::Username => Some(text.reveal()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
+    /// Changes how the password is made. The login shown follows the recipe's.
+    pub fn set_recipe(&mut self, recipe: V3Recipe) {
+        self.site = Some(normalize_site(&recipe.config.site));
+        self.set_login(&recipe.config.login);
+        self.set_password(FieldValue::Derived { recipe: Recipe::V3(recipe) });
+    }
+
+    pub fn set_login(&mut self, login: &str) {
+        self.set(FieldKind::Username, FieldValue::Stored { text: Secret::new(login), secret: false });
+    }
+
+    pub fn set_password(&mut self, value: FieldValue) {
+        self.set(FieldKind::Password, value);
+    }
+
+    fn set(&mut self, kind: FieldKind, value: FieldValue) {
+        if let Some(field) = self.fields.iter_mut().find(|f| f.kind == kind) {
+            field.value = value;
+        }
+    }
+}
+
+impl Revision {
+    pub fn recipe(&self) -> Option<&V3Recipe> {
+        recipe_in(&self.fields)
+    }
+
+    pub fn password(&self) -> Option<&FieldValue> {
+        password_in(&self.fields)
+    }
+}
+
+impl FieldValue {
+    pub fn resolve(&self, key: &MasterKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
+        match self {
+            Self::Stored { text, .. } => Ok(Zeroizing::new(text.reveal().to_owned())),
+            Self::Derived { recipe: Recipe::V3(recipe) } => recipe.resolve(key, this_year),
+        }
+    }
+}
+
+fn password_in(fields: &[Field]) -> Option<&FieldValue> {
+    fields.iter().find(|f| f.kind == FieldKind::Password).map(|f| &f.value)
+}
+
+fn recipe_in(fields: &[Field]) -> Option<&V3Recipe> {
+    match password_in(fields)? {
+        FieldValue::Derived { recipe: Recipe::V3(recipe) } => Some(recipe),
+        FieldValue::Stored { .. } => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KEY: [u8; 32] = [7; 32];
+
+    #[test]
+    fn a_recipe_makes_what_v3_made() {
+        let key = MasterKey::from_bytes(KEY);
+        for kind in PassType::ALL {
+            let config =
+                SiteConfig { kind, length: kind.default_length(), yearly: true, ..SiteConfig::new("x.com", "me") };
+            let item = Item::derived(V3Recipe::new(config.clone()));
+            let made = item.password().unwrap().resolve(&key, 2026).unwrap();
+            assert_eq!(made, generate(&key, &config, 2026).unwrap());
+            let pinned = V3Recipe { config: config.clone(), year: Some(2024) };
+            assert_eq!(pinned.resolve(&key, 2026).unwrap(), generate(&key, &config, 2024).unwrap());
+        }
+    }
+
+    #[test]
+    fn renaming_never_changes_the_password() {
+        let key = MasterKey::from_bytes(KEY);
+        let mut item = Item::derived(V3Recipe::new(SiteConfig::new("https://www.GitHub.com/x", "Spencer")));
+        assert_eq!(
+            (item.title.as_str(), item.site.as_deref(), item.login()),
+            ("github.com", Some("github.com"), "Spencer")
+        );
+        let before = item.password().unwrap().resolve(&key, 2026).unwrap();
+        item.title = "Work".into();
+        item.site = Some("example.com".into());
+        item.set_login("someone else");
+        assert_eq!(item.password().unwrap().resolve(&key, 2026).unwrap(), before);
+    }
+
+    #[test]
+    fn keeps_what_a_newer_version_wrote() {
+        let mut json = serde_json::to_value(Item::kept("Wi-Fi", "", Secret::new("hunter2"))).unwrap();
+        json["color"] = "red".into();
+        json["fields"][1]["strength"] = 3.into();
+        let item: Item = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&item).unwrap(), json);
+        assert!(!format!("{item:?}").contains("hunter2"));
+    }
+
+    #[test]
+    fn ids_are_safe_file_names() {
+        assert_eq!(Id::from_bytes([0; 16]).as_str(), "a".repeat(26));
+        assert_eq!(Id::from_bytes([255; 16]).as_str(), format!("{}4", "7".repeat(25)));
+        let id = Id::random();
+        assert_eq!(id.as_str().parse(), Ok(id));
+        for bad in ["", "../../etc/passwd", "AAAAAAAAAAAAAAAAAAAAAAAAAA", "a/aaaaaaaaaaaaaaaaaaaaaaaa"] {
+            assert!(bad.parse::<Id>().is_err());
+        }
+    }
+}
