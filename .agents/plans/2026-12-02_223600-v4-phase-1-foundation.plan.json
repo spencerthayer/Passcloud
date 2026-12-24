@@ -98,15 +98,42 @@
         "t06-wasm-check: built a scratch wrapper, ran the corpus and timed Argon2id; scratch folder deleted."
       ],
       "commits": []
+    },
+    {
+      "date": "2026-12-23",
+      "start": "23:07",
+      "end": "23:09",
+      "minutes": 2,
+      "hours": 0.03,
+      "caseTask": "",
+      "taskIds": [
+        "t07-item-model",
+        "t08-item-crypto",
+        "t09-merge",
+        "t10-session-store",
+        "t11-import-export"
+      ],
+      "title": "v4 vault",
+      "actions": [
+        "t07-item-model, t08-item-crypto, t09-merge, t10-session-store, t11-import-export: items, sealed files, merge, folder store, archives and v3 import, committed together as bd2d6a0 because they only compile together."
+      ],
+      "commits": [
+        {
+          "repo": "Passcloud",
+          "hash": "bd2d6a0",
+          "time": "23:09",
+          "subject": "core: add the v4 vault"
+        }
+      ]
     }
   ],
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 21,
-      "hours": 0.35,
-      "clock": "0h 21m",
-      "suggestedTimesheet": "0:15"
+      "minutes": 23,
+      "hours": 0.38,
+      "clock": "0h 23m",
+      "suggestedTimesheet": "0:30"
     }
   }
 }
