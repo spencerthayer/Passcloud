@@ -248,16 +248,16 @@ The v3 web app and extension keep running unchanged until phase 2 replaces them,
 
 **Phase 1, in the core, CLI and terminal app:**
 
-- [ ] All six types: Password (8, 12, 16, 24, 32, 64), PIN (4, 6, 8), Username, Phrase, Pronounceable, Diceware (4–8)
-- [ ] Counter, yearly rotation, and year override
-- [ ] Character options: letters, digits, symbols, extended, no repeats, keep look-alikes apart
-- [ ] Site normalization (`https://www.GitHub.com/login` → `github.com`) and case-insensitive logins
-- [ ] Fingerprint words
-- [ ] Show/hide, and copy with a 30-second clipboard clear
-- [ ] Saved site settings: now items, with no password stored
-- [ ] Encrypted export/import, and v3 backups still import
-- [ ] Never overwrite data made with a different master password
-- [ ] The v3 vectors in `test/core.test.ts` pass unchanged, in TypeScript and in Rust
+- [x] All six types: Password (8, 12, 16, 24, 32, 64), PIN (4, 6, 8), Username, Phrase, Pronounceable, Diceware (4–8)
+- [x] Counter, yearly rotation, and year override
+- [x] Character options: letters, digits, symbols, extended, no repeats, keep look-alikes apart
+- [x] Site normalization (`https://www.GitHub.com/login` → `github.com`) and case-insensitive logins
+- [x] Fingerprint words
+- [x] Show/hide, and copy with a 30-second clipboard clear
+- [x] Saved site settings: now items, with no password stored
+- [x] Encrypted export/import, and v3 backups still import
+- [x] Never overwrite data made with a different master password
+- [x] The v3 vectors in `test/core.test.ts` pass unchanged, in TypeScript and in Rust
 
 **Phase 2, in the web app and extension:**
 
