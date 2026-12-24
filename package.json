@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test": "vitest run",
+    "golden": "tsx scripts/golden.ts",
     "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@types/chrome": "^0.3.9",
     "@types/node": "^26.6.11",
     "number-flow": "^0.6.2",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
