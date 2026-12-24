@@ -1,11 +1,13 @@
 // Shared by the three design previews. Values come from the real v3 generator with a public demo key.
 import { DEFAULT_CONFIG, GenerateError, LENGTHS, TYPES, generate, type PassType, type SiteConfig } from "../../src/core/generate";
+import { fingerprint } from "../../src/core/fingerprint";
 import { normalizeLogin, normalizeSite } from "../../src/core/site";
 
 export { LENGTHS, TYPES, normalizeSite, type PassType, type SiteConfig };
 
 const DEMO_KEY = new Uint8Array(32).fill(7);
 const YEAR = 2026;
+export const demoFingerprint = fingerprint(DEMO_KEY);
 
 export interface Item {
 	id: string;

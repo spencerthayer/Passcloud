@@ -25,7 +25,8 @@
 <body>
 	<header>
 		<fieldset><legend>Design</legend>
-			<label><input type="radio" name="page" value="sentence" checked />Sentence</label>
+			<label><input type="radio" name="page" value="tui" checked />Terminal</label>
+			<label><input type="radio" name="page" value="sentence" />Sentence</label>
 			<label><input type="radio" name="page" value="field" />One field</label>
 			<label><input type="radio" name="page" value="ledger" />Ledger</label>
 		</fieldset>
@@ -36,12 +37,12 @@
 			<label><input type="radio" name="size" value="380x600" />Extension</label>
 		</fieldset>
 		<fieldset><legend>Theme</legend>
-			<label><input type="radio" name="theme" value="light" checked />Light</label>
-			<label><input type="radio" name="theme" value="dark" />Dark</label>
+			<label><input type="radio" name="theme" value="dark" checked />Dark</label>
+			<label><input type="radio" name="theme" value="light" />Light</label>
 		</fieldset>
-		<a id="alone" href="./sentence.html" target="_blank">Open on its own</a>
+		<a id="alone" href="./tui.html" target="_blank">Open on its own</a>
 	</header>
-	<div><iframe title="Design preview" src="./sentence.html"></iframe></div>
+	<div><iframe title="Design preview" src="./tui.html"></iframe></div>
 	<script type="module">
 		const frame = document.querySelector("iframe");
 		const alone = document.querySelector("#alone");
@@ -60,7 +61,7 @@
 			if (e.target.name === "size") size();
 			if (e.target.name === "theme") theme();
 		});
-		if (value("page") !== "sentence") alone.href = frame.src = `./${value("page")}.html`;
+		if (value("page") !== "tui") alone.href = frame.src = `./${value("page")}.html`;
 	</script>
 </body>
 </html>

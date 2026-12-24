@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+	<title>Passcloud design: Terminal</title>
+	<link rel="icon" href="data:," />
+	<link rel="stylesheet" href="./shared.css" />
+	<link rel="stylesheet" href="./tui.css" />
+</head>
+<body data-view="list">
+	<div class="term">
+		<header>
+			<h1 class="sr">Passcloud</h1>
+			<div class="big" aria-hidden="true">
+				<div class="hatch"></div>
+				<div class="mark"><p><span>Personal</span><span>v4 preview</span></p><svg id="logo"></svg></div>
+				<div class="hatch"></div>
+			</div>
+			<div class="slim" aria-hidden="true"><b>Passcloud</b><div class="hatch"></div><span>Personal</span></div>
+		</header>
+		<p class="meta" id="meta"></p>
+		<main>
+			<div id="list" role="listbox" aria-label="Accounts" tabindex="0"></div>
+			<section id="item" aria-label="Open account">
+				<h2 class="rail"><span id="title"></span><i class="hatch" aria-hidden="true"></i></h2>
+				<p id="origin" class="dim"></p>
+				<p id="value" class="block"></p>
+				<div id="diff" hidden></div>
+				<div id="fields"></div>
+			</section>
+		</main>
+		<label class="prompt">
+			<span class="sr">Find an account or type a site</span>
+			<span class="gt" aria-hidden="true">&gt;</span>
+			<span class="in"><input id="q" placeholder="Find an account, or type any site" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" /></span>
+			<span class="dots" aria-hidden="true">:::<br />:::</span>
+		</label>
+		<footer><div id="hints"></div><p id="status" role="status"></p></footer>
+	</div>
+
+	<dialog id="commands" aria-label="Commands">
+		<h2 class="rail"><span>Commands</span><i class="hatch" aria-hidden="true"></i></h2>
+		<label class="line"><span class="gt" aria-hidden="true">&gt;</span><span class="in"><input id="filter" placeholder="Type to filter" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Filter commands" /></span></label>
+		<div id="menu" role="listbox" aria-label="Commands"></div>
+		<p class="keys"><kbd>↑/↓</kbd> choose <i>•</i> <kbd>enter</kbd> confirm <i>•</i> <button data-close><kbd>esc</kbd> cancel</button></p>
+	</dialog>
+
+	<dialog id="lock" aria-label="Unlock">
+		<form method="dialog">
+			<h2 class="rail"><span>Unlock Personal</span><i class="hatch" aria-hidden="true"></i></h2>
+			<label class="line"><span class="gt" aria-hidden="true">&gt;</span><span class="in"><input id="master" type="password" placeholder="Demo: any text unlocks" autocomplete="off" aria-label="Master password" /></span></label>
+			<p class="dim">Don't type your real master password here.</p>
+			<p class="keys"><button><kbd>enter</kbd> unlock</button></p>
+		</form>
+	</dialog>
+	<script type="module" src="./tui.ts"></script>
+</body>
+</html>

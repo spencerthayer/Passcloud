@@ -1,0 +1,161 @@
+/* Hallmark · Terminal · shape: app screen · theme: Charm's Crush (by request) · signature: a recipe change reads as a diff
+   One font size, one cell. Every size is a whole number of ch across and lh down; nothing is padded by eye.
+   Palette follows Charmtone, github.com/charmbracelet/x/tree/main/exp/charmtone */
+@font-face { font-family: "JetBrains Mono"; src: url("./fonts/jetbrains-mono-regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("./fonts/jetbrains-mono-bold.woff2") format("woff2"); font-weight: 700; font-display: block; }
+
+:root {
+	color-scheme: dark;
+	--ui: "JetBrains Mono", ui-monospace, monospace;
+	--ground: light-dark(#f7f6fb, #201f26);
+	--block: light-dark(#e6e4ee, #2d2c36);
+	--iron: light-dark(#bfbcc8, #4d4c57);
+	--ink: light-dark(#201f26, #ecebf0);
+	--ink-2: light-dark(#55535f, #a2a0ad);
+	--ink-3: light-dark(#696774, #8f8d9c);
+	--violet: light-dark(#5b40ec, #8b75ff);
+	--select: light-dark(#5b40ec, #6b50ff);
+	--on-select: #fbfbfb;
+	--pink: light-dark(#b3209a, #ff60ff);
+	--green: light-dark(#087a57, #12c78f);
+	--okay: #12c78f;
+	--okay-tag: #00ffb2;
+	--bad: #ff577d;
+	--on-bright: #201f26;
+	--blue: light-dark(#0068a8, #4fbefe);
+	--amber: light-dark(#8a5300, #ffb587);
+	--del: light-dark(#fbdde4, #46242f);
+	--add: light-dark(#d0f1e3, #1d3a35);
+	--focus: var(--pink);
+	--radius: 0;
+	--row: 1lh;
+}
+
+body { font: 400 15px/20px var(--ui); font-variant-ligatures: none; overflow: hidden; }
+h1, h2, b { font-size: inherit; line-height: inherit; font-weight: 700; }
+i { font-style: normal; }
+.dim { color: var(--ink-2); }
+
+.term { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; padding: 1lh 3ch; gap: 1lh 0; }
+
+/* Header */
+.hatch { overflow: hidden; white-space: pre; min-width: 0; color: var(--violet); user-select: none; }
+.big { display: grid; grid-template-columns: 6ch auto minmax(0, 1fr); gap: 1ch; height: 4lh; }
+.mark p { display: flex; justify-content: space-between; color: var(--pink); }
+.mark span + span { color: var(--violet); }
+.mark svg { display: block; width: 44ch; height: 2.5lh; }
+.slim { display: none; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1ch; height: 1lh; }
+.slim b { color: var(--pink); }
+.slim span { color: var(--ink-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 0 3ch; color: var(--ink-2); }
+.meta b { color: var(--ink); font-weight: 400; }
+.meta i { color: var(--pink); }
+
+/* Panes */
+main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-height: 0; }
+#list, #item { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--iron) transparent; min-width: 0; }
+#list { outline: none; }
+#item { max-width: 72ch; }
+.group { display: flex; align-items: center; gap: 1ch; color: var(--ink-3); height: 1lh; }
+.group::after { content: ""; flex: 1; border-top: 1px solid var(--iron); }
+.opt + .group { margin-top: 1lh; }
+.opt { display: flex; justify-content: space-between; align-items: center; gap: 2ch; min-height: var(--row); padding-inline: 1ch; cursor: pointer; white-space: nowrap; }
+.opt span { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
+.opt .kept { color: var(--amber); }
+.opt .edited { color: var(--pink); }
+.opt:hover { background: var(--block); }
+.opt[aria-selected="true"], .opt[aria-selected="true"] span { background: var(--select); color: var(--on-select); }
+/* The bar goes quiet while the recipe has focus, so only one thing on screen looks live. */
+main:has(#item:focus-within) #list .opt[aria-selected="true"], main:has(#item:focus-within) #list .opt[aria-selected="true"] span { background: var(--iron); color: var(--ink); }
+.none { padding-inline: 1ch; color: var(--ink-2); }
+
+.rail { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1ch; color: var(--violet); }
+.rail span { min-width: 0; overflow-wrap: anywhere; }
+.rail .hatch { height: 1lh; font-weight: 400; color: transparent; background: linear-gradient(90deg, var(--violet), var(--pink)) text; }
+.block { margin-block: 1lh; padding: 1lh 2ch; background: var(--block); word-break: break-all; min-height: 3lh; }
+.block .d { color: var(--blue); }
+.block .s { color: var(--pink); }
+.block .err { color: var(--ink-2); word-break: normal; }
+
+#diff { margin-bottom: 1lh; }
+#diff p { padding-inline: 1ch; white-space: pre-wrap; word-break: break-all; }
+#diff .del { background: var(--del); }
+#diff .add { background: var(--add); }
+#diff .note { margin-top: 1lh; padding: 0; color: var(--ink-2); word-break: normal; }
+
+.f { display: flex; align-items: center; min-height: var(--row); padding-inline: 1ch; cursor: pointer; outline: none; }
+.f:hover { background: var(--block); }
+.k { flex: 0 0 11ch; color: var(--ink-3); }
+.f [data-step] { color: var(--iron); padding-inline: 1ch; margin-inline-start: -1ch; }
+.f [data-step="1"] { margin-inline-start: 0; }
+.f:hover [data-step] { color: var(--ink-2); }
+.f:is(:focus, :focus-within) { background: var(--select); color: var(--on-select); }
+.f:is(:focus, :focus-within) :is(.k, [data-step]) { color: var(--on-select); }
+.f[role="switch"] i { margin-inline-end: 1ch; }
+.f[aria-checked="true"] i { color: var(--green); }
+.f:focus i { color: inherit; }
+
+/* Prompt */
+.in { position: relative; display: block; overflow: hidden; min-width: 0; flex: 1; }
+.in input { display: block; width: 100%; height: 1lh; line-height: inherit; padding: 0; border: 0; background: none; outline: none; caret-color: transparent; border-radius: 0; }
+.in input::placeholder { color: var(--ink-3); opacity: 1; }
+.caret { position: absolute; top: 0; width: 1ch; height: 1lh; background: var(--pink); color: var(--on-bright); pointer-events: none; white-space: pre; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 55% { opacity: 0; } }
+.prompt { display: grid; grid-template-columns: 2ch minmax(0, 1fr); column-gap: 1ch; padding-inline-start: 1ch; cursor: text; }
+.gt { color: var(--ink-3); font-weight: 700; text-align: end; }
+.dots { grid-column: 1; color: var(--iron); margin-inline-start: -1ch; }
+:focus-within > :is(.gt, .dots) { color: var(--green); }
+
+/* Key hints, and the status bar that covers them */
+footer { position: relative; }
+#hints { display: flex; flex-wrap: wrap; color: var(--ink-3); }
+kbd { font: inherit; color: var(--ink-2); }
+button:hover, button:hover kbd { color: var(--ink); }
+#hints button:not(:last-child)::after { content: " • "; white-space: pre; color: var(--iron); }
+#status { position: absolute; inset: auto 0 0; bottom: 0; margin: 0; width: auto; max-width: none; padding: 0 1ch 0 0; background: var(--okay); color: var(--on-bright); transform: none; transition: none; border-radius: 0; }
+#status b { display: inline-block; padding-inline: 1ch; margin-inline-end: 1ch; background: var(--okay-tag); }
+#status[data-bad], #status[data-bad] b { background: var(--bad); }
+
+/* Dialogs */
+dialog { margin: auto; width: min(66ch, 100% - 4ch); padding: 1lh 2ch; border: 1px solid var(--violet); border-radius: 4px; background: var(--ground); color: var(--ink); overflow: hidden; }
+dialog::backdrop { background: none; }
+.line { display: flex; gap: 1ch; margin-block: 1lh; }
+#menu { height: 9lh; overflow-y: auto; margin-inline: -1ch; }
+.keys { margin-top: 1lh; color: var(--ink-3); }
+.keys i { color: var(--iron); }
+body[data-locked] :is(main, .meta, .prompt, footer) { visibility: hidden; }
+
+/* Small terminals: one-line header, one pane at a time. */
+@media (max-width: 60rem), (max-height: 38rem) {
+	.big, .meta span:first-child { display: none; }
+	.slim { display: grid; }
+}
+@media (max-width: 60rem) { main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3ch; } }
+@media (max-width: 46rem) {
+	.term { padding: 1lh 2ch max(1lh, env(safe-area-inset-bottom)); }
+	main { grid-template-columns: minmax(0, 1fr); }
+	[data-view="list"] #item, [data-view="item"] #list, [data-view="item"] .meta, [data-view="item"] .prompt { display: none; }
+	.term { grid-template-rows: auto; grid-auto-rows: auto; }
+	[data-view="list"] .term { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+	[data-view="item"] .term { grid-template-rows: auto minmax(0, 1fr) auto; }
+	.dots { display: none; }
+}
+/* Touch: same grid, but every target is two rows tall, and 16px stops iOS zooming the prompt. */
+@media (pointer: coarse) {
+	:root { --row: 2lh; }
+	body { font-size: 16px; line-height: 22px; }
+	/* No keyboard, so the hints drop their key names and become the buttons. */
+	#hints { gap: 0 3ch; }
+	#hints kbd { display: none; }
+	#hints button { color: var(--ink); }
+	#hints button:not(:last-child)::after { content: none; }
+	#hints [data-do="copy"] { background: var(--select); color: var(--on-select); padding-inline: 3ch; }
+	#hints button, .keys button { min-height: 2lh; }
+	.f [data-step] { padding-block: 0.5lh; padding-inline: 2ch; margin-inline-start: -2ch; }
+	.f [data-step="1"] { margin-inline-start: 0; }
+	.prompt { min-height: 2lh; align-items: center; }
+	#menu { height: 14lh; }
+	#status { min-height: 2lh; display: flex; align-items: center; }
+	#status b { align-self: stretch; display: flex; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .caret { opacity: 1; } }
