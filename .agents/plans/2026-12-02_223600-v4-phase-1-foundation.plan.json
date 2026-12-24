@@ -149,14 +149,40 @@
           "subject": "cli: add the passcloud command"
         }
       ]
+    },
+    {
+      "date": "2026-12-23",
+      "start": "23:11",
+      "end": "23:18",
+      "minutes": 7,
+      "hours": 0.12,
+      "caseTask": "",
+      "taskIds": [
+        "t14-tui-frame",
+        "t15-tui-browse",
+        "t16-tui-recipe",
+        "t17-tui-dialogs"
+      ],
+      "title": "Full-screen terminal app",
+      "actions": [
+        "t14-tui-frame, t15-tui-browse, t16-tui-recipe, t17-tui-dialogs: the terminal app, committed together as 38dd90d."
+      ],
+      "commits": [
+        {
+          "repo": "Passcloud",
+          "hash": "38dd90d",
+          "time": "23:18",
+          "subject": "tui: add the full-screen app"
+        }
+      ]
     }
   ],
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 25,
-      "hours": 0.42,
-      "clock": "0h 25m",
+      "minutes": 32,
+      "hours": 0.53,
+      "clock": "0h 32m",
       "suggestedTimesheet": "0:30"
     }
   }
