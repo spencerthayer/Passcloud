@@ -1,6 +1,6 @@
 # Passcloud v4: product and design spec
 
-Status: draft for review. Written 2026-12-02 from a design interview; revised 2026-12-23 for a Rust core, a real CLI, and the Terminal design.
+Status: phase 1 and the Mac app are built. Written 2026-12-02 from a design interview; revised 2026-12-23 for a Rust core, a real CLI, and the Terminal design, and 2026-12-24 to bring the Mac app forward.
 Working name stays "Passcloud" until the rebrand decision in [§10](#10-rebrand).
 
 ## 1. Product in one paragraph
@@ -14,6 +14,7 @@ A password manager that works like 1Password or Codebook (unlock, search, list, 
 | Mental model | Hybrid: a vault of items with a prompt that also generates for sites not in the vault. Stored metadata is encrypted with standard crypto; secrets are derived. The user picks per field whether a value is derived or stored. |
 | Language | **One Rust core** makes every password and reads and writes every vault. The CLI and terminal app are Rust. The graphical UI is plain TypeScript, HTML and CSS over the core. No UI framework. *(Replaces "one TypeScript/Svelte UI", 2026-12-23.)* |
 | Platforms | CLI and terminal app on macOS, Windows, Linux. Web PWA and browser extension with the core as WebAssembly. Tauri 2 apps for macOS, Windows, Linux, iOS, Android with the core compiled in. |
+| Mac app or terminal app | Equal choices, for users who prefer either. Same look, same behavior, same vault, and both can be open at once. *(2026-12-24)* |
 | Look | **Terminal**, in the style of Charm's Crush: one monospace grid, keyboard-first, driven by a prompt. Reference: `mockups/directions/tui.html`. *(Replaces the Linear/Raycast direction and three-pane layout.)* |
 | Item kinds | All: logins, security questions, PINs, throwaway identities, derived keys (SSH, tokens, seeds), and encrypted notes. Items are composed of fields; each field is Derived or Stored. |
 | Non-derivable secrets | Allowed, encrypted, visibly flagged as kept, with a warning. |
@@ -36,15 +37,16 @@ Non-negotiable: everything v3 does today keeps working, with the same outputs. S
 crates/passcloud-core   v3 derivation, v4 items, encryption, merge, import/export.
                         No clock, no network, no UI. Compiles natively and to WebAssembly.
         │
-        ├─ crates/passcloud-cli    `passcloud`: commands, plus the Ratatui terminal app
-        ├─ crates/passcloud-wasm   wasm-bindgen wrapper ──▶ web PWA and extension (TypeScript UI)
-        ├─ Tauri 2 shells          the same TypeScript UI, calling the core natively
-        └─ UniFFI bindings         small Swift and Kotlin autofill extensions
+        ├─ crates/passcloud-app        what the apps do: keys, search, drafts, dialogs, wording, idle lock
+        │       ├─ crates/passcloud-cli      `passcloud`: commands, plus the app painted with Ratatui
+        │       ├─ crates/passcloud-desktop  Tauri 2: window, menu bar, file panels ──▶ ui/ (TypeScript)
+        │       └─ crates/passcloud-wasm     planned: wasm-bindgen wrapper ──▶ ui/ in the PWA and extension
+        └─ UniFFI bindings             planned: small Swift and Kotlin autofill extensions
 ```
 
 **The core does no I/O of its own by default.** A `Session` takes bytes in and hands files out, so the browser can use IndexedDB and native apps can use a folder. The one exception is `DirStore`, a native-only module that reads and writes a vault folder for the CLI and Tauri.
 
-**Two front ends, one design.** The Ratatui app and the TypeScript UI share the core, the layout, the keys and the wording. They do not share screen code: drawing the terminal app in a browser would mean rebuilding text selection, phone keyboards, screen reader support and paste.
+**One app, two painters.** `App` in `passcloud-app` holds all state and takes key presses, clicks and text. The terminal app paints it with Ratatui. `ui/` paints the `Screen` that `App` describes as JSON, and sends back what the user did; it decides nothing. They do not share painting code: drawing the terminal app in a browser would mean rebuilding text selection, phone keyboards, screen reader support and paste. A password is only in a `Screen` while the user has it on show, and copying happens in Rust.
 
 **Exact-match rule.** The Rust core replaces the TypeScript core only after matching it on a recorded corpus (`crates/passcloud-core/tests/golden.jsonl`) that covers every type and option, awkward site names, and Unicode. After that, the corpus is the v3 spec.
 
@@ -99,6 +101,8 @@ Reference: `mockups/directions/tui.html`. Where this section and the mockup disa
 | `ctrl+p` | Commands |
 | `ctrl+l` | Lock |
 | `ctrl+c` | Quit (terminal app only) |
+
+The Mac app takes these too, except `ctrl+c`, and puts every action in the menu bar with Mac shortcuts, which are the ones its hints show: `⌘K` commands, `⇧⌘C` copy, `⌘R` show or hide, `⌘S` save, `⌘N` keep a secret, `⌘F` find, `⌘L` lock. Import and export use the system's file panels. Closing the window quits, and asks first if a recipe change is not saved.
 
 ### 4.2 Sizes
 
@@ -207,7 +211,7 @@ New in v4:
 - **Vault metadata**: one item file with `template: "_meta"` holds the encrypted vault name and settings that should sync.
 - **Export archive** `.passcloud`: a single JSON file `{format: "passcloud-archive", version: 4, header, items: {id: file}}`. Same ciphertexts, so import is a merge.
 - **Legacy import**: v3 `passcloud.vault` from localStorage and v3 export files become Login items with identical `V3` recipes. A test proves each migrated item makes the same password as v3.
-- **Writes** go to a temporary file and are renamed into place, under an advisory lock on the vault folder, so the CLI and the terminal app can run at the same time. On macOS and Linux the folder is `0700` and files are `0600`.
+- **Writes** go to a temporary file and are renamed into place, under an advisory lock on the vault folder, so the CLI and the terminal app can run at the same time. On macOS and Linux the folder is `0700` and files are `0600`. An open app looks at the folder twice a second and takes in what others wrote, keeping its own unsaved changes.
 
 ### 6.1 Merge rules
 
@@ -246,7 +250,7 @@ Sync moves opaque files; merging happens in the core.
 
 The v3 web app and extension keep running unchanged until phase 2 replaces them, so nothing is lost in between.
 
-**Phase 1, in the core, CLI and terminal app:**
+**Phase 1, in the core, CLI, terminal app and Mac app:**
 
 - [x] All six types: Password (8, 12, 16, 24, 32, 64), PIN (4, 6, 8), Username, Phrase, Pronounceable, Diceware (4–8)
 - [x] Counter, yearly rotation, and year override
@@ -290,9 +294,10 @@ The name is also the command people type, so short names have an edge, and the c
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **1. Rust core and terminal** | Core port matched against v3; v4 items, encryption, merge, folder store; v3 backup import; `.passcloud` export/import; the `passcloud` commands; the terminal app; a WebAssembly timing check | Phase 1 parity list green; Rust matches the TypeScript core on the full corpus; runs on macOS, and CI passes on Windows and Linux |
-| **2. Web and extension** | WebAssembly core; the Terminal design in plain TypeScript; browser migration; settings, new-account and import screens; rebuilt popup; TypeScript core and old UI deleted | Phase 2 parity list green; visual check at 320, 390, 768, 1280 and 1920 in both themes |
+| **Mac app** (brought forward from phase 4) | `passcloud-app` split out of the terminal app; the Tauri shell; the Terminal design in plain TypeScript (`ui/`). Before a public download: a Developer ID signature, notarization, and an Intel build | Same accounts and passwords as the terminal app with both open; built in CI |
+| **2. Web and extension** | WebAssembly core and `App`, with `ui/` from the Mac app; browser migration; settings, new-account and import screens; rebuilt popup; TypeScript core and old UI deleted | Phase 2 parity list green; visual check at 320, 390, 768, 1280 and 1920 in both themes |
 | **3. Item kinds and health** | answer, identity, SSH key, token, seed recipes with frozen vectors; TOTP; health and filters; importers (1Password `.1pux`/CSV, Bitwarden JSON, Chrome/Safari CSV); rotation queue using `/.well-known/change-password` | New vectors pinned; import fixtures round-trip |
-| **4. Desktop and sync** | Tauri desktop apps; folder and git sync, in the CLI too; multiple vaults; conflict log; global hotkey | Two-device sync test through a bare git repo and through a folder |
+| **4. Desktop and sync** | The desktop app on Windows and Linux; folder and git sync, in the CLI too; multiple vaults; conflict log; global hotkey | Two-device sync test through a bare git repo and through a folder |
 | **5. Mobile and autofill** | Tauri iOS and Android; Google Drive sync; iOS and Android autofill; Firefox and Safari extensions | Autofill on a real device; memory measured |
 | **Brand rollout** | Name, mark, icons, store and package listings | Gate: name chosen, and look distinct from Charm. Before the first public v4 release |
 

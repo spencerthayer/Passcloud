@@ -46,8 +46,25 @@ If the saved settings on a device were made with a different master password, Pa
 ## Limits
 
 - Changing your master password changes every password. There is no way to rotate it gradually.
-- The web app and the browser extension can't store a password that a site gave you; they only generate. The [command line](#command-line) can keep one, encrypted.
+- The web app and the browser extension can't store a password that a site gave you; they only generate. The [Mac app](#mac-app) and the [command line](#command-line) can keep one, encrypted.
 - Copy clears the clipboard after 30 seconds, but only while Passcloud stays open. Browsers refuse clipboard writes from closed or unfocused pages.
+
+## Mac App
+
+The Mac app and the full-screen terminal app are the same Passcloud in two places. They look alike, make the same passwords and share one vault, so use whichever you like. You can even have both open: what you save in one shows up in the other.
+
+There is no ready-made download yet, so you build it with [Rust](https://rustup.rs) and Node:
+
+```sh
+npm install
+npm run app
+```
+
+Then drag `target/release/bundle/macos/Passcloud.app` to your Applications folder. It needs macOS 14.5 or later, and is built for the kind of Mac you build it on.
+
+Type to find an account, or type any site to make its password, then press Enter to copy it. `⌘K` lists everything else, the menu bar has the shortcuts, and everything can be clicked. It locks itself after five minutes without use.
+
+Everything under [Command Line](#command-line) about bringing your saved sites over, keeping secrets, where things are and the clipboard is true of the Mac app too.
 
 ## Command Line
 
@@ -57,7 +74,7 @@ If the saved settings on a device were made with a different master password, Pa
 cargo install --locked --path crates/passcloud-cli
 ```
 
-Run `passcloud` alone for the full-screen app. Type to find an account, or type any site to make its password, then press Enter to copy it. `ctrl+p` lists everything else. It locks itself after five minutes without a key.
+Run `passcloud` alone for the full-screen app. Type to find an account, or type any site to make its password, then press Enter to copy it. `ctrl+p` lists everything else. It locks itself after five minutes without use.
 
 Or use one command at a time:
 
@@ -73,9 +90,9 @@ passcloud fingerprint
 
 `passcloud get --help` lists the recipe options. Every command asks for your master password. A script can send it as the first line of standard input with `--master-stdin`; there is no option to pass it as an argument, because other programs can read those.
 
-**Bring your saved sites over.** Use **Export backup** in the web app, then `passcloud import <file>`. Every password stays the same. If you changed an account's settings since, importing keeps yours and tells you.
+**Bring your saved sites over.** Use **Export backup** in the web app, then `passcloud import <file>`, or File → Import Backup in the Mac app. Every password stays the same. If you changed an account's settings since, importing keeps yours and tells you.
 
-**Keep a secret.** For a password someone else chose, such as a Wi-Fi password, use *Keep a secret* in the full-screen app. Unlike the others it can't be made again from your master password, so export a backup.
+**Keep a secret.** For a password someone else chose, such as a Wi-Fi password, use *Keep a secret* in the full-screen app or the Mac app. Unlike the others it can't be made again from your master password, so export a backup.
 
 **Where things are.** The vault is a folder with one encrypted file per account, named at random: `~/Library/Application Support/passcloud/default` on macOS, `~/.local/share/passcloud/default` on Linux, and `%APPDATA%\passcloud\data\default` on Windows. `--vault-dir` picks another folder. Nothing is written until you first save something.
 
@@ -110,7 +127,9 @@ npm run dev       # local dev server
 npm test          # unit tests, including fixed v3 test vectors
 npm run check     # TypeScript
 
-cargo test        # the Rust core, the commands and the full-screen app
+npm run app:dev   # the Mac app
+
+cargo test        # the Rust core, what the apps do, and the commands
 cargo clippy --all-targets -- -D warnings
 ```
 
