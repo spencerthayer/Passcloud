@@ -125,14 +125,38 @@
           "subject": "core: add the v4 vault"
         }
       ]
+    },
+    {
+      "date": "2026-12-23",
+      "start": "23:09",
+      "end": "23:11",
+      "minutes": 2,
+      "hours": 0.03,
+      "caseTask": "",
+      "taskIds": [
+        "t12-clipboard",
+        "t13-cli-commands"
+      ],
+      "title": "Clipboard helper and commands",
+      "actions": [
+        "t12-clipboard, t13-cli-commands: copy helper and all commands, committed together as 1841103."
+      ],
+      "commits": [
+        {
+          "repo": "Passcloud",
+          "hash": "1841103",
+          "time": "23:11",
+          "subject": "cli: add the passcloud command"
+        }
+      ]
     }
   ],
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 23,
-      "hours": 0.38,
-      "clock": "0h 23m",
+      "minutes": 25,
+      "hours": 0.42,
+      "clock": "0h 25m",
       "suggestedTimesheet": "0:30"
     }
   }
