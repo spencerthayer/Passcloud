@@ -24,7 +24,7 @@ mod words;
 
 pub use archive::ImportReport;
 #[cfg(not(target_arch = "wasm32"))]
-pub use dir::VaultDir;
+pub use dir::{VaultDir, write_private};
 pub use error::{Error, Result};
 pub use fingerprint::fingerprint;
 pub use generate::{GenerateError, PassType, SiteConfig, generate};

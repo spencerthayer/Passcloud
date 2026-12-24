@@ -128,14 +128,14 @@ passcloud                            open the terminal app
 passcloud get <site> [login]         copy the password; clears after 30 seconds
 passcloud get <site> --print         write it to stdout instead
 passcloud list [--json]
-passcloud save <site> [login]        save the recipe (--title, --tag, recipe options)
+passcloud save <site> [login]        save or change a recipe (--title, --tag, recipe options)
 passcloud remove <site> [login]
 passcloud import <file>              v3 backup or .passcloud archive
 passcloud export <file>
 passcloud fingerprint
 ```
 
-- Recipe options: `--type`, `--length`, `--counter`, `--year`, `--yearly`, and `--no-letters`, `--no-digits`, `--no-symbols`, `--extended`, `--allow-repeats`, `--allow-adjacent-lookalikes`.
+- Recipe options: `--type`, `--length`, `--counter`, `--year`, and `--yearly`, `--letters`, `--digits`, `--symbols`, `--extended`, `--repeats`, `--adjacent-lookalikes`, each `on` or `off`, so a saved recipe can be changed in both directions.
 - `get` uses the saved recipe when there is one. Otherwise it uses the default recipe and says so on stderr. If a site has several logins and none was given, it lists them and exits 1.
 - `get` for an unsaved site works with no vault at all.
 - The master password is typed at a hidden prompt on the terminal, even when stdout is piped. Scripts can pass it with `--master-stdin`. It is never accepted as an argument or environment variable, because both leak to other processes.
@@ -154,10 +154,11 @@ struct Item {
     tags: Vec<String>,          // the first tag is the group in the list
     favorite: bool,
     fields: Vec<Field>,
-    created: Hlc,               // hybrid logical clock "wallMs:counter:deviceId", for merge order
+    created: Hlc,               // hybrid logical clock "wallMs:counter:writer", for merge order
     updated: Hlc,
     history: Vec<ItemRevision>, // previous field sets, capped at 20
-    deleted: bool,              // tombstone
+    deleted: bool,              // tombstone: title, fields and history are erased
+    purged: Option<Hlc>,        // last deletion; versions from before it never come back
 }
 
 struct Field {
@@ -173,7 +174,7 @@ enum FieldValue {
 }
 ```
 
-A field is either stored or derived, never both, so the type system rules out a derived field that also carries a saved value. Last-used times are device-local and never synced. Unknown fields in a file written by a newer version are preserved when an older version saves it.
+A field is either stored or derived, never both, so the type system rules out a derived field that also carries a saved value. Unknown fields in a file written by a newer version are preserved when an older version saves it.
 
 A derived field's recipe is **self-contained**: it snapshots the `site` and `login` it derives from. Renaming an item or editing its username field never silently changes a password. When they diverge, the UI shows "Made for github.com, spencer" and offers to re-bind, which counts as a recipe change and needs confirmation.
 

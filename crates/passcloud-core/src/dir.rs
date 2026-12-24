@@ -99,12 +99,12 @@ impl VaultDir {
     }
 
     fn write(&self, file: &VaultFile) -> Result<()> {
-        write_atomically(&self.0.join(&file.path), file.text.as_bytes())
+        write_private(&self.0.join(&file.path), file.text.as_bytes())
     }
 }
 
 /// Replaces a file in one step, readable only by its owner, so a crash leaves the old version or the new one.
-fn write_atomically(path: &Path, bytes: &[u8]) -> Result<()> {
+pub fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
     let temporary = path.with_extension(format!("tmp-{}", Id::random()));
     let result = private_file(&temporary, true)
         .and_then(|mut f| f.write_all(bytes).and_then(|()| f.sync_all()))
