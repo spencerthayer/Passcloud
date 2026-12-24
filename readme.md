@@ -46,8 +46,40 @@ If the saved settings on a device were made with a different master password, Pa
 ## Limits
 
 - Changing your master password changes every password. There is no way to rotate it gradually.
-- A password set by a site (or one you chose yourself) can't be stored; Passcloud only generates.
+- The web app and the browser extension can't store a password that a site gave you; they only generate. The [command line](#command-line) can keep one, encrypted.
 - Copy clears the clipboard after 30 seconds, but only while Passcloud stays open. Browsers refuse clipboard writes from closed or unfocused pages.
+
+## Command Line
+
+`passcloud` makes the same passwords in a terminal, on macOS, Windows and Linux. It is new and has no ready-made downloads yet, so you build it with [Rust](https://rustup.rs):
+
+```sh
+cargo install --locked --path crates/passcloud-cli
+```
+
+Run `passcloud` alone for the full-screen app. Type to find an account, or type any site to make its password, then press Enter to copy it. `ctrl+p` lists everything else. It locks itself after five minutes without a key.
+
+Or use one command at a time:
+
+```sh
+passcloud get github.com spencer           # copy a password
+passcloud get github.com --print           # write it out instead
+passcloud save github.com spencer          # remember how it is made
+passcloud save github.com --counter 2      # move to a new password
+passcloud list
+passcloud export backup.passcloud
+passcloud fingerprint
+```
+
+`passcloud get --help` lists the recipe options. Every command asks for your master password. A script can send it as the first line of standard input with `--master-stdin`; there is no option to pass it as an argument, because other programs can read those.
+
+**Bring your saved sites over.** Use **Export backup** in the web app, then `passcloud import <file>`. Every password stays the same. If you changed an account's settings since, importing keeps yours and tells you.
+
+**Keep a secret.** For a password someone else chose, such as a Wi-Fi password, use *Keep a secret* in the full-screen app. Unlike the others it can't be made again from your master password, so export a backup.
+
+**Where things are.** The vault is a folder with one encrypted file per account, named at random: `~/Library/Application Support/passcloud/default` on macOS, `~/.local/share/passcloud/default` on Linux, and `%APPDATA%\passcloud\data\default` on Windows. `--vault-dir` picks another folder. Nothing is written until you first save something.
+
+**Clipboard.** A copied password is cleared after 30 seconds, even if you have closed Passcloud, unless you copied something else since. Clipboard history is asked to skip it. Without a clipboard, for example over SSH, use `--print`.
 
 ## Browser Extension
 
@@ -77,9 +109,14 @@ This builds the app and deploys it as Cloudflare Workers static assets. No Worke
 npm run dev       # local dev server
 npm test          # unit tests, including fixed v3 test vectors
 npm run check     # TypeScript
+
+cargo test        # the Rust core, the commands and the full-screen app
+cargo clippy --all-targets -- -D warnings
 ```
 
 The test vectors in `test/core.test.ts` define the v3 algorithm. If a change makes them fail, it changes users' passwords.
+
+The algorithm exists twice: in TypeScript (`src/core`) for the web app and extension, and in Rust (`crates/passcloud-core`) for the command line. `npm run golden` records what the TypeScript one does in `crates/passcloud-core/tests/golden.jsonl`, and the Rust tests check every line of it. Where the design is going is in [docs/v4-spec.md](docs/v4-spec.md).
 
 # Licensing Information
 
