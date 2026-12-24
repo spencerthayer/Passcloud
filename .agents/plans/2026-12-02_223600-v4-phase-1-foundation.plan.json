@@ -47,14 +47,65 @@
         "planning: checked Rust Argon2id, site normalization and trimming against the v3 core in a scratch project, then rewrote docs/v4-spec.md and this plan; no commits."
       ],
       "commits": []
+    },
+    {
+      "date": "2026-12-23",
+      "start": "22:56",
+      "end": "23:03",
+      "minutes": 7,
+      "hours": 0.12,
+      "caseTask": "",
+      "taskIds": [
+        "t01-baseline",
+        "t02-workspace",
+        "t03-golden-corpus",
+        "t04-derivation-port",
+        "t05-v3-vault"
+      ],
+      "title": "Baseline, golden corpus and Rust core",
+      "actions": [
+        "t01-baseline: npm test and npm run check green; three Rust targets added.",
+        "t02-workspace, t04-derivation-port, t05-v3-vault: Cargo workspace, exact v3 port and v3 backup reader, committed together as 359bda2 because the crate does not build in smaller pieces.",
+        "t03-golden-corpus: recorder and corpus, 48b1178."
+      ],
+      "commits": [
+        {
+          "repo": "Passcloud",
+          "hash": "48b1178",
+          "time": "23:03",
+          "subject": "test: record v3 golden corpus"
+        },
+        {
+          "repo": "Passcloud",
+          "hash": "359bda2",
+          "time": "23:03",
+          "subject": "core: port v3 derivation to Rust"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "start": "23:03",
+      "end": "23:07",
+      "minutes": 4,
+      "hours": 0.07,
+      "caseTask": "",
+      "taskIds": [
+        "t06-wasm-check"
+      ],
+      "title": "WebAssembly check",
+      "actions": [
+        "t06-wasm-check: built a scratch wrapper, ran the corpus and timed Argon2id; scratch folder deleted."
+      ],
+      "commits": []
     }
   ],
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 10,
-      "hours": 0.17,
-      "clock": "0h 10m",
+      "minutes": 21,
+      "hours": 0.35,
+      "clock": "0h 21m",
       "suggestedTimesheet": "0:15"
     }
   }
