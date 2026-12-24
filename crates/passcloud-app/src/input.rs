@@ -1,5 +1,6 @@
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use zeroize::Zeroize;
+
+use crate::key::Key;
 
 /// One line of text being typed. Wiped when dropped, since it may be a password.
 #[derive(Default)]
@@ -39,19 +40,15 @@ impl Input {
     }
 
     /// Whether the key was an editing key.
-    pub fn key(&mut self, key: KeyEvent) -> bool {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    pub fn key(&mut self, key: Key) -> bool {
         let end = self.text.chars().count();
-        match key.code {
-            // Windows reports AltGr as ctrl+alt, and it types characters.
-            KeyCode::Char(c) if !ctrl || key.modifiers.contains(KeyModifiers::ALT) => {
-                self.insert(c.encode_utf8(&mut [0; 4]));
-            }
-            KeyCode::Char('u') if ctrl => {
+        match key {
+            Key::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
+            Key::Ctrl('u') => {
                 self.text.drain(..self.byte(self.cursor));
                 self.cursor = 0;
             }
-            KeyCode::Char('w') if ctrl => {
+            Key::Ctrl('w') => {
                 let before: Vec<char> = self.text.chars().take(self.cursor).collect();
                 let kept = before.iter().rposition(|c| !c.is_whitespace()).map_or(0, |last| {
                     before[..last].iter().rposition(|c| c.is_whitespace()).map_or(0, |space| space + 1)
@@ -59,18 +56,18 @@ impl Input {
                 self.text.drain(self.byte(kept)..self.byte(self.cursor));
                 self.cursor = kept;
             }
-            KeyCode::Backspace if self.cursor > 0 => {
+            Key::Backspace if self.cursor > 0 => {
                 self.cursor -= 1;
                 self.text.remove(self.byte(self.cursor));
             }
-            KeyCode::Delete if self.cursor < end => {
+            Key::Delete if self.cursor < end => {
                 self.text.remove(self.byte(self.cursor));
             }
-            KeyCode::Backspace | KeyCode::Delete => {}
-            KeyCode::Left => self.cursor = self.cursor.saturating_sub(1),
-            KeyCode::Right => self.cursor = (self.cursor + 1).min(end),
-            KeyCode::Home => self.cursor = 0,
-            KeyCode::End => self.cursor = end,
+            Key::Backspace | Key::Delete => {}
+            Key::Left => self.cursor = self.cursor.saturating_sub(1),
+            Key::Right => self.cursor = (self.cursor + 1).min(end),
+            Key::Home => self.cursor = 0,
+            Key::End => self.cursor = end,
             _ => return false,
         }
         true

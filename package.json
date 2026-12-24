@@ -10,6 +10,9 @@
     "dev": "vite",
     "build": "vite build",
     "build:ext": "vite build --config vite.ext.config.ts",
+    "build:ui": "vite build --config vite.app.config.ts",
+    "app": "npm run build:ui && tauri build",
+    "app:dev": "npm run build:ui && tauri dev --no-watch",
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test": "vitest run",
@@ -21,6 +24,7 @@
     "hash-wasm": "^4.13.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/chrome": "^0.3.9",
     "@types/node": "^26.6.11",
     "number-flow": "^0.6.2",

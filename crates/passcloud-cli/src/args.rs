@@ -82,7 +82,7 @@ pub enum Command {
     },
     /// Show the two words that identify your master password
     Fingerprint,
-    #[command(name = crate::clipboard::HELPER, hide = true)]
+    #[command(name = passcloud_app::clipboard::HELPER, hide = true)]
     ClipboardHelper,
 }
 

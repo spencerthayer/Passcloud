@@ -1,18 +1,18 @@
-use std::{collections::HashMap, mem};
+use std::{collections::HashMap, mem, time::SystemTime};
 
 use passcloud_core::{
     Error, GenerateError, Id, Item, MasterKey, Session, SiteConfig, V3Recipe, VaultDir, derive_master_key, fingerprint,
     is_site_like, normalize_site,
 };
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::{dialogs::Dialog, input::Input, recipe::Setting};
+use crate::{TextField, dialogs::Dialog, input::Input, key::Key, recipe::Setting};
 
 const IDLE_MS: u64 = 5 * 60 * 1000;
 const STATUS_MS: u64 = 3000;
 
-pub type Copy = Box<dyn FnMut(&str) -> Result<(), String>>;
+pub type Copy = Box<dyn FnMut(&str) -> Result<(), String> + Send>;
 
 pub struct App {
     pub dir: VaultDir,
@@ -34,8 +34,14 @@ pub struct App {
     pub shown: bool,
     pub all_hints: bool,
     pub dialog: Option<Dialog>,
+    /// Set by an app that has its own panels for choosing a file, instead of typing a path.
+    pub file_panels: bool,
+    /// Import or export, once it needs such a panel. The app takes it and shows one.
+    pub wants_file: Option<Action>,
     status: Option<Status>,
     pub quit: bool,
+    /// When the vault folder last changed, as far as this app has read it.
+    read_at: Option<SystemTime>,
     now_ms: u64,
     last_key_ms: u64,
     pub this_year: i32,
@@ -50,7 +56,8 @@ pub struct Lock {
     pub problem: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Focus {
     Prompt,
     List,
@@ -82,7 +89,8 @@ pub struct Status {
     until_ms: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Action {
     Copy,
     Reveal,
@@ -124,8 +132,11 @@ impl App {
             shown: false,
             all_hints: false,
             dialog: None,
+            file_panels: false,
+            wants_file: None,
             status: None,
             quit: false,
+            read_at: None,
             now_ms: 0,
             last_key_ms: 0,
             this_year: 0,
@@ -134,7 +145,9 @@ impl App {
 
     // ── Time ────────────────────────────────────────────────────────────────────────────
 
-    pub fn tick(&mut self, now_ms: u64, this_year: i32) {
+    /// Call this about twice a second. Says whether anything on screen changed.
+    pub fn tick(&mut self, now_ms: u64, this_year: i32) -> bool {
+        let before = (self.session.is_some(), self.status().is_some(), self.this_year);
         self.now_ms = now_ms;
         self.this_year = this_year;
         if self.last_key_ms == 0 {
@@ -145,11 +158,43 @@ impl App {
             self.last_key_ms = now_ms;
             if self.session.is_some() {
                 self.lock_now();
-                self.lock.problem = Some("Locked after 5 minutes without a key.".into());
+                self.lock.problem = Some("Locked after 5 minutes without use.".into());
             } else {
                 self.lock = Lock { problem: self.lock.problem.take(), ..Lock::default() };
             }
         }
+        let read = self.read_changes();
+        read || before != (self.session.is_some(), self.status().is_some(), self.this_year)
+    }
+
+    /// Takes in what another program saved to this vault. Unsaved changes here stay.
+    fn read_changes(&mut self) -> bool {
+        let Some(session) = &mut self.session else { return false };
+        let changed_at = self.dir.changed_at();
+        if changed_at.is_none() || changed_at == self.read_at {
+            return false;
+        }
+        self.read_at = changed_at;
+        if let Err(e) = self.dir.reload(session) {
+            self.complain(e.to_string());
+            return true;
+        }
+        self.drafts.retain(|id, _| session.get(id).is_some());
+        if let Some(Choice::Saved(id)) = &self.selected
+            && session.get(id).is_none()
+        {
+            self.dialog = None;
+            self.selected = None;
+        }
+        if self.selected.is_none() {
+            self.search_changed();
+        }
+        true
+    }
+
+    /// The user is here. Keys say so themselves.
+    pub fn active(&mut self) {
+        self.last_key_ms = self.now_ms;
     }
 
     pub fn now_ms(&self) -> u64 {
@@ -210,6 +255,7 @@ impl App {
 
     pub fn unlock(&mut self, key: MasterKey) {
         let words = fingerprint(&key);
+        self.read_at = self.dir.changed_at();
         match self.dir.open(key) {
             Err(Error::WrongMaster) => {
                 self.lock.problem =
@@ -240,6 +286,7 @@ impl App {
         self.selected = None;
         self.shown = false;
         self.dialog = None;
+        self.wants_file = None;
         self.status = None;
         self.prompt.clear();
         self.login.clear();
@@ -372,10 +419,18 @@ impl App {
         let Some(recipe) = self.recipe() else { return };
         let all = Setting::of(recipe);
         let at = all.iter().position(|s| *s == self.setting).unwrap_or(0);
-        let next = all[(at + if down { 1 } else { all.len() - 1 }) % all.len()];
-        let login = Input::new(&recipe.config.login);
-        self.setting = next;
-        self.login = login;
+        self.pick_setting(all[(at + if down { 1 } else { all.len() - 1 }) % all.len()], None);
+    }
+
+    /// Goes to a setting, and also changes it if given a direction.
+    pub fn pick_setting(&mut self, setting: Setting, forward: Option<bool>) {
+        let Some(recipe) = self.recipe().filter(|recipe| Setting::of(recipe).contains(&setting)) else { return };
+        self.login = Input::new(&recipe.config.login);
+        self.setting = setting;
+        self.focus = Focus::Recipe;
+        if let Some(forward) = forward {
+            self.step(setting, forward);
+        }
     }
 
     // ── Changing ────────────────────────────────────────────────────────────────────────
@@ -456,6 +511,9 @@ impl App {
     // ── Actions ─────────────────────────────────────────────────────────────────────────
 
     pub fn can(&self, action: Action) -> bool {
+        if self.session.is_none() {
+            return action == Action::Quit;
+        }
         let saved = self.item().is_some();
         match action {
             Action::Copy | Action::Reveal => self.selected.is_some(),
@@ -544,6 +602,7 @@ impl App {
             Action::Details => self.dialog = self.item().map(Dialog::details),
             Action::Delete => self.dialog = self.item().map(Dialog::delete),
             Action::Keep => self.dialog = Some(Dialog::keep(self.prompt.text())),
+            Action::Import | Action::Export if self.file_panels => self.wants_file = Some(action),
             Action::Import => self.dialog = Some(Dialog::import()),
             Action::Export => self.dialog = Some(Dialog::export()),
         }
@@ -555,21 +614,20 @@ impl App {
 
     // ── Keys ────────────────────────────────────────────────────────────────────────────
 
-    pub fn key(&mut self, key: KeyEvent) {
-        self.last_key_ms = self.now_ms;
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL) && !key.modifiers.contains(KeyModifiers::ALT);
+    pub fn key(&mut self, key: Key) {
+        self.active();
         if self.session.is_none() {
-            match key.code {
-                KeyCode::Char('c') if ctrl => self.quit = true,
-                KeyCode::Enter => self.submit_master(),
-                KeyCode::Esc => self.lock = Lock::default(),
+            match key {
+                Key::Ctrl('c') => self.quit = true,
+                Key::Enter => self.submit_master(),
+                Key::Esc => self.lock = Lock::default(),
                 _ => {
                     self.lock.input.key(key);
                 }
             }
             return;
         }
-        if ctrl && key.code == KeyCode::Char('c') {
+        if key == Key::Ctrl('c') {
             // A second ctrl+c means it.
             if matches!(self.dialog, Some(Dialog::Confirm(_))) {
                 self.lock_now();
@@ -584,21 +642,16 @@ impl App {
             return dialog.key(self, key);
         }
         self.status = None;
-        if ctrl {
-            let action = match key.code {
-                KeyCode::Char('p') => Action::Commands,
-                KeyCode::Char('o') => Action::Reveal,
-                KeyCode::Char('s') => Action::Save,
-                KeyCode::Char('g') => Action::Hints,
-                KeyCode::Char('l') => Action::Lock,
-                _ => return self.type_key(key),
-            };
-            return self.act(action);
-        }
-        match key.code {
-            KeyCode::Esc => return self.act(Action::Back),
-            KeyCode::Tab => return self.act(Action::Focus),
-            KeyCode::BackTab => {
+        match key {
+            Key::Ctrl('p') => return self.act(Action::Commands),
+            Key::Ctrl('o') => return self.act(Action::Reveal),
+            Key::Ctrl('s') => return self.act(Action::Save),
+            Key::Ctrl('g') => return self.act(Action::Hints),
+            Key::Ctrl('l') => return self.act(Action::Lock),
+            Key::Ctrl(_) => return self.type_key(key),
+            Key::Esc => return self.act(Action::Back),
+            Key::Tab => return self.act(Action::Focus),
+            Key::BackTab => {
                 self.focus = match self.focus {
                     Focus::Recipe => Focus::List,
                     Focus::List => Focus::Prompt,
@@ -610,10 +663,10 @@ impl App {
             _ => {}
         }
         if self.is_typing() {
-            if self.focus == Focus::Prompt && self.prompt.text().is_empty() && key.code == KeyCode::Char('/') {
+            if self.focus == Focus::Prompt && self.prompt.text().is_empty() && key == Key::Char('/') {
                 return self.act(Action::Commands);
             }
-        } else if let KeyCode::Char(c) = key.code {
+        } else if let Key::Char(c) = key {
             let action = match c {
                 'c' => Action::Copy,
                 'r' => Action::Reveal,
@@ -626,18 +679,16 @@ impl App {
             };
             return self.act(action);
         }
-        match (self.focus, key.code) {
-            (Focus::Recipe, KeyCode::Up | KeyCode::Down) => self.move_setting(key.code == KeyCode::Down),
-            (Focus::Recipe, KeyCode::Enter) if self.setting == Setting::Login => self.move_setting(true),
-            (Focus::Recipe, KeyCode::Enter) => self.step(self.setting, true),
-            (Focus::Recipe, KeyCode::Left | KeyCode::Right) if self.setting != Setting::Login => {
-                self.step(self.setting, key.code == KeyCode::Right);
+        match (self.focus, key) {
+            (Focus::Recipe, Key::Up | Key::Down) => self.move_setting(key == Key::Down),
+            (Focus::Recipe, Key::Enter) if self.setting == Setting::Login => self.move_setting(true),
+            (Focus::Recipe, Key::Enter) => self.step(self.setting, true),
+            (Focus::Recipe, Key::Left | Key::Right) if self.setting != Setting::Login => {
+                self.step(self.setting, key == Key::Right);
             }
-            (Focus::Prompt | Focus::List, KeyCode::Up | KeyCode::Down) => {
-                self.move_selection(key.code == KeyCode::Down);
-            }
-            (Focus::Prompt | Focus::List, KeyCode::Enter) => self.act(Action::Copy),
-            (Focus::List, KeyCode::Right) => self.act(Action::Focus),
+            (Focus::Prompt | Focus::List, Key::Up | Key::Down) => self.move_selection(key == Key::Down),
+            (Focus::Prompt | Focus::List, Key::Enter) => self.act(Action::Copy),
+            (Focus::List, Key::Right) => self.act(Action::Focus),
             _ => self.type_key(key),
         }
     }
@@ -651,7 +702,37 @@ impl App {
         }
     }
 
-    fn type_key(&mut self, key: KeyEvent) {
+    /// Replaces the text of a field, for an app whose fields do their own editing.
+    pub fn type_text(&mut self, field: TextField, text: &str) {
+        self.active();
+        match (field, &mut self.dialog) {
+            (TextField::Master, _) => self.lock.input = Input::new(text),
+            _ if self.session.is_none() => {}
+            (TextField::Prompt, _) => {
+                self.status = None;
+                self.focus = Focus::Prompt;
+                self.prompt = Input::new(text);
+                self.search_changed();
+            }
+            (TextField::Login, _) => {
+                self.pick_setting(Setting::Login, None);
+                self.login = Input::new(text);
+                self.login_changed();
+            }
+            (TextField::Filter, Some(Dialog::Commands { filter, pick })) => {
+                *filter = Input::new(text);
+                *pick = 0;
+            }
+            (TextField::Form(at), Some(Dialog::Form(form))) if at < form.fields.len() => {
+                form.at = at;
+                form.fields[at].input = Input::new(text);
+            }
+            // The dialog it was in has closed.
+            (TextField::Filter | TextField::Form(_), _) => {}
+        }
+    }
+
+    fn type_key(&mut self, key: Key) {
         if !self.is_typing() {
             return;
         }

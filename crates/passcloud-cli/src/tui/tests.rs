@@ -1,15 +1,11 @@
-use std::{cell::RefCell, rc::Rc};
+use std::sync::{Arc, Mutex};
 
+use passcloud_app::{App, Focus, Setting};
 use passcloud_core::{Item, MasterKey, Secret, SiteConfig, V3Recipe, VaultDir, derive_master_key};
-use ratatui::{
-    Terminal,
-    backend::TestBackend,
-    crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
-};
+use ratatui::{Terminal, backend::TestBackend};
 use tempfile::TempDir;
 
 use super::{
-    app::{App, Focus},
     draw::draw,
     theme::{Depth, Mode, Theme},
 };
@@ -19,7 +15,7 @@ const VECTOR: &str = "|7[0!n>V6&/MD9u8";
 
 struct Ui {
     app: App,
-    copied: Rc<RefCell<Vec<String>>>,
+    copied: Arc<Mutex<Vec<String>>>,
     tmp: TempDir,
 }
 
@@ -30,10 +26,10 @@ fn key() -> MasterKey {
 impl Ui {
     fn locked() -> Self {
         let tmp = tempfile::tempdir().unwrap();
-        let copied = Rc::new(RefCell::new(Vec::new()));
+        let copied = Arc::new(Mutex::new(Vec::new()));
         let log = copied.clone();
         let copy = move |text: &str| {
-            log.borrow_mut().push(text.to_owned());
+            log.lock().unwrap().push(text.to_owned());
             Ok(())
         };
         let mut app = App::new(VaultDir::new(tmp.path().join("personal")), Box::new(copy));
@@ -69,28 +65,12 @@ impl Ui {
     fn press(&mut self, keys: &str) -> &mut Self {
         let mut rest = keys;
         while !rest.is_empty() {
-            let (code, modifiers);
-            if let Some((name, after)) = rest.strip_prefix('<').and_then(|r| r.split_once('>')) {
-                rest = after;
-                (code, modifiers) = match name {
-                    "enter" => (KeyCode::Enter, KeyModifiers::NONE),
-                    "tab" => (KeyCode::Tab, KeyModifiers::NONE),
-                    "esc" => (KeyCode::Esc, KeyModifiers::NONE),
-                    "up" => (KeyCode::Up, KeyModifiers::NONE),
-                    "down" => (KeyCode::Down, KeyModifiers::NONE),
-                    "left" => (KeyCode::Left, KeyModifiers::NONE),
-                    "right" => (KeyCode::Right, KeyModifiers::NONE),
-                    "back" => (KeyCode::Backspace, KeyModifiers::NONE),
-                    ctrl => {
-                        (KeyCode::Char(ctrl.strip_prefix("ctrl+").unwrap().parse().unwrap()), KeyModifiers::CONTROL)
-                    }
-                };
-            } else {
-                let c = rest.chars().next().unwrap();
-                rest = &rest[c.len_utf8()..];
-                (code, modifiers) = (KeyCode::Char(c), KeyModifiers::NONE);
-            }
-            self.app.key(KeyEvent::new(code, modifiers));
+            let name;
+            (name, rest) = match rest.strip_prefix('<').and_then(|r| r.split_once('>')) {
+                Some(named) => named,
+                None => rest.split_at(rest.chars().next().unwrap().len_utf8()),
+            };
+            self.app.key(name.parse().unwrap());
             if self.app.is_deriving() {
                 self.app.derive();
                 self.app.tick(self.app.now_ms(), 2026);
@@ -115,7 +95,7 @@ impl Ui {
     }
 
     fn copied(&self) -> String {
-        self.copied.borrow().last().cloned().unwrap_or_default()
+        self.copied.lock().unwrap().last().cloned().unwrap_or_default()
     }
 
     fn status(&self) -> &str {
@@ -197,7 +177,7 @@ fn enter_copies_the_best_match() {
     ui.press("<esc>");
     ui.app.paste("https://www.github.com/login\n");
     ui.press("<enter>");
-    assert_eq!((ui.copied().as_str(), ui.copied.borrow().len()), (VECTOR, 2));
+    assert_eq!((ui.copied().as_str(), ui.copied.lock().unwrap().len()), (VECTOR, 2));
     ui.press("<esc>wi-fi<enter>");
     assert_eq!(ui.copied(), "hunter2-hunter2");
 }
@@ -300,7 +280,7 @@ fn every_setting_can_be_changed() {
     let mut ui = Ui::new();
     ui.press("git<tab><tab>");
     let labels = |ui: &Ui| {
-        let all = super::recipe::Setting::of(ui.app.recipe().unwrap());
+        let all = Setting::of(ui.app.recipe().unwrap());
         all.into_iter().map(|s| s.label()).collect::<Vec<_>>().join(" ")
     };
     assert_eq!(labels(&ui), "login type length version letters digits symbols extended no repeats lookalikes yearly");
@@ -316,7 +296,7 @@ fn every_setting_can_be_changed() {
     // Letters typed in the login are text, not shortcuts.
     ui.press("u<up>cv");
     assert_eq!(ui.app.recipe().unwrap().config.login, "spencercv");
-    ui.press("<back><back>");
+    ui.press("<backspace><backspace>");
     assert_eq!(ui.app.unsaved(), 0);
 }
 

@@ -6,3 +6,5 @@ dist-ext/
 .DS_Store
 .preview.*
 target/
+dist-app/
+crates/passcloud-desktop/gen/

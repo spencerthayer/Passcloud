@@ -1,20 +1,15 @@
 use std::{
     fs,
     io::{self, Write},
-    path::PathBuf,
-    time::{SystemTime, UNIX_EPOCH},
 };
 
-use passcloud_core::{
-    ImportReport, Item, Session, SiteConfig, V3Recipe, VaultDir, fingerprint, normalize_login, normalize_site,
-    write_private,
-};
+use passcloud_app::{clipboard, default_vault, describe, name, now_ms, this_year};
+use passcloud_core::{Item, Session, SiteConfig, V3Recipe, VaultDir, fingerprint, normalize_site, write_private};
 use serde_json::json;
 
 use crate::{
     Outcome,
     args::{Args, Command, RecipeArgs},
-    clipboard,
     master::{self, confirm},
     tui,
 };
@@ -22,7 +17,7 @@ use crate::{
 pub fn run(args: Args) -> Outcome {
     let dir = match args.vault_dir {
         Some(path) => VaultDir::new(path),
-        None => VaultDir::new(default_vault()?),
+        None => VaultDir::new(default_vault().ok_or("No home folder found. Use --vault-dir.")?),
     };
     let stdin = args.master_stdin;
     let unlock = |creates: bool| -> Outcome<Session> {
@@ -202,34 +197,4 @@ fn print(text: &str) -> Outcome {
         Err(e) if e.kind() != io::ErrorKind::BrokenPipe => Err(e.into()),
         _ => Ok(()),
     }
-}
-
-/// `GitHub (spencer)`.
-pub fn name(item: &Item) -> String {
-    match normalize_login(item.login()).as_str() {
-        "" => item.title.clone(),
-        login => format!("{} ({login})", item.title),
-    }
-}
-
-pub fn describe(report: &ImportReport) -> String {
-    let ImportReport { added, updated, unchanged, skipped } = report;
-    let mut text = format!("Added {added}, updated {updated}, {unchanged} already up to date.");
-    if !skipped.is_empty() {
-        text += &format!(" Kept your own settings for {}.", skipped.join(", "));
-    }
-    text
-}
-
-fn default_vault() -> Outcome<PathBuf> {
-    let dirs = directories::ProjectDirs::from("", "", "passcloud").ok_or("No home folder found. Use --vault-dir.")?;
-    Ok(dirs.data_dir().join("default"))
-}
-
-pub fn this_year() -> i32 {
-    jiff::Zoned::now().year().into()
-}
-
-pub fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |t| t.as_millis() as u64)
 }

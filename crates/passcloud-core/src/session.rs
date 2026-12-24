@@ -67,6 +67,8 @@ impl Session {
             .and_then(|file| self.key.open_item(&id, &file));
         match opened {
             Ok(item) => {
+                // It may have been repaired since.
+                self.unreadable.retain(|damaged| *damaged != id);
                 self.merge_in(item);
                 Ok(())
             }

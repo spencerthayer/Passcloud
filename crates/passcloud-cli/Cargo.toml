@@ -13,10 +13,8 @@ name = "passcloud"
 path = "src/main.rs"
 
 [dependencies]
-arboard.workspace = true
 clap.workspace = true
-directories.workspace = true
-jiff.workspace = true
+passcloud-app.workspace = true
 passcloud-core.workspace = true
 ratatui.workspace = true
 rpassword.workspace = true

@@ -1,10 +1,6 @@
-//! The full-screen app. [`app::App`] holds the state and reacts to keys; [`draw`] only paints it.
+//! The full-screen app. [`App`] holds the state and reacts to keys; [`draw`] only paints it.
 
-mod app;
-mod dialogs;
 mod draw;
-mod input;
-mod recipe;
 #[cfg(test)]
 mod tests;
 mod theme;
@@ -14,17 +10,19 @@ use std::{
     time::Duration,
 };
 
+use passcloud_app::{App, Key, clipboard, now_ms, this_year};
 use passcloud_core::VaultDir;
 use ratatui::{
     DefaultTerminal,
     crossterm::{
-        event::{self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyEventKind},
+        event::{
+            self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers,
+        },
         execute,
     },
 };
 
-use crate::{Outcome, clipboard, commands};
-use app::App;
+use crate::Outcome;
 pub use theme::Mode;
 use theme::Theme;
 
@@ -58,12 +56,38 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App, theme: &Theme) -> O
             continue;
         }
         let event = if event::poll(Duration::from_millis(500))? { Some(event::read()?) } else { None };
-        app.tick(commands::now_ms(), commands::this_year());
+        app.tick(now_ms(), this_year());
         match event {
-            Some(Event::Key(key)) if key.kind != KeyEventKind::Release => app.key(key),
+            Some(Event::Key(event)) if event.kind != KeyEventKind::Release => {
+                if let Some(key) = key(event) {
+                    app.key(key);
+                }
+            }
             Some(Event::Paste(text)) => app.paste(&text),
             _ => {}
         }
     }
     Ok(())
+}
+
+fn key(event: KeyEvent) -> Option<Key> {
+    let has = |modifier| event.modifiers.contains(modifier);
+    Some(match event.code {
+        // Windows reports AltGr as ctrl+alt, and it types characters.
+        KeyCode::Char(c) if has(KeyModifiers::CONTROL) && !has(KeyModifiers::ALT) => Key::Ctrl(c),
+        KeyCode::Char(c) => Key::Char(c),
+        KeyCode::Enter => Key::Enter,
+        KeyCode::Esc => Key::Esc,
+        KeyCode::Tab => Key::Tab,
+        KeyCode::BackTab => Key::BackTab,
+        KeyCode::Up => Key::Up,
+        KeyCode::Down => Key::Down,
+        KeyCode::Left => Key::Left,
+        KeyCode::Right => Key::Right,
+        KeyCode::Home => Key::Home,
+        KeyCode::End => Key::End,
+        KeyCode::Backspace => Key::Backspace,
+        KeyCode::Delete => Key::Delete,
+        _ => return None,
+    })
 }

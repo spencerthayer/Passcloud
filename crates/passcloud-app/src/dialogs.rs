@@ -1,14 +1,18 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use passcloud_core::{FieldValue, Id, Item, Secret, write_private};
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use zeroize::Zeroizing;
 
-use super::{
+use crate::{
     app::{Action, App, Choice},
+    describe,
     input::Input,
+    key::Key,
+    name,
 };
-use crate::commands;
 
 pub enum Dialog {
     Commands { filter: Input, pick: usize },
@@ -179,7 +183,7 @@ impl Dialog {
         };
         Self::Confirm(Confirm {
             title: "Delete account",
-            question: format!("Delete {}? {after}", commands::name(item)),
+            question: format!("Delete {}? {after}", name(item)),
             verb: "delete",
             does: ConfirmDoes::Delete(item.id.clone()),
         })
@@ -209,21 +213,30 @@ impl Dialog {
         }
     }
 
+    /// Goes to a row, for a click.
+    pub fn point(&mut self, at: usize) {
+        match self {
+            Self::Commands { pick, .. } | Self::History { pick } => *pick = at,
+            Self::Form(form) => form.at = at.min(form.fields.len() - 1),
+            Self::Confirm(_) => {}
+        }
+    }
+
     /// Handles a key. The dialog has been taken out of the app, and goes back unless it is done.
-    pub fn key(mut self, app: &mut App, key: KeyEvent) {
-        if key.code == KeyCode::Esc {
+    pub fn key(mut self, app: &mut App, key: Key) {
+        if key == Key::Esc {
             return;
         }
-        let by = match key.code {
-            KeyCode::Down | KeyCode::Tab => 1,
-            KeyCode::Up | KeyCode::BackTab => -1,
+        let by = match key {
+            Key::Down | Key::Tab => 1,
+            Key::Up | Key::BackTab => -1,
             _ => 0,
         };
         let turn = |at: usize, count: usize| (at as isize + by).rem_euclid(count.max(1) as isize) as usize;
         match &mut self {
             Self::Commands { filter, pick } => {
                 let found = commands(app, filter.text());
-                if key.code == KeyCode::Enter {
+                if key == Key::Enter {
                     if let Some((action, ..)) = found.get(*pick) {
                         return app.act(*action);
                     }
@@ -235,24 +248,22 @@ impl Dialog {
             }
             Self::History { pick } => {
                 let past = history(app);
-                let copy = key.code == KeyCode::Enter
-                    || key.code == KeyCode::Char('c') && !key.modifiers.contains(KeyModifiers::CONTROL);
-                if copy {
+                if matches!(key, Key::Enter | Key::Char('c')) {
                     if let Some(Past { value: Some(value), when, .. }) = past.get(*pick) {
                         return app.copy_text(value, &format!("the password from {when}"));
                     }
-                } else if key.code == KeyCode::Char('r') || key.code == KeyCode::Char('o') {
+                } else if matches!(key, Key::Char('r' | 'o') | Key::Ctrl('o')) {
                     app.shown ^= true;
                 }
                 *pick = turn(*pick, past.len());
             }
             Self::Form(form) => {
-                if key.code == KeyCode::Enter && form.at + 1 == form.fields.len() {
+                if key == Key::Enter && form.at + 1 == form.fields.len() {
                     match form.submit(app) {
                         Ok(()) => return,
                         Err(problem) => form.problem = Some(problem),
                     }
-                } else if key.code == KeyCode::Enter {
+                } else if key == Key::Enter {
                     form.at += 1;
                 } else if by != 0 {
                     form.at = turn(form.at, form.fields.len());
@@ -261,7 +272,7 @@ impl Dialog {
                 }
             }
             Self::Confirm(confirm) => {
-                if key.code == KeyCode::Enter {
+                if key == Key::Enter {
                     return confirm.go(app);
                 }
             }
@@ -306,13 +317,7 @@ impl Form {
             }
             FormDoes::Import => {
                 let path = self.path()?;
-                let text = fs::read_to_string(&path).map_err(|e| format!("Could not read it: {e}"))?;
-                let now = app.now_ms();
-                let session = app.session.as_mut().ok_or("Locked.")?;
-                let report = app.dir.import(session, &text, now).map_err(|e| e.to_string())?;
-                app.search_changed();
-                app.say(commands::describe(&report));
-                Ok(())
+                import(app, &path)
             }
             FormDoes::Export => {
                 let path = self.path()?;
@@ -390,7 +395,28 @@ impl Confirm {
     }
 }
 
-fn export(app: &mut App, path: &std::path::Path) -> Result<(), String> {
+impl App {
+    /// Imports from, or exports to, a file the user picked in a panel. The panel has asked about replacing.
+    pub fn use_file(&mut self, action: Action, path: &Path) {
+        self.active();
+        let done = if action == Action::Import { import(self, path) } else { export(self, path) };
+        if let Err(problem) = done {
+            self.complain(problem);
+        }
+    }
+}
+
+fn import(app: &mut App, path: &Path) -> Result<(), String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("Could not read it: {e}"))?;
+    let now = app.now_ms();
+    let session = app.session.as_mut().ok_or("Locked.")?;
+    let report = app.dir.import(session, &text, now).map_err(|e| e.to_string())?;
+    app.search_changed();
+    app.say(describe(&report));
+    Ok(())
+}
+
+fn export(app: &mut App, path: &Path) -> Result<(), String> {
     let session = app.session.as_ref().ok_or("Locked.")?;
     write_private(path, session.export().as_bytes()).map_err(|e| e.to_string())?;
     let said = format!("Wrote {} accounts to {}.", session.items().len(), path.display());

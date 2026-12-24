@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# The desktop app needs its web files built first: `npm run app`.
+default-members = ["crates/passcloud-core", "crates/passcloud-app", "crates/passcloud-cli"]
 
 [workspace.package]
 version = "4.0.0-alpha.1"
@@ -11,6 +13,7 @@ repository = "https://github.com/spencerthayer/Passcloud"
 publish = false
 
 [workspace.dependencies]
+passcloud-app = { path = "crates/passcloud-app" }
 passcloud-core = { path = "crates/passcloud-core" }
 aes-gcm = "0.11"
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }

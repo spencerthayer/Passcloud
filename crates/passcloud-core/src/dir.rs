@@ -2,6 +2,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 
 use crate::{Id, ImportReport, Item, MasterKey, Result, Session, VaultFile, error::Error};
@@ -34,6 +35,29 @@ impl VaultDir {
         Ok(session)
     }
 
+    /// When a file was last written to the vault, by any program. `None` if there is no vault.
+    pub fn changed_at(&self) -> Option<SystemTime> {
+        // Every write renames a new file into the folder, which changes the folder too.
+        fs::metadata(self.0.join("items")).and_then(|folder| folder.modified()).ok()
+    }
+
+    /// Takes in what other programs have written since.
+    pub fn reload(&self, session: &mut Session) -> Result<()> {
+        match read(&self.0.join("vault.json"))? {
+            // Another program is still creating it, and will write to it again.
+            None => Ok(()),
+            Some(header) => {
+                self.join(session, &header)?;
+                self.load(session)
+            }
+        }
+    }
+
+    /// Another program may have made this vault after we looked. Works if the master password is the same.
+    fn join(&self, session: &mut Session, header: &str) -> Result<()> {
+        if header == session.header_file().text { Ok(()) } else { session.rekey(header) }
+    }
+
     pub fn save(&self, session: &mut Session, item: Item, now_ms: u64) -> Result<()> {
         let _lock = self.prepare(session)?;
         self.refresh(session, &item.id)?;
@@ -64,9 +88,7 @@ impl VaultDir {
         lock.lock().map_err(|e| failed("lock", &path, &e))?;
         match read(&self.0.join("vault.json"))? {
             None => self.write(&session.header_file())?,
-            // Another program made this vault after we looked. Join it, if the master password is the same.
-            Some(header) if header != session.header_file().text => session.rekey(&header)?,
-            Some(_) => {}
+            Some(header) => self.join(session, &header)?,
         }
         Ok(lock)
     }

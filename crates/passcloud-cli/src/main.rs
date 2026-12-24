@@ -1,7 +1,6 @@
 //! `passcloud`: passwords made from one master password.
 
 mod args;
-mod clipboard;
 mod commands;
 mod master;
 mod tui;

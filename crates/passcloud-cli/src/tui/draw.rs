@@ -1,4 +1,8 @@
-use passcloud_core::{Item, V3Recipe, normalize_site};
+use passcloud_app::{
+    Action, App, Changes, Choice, Dialog, Focus, Input, Setting, Side, changes, commands, empty_list, history,
+    lock_note, lock_title, origin,
+};
+use passcloud_core::{V3Recipe, normalize_site};
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
@@ -8,13 +12,7 @@ use ratatui::{
 };
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use super::{
-    app::{Action, App, Choice, Focus, Side},
-    dialogs::{self, Dialog},
-    input::Input,
-    recipe::Setting,
-    theme::Theme,
-};
+use super::theme::Theme;
 
 /// Always the same length, so a hidden password does not show how long it is.
 const MASK: &str = "••••••••••••••••";
@@ -143,12 +141,7 @@ fn header(t: &Theme, big: bool, area: Rect, frame: &mut Frame) {
 fn list(app: &App, t: &Theme, area: Rect, frame: &mut Frame) {
     let rows = app.rows();
     if rows.is_empty() {
-        let text = if app.prompt.text().is_empty() {
-            "Nothing saved yet. Type a site, like example.com, to make its password."
-        } else {
-            "No account matches."
-        };
-        frame.render_widget(Paragraph::new(text).style(t.ink2).wrap(Wrap { trim: true }), area);
+        frame.render_widget(Paragraph::new(empty_list(app)).style(t.ink2).wrap(Wrap { trim: true }), area);
         return;
     }
     let width = usize::from(area.width);
@@ -216,8 +209,8 @@ fn item(app: &App, t: &Theme, area: Rect, frame: &mut Frame) {
     lines.push(Line::default());
     lines.extend(value(app, t, width));
     lines.push(Line::default());
-    if let (Some(draft), Some(saved)) = (app.draft(), app.item().and_then(Item::recipe)) {
-        lines.extend(diff(app, t, saved, draft, width));
+    if let Some(changes) = changes(app) {
+        lines.extend(diff(&changes, t, width));
     }
 
     let mut at = 0;
@@ -237,13 +230,6 @@ fn item(app: &App, t: &Theme, area: Rect, frame: &mut Frame) {
         ]));
     }
     scrolled(lines, at, area, frame);
-}
-
-fn origin(item: &Item) -> String {
-    match item.recipe() {
-        None => "Kept in the vault, encrypted. Back it up.".into(),
-        Some(recipe) => format!("Made for {}, never stored.", normalize_site(&recipe.config.site)),
-    }
 }
 
 fn value(app: &App, t: &Theme, width: usize) -> Vec<Line<'static>> {
@@ -288,37 +274,20 @@ fn character(c: char, t: &Theme) -> Color {
     }
 }
 
-fn diff(app: &App, t: &Theme, saved: &V3Recipe, draft: &V3Recipe, width: usize) -> Vec<Line<'static>> {
-    let (before, after) = (Setting::of(saved), Setting::of(draft));
-    let year = app.this_year;
-    let changed = |s: &Setting| before.contains(s) != after.contains(s) || s.show(saved, year) != s.show(draft, year);
-    let (old, new) = (app.make(saved).and_then(Result::ok), app.make(draft).and_then(Result::ok));
+fn diff(changes: &Changes, t: &Theme, width: usize) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
-    for (sign, settings, recipe, secret, color) in
-        [("-", &before, saved, &old, t.del), ("+", &after, draft, &new, t.add)]
-    {
-        let mut push = |label: &str, value: &str| {
+    for (sign, side, color) in [("-", &changes.old, t.del), ("+", &changes.new, t.add)] {
+        for (label, value) in side {
             for (i, part) in pieces(value, width.saturating_sub(15).max(1)).into_iter().enumerate() {
-                let (sign, label) = if i == 0 { (sign, label) } else { (" ", "") };
+                let (sign, label) = if i == 0 { (sign, *label) } else { (" ", "") };
                 let text = format!(" {sign} {label:<11}{part}");
                 let fill = " ".repeat(width.saturating_sub(text.width()));
                 lines.push(Line::styled(text + &fill, t.panel(color)));
             }
-        };
-        for setting in settings.iter().filter(|s| changed(s)) {
-            push(setting.label(), &setting.show(recipe, year));
-        }
-        if let (true, Some(secret)) = (app.shown, secret) {
-            push("password", secret);
         }
     }
     lines.push(Line::default());
-    let note = match (&old, &new) {
-        (Some(old), Some(new)) if old == new => "The password stays the same.",
-        (_, None) => "These settings can't make a password.",
-        _ => "This makes a different password. Change it on the site, then save.",
-    };
-    lines.extend(wrap(note, width).into_iter().map(|line| Line::styled(line, t.ink2)));
+    lines.extend(wrap(changes.note, width).into_iter().map(|line| Line::styled(line, t.ink2)));
     lines.push(Line::default());
     lines
 }
@@ -442,25 +411,17 @@ fn boxed(lines: Vec<Line>, t: &Theme, screen: Rect, frame: &mut Frame) {
 
 fn lock(app: &App, t: &Theme, screen: Rect, frame: &mut Frame) {
     let width = usize::from(66.min(screen.width - 2)) - 4;
-    let title = if app.is_new_vault() { "New vault" } else { "Unlock" };
     let hint = if app.asks_again() { "Type it again" } else { "Master password" };
     let sign = Span::styled("> ", Style::new().fg(t.green).bold());
-    let mut lines = vec![rule(title, t, width), Line::default()];
+    let mut lines = vec![rule(lock_title(app), t, width), Line::default()];
     if app.is_deriving() {
         lines.push(Line::styled("Deriving key…", t.ink2));
     } else {
         lines.push(typed(&app.lock.input, hint, true, true, t, width as u16 - 2, sign));
     }
     lines.push(Line::default());
-    let note = match &app.lock.problem {
-        Some(problem) => Some((problem.as_str(), t.bad)),
-        None if app.is_new_vault() => Some((
-            "Every password comes from this one, and nobody can reset it. Use five or more random words.",
-            t.ink2,
-        )),
-        None => None,
-    };
-    if let Some((note, color)) = note {
+    if let Some((note, bad)) = lock_note(app) {
+        let color = if bad { t.bad } else { t.ink2 };
         lines.extend(wrap(note, width).into_iter().map(|line| Line::styled(line, color)));
         lines.push(Line::default());
     }
@@ -492,7 +453,7 @@ fn dialog(shown: &Dialog, app: &App, t: &Theme, screen: Rect, frame: &mut Frame)
     let lines = match shown {
         Dialog::Commands { filter, pick } => {
             let sign = Span::styled("> ", Style::new().fg(t.green).bold());
-            let found = dialogs::commands(app, filter.text());
+            let found = commands(app, filter.text());
             let mut lines = vec![
                 rule("Commands", t, width),
                 Line::default(),
@@ -511,7 +472,7 @@ fn dialog(shown: &Dialog, app: &App, t: &Theme, screen: Rect, frame: &mut Frame)
             lines
         }
         Dialog::History { pick } => {
-            let past = dialogs::history(app);
+            let past = history(app);
             let mut lines = vec![rule("Earlier passwords", t, width), Line::default()];
             let rows = past.iter().enumerate().map(|(i, past)| {
                 let value = match &past.value {

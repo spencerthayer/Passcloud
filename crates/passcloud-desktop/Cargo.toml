@@ -1,0 +1,22 @@
+[package]
+name = "passcloud-desktop"
+description = "The Passcloud desktop app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+passcloud-app.workspace = true
+passcloud-core.workspace = true
+serde.workspace = true
+tauri = { version = "2.11", features = [] }
+tauri-plugin-dialog = "2.7"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[lints]
+workspace = true
