@@ -1,2 +1,2 @@
 # Test data has to be the same bytes on every system.
-crates/** text eol=lf
+crates/** text=auto eol=lf
