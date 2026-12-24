@@ -1,0 +1,16 @@
+---
+source: crates/passcloud-cli/src/tui/tests.rs
+expression: "ui.screen(width, height)"
+---
+"  Passcloud ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱  "
+"                                        "
+"  Home ───────────────────────────────  "
+"   Home Wi-Fi                    kept   "
+"   Netflix         family@example.com   "
+"                                        "
+"  Work ───────────────────────────────  "
+"   GitHub                     spencer   "
+"   Stripe         billing@example.com   "
+"                                        "
+"    > Find or type any site             "
+"  enter copy • ctrl+p commands          "

@@ -3,12 +3,19 @@ use std::path::PathBuf;
 use clap::{Args as ClapArgs, Parser, Subcommand, ValueEnum};
 use passcloud_core::{PassType, V3Recipe};
 
+use crate::tui::Mode;
+
 /// Passwords made from one master password. Nothing to store, nothing to steal.
 #[derive(Parser)]
-#[command(version, arg_required_else_help = true)]
+#[command(version)]
 pub struct Args {
+    /// Leave it out to open the full-screen app
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
+
+    /// Colors of the full-screen app
+    #[arg(long, value_enum, default_value_t)]
+    pub theme: Mode,
 
     /// The vault folder to use
     #[arg(long, global = true, value_name = "FOLDER")]

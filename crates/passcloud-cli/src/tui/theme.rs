@@ -1,0 +1,146 @@
+use std::env;
+
+use ratatui::style::{Color, Modifier, Style};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum Mode {
+    #[default]
+    Dark,
+    Light,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Depth {
+    Full,
+    /// 256 colors.
+    Indexed,
+    None,
+}
+
+/// Follows Charmtone, <https://github.com/charmbracelet/x/tree/main/exp/charmtone>.
+pub struct Theme {
+    depth: Depth,
+    pub ground: Color,
+    pub block: Color,
+    pub iron: Color,
+    pub ink: Color,
+    pub ink2: Color,
+    pub ink3: Color,
+    pub violet: Color,
+    pub select: Color,
+    pub on_select: Color,
+    pub pink: Color,
+    pub green: Color,
+    pub blue: Color,
+    pub amber: Color,
+    pub okay: Color,
+    pub okay_tag: Color,
+    pub bad: Color,
+    pub on_bright: Color,
+    pub del: Color,
+    pub add: Color,
+    ends: [u32; 3],
+}
+
+impl Theme {
+    pub fn detect(mode: Mode) -> Self {
+        let set = |name| env::var_os(name).is_some_and(|value| !value.is_empty());
+        let full = env::var("COLORTERM").is_ok_and(|value| value == "truecolor" || value == "24bit")
+            // Windows Terminal and modern consoles do not say so.
+            || cfg!(windows);
+        let depth = if set("NO_COLOR") {
+            Depth::None
+        } else if full {
+            Depth::Full
+        } else {
+            Depth::Indexed
+        };
+        Self::new(mode, depth)
+    }
+
+    pub fn new(mode: Mode, depth: Depth) -> Self {
+        let pick = |light: u32, dark: u32| if mode == Mode::Light { light } else { dark };
+        let c = |light, dark| color(pick(light, dark), depth);
+        let indexed = depth == Depth::Indexed;
+        Self {
+            depth,
+            ground: c(0xf7f6fb, 0x201f26),
+            block: c(0xe6e4ee, 0x2d2c36),
+            iron: c(0xbfbcc8, 0x4d4c57),
+            ink: c(0x201f26, 0xecebf0),
+            ink2: c(0x55535f, 0xa2a0ad),
+            ink3: c(0x696774, 0x8f8d9c),
+            violet: c(0x5b40ec, 0x8b75ff),
+            select: c(0x5b40ec, 0x6b50ff),
+            on_select: c(0xfbfbfb, 0xfbfbfb),
+            pink: c(0xb3209a, 0xff60ff),
+            green: c(0x087a57, 0x12c78f),
+            blue: c(0x0068a8, 0x4fbefe),
+            amber: c(0x8a5300, 0xffb587),
+            okay: c(0x12c78f, 0x12c78f),
+            okay_tag: c(0x00ffb2, 0x00ffb2),
+            bad: c(0xff577d, 0xff577d),
+            on_bright: c(0x201f26, 0x201f26),
+            // So dark or pale that the closest of 256 colors is gray, so those are chosen by hand.
+            del: if indexed { Color::Indexed(pick(224, 52) as u8) } else { c(0xfbdde4, 0x46242f) },
+            add: if indexed { Color::Indexed(pick(194, 22) as u8) } else { c(0xd0f1e3, 0x1d3a35) },
+            ends: [pick(0xb3209a, 0xff60ff), pick(0x5b40ec, 0x6b50ff), pick(0x5b40ec, 0x8b75ff)],
+        }
+    }
+
+    /// Text on a colored background. Without color, reversed.
+    pub fn on(&self, text: Color, ground: Color) -> Style {
+        if self.depth == Depth::None {
+            Style::new().add_modifier(Modifier::REVERSED)
+        } else {
+            Style::new().fg(text).bg(ground)
+        }
+    }
+
+    /// A quiet background, which without color is no background.
+    pub fn panel(&self, ground: Color) -> Style {
+        Style::new().fg(self.ink).bg(ground)
+    }
+
+    /// Pink to violet, for the wordmark.
+    pub fn logo(&self, at: usize, of: usize) -> Color {
+        self.blend(self.ends[0], self.ends[1], at, of)
+    }
+
+    /// Violet to pink, for title rules.
+    pub fn rule(&self, at: usize, of: usize) -> Color {
+        self.blend(self.ends[2], self.ends[0], at, of)
+    }
+
+    fn blend(&self, from: u32, to: u32, at: usize, of: usize) -> Color {
+        let t = at as f32 / of.max(2).saturating_sub(1) as f32;
+        let channel = |shift: u32| {
+            let (a, b) = ((from >> shift & 255) as f32, (to >> shift & 255) as f32);
+            ((a + (b - a) * t.min(1.0)).round() as u32) << shift
+        };
+        color(channel(16) | channel(8) | channel(0), self.depth)
+    }
+}
+
+fn color(rgb: u32, depth: Depth) -> Color {
+    let [_, r, g, b] = rgb.to_be_bytes();
+    match depth {
+        Depth::Full => Color::Rgb(r, g, b),
+        Depth::None => Color::Reset,
+        Depth::Indexed => {
+            // The closest of the 6×6×6 cube and the 24 grays.
+            const STEPS: [u8; 6] = [0, 95, 135, 175, 215, 255];
+            let near = |v: u8| (0..6).min_by_key(|i| STEPS[*i].abs_diff(v)).unwrap_or(0);
+            let distance =
+                |x: [u8; 3]| -> u32 { [r, g, b].iter().zip(x).map(|(a, b)| u32::from(a.abs_diff(b)).pow(2)).sum() };
+            let cube = [near(r), near(g), near(b)];
+            let gray = ((u32::from(r) + u32::from(g) + u32::from(b)) / 3).saturating_sub(3) / 10;
+            let gray = gray.min(23) as u8;
+            if distance([8 + gray * 10; 3]) < distance(cube.map(|i| STEPS[i])) {
+                Color::Indexed(232 + gray)
+            } else {
+                Color::Indexed((16 + 36 * cube[0] + 6 * cube[1] + cube[2]) as u8)
+            }
+        }
+    }
+}

@@ -16,6 +16,7 @@ use crate::{
     args::{Args, Command, RecipeArgs},
     clipboard,
     master::{self, confirm},
+    tui,
 };
 
 pub fn run(args: Args) -> Outcome {
@@ -34,7 +35,13 @@ pub fn run(args: Args) -> Outcome {
         }
         Ok(session)
     };
-    match args.command {
+    let Some(command) = args.command else {
+        if stdin {
+            return Err("--master-stdin needs a command, such as get.".into());
+        }
+        return tui::run(dir, args.theme);
+    };
+    match command {
         Command::ClipboardHelper => clipboard::helper(),
         Command::Fingerprint => print(&format!("{}\n", fingerprint(&master::key(stdin, false)?))),
         Command::Get { site, login, print: to_stdout, recipe } => {

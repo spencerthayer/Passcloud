@@ -1,0 +1,14 @@
+---
+source: crates/passcloud-cli/src/tui/tests.rs
+expression: "ui.screen(width, height)"
+---
+"Make this window larger.      "
+"                              "
+"                              "
+"                              "
+"                              "
+"                              "
+"                              "
+"                              "
+"                              "
+"                              "

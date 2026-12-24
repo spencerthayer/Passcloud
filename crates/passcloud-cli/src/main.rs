@@ -4,6 +4,7 @@ mod args;
 mod clipboard;
 mod commands;
 mod master;
+mod tui;
 
 use std::process::ExitCode;
 
