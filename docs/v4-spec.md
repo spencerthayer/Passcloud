@@ -59,7 +59,11 @@ Rules the port must follow, because they feed into passwords:
 | Master password | NFC before Argon2id |
 | Lengths | Count code points, not bytes |
 
-One difference is accepted: a lone UTF-16 surrogate, which cannot occur in Rust text and which no keyboard produces.
+Accepted differences, found by comparing every Unicode character with Chrome 159 and Node 22:
+
+- A lone UTF-16 surrogate cannot occur in Rust text, and no keyboard produces one.
+- Host names with code points Unicode has not assigned. Nobody can type them.
+- Host names with `*` or about 50 spacing accents and lookalikes such as `´` and `＊`. Chrome departs from the URL standard there; Node and Rust follow it. v3 already gave different passwords in different browsers for these.
 
 ## 4. Interface
 

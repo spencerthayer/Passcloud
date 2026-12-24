@@ -1,0 +1,19 @@
+[package]
+name = "passcloud-cli"
+description = "Passwords made from one master password, in the terminal."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "passcloud"
+path = "src/main.rs"
+
+[dependencies]
+passcloud-core.workspace = true
+
+[lints]
+workspace = true
