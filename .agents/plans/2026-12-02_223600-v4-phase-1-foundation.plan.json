@@ -23,10 +23,28 @@
       "minutes": 5,
       "hours": 0.08,
       "caseTask": "",
-      "taskIds": ["planning"],
+      "taskIds": [
+        "planning"
+      ],
       "title": "Design interview, v4 spec and phase-1 plan",
       "actions": [
         "planning: wrote docs/v4-spec.md from the design interview and this phase-1 plan with its dependency graph; no product commits."
+      ],
+      "commits": []
+    },
+    {
+      "date": "2026-12-23",
+      "start": "22:50",
+      "end": "22:55",
+      "minutes": 5,
+      "hours": 0.08,
+      "caseTask": "",
+      "taskIds": [
+        "planning"
+      ],
+      "title": "Rewrite v4 spec and phase-1 plan for a Rust core and terminal app",
+      "actions": [
+        "planning: checked Rust Argon2id, site normalization and trimming against the v3 core in a scratch project, then rewrote docs/v4-spec.md and this plan; no commits."
       ],
       "commits": []
     }
@@ -34,10 +52,10 @@
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 5,
-      "hours": 0.08,
-      "clock": "0h 5m",
-      "suggestedTimesheet": "0:00"
+      "minutes": 10,
+      "hours": 0.17,
+      "clock": "0h 10m",
+      "suggestedTimesheet": "0:15"
     }
   }
 }
