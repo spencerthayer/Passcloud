@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Passcloud design: Ledger</title>
+	<link rel="icon" href="data:," />
+	<link rel="stylesheet" href="./shared.css" />
+	<link rel="stylesheet" href="./ledger.css" />
+</head>
+<body>
+	<header class="top">
+		<h1>Passcloud</h1>
+		<label class="find"><span class="sr">Filter accounts</span><input id="find" type="search" placeholder="Filter accounts" autocomplete="off" /></label>
+		<label class="tag"><span class="sr">Group</span><select id="tag"></select></label>
+		<button id="new">New</button>
+	</header>
+	<div class="work">
+		<main>
+			<div id="bulk" class="bulk" hidden><p id="picked"></p><button id="clear">Clear</button><button id="raise" class="primary">Change passwords</button></div>
+			<table>
+				<caption class="sr">Accounts and the recipe for each</caption>
+				<thead><tr><th class="check"><input id="all" type="checkbox" aria-label="Select all accounts shown" /></th><th>Account</th><th>Login</th><th>Makes</th><th class="num">Version</th><th class="num">Last changed</th></tr></thead>
+				<tbody id="rows"></tbody>
+			</table>
+			<p id="empty" hidden>No account matches that filter.</p>
+		</main>
+		<aside id="detail" aria-label="Selected account"></aside>
+	</div>
+	<dialog id="review" aria-labelledby="review-title">
+		<h2 id="review-title"></h2>
+		<p>Each account moves up one version. Copy the new password to each site, then confirm here.</p>
+		<ul id="changes"></ul>
+		<form method="dialog"><button value="cancel">Cancel</button><button value="ok" class="primary">Confirm changes</button></form>
+	</dialog>
+	<div id="status" role="status"></div>
+	<script type="module" src="./ledger.ts"></script>
+</body>
+</html>

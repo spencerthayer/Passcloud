@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="16" viewBox="0 0 128 8" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="quarter" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="white" d="M0 0h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 1h1v1H3z"/></pattern>
+    <pattern id="half" width="2" height="2" patternUnits="userSpaceOnUse"><path fill="white" d="M0 0h1v1H0zM1 1h1v1H1z"/></pattern>
+    <pattern id="three-quarters" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="white" d="M0 0h4v4H0z"/><path fill="black" d="M0 0h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 1h1v1H3z"/></pattern>
+    <mask id="m25" x="0" y="0" width="128" height="8" maskUnits="userSpaceOnUse"><path fill="url(#quarter)" d="M0 0h128v8H0z"/></mask>
+    <mask id="m50" x="0" y="0" width="128" height="8" maskUnits="userSpaceOnUse"><path fill="url(#half)" d="M0 0h128v8H0z"/></mask>
+    <mask id="m75" x="0" y="0" width="128" height="8" maskUnits="userSpaceOnUse"><path fill="url(#three-quarters)" d="M0 0h128v8H0z"/></mask>
+  </defs>
+  <path fill="#f091c8" d="M0 0h40v8H0z"/>
+  <path fill="#b5a0f2" d="M40 0h32v8H40z"/>
+  <path fill="#8edfc2" d="M72 0h32v8H72z"/>
+  <path fill="#ebcb78" d="M104 0h24v8H104z"/>
+  <g fill="#b5a0f2"><path mask="url(#m25)" d="M28 0h4v8H28z"/><path mask="url(#m50)" d="M32 0h4v8H32z"/><path mask="url(#m75)" d="M36 0h4v8H36z"/></g>
+  <g fill="#8edfc2"><path mask="url(#m25)" d="M60 0h4v8H60z"/><path mask="url(#m50)" d="M64 0h4v8H64z"/><path mask="url(#m75)" d="M68 0h4v8H68z"/></g>
+  <g fill="#ebcb78"><path mask="url(#m25)" d="M92 0h4v8H92z"/><path mask="url(#m50)" d="M96 0h4v8H96z"/><path mask="url(#m75)" d="M100 0h4v8H100z"/></g>
+</svg>

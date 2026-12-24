@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Passcloud design: Sentence</title>
+	<link rel="icon" href="data:," />
+	<link rel="stylesheet" href="./shared.css" />
+	<link rel="stylesheet" href="./sentence.css" />
+</head>
+<body data-view="item">
+	<div class="app">
+		<nav class="accounts" aria-label="Accounts">
+			<header>
+				<h1>Passcloud</h1>
+				<button id="new" class="quiet">New</button>
+			</header>
+			<label class="find"><span class="sr">Find an account</span><input id="find" type="search" placeholder="Find an account" autocomplete="off" /></label>
+			<ul id="list"></ul>
+		</nav>
+		<main>
+			<button id="back" class="quiet">All accounts</button>
+			<form id="sentence" autocomplete="off"></form>
+			<section class="result" aria-label="Result">
+				<p id="value" class="secret"></p>
+				<div class="actions">
+					<button id="show" class="plain">Show</button>
+					<button id="copy" class="primary">Copy</button>
+				</div>
+				<div id="changed" class="changed" hidden>
+					<p>You changed the recipe, so this is a different password. Update the site before you save.</p>
+					<div class="actions"><button id="undo" class="plain">Undo</button><button id="save" class="plain">Save recipe</button></div>
+				</div>
+			</section>
+		</main>
+	</div>
+	<div id="status" role="status"></div>
+	<script type="module" src="./sentence.ts"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "terminal": {
+    "layouts": 42,
+    "squareGeometry": true,
+    "monoTypography": true,
+    "keyboardBoundaries": true,
+    "touchNavigation": true,
+    "reducedMotion": true
+  },
+  "scrolling": [
+    "mobile: reveal",
+    "mobile: copy",
+    "mobile: reset",
+    "mobile: generator type",
+    "mobile: new-screen navigation",
+    "mobile: appearance",
+    "mobile: sort",
+    "desktop: reveal",
+    "desktop: copy",
+    "desktop: reset",
+    "desktop: generator type",
+    "desktop: new-screen navigation",
+    "desktop: appearance",
+    "desktop: sort",
+    "desktop: favorite"
+  ],
+  "numbers": {
+    "search": true,
+    "rapidUpdates": true,
+    "zeroCount": true,
+    "reducedMotion": true,
+    "rollover": true,
+    "counter": true,
+    "textUnits": true,
+    "staticSecrets": true
+  }
+}

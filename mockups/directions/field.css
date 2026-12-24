@@ -1,0 +1,73 @@
+/* Hallmark · One field · shape: app screen · genre: modern-minimal · theme: custom · signature: one input finds, makes and copies */
+:root {
+	--ui: "Onest", system-ui, sans-serif;
+	--ground: light-dark(oklch(0.83 0.075 232), oklch(0.24 0.06 255));
+	--sheet: light-dark(oklch(0.995 0.003 232), oklch(0.3 0.06 254));
+	--open: light-dark(oklch(0.95 0.025 232), oklch(0.36 0.07 253));
+	--ink: light-dark(oklch(0.25 0.07 258), oklch(0.96 0.012 240));
+	--ink-2: light-dark(oklch(0.45 0.06 255), oklch(0.79 0.045 245));
+	--on-ground: light-dark(oklch(0.29 0.075 256), oklch(0.82 0.05 240));
+	--rule: light-dark(oklch(0.9 0.025 235), oklch(0.4 0.06 253));
+	--primary: light-dark(oklch(0.72 0.185 47), oklch(0.75 0.17 50));
+	--primary-hover: light-dark(oklch(0.77 0.17 50), oklch(0.81 0.145 55));
+	--on-primary: oklch(0.2 0.05 45);
+	--focus: light-dark(oklch(0.46 0.17 257), oklch(0.8 0.13 55));
+	--radius: 12px;
+}
+
+body { min-height: 100dvh; }
+main { width: min(100% - 2rem, 40rem); margin-inline: auto; padding-block: clamp(1.5rem, 11vh, 7rem) 2rem; }
+
+.bar { position: sticky; top: 0.75rem; z-index: 3; display: flex; align-items: center; gap: 0.75rem; height: 4.25rem; padding-inline: 1.375rem 0.75rem; background: var(--sheet); border-radius: var(--radius); box-shadow: 0 0 0 0.75rem var(--ground); }
+.bar svg { width: 1.5rem; flex: none; fill: var(--ink-2); }
+.bar input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font-size: 1.375rem; font-weight: 500; letter-spacing: -0.015em; outline: none; }
+.bar input::placeholder { color: var(--ink-2); opacity: 1; font-weight: 400; }
+.bar:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+#clear { min-height: 2.75rem; padding-inline: 0.75rem; border-radius: 8px; color: var(--ink-2); }
+#clear:hover { background: var(--open); color: var(--ink); }
+
+#list { margin-top: 0.75rem; background: var(--sheet); border-radius: var(--radius); overflow: clip; }
+#list > li + li { border-top: 1px solid var(--rule); }
+.row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: baseline; min-height: 3.25rem; padding: 0.875rem 1.375rem; text-align: start; }
+.row:hover { background: var(--open); }
+.row:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
+.row b { font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.row span { font-size: 0.9375rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 15rem; text-align: end; }
+.row .kept { color: var(--ink); font-weight: 500; }
+li[data-open] { background: var(--open); }
+li[data-open] .row { padding-bottom: 0.25rem; }
+li[data-open] .row b { font-size: 1.25rem; }
+
+.body { padding: 0 1.375rem 1.375rem; }
+.value { font-size: clamp(1.25rem, 5vw, 1.625rem); line-height: 1.35; padding-block: 0.5rem 1rem; min-height: 1.35em; }
+.value[data-error] { font: 400 1rem/1.5 var(--ui); }
+.actions { display: flex; gap: 0.5rem; }
+.actions button { min-height: 2.75rem; padding-inline: 1.125rem; border-radius: 8px; font-weight: 500; background: var(--sheet); transition: background-color 120ms ease-out; }
+.actions button:hover { background: var(--rule); }
+.actions .primary { background: var(--primary); color: var(--on-primary); font-weight: 600; flex: 1; }
+.actions .primary:hover { background: var(--primary-hover); }
+.actions button:disabled { background: var(--rule); color: var(--ink-2); }
+.tune { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; margin-top: 1.125rem; }
+.tune label { font-size: 0.875rem; color: var(--ink-2); display: grid; gap: 0.25rem; align-content: start; }
+.tune .wide { grid-column: 1 / -1; }
+.tune :is(select, input) { width: 100%; height: 2.75rem; padding-inline: 0.75rem; border: 1px solid var(--ink-2); border-radius: 8px; background: var(--sheet); font-size: 1rem; color: var(--ink); }
+.note { margin-top: 1rem; font-size: 0.9375rem; color: var(--ink-2); }
+
+footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.375rem; color: var(--on-ground); font-size: 0.875rem; }
+kbd { font: inherit; font-weight: 600; }
+#status { bottom: 2rem; }
+
+/* Phones: the field sits under the thumb, results stack above it. */
+@media (max-width: 40rem) and (min-height: 38rem) and (pointer: coarse), (max-width: 26rem) and (min-height: 42rem) {
+	main { width: 100%; min-height: 100dvh; display: flex; flex-direction: column; padding: 0.75rem 0.75rem 0; }
+	#list { order: 1; margin: 0; }
+	footer { order: 2; margin-bottom: auto; padding-inline: 1rem; }
+	.keys { display: none; }
+	.bar { order: 3; top: auto; bottom: calc(0.75rem + env(safe-area-inset-bottom)); margin-block: 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); flex: none; }
+	.bar input { font-size: 1.125rem; }
+	#status { bottom: 6.5rem; }
+}
+@media (max-width: 40rem) {
+	.row, .body { padding-inline: 1rem; }
+	.row span { max-width: 11.5rem; }
+}

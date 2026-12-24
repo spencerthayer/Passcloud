@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="An original, interactive Passcloud design prototype. Sample records only; no real vault or sync.">
-  <meta name="theme-color" content="#18191b">
+  <meta name="theme-color" content="#211f2a">
   <title>Passcloud · Original design prototype</title>
   <link rel="stylesheet" href="./ui.css">
 </head>
@@ -18,6 +18,8 @@
       <label for="dialog-command">Personal <span aria-hidden="true">›</span></label>
       <div class="command-input-row"><input id="dialog-command" name="command" placeholder="open github" autocomplete="off" spellcheck="false" autofocus><button class="primary" type="submit">Run</button></div>
       <ul class="command-options">
+        <li><button type="button" data-command="sql">sql <span>Query lab · SQL design</span></button></li>
+        <li><button type="button" data-command="graphql">graphql <span>Query lab · GraphQL design</span></button></li>
         <li><button type="button" data-command="open github">open github <span>Open a record</span></button></li>
         <li><button type="button" data-command="generate github.com">generate github.com <span>Example generator</span></button></li>
         <li><button type="button" data-command="new">new <span>Add a sample record</span></button></li>

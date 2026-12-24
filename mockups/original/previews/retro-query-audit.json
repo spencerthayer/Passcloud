@@ -1,0 +1,50 @@
+{
+  "layout": {
+    "layouts": 48,
+    "squareGeometry": true,
+    "monoTypography": true,
+    "keyboardBoundaries": true,
+    "touchNavigation": true,
+    "reducedMotion": true
+  },
+  "queryDesign": {
+    "independentDrafts": true,
+    "emptyDraft": true,
+    "escapedMarkup": true,
+    "parameters": true,
+    "sql": true,
+    "graphql": true,
+    "searchAndProgramming": true,
+    "executionDisabled": true,
+    "recordsUnchanged": true,
+    "mobilePanels": true,
+    "commandEntryPoints": true
+  },
+  "scrolling": [
+    "mobile: reveal",
+    "mobile: copy",
+    "mobile: reset",
+    "mobile: generator type",
+    "mobile: new-screen navigation",
+    "mobile: appearance",
+    "mobile: sort",
+    "desktop: reveal",
+    "desktop: copy",
+    "desktop: reset",
+    "desktop: generator type",
+    "desktop: new-screen navigation",
+    "desktop: appearance",
+    "desktop: sort",
+    "desktop: favorite"
+  ],
+  "numberFlow": {
+    "search": true,
+    "rapidUpdates": true,
+    "zeroCount": true,
+    "reducedMotion": true,
+    "rollover": true,
+    "counter": true,
+    "textUnits": true,
+    "staticSecrets": true
+  }
+}

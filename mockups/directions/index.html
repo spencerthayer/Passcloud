@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Passcloud design previews</title>
+	<link rel="icon" href="data:," />
+	<style>
+		:root { color-scheme: dark; --bar: #18181a; --stage: #2a2a2d; --ink: #f2f2f2; --ink-2: #b4b4ba; --on: #f2f2f2; --on-ink: #18181a; --face: system-ui, sans-serif; }
+		* { box-sizing: border-box; }
+		body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--stage); color: var(--ink); font: 14px/1.4 var(--face); }
+		header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 8px 16px; background: var(--bar); }
+		fieldset { display: flex; border: 0; margin: 0; padding: 0; }
+		legend { position: absolute; clip-path: inset(50%); }
+		label { padding: 7px 12px; border-radius: 5px; color: var(--ink-2); cursor: pointer; }
+		label:hover { color: var(--ink); }
+		label:has(:checked) { background: var(--on); color: var(--on-ink); }
+		label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+		input { position: absolute; opacity: 0; }
+		a { color: var(--ink-2); margin-inline-start: auto; }
+		div { display: grid; place-items: center; overflow: auto; min-height: 0; }
+		iframe { border: 0; display: block; width: 100%; height: 100%; background: var(--bar); }
+	</style>
+</head>
+<body>
+	<header>
+		<fieldset><legend>Design</legend>
+			<label><input type="radio" name="page" value="sentence" checked />Sentence</label>
+			<label><input type="radio" name="page" value="field" />One field</label>
+			<label><input type="radio" name="page" value="ledger" />Ledger</label>
+		</fieldset>
+		<fieldset><legend>Size</legend>
+			<label><input type="radio" name="size" value="" checked />Full</label>
+			<label><input type="radio" name="size" value="820x1100" />Tablet</label>
+			<label><input type="radio" name="size" value="390x780" />Phone</label>
+			<label><input type="radio" name="size" value="380x600" />Extension</label>
+		</fieldset>
+		<fieldset><legend>Theme</legend>
+			<label><input type="radio" name="theme" value="light" checked />Light</label>
+			<label><input type="radio" name="theme" value="dark" />Dark</label>
+		</fieldset>
+		<a id="alone" href="./sentence.html" target="_blank">Open on its own</a>
+	</header>
+	<div><iframe title="Design preview" src="./sentence.html"></iframe></div>
+	<script type="module">
+		const frame = document.querySelector("iframe");
+		const alone = document.querySelector("#alone");
+		const value = (name) => document.querySelector(`[name="${name}"]:checked`).value;
+		const theme = () => (frame.contentDocument.documentElement.dataset.theme = value("theme"));
+		const size = () => {
+			const [w, h] = value("size").split("x");
+			frame.style.width = w ? `${w}px` : "";
+			frame.style.height = h ? `${h}px` : "";
+		};
+		frame.addEventListener("load", theme);
+		if (frame.contentDocument.readyState === "complete") theme();
+		size();
+		document.addEventListener("change", (e) => {
+			if (e.target.name === "page") alone.href = frame.src = `./${e.target.value}.html`;
+			if (e.target.name === "size") size();
+			if (e.target.name === "theme") theme();
+		});
+		if (value("page") !== "sentence") alone.href = frame.src = `./${value("page")}.html`;
+	</script>
+</body>
+</html>

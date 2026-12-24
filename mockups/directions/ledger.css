@@ -1,0 +1,116 @@
+/* Hallmark · Ledger · shape: app screen · genre: modern-minimal · theme: custom · signature: every recipe in one table, changed in bulk */
+:root {
+	--ui: "Plex Condensed", system-ui, sans-serif;
+	--ground: light-dark(oklch(0.99 0.002 20), oklch(0.205 0.008 20));
+	--panel: light-dark(oklch(0.955 0.005 20), oklch(0.25 0.01 20));
+	--hover: light-dark(oklch(0.965 0.008 20), oklch(0.24 0.012 20));
+	--picked: light-dark(oklch(0.93 0.035 22), oklch(0.32 0.06 22));
+	--ink: light-dark(oklch(0.22 0.015 20), oklch(0.94 0.006 20));
+	--ink-2: light-dark(oklch(0.46 0.018 20), oklch(0.74 0.012 20));
+	--rule: light-dark(oklch(0.88 0.008 20), oklch(0.34 0.014 20));
+	--primary: light-dark(oklch(0.52 0.2 25), oklch(0.7 0.17 25));
+	--primary-hover: light-dark(oklch(0.45 0.18 25), oklch(0.77 0.14 25));
+	--on-primary: light-dark(oklch(0.99 0.005 20), oklch(0.18 0.04 25));
+	--kept: light-dark(oklch(0.48 0.11 70), oklch(0.84 0.13 85));
+	--focus: light-dark(oklch(0.52 0.2 25), oklch(0.76 0.15 25));
+	--backdrop: oklch(0.15 0.02 20 / 0.55);
+	--radius: 3px;
+}
+
+body { font-size: 1.0625rem; line-height: 1.4; }
+.top { display: flex; align-items: center; gap: 0.75rem; height: 3.75rem; padding-inline: 1.5rem; border-bottom: 1px solid var(--rule); }
+h1 { font-size: 1.25rem; font-weight: 600; margin-inline-end: auto; }
+.top input, .top select, #detail :is(select, input) { height: 2.25rem; padding-inline: 0.625rem; border: 1px solid var(--ink-2); border-radius: var(--radius); background: var(--ground); }
+.top input { width: 16rem; }
+#new { height: 2.25rem; padding-inline: 1rem; border: 1px solid var(--ink-2); border-radius: var(--radius); font-weight: 600; }
+#new:hover { background: var(--rule); }
+input::placeholder { color: var(--ink-2); opacity: 1; }
+
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; min-height: calc(100dvh - 3.75rem); }
+main { min-width: 0; }
+#empty { padding: 1.5rem; color: var(--ink-2); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: start; padding: 0 0.75rem; height: 2.75rem; border-bottom: 1px solid var(--rule); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 15rem; }
+th { font-weight: 400; color: var(--ink-2); height: 2.5rem; font-size: 0.9375rem; }
+.num { text-align: end; }
+th:last-child, td:last-child { padding-inline-end: 1.5rem; }
+.check { width: 3.25rem; padding-inline: 1.5rem 0.25rem; }
+input[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin: 0; vertical-align: middle; accent-color: var(--primary); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--hover); }
+tbody tr[data-picked] { background: var(--picked); }
+tbody tr[data-open] { box-shadow: inset 4px 0 0 var(--primary); background: var(--panel); }
+tbody tr[data-open][data-picked] { background: var(--picked); }
+td button { font-weight: 600; text-align: start; }
+td button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.kept { color: var(--kept); }
+
+.bulk { display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding-inline: 1.5rem; background: var(--picked); border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 2; }
+.bulk p { margin-inline-end: auto; font-weight: 600; }
+.bulk button, .act button, dialog button { min-height: 2.5rem; padding-inline: 1rem; border: 1px solid var(--ink-2); border-radius: var(--radius); font-weight: 600; transition: background-color 120ms ease-out; }
+.bulk button:hover, .act button:hover, dialog button:hover { background: var(--rule); }
+button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+button.primary:hover { background: var(--primary-hover) !important; }
+
+#detail { background: var(--panel); border-inline-start: 1px solid var(--rule); padding: 1.5rem; }
+#detail > div { position: sticky; top: 1.5rem; }
+h2 { font-size: 1.625rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+#detail .site { color: var(--ink-2); }
+#detail .value { font-size: 1.375rem; line-height: 1.35; padding-block: 1.25rem 0.875rem; min-height: 1.35em; }
+.act { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+#detail dl { margin-top: 1.5rem; border-top: 1px solid var(--rule); }
+#detail dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; min-height: 3rem; border-bottom: 1px solid var(--rule); }
+#detail dt { color: var(--ink-2); }
+#detail dd { overflow-wrap: anywhere; }
+#detail dd :is(select, input) { width: 100%; }
+#detail .note { margin-top: 1rem; color: var(--ink-2); }
+#close { display: none; }
+
+dialog { width: min(100% - 2rem, 38rem); max-height: calc(100dvh - 3rem); padding: 1.5rem; border: 1px solid var(--ink-2); border-radius: var(--radius); background: var(--ground); color: var(--ink); }
+dialog::backdrop { background: var(--backdrop); }
+dialog p { margin-block: 0.5rem 1rem; color: var(--ink-2); max-width: 52ch; }
+dialog li { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; min-height: 3.5rem; border-top: 1px solid var(--rule); }
+dialog li b { font-weight: 600; }
+dialog li button { min-height: 2.25rem; }
+dialog form { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+
+/* Tablet: the inspector narrows and the date column goes. */
+@media (max-width: 68rem) {
+	.work { grid-template-columns: minmax(0, 1fr) 19rem; }
+	:is(th, td):nth-child(6), :is(th, td):nth-child(3) { display: none; }
+	:is(th, td):nth-child(5) { padding-inline-end: 1.5rem; }
+}
+
+/* Phone: each row becomes two lines, the inspector becomes a full page. */
+@media (max-width: 46rem) {
+	.top { flex-wrap: wrap; height: auto; padding: 0.75rem 1rem; }
+	.top .find { order: 3; flex: 1 0 100%; }
+	.top input, .top select, #new { height: 2.75rem; }
+	.top input { width: 100%; }
+	.work { display: block; min-height: 0; }
+	thead { display: none; }
+	tbody tr { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; grid-template-areas: "check name version" "check makes version"; align-items: center; padding: 0.625rem 1rem 0.625rem 0; border-bottom: 1px solid var(--rule); }
+	td { border: 0; height: auto; padding: 0; max-width: none; }
+	td:nth-child(1) { grid-area: check; width: auto; padding: 0 0 0 1rem; }
+	td:nth-child(2) { grid-area: name; }
+	td:nth-child(4) { grid-area: makes; color: var(--ink-2); }
+	td:nth-child(4).kept { color: var(--kept); }
+	td:nth-child(5) { grid-area: version; color: var(--ink-2); padding: 0; }
+	td:nth-child(5)::before { content: "Version "; }
+	td:nth-child(5):empty::before { content: none; }
+	tbody tr[data-open] { box-shadow: none; background: none; }
+	tbody tr[data-open][data-picked] { background: var(--picked); }
+	.bulk { padding-inline: 1rem; }
+	.bulk button { min-height: 2.75rem; padding-inline: 0.75rem; }
+	#detail { display: none; border: 0; }
+	body[data-detail] #detail { display: block; position: fixed; inset: 0; z-index: 5; overflow-y: auto; padding: 1rem; }
+	#detail > div { position: static; }
+	#detail dl > div { min-height: 3.75rem; }
+	#close { display: block; min-height: 2.75rem; font-weight: 600; margin-bottom: 0.75rem; }
+	.act button, #detail :is(select, input) { min-height: 2.75rem; }
+	dialog li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.125rem 1rem; padding-block: 0.625rem; }
+	dialog li button { grid-area: 1 / 2 / 3; min-height: 2.75rem; }
+}
+
+.act button:disabled { background: var(--rule); border-color: transparent; color: var(--ink-2); }

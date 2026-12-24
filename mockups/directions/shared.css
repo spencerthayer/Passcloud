@@ -1,0 +1,35 @@
+/* Hallmark · design previews · shape: app screen · shared reset and faces; each page declares its own tokens */
+@font-face { font-family: "Familjen Grotesk"; src: url("./fonts/familjen-grotesk.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
+@font-face { font-family: "Onest"; src: url("./fonts/onest.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Plex Condensed"; src: url("./fonts/plex-cond-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Plex Condensed"; src: url("./fonts/plex-cond-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Atkinson Mono"; src: url("../../src/ui/fonts/atkinson-hyperlegible-mono-400.woff2") format("woff2"); font-display: block; }
+
+:root { color-scheme: light dark; --secret: "Atkinson Mono", ui-monospace, monospace; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; }
+body { font: 400 1rem/1.5 var(--ui); color: var(--ink); background: var(--ground); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button, select, summary, input[type="checkbox"] { cursor: pointer; }
+button { border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; }
+button:active:not(:disabled) { filter: brightness(0.92); }
+h1, h2 { text-wrap: balance; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.secret { font-family: var(--secret); font-variant-ligatures: none; overflow-wrap: anywhere; min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#status {
+	position: fixed; z-index: 20; inset-inline: 0; bottom: 5.5rem; margin-inline: auto; width: fit-content; max-width: calc(100% - 2rem);
+	padding: 0.625rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--ground);
+	opacity: 0; transform: translateY(6px); transition: opacity 160ms ease-out, transform 160ms ease-out; pointer-events: none;
+}
+#status[data-on] { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

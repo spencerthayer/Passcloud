@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Passcloud design: One field</title>
+	<link rel="icon" href="data:," />
+	<link rel="stylesheet" href="./shared.css" />
+	<link rel="stylesheet" href="./field.css" />
+</head>
+<body>
+	<main>
+		<h1 class="sr">Passcloud</h1>
+		<div class="bar">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 4.1 11.5l4.4 4.4 1.4-1.4-4.4-4.4A6.5 6.5 0 0 0 10.5 4Zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z" /></svg>
+			<input id="q" type="text" aria-label="Search accounts or type a site" placeholder="Search, or type any site" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus />
+			<button id="clear" hidden>Clear</button>
+		</div>
+		<ul id="list" aria-label="Accounts"></ul>
+		<footer><p id="count"></p><p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to copy</p></footer>
+	</main>
+	<div id="status" role="status"></div>
+	<script type="module" src="./field.ts"></script>
+</body>
+</html>

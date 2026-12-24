@@ -1,74 +1,76 @@
-# Design System: Passcloud, the recipe library
+# Design System: Passcloud, terminal workspace
 
 ## 1. Visual Theme & Atmosphere
 
-An original application interface, not a marketing page or a replica of the references. Keep Charm's legible commands, visible focus, and explicit state. Replace its literal terminal frames with a dense record library and a tactile credential panel.
+A browser-based password-manager prototype with the visual grammar of Charm: rectangular panes, command prompts, a monospace character grid, reverse-video selections, explicit focus, and compact status lines. Not a native terminal and not a Go application. Touch, pointer, keyboard, and normal browser controls remain first-class.
 
-Desktop density 8/10; mobile density 6/10; layout variance 4/10; motion 2/10. The work is the first screen. No hero, stock photography, security score, ornamental dashboard, or giant blank inspector.
+Desktop density 8/10; mobile density 6/10. The interface is the work, not a marketing page. No giant headlines, rounded dashboard cards, security gauges, fake boot sequence, or decorative metrics.
 
-Three references inform different decisions, not copied assets:
-- [Happai, Daria Po](https://www.behance.net/gallery/257941969/Happai): strong contrast between an expressive primary surface and restrained supporting controls; generous curvature belongs only to the credential surface.
-- [Employee Database, Yana Abdulaeva](https://www.behance.net/gallery/220554227/Employee-Database): compact aligned rows, column-level hierarchy, explicit filters, and selection. The duplicate supplied URL represents one reference.
-- [Password Manager Mobile App, Alina Zasikina](https://www.behance.net/gallery/168887201/Password-Manager-Mobile-App-UXUI-Design): single-task phone routes, direct copy controls, and reachable navigation. Do not inherit its security-score gauge, biometric login, subscriptions, or stored-password-only model.
+Source: [charm-tui skill by nq-rdl](https://github.com/nq-rdl/agent-skills/tree/main/skills/charm-tui), CC-BY-4.0. Its Lip Gloss normal-border panes, highlighted lists, adaptive layouts, and focus conventions inform this TypeScript/CSS adaptation. No Go runtime or Charm Go packages are installed.
 
-Prototype boundary: all records are labeled sample data, held in memory only. Generated examples use the unchanged v3 generator with an explicit fixed preview key. This is not an encrypted vault. There is no real unlock, sync, or autofill. Do not invite real passwords into the prototype.
+Earlier references remain secondary: [Happai](https://www.behance.net/gallery/257941969/Happai) for contrast, [Employee Database](https://www.behance.net/gallery/220554227/Employee-Database) for aligned dense rows, and [Password Manager Mobile](https://www.behance.net/gallery/168887201/Password-Manager-Mobile-App-UXUI-Design) for single-task phone flows. Their rounded card language is superseded by this terminal direction.
+
+Visual research: [Google Images, Charm terminal UI](https://www.google.com/search?udm=2&q=charm+terminal+ui+bubbletea+lipgloss) and [Google Images, Crush dithering](https://www.google.com/search?udm=2&q=charm+crush+terminal+dither), checked against the primary [Lip Gloss example](https://github.com/charmbracelet/lipgloss) and [Crush screen](https://github.com/charmbracelet/crush/blob/main/docs/img/main-page.png). Translate their candy-colored terminal accents, purple-black grounds, syntax colors, and quantized color ramps. Do not copy mascots, logos, or screenshots into the app.
+
+Prototype boundary: sample records in memory only. Examples use the unchanged v3 generator with a fixed public preview key. No real authentication, encryption, sync, or autofill. Never enter real secrets.
 
 ## 2. Color Palette & Roles
 
-One brand accent, muted rose. Keep the Charm ancestry without neon, multi-accent gradients, or glow.
+Use an eccentric terminal palette, not a monochrome rose theme. This supersedes the earlier single-accent restriction. Color has a role; never substitute glow or a smooth neon gradient for it.
 
-- **Archive charcoal** `#18191B`: app canvas, never pure black.
-- **Raised charcoal** `#202123`: navigation and record surfaces.
-- **Focused graphite** `#292A2D`: hover and focused structural surfaces.
-- **Quiet rule** `#393A3F`: structural separators, not a box around every label.
-- **Chalk** `#F4F2F3`: primary text.
-- **Silver** `#B1AFB5`: supporting text.
-- **Muted rose** `#D6A5BE`: primary action, selection marker, and credential panel. Dark-mode text and focus outlines use this rose; light-mode text and focus use its deeper shade `#80526B`. Its HSL saturation is below 80%.
-- **Rose ink** `#30212B`: text on rose. Stored/derived states use icons, explicit words and borders, not additional brand colors.
+- **Violet charcoal** `#211F2A`, **pane plum** `#2B2738`, **input ink** `#1B1923`: canvas, title bars, and editable surfaces.
+- **Warm paper** `#F7EEDD`, **dusty lilac** `#BCB4CC`, **plum rule** `#51465E`: primary text, secondary text, and square borders.
+- **Lavender** `#B5A0F2`, with text/focus `#C4AFFF` and inverse ink `#231A32`: selections, primary controls, focus.
+- **Candy pink** `#F091C8` and **mint** `#8EDFC2`: credential title strips, syntax/console labels, metadata and schema accents.
+- **Butter amber** `#EBCB78` and **ice blue** `#8BBFEE`: design-only/review notices and schema types.
 
-Light mode uses the same accent and hierarchy with canvas `#F4F2F3`, surface `#FFFFFF`, rule `#D7D3D7`, ink `#252329`, supporting ink `#625B65`, and rose-panel ink `#30212B`. Rose text uses `#80526B` rather than the pale panel fill. Appearance may follow the OS.
+Light mode is warm paper, not sterile white: canvas `#F5EFDF`, surface `#EEE4D2`, field `#FFFAF0`, ink `#30253E`, secondary `#66566E`, rule `#B6A5BA`. Accessible dark accent text variants: lavender `#644391`, pink `#98436F`, mint `#286953`, amber `#876313`, blue `#355E9B`.
+
+`dither.svg` is an original four-color, ordered-dither ramp with 25/50/75% transitions and hard pixel edges. It renders as a thin static band at the top of each view. No blur, translucent noise, smooth gradient, or texture beneath text, inputs, or secret output. Keep the actual mobile controls quiet and readable.
 
 ## 3. Typography Rules
 
-Reuse the repository's self-hosted **Switzer 400/500** for navigation, headings and prose, and **Atkinson Hyperlegible Mono 400** for secrets, inputs, commands, counts, dates, and version numbers. Fontpool was unavailable in this environment; these files already exist in the repository. No new font or font dependency is installed.
+Use the existing self-hosted **Atkinson Hyperlegible Mono 400** throughout. Its distinguishable characters matter for account identities and values, and its fixed-width rhythm gives the whole interface a terminal character. Fontpool is unavailable in this environment; reuse the bundled font rather than introducing an unverified family. No new font dependency.
 
-- Main heading: 30px/1.12, 500, tracking -0.035em; 28px on phone.
-- Record heading: 23px/1.2, 500.
-- Body: 14px/1.5 desktop, 16px/1.5 mobile; prose maximum 60ch.
-- Metadata: 12px desktop and supporting mobile labels; mobile record descriptions 14px. Keep primary mobile content at 16px.
-- Credential output: 23px/1.4; no artificial spacing in copied values.
-- All dense numbers use monospace and tabular figures.
-- No Inter, generic serifs, all-caps walls, oversized numbers standing in for content, or gradient text.
+Main headings: 23px/1.25. Secondary headings: 19px/1.3. Desktop UI: 14px/1.5; mobile body: 16px/1.5. Metadata: 11–13px. All numbers use tabular figures. Long titles and secret output wrap without horizontal page scrolling.
+
+Use command-like paths for context and a `>` heading marker. Keep descriptions human-readable. No Inter, generic serif, gradient lettering, or giant display type.
 
 ## 4. Component Stylings
 
-- **Navigation:** narrow charcoal rail on desktop, labeled 4-action bottom navigation on phone. One selected state: rose ink and a short left marker, not a filled rainbow of items.
-- **Record library:** aligned site, identity, origin and recipe columns on desktop; meaningful two-line rows on phone. A single divider per row. Rows are actual named buttons; no nested interactive controls. Hover changes surface, selection adds a rose rail.
-- **Credential cassette:** one tactile rose surface for the selected derived value. Radius 20px, no shadow or glow. Label, masked value, reveal action, and a primary copy action. An input trace below it explains reproducibility using real recipe inputs, never a security score.
-- **Buttons:** 8px radius. Primary rose, secondary neutral, tertiary text. Press translates 1px down. Desktop controls at least 32px high; touch targets at least 44px. Focus outlines remain visible.
-- **Fields:** persistent label above an inset neutral input; error below it, tied with aria-describedby. No disappearing floating labels. Recipe controls are compact groups, not independent cards.
-- **Terminal dock:** integrated lower strip on desktop with two sanitized activity lines and a real app-command input. No shell privileges. No secrets in logs. On mobile, open a dedicated Commands dialog only on request.
-- **Dialogs:** native dialog with a visible close control and browser-managed focus. Full-width phone action rows remain separate from content. Errors are inline. Loading uses reserved space and short text, not a decorative spinner.
-- **Empty state:** name the reason and offer an actual action: clear filters or add a sample record. Never fabricate account counts or metrics.
+- **Geometry:** default radius 0. Buttons, fields, search, dialogs, navigation, panes, credential output, avatars, keycaps, and feedback have straight edges and 90-degree corners. Only compact `.tag` pills and numbered `.step` circles are curved. Icon glyphs may contain curves; they are not container geometry.
+- **Records:** square framed list, integrated search and filters, explicit column headings. The first cell is a character cursor, not a rounded brand tile. Selection reverses lavender and ink; row focus has an inset visible outline. Arrow keys move focus, Home/End reach the boundaries, Enter opens the focused record. Pointer and touch remain equivalent.
+- **Credential pane:** dark rectangular output well with a pink title strip, separate value and context, square copy/reveal controls. Never scramble, roll, or animate the secret characters.
+- **Navigation:** reverse-video desktop selection and four labeled rectangular mobile touch regions. The desktop command dock is a real application-command input, never a shell. Query Lab is available from the desktop rail/dock and from `sql` / `graphql` entries in the mobile Commands dialog.
+- **Forms:** visible labels, native inputs/selects/checkboxes, inline errors. At least 44px touch targets. No floating labels or ornamental field cards.
+- **Feedback:** clear status text only after the action has happened. Connection and lock screens explicitly label their prototype limits.
 
 ## 5. Layout Principles
 
-CSS Grid for the page. A 164px desktop rail and a flexible workspace. The library occupies the wider column; its inspector is 342px and contains only useful fields. A compact top toolbar and terminal dock bracket an independently scrolling workspace. The command input stays visible without covering content.
+CSS Grid with dynamic viewport sizing. Desktop has a 164px rail, flexible record pane, and a 342px inspector. The top context bar and bottom command dock bracket an independently scrolling workspace. At 1150px the rail becomes compact. At 900px and below it is replaced by touch navigation and separate list/detail routes. Below 768px all content columns stack.
 
-Below 1150px the rail collapses to an icon strip while retaining accessible labels. At 900px and below the library becomes one column; detail and editing become separate routes. Below 768px all content columns collapse. A phone is not a reduced spreadsheet: no sideways tables, permanent command log, or hidden clipped action row.
+Use real DOM borders and title strips, not ASCII art pretending to be interactive controls. Preserve scroll and focus during in-place updates. New screens start at the top. Native dialogs manage focus. Phone navigation occupies its own grid row, never covers content. No horizontal document or pane overflow at 320px.
 
-Use a 48px desktop row minimum with 8px vertical padding; mobile records are at least 72px with 12px padding. No percentage width hacks. Use dynamic viewport heights, intrinsic field groups, safe-area padding, and a dedicated in-flow mobile navigation grid row rather than controls covering content. Long values wrap or truncate only where the complete value has a detail route. No horizontal document overflow at 320px.
+### SQL / GraphQL design workspace
+
+Desktop shows an editable draft and parameters beside proposed schema guidance, followed by an illustrative results or change-review layout. Mobile uses Editor / Schema / Preview panels to avoid squeezing three columns onto a phone. SQL and GraphQL each have independent search and recipe-change drafts; switching modes preserves edits until reload.
+
+The editor is real, but the query engine is not built. Run and Apply are disabled. State this at the top of the page and beside the results: illustrative rows are not computed from the draft. Schema names and GraphQL operations are proposed design contracts, not existing APIs.
+
+Search is designed around record metadata only, excluding master passwords, keys, and generated values. Recipe programming is illustrated with a counter increment. Its intended future flow is Draft → Review → Apply, with explicit per-record review because changing a counter changes the resulting password. No execution, parsing, mutations, network requests, real authorization, or automatic password rotation is implemented here.
 
 ## 6. Motion & Interaction
 
-Short control feedback only; no list-entry animation or cascade delaying access to records. Keep search inputs and recipe controls mounted during live updates. Use the native input caret, not a simulated terminal animation. No perpetual dashboard motion, rotating backgrounds, parallax, or noise filters. Respect reduced motion: everything stays visible and still.
+Charm-inspired feedback is tied to real state changes, not decorative activity:
 
-Use [NumberFlow](https://github.com/barvian/number-flow) for live record totals, filter and collection counts, recipe counters, and the generator's numeric size with changing type/unit text. Keep the component instances across updates so values roll rather than restart. Use 320ms eased digit/layout transitions and 160ms text fades, respect the OS reduced-motion preference, and show initial values immediately. No count-up from zero or fabricated intermediate values. Never animate passwords, PINs, stored content, editable inputs, or clipboard payloads. NumberFlow is a mockup-only development dependency; arbitrary headings remain plain text.
+- New-screen entry: one 180ms, 6px rise/fade with `cubic-bezier(.16,1,.3,1)`. Never replay it on search, reveal, filter, or form updates.
+- Selection cursor: a 180ms, 4px horizontal settle with a small spring-like overshoot. No list cascade or staggered delay before rows become usable.
+- Commands dialog and actual status messages: short 180ms arrival. No false typing, fake loading, infinite spinner, or perpetual background motion.
+- Buttons: restrained hover/press displacement and quick color feedback. Selected rows and navigation stay still.
+- [NumberFlow](https://github.com/barvian/number-flow): retain instances for live counts, recipe counters, and changing type/unit labels. 320ms digit/layout transitions, 160ms text fades. Initial values appear immediately. Never animate editable values, secrets, or clipboard payloads.
 
-Search, filters, selection, preview generation, editor changes, appearance, terminal commands and navigation work inside this demo. All edits reset on reload. Copy reports success only after the browser accepts the write. Visual unlock and sync previews explicitly state that no real security or external connection is implemented.
+Honor `prefers-reduced-motion`: spatial entry, cursor, dialog, and feedback effects are disabled; all content remains visible and usable. Animate only transform and opacity for spatial effects. Keep inputs mounted during live edits and preserve existing scroll behavior.
 
 ## 7. Anti-Patterns (Banned)
 
-No emojis, neon, outer glows, purple/blue gradients, pure-black canvas, custom cursors, serif software headings, decorative equal-card grids, invented metrics, performance claims, fake success logs, default biometric unlock, or fabricated production readiness.
-
-No copied artwork, photographs, logos, prose or code from the references. No marketing hero inside a password manager. No typing animation pretending a command ran. No secret in autocomplete/history. No invisible overflow masking. No reset of production storage or changes to existing derivation output.
+No general rounded UI, soft credential cards, floating tiles, CRT scanlines, neon, glow, pure-black canvas, fake uptime/security metrics, fake terminal output, simulated shell access, flashing secret values, or fake encrypted/connected states. No reset of production data or changes to deterministic derivation. No marketing hero inside the password manager.
