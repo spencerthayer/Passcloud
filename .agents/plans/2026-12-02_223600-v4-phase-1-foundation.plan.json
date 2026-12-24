@@ -175,14 +175,43 @@
           "subject": "tui: add the full-screen app"
         }
       ]
+    },
+    {
+      "date": "2026-12-23",
+      "start": "23:18",
+      "end": "23:19",
+      "minutes": 1,
+      "hours": 0.02,
+      "caseTask": "",
+      "taskIds": [
+        "t18-ci-docs"
+      ],
+      "title": "CI and readme",
+      "actions": [
+        "t18-ci-docs: workflow for macOS, Windows, Linux and the web app (70044c2), readme section (ce5f714)."
+      ],
+      "commits": [
+        {
+          "repo": "Passcloud",
+          "hash": "70044c2",
+          "time": "23:19",
+          "subject": "ci: check Rust on three systems and the web app"
+        },
+        {
+          "repo": "Passcloud",
+          "hash": "ce5f714",
+          "time": "23:19",
+          "subject": "docs: document the command line"
+        }
+      ]
     }
   ],
   "totals": {
     "session": {
       "label": "v4-phase-1-foundation",
-      "minutes": 32,
-      "hours": 0.53,
-      "clock": "0h 32m",
+      "minutes": 33,
+      "hours": 0.55,
+      "clock": "0h 33m",
       "suggestedTimesheet": "0:30"
     }
   }
