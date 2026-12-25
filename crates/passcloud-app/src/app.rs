@@ -7,7 +7,7 @@ use passcloud_core::{
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use crate::{TextField, dialogs::Dialog, input::Input, key::Key, recipe::Setting};
+use crate::{CLEAR_SECONDS, TextField, dialogs::Dialog, input::Input, key::Key, recipe::Setting};
 
 const IDLE_MS: u64 = 5 * 60 * 1000;
 const STATUS_MS: u64 = 3000;
@@ -38,6 +38,8 @@ pub struct App {
     pub file_panels: bool,
     /// Import or export, once it needs such a panel. The app takes it and shows one.
     pub wants_file: Option<Action>,
+    /// Set on a phone, which has no keys to hint at and no way to quit.
+    pub touch: bool,
     status: Option<Status>,
     pub quit: bool,
     /// When the vault folder last changed, as far as this app has read it.
@@ -134,6 +136,7 @@ impl App {
             dialog: None,
             file_panels: false,
             wants_file: None,
+            touch: false,
             status: None,
             quit: false,
             read_at: None,
@@ -494,7 +497,7 @@ impl App {
 
     pub fn copy_text(&mut self, secret: &str, what: &str) {
         match (self.copy)(secret) {
-            Ok(()) => self.say(format!("Copied {what}. It clears in 30 seconds.")),
+            Ok(()) => self.say(format!("Copied {what}. It clears in {CLEAR_SECONDS} seconds.")),
             Err(e) => self.complain(e),
         }
     }
@@ -511,6 +514,9 @@ impl App {
     // ── Actions ─────────────────────────────────────────────────────────────────────────
 
     pub fn can(&self, action: Action) -> bool {
+        if self.touch && matches!(action, Action::Quit | Action::Hints | Action::Focus) {
+            return false;
+        }
         if self.session.is_none() {
             return action == Action::Quit;
         }

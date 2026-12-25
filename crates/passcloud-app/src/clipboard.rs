@@ -9,8 +9,9 @@ use std::{
 use arboard::Clipboard;
 use zeroize::Zeroizing;
 
+use crate::CLEAR_SECONDS;
+
 pub const HELPER: &str = "__clipboard";
-pub const CLEAR_SECONDS: u64 = 30;
 const READY: &str = "ready";
 
 /// Copies a secret and clears it 30 seconds later, even if this program has quit by then.

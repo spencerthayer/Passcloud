@@ -133,7 +133,7 @@ fn get(session: &Session, site: &str, login: Option<&str>, to_stdout: bool, opti
     }
     clipboard::copy(&secret)
         .map_err(|e| if e.contains("no clipboard") { "There is no clipboard here. Use --print.".into() } else { e })?;
-    eprintln!("Copied the password for {name}. It clears in {} seconds.", clipboard::CLEAR_SECONDS);
+    eprintln!("Copied the password for {name}. It clears in {} seconds.", passcloud_app::CLEAR_SECONDS);
     Ok(())
 }
 

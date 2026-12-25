@@ -46,7 +46,7 @@ If the saved settings on a device were made with a different master password, Pa
 ## Limits
 
 - Changing your master password changes every password. There is no way to rotate it gradually.
-- The web app and the browser extension can't store a password that a site gave you; they only generate. The [Mac app](#mac-app) and the [command line](#command-line) can keep one, encrypted.
+- The web app and the browser extension can't store a password that a site gave you; they only generate. The [Mac app](#mac-app), the [iPhone app](#iphone-app) and the [command line](#command-line) can keep one, encrypted.
 - Copy clears the clipboard after 30 seconds, but only while Passcloud stays open. Browsers refuse clipboard writes from closed or unfocused pages.
 
 ## Mac App
@@ -65,6 +65,30 @@ Then drag `target/release/bundle/macos/Passcloud.app` to your Applications folde
 Type to find an account, or type any site to make its password, then press Enter to copy it. `⌘K` lists everything else, the menu bar has the shortcuts, and everything can be clicked. It locks itself after five minutes without use.
 
 Everything under [Command Line](#command-line) about bringing your saved sites over, keeping secrets, where things are and the clipboard is true of the Mac app too.
+
+## iPhone App
+
+The same app again, laid out for a finger. It finds, makes, copies, shows and changes passwords, and keeps secrets. It can't fill passwords into Safari or other apps yet, so you copy and paste.
+
+There is no download yet. You build it with Xcode, [Rust](https://rustup.rs), Node and [XcodeGen](https://github.com/yonaskolb/XcodeGen), for iOS 17.5 or later:
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+npm install
+
+# In a simulator
+xcrun simctl boot "iPhone 17" && open -a Simulator
+npm run ios:sim
+
+# On your iPhone
+APPLE_DEVELOPMENT_TEAM=<your team ID> npm run ios:run -- "<your iPhone's name>"
+```
+
+An iPhone only runs apps signed by an Apple developer team, so the build stops if you don't name one.
+
+- **Your accounts.** The phone has its own vault, and nothing syncs yet. Export a backup on your Mac, get the file to your phone with AirDrop or iCloud Drive, then choose *commands → Import a backup*. *Export a backup* goes the other way. Importing merges, so you can do it again whenever something changes.
+- **Clipboard.** iOS clears a copied password after 30 seconds, and doesn't share it with your other devices.
+- **Leaving the app.** Passcloud hides its screen in the app switcher and hides a password you had on show. It locks after five minutes without use, counting time spent in other apps.
 
 ## Command Line
 
@@ -128,6 +152,7 @@ npm test          # unit tests, including fixed v3 test vectors
 npm run check     # TypeScript
 
 npm run app:dev   # the Mac app
+npm run ios:sim   # the iPhone app, in the open simulator
 
 cargo test        # the Rust core, what the apps do, and the commands
 cargo clippy --all-targets -- -D warnings

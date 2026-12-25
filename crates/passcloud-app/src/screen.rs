@@ -86,6 +86,7 @@ pub fn changes(app: &App) -> Option<Changes> {
 pub struct Screen {
     version: &'static str,
     folder: String,
+    touch: bool,
     lock: Option<LockScreen>,
     vault: Option<VaultScreen>,
 }
@@ -219,6 +220,7 @@ impl App {
         Screen {
             version: concat!("v", env!("CARGO_PKG_VERSION")),
             folder: self.dir.path().file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(),
+            touch: self.touch,
             lock: self.session.is_none().then(|| self.lock_screen()),
             vault: self.vault_screen(keys),
         }
@@ -315,7 +317,8 @@ impl App {
         }
         all.extend([(Action::Commands, "commands"), (Action::Hints, if self.all_hints { "less" } else { "more" })]);
         all.retain(|(action, _)| self.can(*action));
-        let key = |action| if action == Action::Copy && self.focus != Focus::Recipe { "enter" } else { keys(action) };
+        let enter = |action| action == Action::Copy && self.focus != Focus::Recipe && !self.touch;
+        let key = |action| if enter(action) { "enter" } else { keys(action) };
         all.into_iter().map(|(action, label)| Hint { key: key(action), label, action }).collect()
     }
 
@@ -372,6 +375,7 @@ mod tests {
     use passcloud_core::{MasterKey, Secret, SiteConfig, V3Recipe, VaultDir};
 
     use super::*;
+    use crate::Key;
 
     const NOW: u64 = 1_766_500_000_000;
 
@@ -439,6 +443,22 @@ mod tests {
         b.dir.remove(session, &id, NOW + 600).unwrap();
         a.tick(NOW + 1000, 2026);
         assert!(a.item().is_none() && a.unsaved() == 0);
+    }
+
+    #[test]
+    fn a_phone_is_not_told_about_keys() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut app = app(tmp.path());
+        app.touch = true;
+        app.type_text(TextField::Prompt, "github.com");
+        app.act(Action::Commands);
+        let screen = json(&app);
+        assert!(screen.contains(r#"{"key":"","label":"copy","action":"copy"}"#));
+        for wrong in ["enter", "Quit", "key hints", "change focus"] {
+            assert!(!screen.contains(wrong), "{wrong}");
+        }
+        app.key(Key::Ctrl('c'));
+        assert!(!app.quit);
     }
 
     #[test]

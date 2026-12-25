@@ -40,6 +40,8 @@ jobs:
       - run: npm ci
       - run: npm run app
       - run: cargo clippy --locked -p passcloud-desktop -- -D warnings
+      - run: rustup target add aarch64-apple-ios
+      - run: cargo clippy --locked -p passcloud-desktop --lib --target aarch64-apple-ios -- -D warnings
 
   web:
     runs-on: ubuntu-latest

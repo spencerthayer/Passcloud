@@ -1,6 +1,6 @@
 # Passcloud v4: product and design spec
 
-Status: phase 1 and the Mac app are built. Written 2026-12-02 from a design interview; revised 2026-12-23 for a Rust core, a real CLI, and the Terminal design, and 2026-12-24 to bring the Mac app forward.
+Status: phase 1, the Mac app and a first iPhone app are built. Written 2026-12-02 from a design interview; revised 2026-12-23 for a Rust core, a real CLI, and the Terminal design, and 2026-12-24 to bring the Mac app forward, and 2026-12-25 for the iPhone app.
 Working name stays "Passcloud" until the rebrand decision in [§10](#10-rebrand).
 
 ## 1. Product in one paragraph
@@ -39,7 +39,7 @@ crates/passcloud-core   v3 derivation, v4 items, encryption, merge, import/expor
         │
         ├─ crates/passcloud-app        what the apps do: keys, search, drafts, dialogs, wording, idle lock
         │       ├─ crates/passcloud-cli      `passcloud`: commands, plus the app painted with Ratatui
-        │       ├─ crates/passcloud-desktop  Tauri 2: window, menu bar, file panels ──▶ ui/ (TypeScript)
+        │       ├─ crates/passcloud-desktop  Tauri 2: Mac window, menu bar and file panels, or an iPhone app ──▶ ui/ (TypeScript)
         │       └─ crates/passcloud-wasm     planned: wasm-bindgen wrapper ──▶ ui/ in the PWA and extension
         └─ UniFFI bindings             planned: small Swift and Kotlin autofill extensions
 ```
@@ -242,8 +242,8 @@ Sync moves opaque files; merging happens in the core.
 - **Tauri 2** wraps the same UI and calls the core natively. Extras: a global shortcut that opens a quick prompt window, screenshot blocking on phones (`FLAG_SECURE`, iOS app-switcher blur), folder and git access.
 - **Browser extension** (Chrome and Firefox MV3, Safari via the Web Extension converter): the one-pane layout, filtered by the tab's site, with Fill for username and password. Permissions stay `activeTab` + `scripting`.
 - **OS autofill.** An iOS Credential Provider extension and an Android AutofillService in Swift and Kotlin, calling the core through UniFFI. They unlock with the master password inside the extension. iOS limits extension memory, so 64 MiB Argon2id there must be measured on a real device before the design is settled.
-- **Session.** The key lives only in memory. Interactive apps lock after 5 minutes idle. Mobile also locks when backgrounded (optional). Locking wipes the key and drops decrypted items. Rust buffers are zeroed; copies held by browser text fields and JavaScript strings cannot be.
-- **Clipboard.** Cleared after 30 seconds, only if it still holds the copied value. Native apps mark it as concealed so clipboard history tools skip it.
+- **Session.** The key lives only in memory. Interactive apps lock after 5 minutes idle. On a phone the time in other apps counts, checked on return, before anything is shown; locking as soon as you leave would mean typing the master password after every paste. The iPhone app hides its screen whenever it is not in front, so the app switcher's picture is blank. Locking wipes the key and drops decrypted items. Rust buffers are zeroed; copies held by browser text fields and JavaScript strings cannot be.
+- **Clipboard.** Cleared after 30 seconds, only if it still holds the copied value. Native apps mark it as concealed so clipboard history tools skip it. iOS does the clearing itself, and keeps it off other devices.
 - **Logs and crashes.** Secret types print as `[hidden]`. The terminal is restored after a crash.
 
 ## 9. v3 parity checklist
@@ -295,10 +295,11 @@ The name is also the command people type, so short names have an edge, and the c
 |---|---|---|
 | **1. Rust core and terminal** | Core port matched against v3; v4 items, encryption, merge, folder store; v3 backup import; `.passcloud` export/import; the `passcloud` commands; the terminal app; a WebAssembly timing check | Phase 1 parity list green; Rust matches the TypeScript core on the full corpus; runs on macOS, and CI passes on Windows and Linux |
 | **Mac app** (brought forward from phase 4) | `passcloud-app` split out of the terminal app; the Tauri shell; the Terminal design in plain TypeScript (`ui/`). Before a public download: a Developer ID signature, notarization, and an Intel build | Same accounts and passwords as the terminal app with both open; built in CI |
+| **iPhone app** (brought forward from phase 5) | `phone.rs` beside the desktop shell, and a touch layout in `ui/`; backups through the share sheet and Files. Before TestFlight: a developer team, and the export compliance answer, since the app brings its own AES | Backups go both ways between a Mac and a phone with the same passwords; compiled in CI |
 | **2. Web and extension** | WebAssembly core and `App`, with `ui/` from the Mac app; browser migration; settings, new-account and import screens; rebuilt popup; TypeScript core and old UI deleted | Phase 2 parity list green; visual check at 320, 390, 768, 1280 and 1920 in both themes |
 | **3. Item kinds and health** | answer, identity, SSH key, token, seed recipes with frozen vectors; TOTP; health and filters; importers (1Password `.1pux`/CSV, Bitwarden JSON, Chrome/Safari CSV); rotation queue using `/.well-known/change-password` | New vectors pinned; import fixtures round-trip |
 | **4. Desktop and sync** | The desktop app on Windows and Linux; folder and git sync, in the CLI too; multiple vaults; conflict log; global hotkey | Two-device sync test through a bare git repo and through a folder |
-| **5. Mobile and autofill** | Tauri iOS and Android; Google Drive sync; iOS and Android autofill; Firefox and Safari extensions | Autofill on a real device; memory measured |
+| **5. Mobile and autofill** | Tauri on Android; Google Drive sync; iOS and Android autofill; Firefox and Safari extensions | Autofill on a real device; memory measured |
 | **Brand rollout** | Name, mark, icons, store and package listings | Gate: name chosen, and look distinct from Charm. Before the first public v4 release |
 
 ## 12. Open questions

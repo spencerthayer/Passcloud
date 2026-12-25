@@ -3118,6 +3118,10 @@ dependencies = [
 name = "passcloud-desktop"
 version = "4.0.0-alpha.1"
 dependencies = [
+ "block2",
+ "objc2",
+ "objc2-foundation",
+ "objc2-ui-kit",
  "passcloud-app",
  "passcloud-core",
  "serde",

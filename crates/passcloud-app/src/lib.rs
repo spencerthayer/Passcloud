@@ -1,9 +1,10 @@
 //! What the Passcloud apps do, without how they look.
 //!
 //! [`App`] holds the state and reacts to keys and clicks. The terminal app paints it with Ratatui, and the
-//! desktop app paints the [`Screen`] it describes. Anything decided here is the same in both.
+//! desktop and phone apps paint the [`Screen`] it describes. Anything decided here is the same in all of them.
 
 mod app;
+#[cfg(not(target_os = "ios"))]
 pub mod clipboard;
 mod dialogs;
 mod input;
@@ -24,6 +25,9 @@ pub use input::Input;
 pub use key::Key;
 pub use recipe::Setting;
 pub use screen::{Changes, Screen, TextField, changes, empty_list, lock_note, lock_title, origin};
+
+/// How long a copied password stays on the clipboard.
+pub const CLEAR_SECONDS: u64 = 30;
 
 /// The vault every Passcloud program on this computer uses, unless told otherwise.
 pub fn default_vault() -> Option<PathBuf> {

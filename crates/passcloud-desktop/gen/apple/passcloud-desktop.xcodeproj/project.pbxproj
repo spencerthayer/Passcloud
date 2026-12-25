@@ -1,0 +1,466 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0146E05B3A322A22410CE531 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11D287FFC3CF1524598F0C2D /* Metal.framework */; };
+		120C7C344993849138D076D4 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = C2E29141162932DB70ECB720 /* LaunchScreen.storyboard */; };
+		24B6A66A0475D151DD6E9F69 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = B0F2B4CD2C4EB0F8F6A34E39 /* assets */; };
+		2B9795581607BAB62889F5A6 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D7D19536A74E1EDC424476E /* QuartzCore.framework */; };
+		5514F75DBC83BE6EA51911CE /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 7A0AB3C4029CC2B44BE5A884 /* main.mm */; };
+		5ACEC148B051EDEC34375E41 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 14D38CE921EE592994B992F9 /* MetalKit.framework */; };
+		99336C6A6E3617D1123CA0E2 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 45A9B6AD11D3DB55ABDAD84A /* Security.framework */; };
+		9E51266EBBBA943D712B1531 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D39FB5228DF2CE3CFF9B3BD7 /* UIKit.framework */; };
+		B542E7AC2E0563409074D823 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 905D51B66AB7CC5264284106 /* libapp.a */; };
+		B8E0096033F22F637D37B2ED /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 29D23C61E8A7589A0B1FA5D2 /* CoreGraphics.framework */; };
+		BABE217BB763B4874C60CDF1 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C22854A8BDD7309E777B786 /* WebKit.framework */; };
+		DE853AF6B2949A27DADB401B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 06A4E3D763F125BF9BE90C20 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		06A4E3D763F125BF9BE90C20 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0FCA69CC123F7C408CFFB62F /* passcloud-desktop_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "passcloud-desktop_iOS.entitlements"; sourceTree = "<group>"; };
+		11D287FFC3CF1524598F0C2D /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		14D38CE921EE592994B992F9 /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
+		1CC549B8A522F98D8AC6D7FA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		21D3883A4005AC91665A2C00 /* menu.rs */ = {isa = PBXFileReference; path = menu.rs; sourceTree = "<group>"; };
+		2509373D199E889D9EC16182 /* passcloud-desktop_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "passcloud-desktop_iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		28D20E950E08394455DD555D /* desktop.rs */ = {isa = PBXFileReference; path = desktop.rs; sourceTree = "<group>"; };
+		29D23C61E8A7589A0B1FA5D2 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		2D7D19536A74E1EDC424476E /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		45A9B6AD11D3DB55ABDAD84A /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		5C22854A8BDD7309E777B786 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		78A6C3504873C9CE679A833B /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
+		7A0AB3C4029CC2B44BE5A884 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		905D51B66AB7CC5264284106 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
+		AB52530E3EFB5DDBEDACDE69 /* phone.rs */ = {isa = PBXFileReference; path = phone.rs; sourceTree = "<group>"; };
+		B0F2B4CD2C4EB0F8F6A34E39 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
+		C2E29141162932DB70ECB720 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		C8A30A55C04814837693CDF7 /* bindings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bindings.h; sourceTree = "<group>"; };
+		CA5405C35AC004D09973CD5C /* lib.rs */ = {isa = PBXFileReference; path = lib.rs; sourceTree = "<group>"; };
+		D39FB5228DF2CE3CFF9B3BD7 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2C8B071CA83115D0AEA7BC0E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B542E7AC2E0563409074D823 /* libapp.a in Frameworks */,
+				B8E0096033F22F637D37B2ED /* CoreGraphics.framework in Frameworks */,
+				0146E05B3A322A22410CE531 /* Metal.framework in Frameworks */,
+				5ACEC148B051EDEC34375E41 /* MetalKit.framework in Frameworks */,
+				2B9795581607BAB62889F5A6 /* QuartzCore.framework in Frameworks */,
+				99336C6A6E3617D1123CA0E2 /* Security.framework in Frameworks */,
+				9E51266EBBBA943D712B1531 /* UIKit.framework in Frameworks */,
+				BABE217BB763B4874C60CDF1 /* WebKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2B5B806CF3214135C3414317 /* bindings */ = {
+			isa = PBXGroup;
+			children = (
+				C8A30A55C04814837693CDF7 /* bindings.h */,
+			);
+			path = bindings;
+			sourceTree = "<group>";
+		};
+		3174F099C6BDF49ECD09C319 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				28D20E950E08394455DD555D /* desktop.rs */,
+				CA5405C35AC004D09973CD5C /* lib.rs */,
+				78A6C3504873C9CE679A833B /* main.rs */,
+				21D3883A4005AC91665A2C00 /* menu.rs */,
+				AB52530E3EFB5DDBEDACDE69 /* phone.rs */,
+			);
+			name = src;
+			path = ../../src;
+			sourceTree = "<group>";
+		};
+		516FE83CDA5673E355C59FA1 /* Externals */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Externals;
+			sourceTree = "<group>";
+		};
+		52E9B32D68A962B290135634 /* passcloud-desktop_iOS */ = {
+			isa = PBXGroup;
+			children = (
+				1CC549B8A522F98D8AC6D7FA /* Info.plist */,
+				0FCA69CC123F7C408CFFB62F /* passcloud-desktop_iOS.entitlements */,
+			);
+			path = "passcloud-desktop_iOS";
+			sourceTree = "<group>";
+		};
+		72D648253B542F84470BF4D8 /* passcloud-desktop */ = {
+			isa = PBXGroup;
+			children = (
+				7A0AB3C4029CC2B44BE5A884 /* main.mm */,
+				2B5B806CF3214135C3414317 /* bindings */,
+			);
+			path = "passcloud-desktop";
+			sourceTree = "<group>";
+		};
+		95FA08642C998FF8718D0744 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2509373D199E889D9EC16182 /* passcloud-desktop_iOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C5DEF61CC17F535DF745B0C9 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				72D648253B542F84470BF4D8 /* passcloud-desktop */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		CB5958315E893E07CA57B08B = {
+			isa = PBXGroup;
+			children = (
+				B0F2B4CD2C4EB0F8F6A34E39 /* assets */,
+				06A4E3D763F125BF9BE90C20 /* Assets.xcassets */,
+				C2E29141162932DB70ECB720 /* LaunchScreen.storyboard */,
+				516FE83CDA5673E355C59FA1 /* Externals */,
+				52E9B32D68A962B290135634 /* passcloud-desktop_iOS */,
+				C5DEF61CC17F535DF745B0C9 /* Sources */,
+				3174F099C6BDF49ECD09C319 /* src */,
+				D501F09172C013B0D494284D /* Frameworks */,
+				95FA08642C998FF8718D0744 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D501F09172C013B0D494284D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				29D23C61E8A7589A0B1FA5D2 /* CoreGraphics.framework */,
+				905D51B66AB7CC5264284106 /* libapp.a */,
+				11D287FFC3CF1524598F0C2D /* Metal.framework */,
+				14D38CE921EE592994B992F9 /* MetalKit.framework */,
+				2D7D19536A74E1EDC424476E /* QuartzCore.framework */,
+				45A9B6AD11D3DB55ABDAD84A /* Security.framework */,
+				D39FB5228DF2CE3CFF9B3BD7 /* UIKit.framework */,
+				5C22854A8BDD7309E777B786 /* WebKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		14B5372C732F53203F249964 /* passcloud-desktop_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 07D7B8EA84E0B6EFB50283BA /* Build configuration list for PBXNativeTarget "passcloud-desktop_iOS" */;
+			buildPhases = (
+				8C3186CF443D24BCB23BE958 /* Build Rust Code */,
+				FB3D70C2930D1720DCEE99E4 /* Sources */,
+				5EBD786B95C7817C045BBE1D /* Resources */,
+				2C8B071CA83115D0AEA7BC0E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "passcloud-desktop_iOS";
+			packageProductDependencies = (
+			);
+			productName = "passcloud-desktop_iOS";
+			productReference = 2509373D199E889D9EC16182 /* passcloud-desktop_iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0636F3F29AD9AFA2E53CD2EF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = DC93C9868EBBDFB3D662B46C /* Build configuration list for PBXProject "passcloud-desktop" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = CB5958315E893E07CA57B08B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 95FA08642C998FF8718D0744 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				14B5372C732F53203F249964 /* passcloud-desktop_iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5EBD786B95C7817C045BBE1D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DE853AF6B2949A27DADB401B /* Assets.xcassets in Resources */,
+				120C7C344993849138D076D4 /* LaunchScreen.storyboard in Resources */,
+				24B6A66A0475D151DD6E9F69 /* assets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		8C3186CF443D24BCB23BE958 /* Build Rust Code */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust Code";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a",
+				"$(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "npm run -- tauri ios xcode-script -v --platform \"${PLATFORM_DISPLAY_NAME:?}\" --sdk-root \"${SDKROOT:?}\" --framework-search-paths \"${FRAMEWORK_SEARCH_PATHS:?}\" --header-search-paths \"${HEADER_SEARCH_PATHS:?}\" --gcc-preprocessor-definitions \"${GCC_PREPROCESSOR_DEFINITIONS:-}\" --configuration \"${CONFIGURATION:?}\" ${ARCHS:?}\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FB3D70C2930D1720DCEE99E4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5514F75DBC83BE6EA51911CE /* main.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		051B3BD281D92048A3C8A662 /* release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = release;
+		};
+		759C2DA1A49FA514C494EAA5 /* release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ARCHS = (
+					arm64,
+				);
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "passcloud-desktop_iOS/passcloud-desktop_iOS.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_BITCODE = NO;
+				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				INFOPLIST_FILE = "passcloud-desktop_iOS/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.spencerthayer.passcloud;
+				PRODUCT_NAME = "Passcloud";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALID_ARCHS = arm64;
+			};
+			name = release;
+		};
+		8664046E682408855C1203C4 /* debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = debug;
+		};
+		FEAE69A6A7272322E08233ED /* debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ARCHS = (
+					arm64,
+				);
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "passcloud-desktop_iOS/passcloud-desktop_iOS.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_BITCODE = NO;
+				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				INFOPLIST_FILE = "passcloud-desktop_iOS/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.spencerthayer.passcloud;
+				PRODUCT_NAME = "Passcloud";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALID_ARCHS = arm64;
+			};
+			name = debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		07D7B8EA84E0B6EFB50283BA /* Build configuration list for PBXNativeTarget "passcloud-desktop_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEAE69A6A7272322E08233ED /* debug */,
+				759C2DA1A49FA514C494EAA5 /* release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = debug;
+		};
+		DC93C9868EBBDFB3D662B46C /* Build configuration list for PBXProject "passcloud-desktop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8664046E682408855C1203C4 /* debug */,
+				051B3BD281D92048A3C8A662 /* release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0636F3F29AD9AFA2E53CD2EF /* Project object */;
+}

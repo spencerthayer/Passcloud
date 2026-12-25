@@ -1,6 +1,6 @@
 [package]
 name = "passcloud-app"
-description = "What the Passcloud apps do, without how they look. The terminal app and the desktop app both run it."
+description = "What the Passcloud apps do, without how they look. The terminal, desktop and phone apps all run it."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,12 +9,14 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-arboard.workspace = true
 directories.workspace = true
 jiff.workspace = true
 passcloud-core.workspace = true
 serde.workspace = true
 zeroize.workspace = true
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+arboard.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

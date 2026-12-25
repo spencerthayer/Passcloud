@@ -1,6 +1,6 @@
 /**
  * Paints the screen that the Rust app describes, and tells it what the user did. All decisions are made there,
- * in crates/passcloud-app, so this window and the terminal app always behave the same.
+ * in crates/passcloud-app, so this app and the terminal app always behave the same.
  */
 
 // ── What Rust sends and gets: crates/passcloud-app/src/screen.rs ────────────────────────
@@ -27,7 +27,7 @@ interface Vault {
 	fingerprint: string; made: number; kept: number; prompt: string; focus: Focus; rows: Row[]; empty: string;
 	item: Item | null; hints: Hint[]; status: { text: string; bad: boolean } | null; dialog: Dialog | null;
 }
-interface Screen { version: string; folder: string; lock: Lock | null; vault: Vault | null }
+interface Screen { version: string; folder: string; touch: boolean; lock: Lock | null; vault: Vault | null }
 
 type Did =
 	| { do: "look" }
@@ -97,7 +97,31 @@ function part(id: string, shows: unknown, build: () => Child[]) {
 	const now = JSON.stringify(shows ?? null);
 	if (painted.get(id) === now) return;
 	painted.set(id, now);
-	$(id).replaceChildren(...build().filter((child) => child !== false && child != null) as (Node | string)[]);
+	const made = h("div", {}, ...build());
+	replace($(id), made);
+	for (const slot of $(id).querySelectorAll<HTMLElement>("[data-field]:empty")) slot.append(inputs.get(slot.dataset.field!)!);
+}
+
+/**
+ * Puts in new children, except that the field being typed in stays, with the elements around it.
+ * Taking it out, even for a moment, closes a phone's keyboard and interrupts an input method.
+ */
+function replace(old: Element, made: Element) {
+	const typing = document.activeElement;
+	const name = old.contains(typing) && typing?.closest<HTMLElement>("[data-field]")?.dataset.field;
+	const holds = (field: Element | null) => (el: Element) => !!field && el.contains(field);
+	const slot = name && inputs.get(name) === typing ? made.querySelector(`[data-field="${name}"]`) : null;
+	const kept = slot && [...old.children].find(holds(typing));
+	const fresh = [...made.children].find(holds(slot));
+	if (!kept || !fresh) return old.replaceChildren(...made.childNodes);
+	for (const node of [...old.childNodes]) if (node !== kept) node.remove();
+	const all = [...made.childNodes];
+	const at = all.indexOf(fresh);
+	kept.before(...all.slice(0, at));
+	kept.after(...all.slice(at + 1));
+	for (const { name } of [...kept.attributes]) if (!fresh.hasAttribute(name)) kept.removeAttribute(name);
+	for (const { name, value } of fresh.attributes) kept.setAttribute(name, value);
+	if (fresh !== slot) replace(kept, fresh);
 }
 
 const symbols = (key: string) => (/[⌘⇧⌥]/.test(key) ? "mac" : "");
@@ -106,7 +130,7 @@ const rail = (title: string) => h("h2", { class: "rail" }, h("span", {}, title),
 
 const keysLine = (...keys: [name: string, shown: string, label: string][]) =>
 	h("p", { class: "keys" }, ...keys.map(([name, shown, label]) => {
-		const button = h("button", { tabindex: "-1" }, h("kbd", {}, shown), ` ${label}`);
+		const button = h("button", { "data-key": name, tabindex: "-1" }, h("kbd", {}, shown), ` ${label}`);
 		button.addEventListener("click", () => (name === "unlock" ? unlock() : key(name)));
 		return button;
 	}));
@@ -116,10 +140,11 @@ const keysLine = (...keys: [name: string, shown: string, label: string][]) =>
 /** Kept between paints, so that the cursor, the selection and undo survive. */
 const inputs = new Map<string, HTMLInputElement>();
 
+/** A place for a field. `part` puts the field in it. */
 function text(name: string, field: TextField, label: string, hint: string, value: string, hidden: boolean, picked?: () => void) {
 	let input = inputs.get(name);
 	if (!input) {
-		const made = h("input", { type: hidden ? "password" : "text", autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false" });
+		const made = h("input", { type: hidden ? "password" : "text", autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: "go" });
 		const typed = () => { if (field !== "master") send({ do: "text", field, text: made.value }); };
 		made.addEventListener("input", (e) => { if (!(e as InputEvent).isComposing) typed(); });
 		made.addEventListener("compositionend", typed);
@@ -130,7 +155,7 @@ function text(name: string, field: TextField, label: string, hint: string, value
 	input.ariaLabel = label;
 	// Secrets are not sent back, so what is in the field stays.
 	if (!hidden && input.value !== value) input.value = value;
-	return h("span", { class: "in" }, input);
+	return h("span", { class: "in", "data-field": name });
 }
 
 function unlock() {
@@ -146,11 +171,12 @@ function unlock() {
 let painting = false;
 let dialogName = "";
 
-function paint({ version, folder, lock, vault }: Screen) {
+function paint({ version, folder, touch, lock, vault }: Screen) {
 	painting = true;
 	const before = document.activeElement;
 	const cursor = before instanceof HTMLInputElement ? ([before.selectionStart, before.selectionEnd] as const) : null;
 
+	document.body.toggleAttribute("data-touch", touch);
 	document.body.toggleAttribute("data-locked", !!lock);
 	document.body.dataset.view = vault?.focus === "recipe" ? "item" : "list";
 	part("version", version, () => [version]);
@@ -196,7 +222,9 @@ function paint({ version, folder, lock, vault }: Screen) {
 	$("dialog").querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
 
 	const target = lock ? (inputs.get("master") ?? $("dialog")) : open ? dialogFocus(open) : vaultFocus(vault);
-	if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+	// On a phone, focusing a field opens the keyboard. Only a tap does that, or moving on from one field to the next.
+	const opens = touch && target instanceof HTMLInputElement && !(name && before instanceof HTMLInputElement);
+	if (target && !opens && document.activeElement !== target) target.focus({ preventScroll: true });
 	if (target === before && target instanceof HTMLInputElement && cursor) target.setSelectionRange(...cursor);
 	painting = false;
 	moveCaret();
@@ -393,6 +421,16 @@ function logo() {
 	const pixels = LOGO.flatMap((line, y) => [...line].flatMap((on, x) => (on === "1" ? [svg("rect", { x: String(x), y: String(y), width: "1", height: "1" })] : [])));
 	document.querySelector("#logo")!.append(shade, ...pixels);
 }
+
+/** A phone's keyboard covers the page instead of shrinking it, so the page has to make room itself. */
+function fit() {
+	const { height } = visualViewport!;
+	document.documentElement.style.setProperty("--height", `${height}px`);
+	document.body.toggleAttribute("data-keyboard", height < innerHeight - 100);
+	scrollTo(0, 0);
+}
+visualViewport!.addEventListener("resize", fit);
+visualViewport!.addEventListener("scroll", fit);
 
 logo();
 for (const el of document.querySelectorAll(".hatch")) el.textContent = Array(el.closest(".big") ? 4 : 1).fill(HATCH).join("\n");

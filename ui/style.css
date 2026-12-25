@@ -30,7 +30,7 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; background: var(--ground); }
-body { font: 400 15px/20px "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; color: var(--ink); cursor: default; user-select: none; -webkit-user-select: none; }
+body { position: relative; height: var(--height, 100%); font: 400 15px/20px "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; color: var(--ink); cursor: default; user-select: none; -webkit-user-select: none; }
 h1, h2, b { font-size: inherit; line-height: inherit; font-weight: 700; }
 i { font-style: normal; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
@@ -64,9 +64,15 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 .opt { display: flex; justify-content: space-between; gap: 2ch; min-height: 1lh; padding-inline: 1ch; white-space: nowrap; }
 .opt > * { overflow: hidden; text-overflow: ellipsis; }
 .opt .side { color: var(--ink-3); flex: 0 1 auto; min-width: 6ch; text-align: end; }
+.opt .side:empty { display: none; }
 .opt .kept { color: var(--amber); }
 .opt .edited { color: var(--pink); }
-.opt:hover { background: var(--block); }
+/* First, so that the selection covers it. A finger does not hover, but iOS pretends it does. */
+@media (hover: hover) {
+	.opt:hover, .f:hover { background: var(--block); }
+	.f:hover .step { color: var(--ink-2); }
+	button:hover, button:hover kbd { color: var(--ink); }
+}
 .opt[aria-selected="true"], .opt[aria-selected="true"] .side { background: var(--select); color: var(--on-select); }
 /* The bar goes quiet while the recipe has focus, so only one thing on screen looks live. */
 [data-view="item"] #list .opt[aria-selected="true"], [data-view="item"] #list .opt[aria-selected="true"] .side { background: var(--iron); color: var(--ink); }
@@ -85,15 +91,13 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 .note { margin-block: 1lh; color: var(--ink-2); }
 
 .f { display: flex; min-height: 1lh; padding-inline: 1ch; outline: none; }
-.f:hover { background: var(--block); }
 .k { flex: 0 0 11ch; color: var(--ink-3); }
 .step { color: var(--iron); padding-inline: 1ch; margin-inline-start: -1ch; }
 .value + .step { margin-inline-start: 0; }
-.f:hover .step { color: var(--ink-2); }
 .f i { margin-inline-end: 1ch; }
 .f[aria-checked="true"] i { color: var(--green); }
 .f[data-live] { background: var(--select); color: var(--on-select); }
-.f[data-live] :is(.k, .step, i) { color: inherit; }
+.f[data-live], .f[data-live] :is(.k, .step, i) { color: var(--on-select); }
 .f[data-live] input::placeholder { color: inherit; }
 
 /* Text fields, with a block cursor */
@@ -114,7 +118,6 @@ footer { position: relative; min-height: 1lh; }
 kbd { font: inherit; color: var(--ink-2); }
 /* The key symbols are wider than a cell in this font, and would overlap. */
 .mac { font-family: -apple-system, system-ui, sans-serif; letter-spacing: 1px; }
-button:hover, button:hover kbd { color: var(--ink); }
 #hints button:not(:last-child)::after { content: " • "; white-space: pre; color: var(--iron); }
 #status { position: absolute; inset: 0; top: auto; background: var(--okay); color: var(--on-bright); }
 #status:empty { display: none; }
@@ -122,7 +125,7 @@ button:hover, button:hover kbd { color: var(--ink); }
 #status[data-bad], #status[data-bad] b { background: var(--bad); }
 
 /* Dialogs */
-#cover { position: fixed; inset: 0; display: grid; place-items: center; }
+#cover { position: absolute; inset: 0; display: grid; place-items: center; }
 #dialog { width: min(66ch, 100% - 4ch); max-height: calc(100% - 2lh); display: flex; flex-direction: column; padding: 1lh 2ch; border: 1px solid var(--violet); border-radius: 4px; background: var(--ground); outline: none; overflow: hidden; }
 .line { display: flex; gap: 1ch; margin-block: 1lh; }
 .line .gt { flex: none; }
@@ -149,5 +152,25 @@ button:hover, button:hover kbd { color: var(--ink); }
 	[data-view="list"] #item, [data-view="item"] #list { display: none; }
 	.dots { display: none; }
 	[data-act="back"] { display: inline; }
+	[data-touch] .meta :first-child:not(i, b) { display: none; }
+	/* One thing at a time: the list has the search field, an account has its own buttons. */
+	[data-touch][data-view="item"] .prompt, [data-touch][data-view="list"] :is([data-act="reveal"], [data-act="save"], [data-act="undo"], [data-act="copyOld"]) { display: none; }
 }
+/* A phone or tablet: rows two lines tall, to fit a finger, and room for the notch and the home bar.
+   Text is 16px because iOS zooms in on fields with less. */
+[data-touch] { font-size: 16px; line-height: 22px; touch-action: pan-y; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: none; }
+[data-touch] .term { padding: calc(env(safe-area-inset-top) + 0.5lh) max(2ch, env(safe-area-inset-right)) max(0.5lh, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left)); row-gap: 0.5lh; }
+[data-touch][data-keyboard] .term { padding-bottom: 0; }
+[data-touch] :is(.opt, .f, .line, .prompt) { min-height: 2lh; align-items: center; }
+[data-touch] .in input { height: 2lh; }
+[data-touch] .caret { top: 0.5lh; }
+[data-touch] .step { padding: 0.5lh 2ch; margin-inline-start: -2ch; }
+[data-touch] .value + .step { margin-inline-start: 0; }
+[data-touch] :is(.dots, kbd, [data-key="down"]) { display: none; }
+[data-touch] :is(#hints, .keys) { gap: 0 1ch; color: var(--ink); }
+[data-touch] :is(#hints, .keys) button { min-height: 2lh; padding-inline: 1ch; }
+[data-touch] :is(#hints, .keys) button::after { content: none !important; }
+[data-touch] :is([data-act="copy"], [data-key="enter"], [data-key="unlock"]) { background: var(--select); color: var(--on-select); padding-inline: 3ch !important; }
+[data-touch] #status { padding-block: 0.5lh; pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
