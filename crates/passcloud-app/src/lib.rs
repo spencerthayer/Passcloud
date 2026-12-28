@@ -11,15 +11,18 @@ mod autofill;
 mod builder;
 #[cfg(not(any(target_os = "ios", target_arch = "wasm32")))]
 pub mod clipboard;
+mod codes;
 mod device;
 mod dialogs;
 mod did;
+mod fieldshare;
 mod generator;
 mod health;
 mod input;
 mod keeper;
 mod key;
 mod keymap;
+mod layout;
 mod lock;
 mod organize;
 mod palette;
@@ -35,6 +38,7 @@ mod search;
 mod shape;
 mod sharing;
 mod sheet;
+mod show;
 pub mod sync;
 #[cfg(test)]
 mod tests;
@@ -48,6 +52,7 @@ use passcloud_core::{ImportReport, Item};
 
 pub use app::{Action, App, Choice, Focus, Row, Side, Status};
 pub use attach::{FileView, media_type};
+pub use codes::{Chart, Code, Meter};
 pub use device::Device;
 pub use dialogs::{
     Confirm, Dialog, Form, FormField, Past, SETTINGS_NOTE, Toggle, commands, history, key_name, toggles,
@@ -59,6 +64,7 @@ pub use keeper::system as system_keeper;
 pub use keeper::{Keeper, Memory as MemoryKeeper, Nowhere};
 pub use key::Key;
 pub use keymap::QUICK_ACCESS;
+pub use layout::{Card, CardLine, Layout, TAG_COLORS, TreeFolder};
 pub use lock::{Flow, Lock, MIN_MASTER, Step};
 pub use organize::Scope;
 pub use palette::Leave;

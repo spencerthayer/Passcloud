@@ -1,7 +1,9 @@
 use std::{
+    ffi::OsString,
     fs,
     io::{self, IsTerminal, Write},
     path::Path,
+    process::{Command, Stdio},
 };
 
 use passcloud_core::{Keys, ProfileFile, RecoverySecret, SecurityMode, write_private};
@@ -14,6 +16,8 @@ pub struct Secrets<'a> {
     /// Master password, then recovery secret, one line each.
     pub stdin: bool,
     pub recovery_file: Option<&'a Path>,
+    /// A program that asks the user and prints the answer, for when there is no terminal to ask at.
+    pub askpass: Option<OsString>,
 }
 
 pub struct Typed {
@@ -38,11 +42,11 @@ impl Secrets<'_> {
     /// `twice` is for a password that nothing can check: a typo would only show up later. A new one has to
     /// be at least `shortest` characters.
     pub fn master(&self, twice: bool, shortest: usize) -> Outcome<Zeroizing<String>> {
-        let first = if self.stdin { line()? } else { hidden("Master password: ")? };
+        let first = if self.stdin { line()? } else { self.hidden("Master password: ")? };
         if first.chars().count() < shortest {
             return Err(format!("Use at least {shortest} characters. Five or more random words is best.").into());
         }
-        if !self.stdin && twice && *hidden("Type it again: ")? != *first {
+        if !self.stdin && twice && *self.hidden("Type it again: ")? != *first {
             return Err("Those two don't match. Nothing was saved.".into());
         }
         Ok(first)
@@ -69,14 +73,14 @@ impl Secrets<'_> {
                 }
                 text
             }
-            None => hidden("Recovery secret: ")?,
+            None => self.hidden("Recovery secret: ")?,
         };
         Ok(Some(RecoverySecret::parse(&text)?))
     }
 
     /// A secret value of a record: the next line of standard input, or typed unseen.
     pub fn value(&self, label: &str) -> Outcome<Zeroizing<String>> {
-        let value = if self.stdin { line()? } else { hidden(&format!("{label}: "))? };
+        let value = if self.stdin { line()? } else { self.hidden(&format!("{label}: "))? };
         if value.is_empty() {
             return Err(format!("No value was given for {label}.").into());
         }
@@ -85,7 +89,30 @@ impl Secrets<'_> {
 
     /// Typed unseen; nothing typed means leave it as it is.
     pub fn value_or_keep(&self, label: &str) -> Outcome<Zeroizing<String>> {
-        hidden(&format!("{label}: "))
+        self.hidden(&format!("{label}: "))
+    }
+
+    fn hidden(&self, prompt: &str) -> Outcome<Zeroizing<String>> {
+        if let Some(program) = &self.askpass {
+            // It gets no standard input, which may be carrying something else.
+            let output = Command::new(program)
+                .arg(prompt)
+                .stderr(Stdio::inherit())
+                .output()
+                .map_err(|e| format!("Could not run {}: {e}", program.to_string_lossy()))?;
+            let mut answer = Zeroizing::new(
+                String::from_utf8(output.stdout).map_err(|_| "What the askpass program printed is not text.")?,
+            );
+            if !output.status.success() {
+                return Err("Nothing was typed.".into());
+            }
+            let length = answer.trim_end_matches(['\r', '\n']).len();
+            answer.truncate(length);
+            return Ok(answer);
+        }
+        rpassword::prompt_password(prompt)
+            .map(Zeroizing::new)
+            .map_err(|e| format!("Could not ask for it: {e}. In a script, use --master-stdin.").into())
     }
 
     /// A new recovery secret, saved by the user before anything depends on it: written to the given file,
@@ -109,7 +136,7 @@ impl Secrets<'_> {
              or your master password, every password is lost.",
             *text
         );
-        if RecoverySecret::parse(&hidden("Type or paste it back: ")?)?.reveal() != text {
+        if RecoverySecret::parse(&self.hidden("Type or paste it back: ")?)?.reveal() != text {
             return Err("That is not the secret above. Nothing was saved.".into());
         }
         Ok(secret)
@@ -122,12 +149,6 @@ fn line() -> Outcome<Zeroizing<String>> {
     let length = line.trim_end_matches(['\r', '\n']).len();
     line.truncate(length);
     Ok(line)
-}
-
-fn hidden(prompt: &str) -> Outcome<Zeroizing<String>> {
-    rpassword::prompt_password(prompt)
-        .map(Zeroizing::new)
-        .map_err(|e| format!("Could not ask for it: {e}. In a script, use --master-stdin.").into())
 }
 
 /// Asks before something that is hard to take back.

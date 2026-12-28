@@ -13,12 +13,15 @@ name = "passcloud"
 path = "src/main.rs"
 
 [dependencies]
+base64.workspace = true
 clap.workspace = true
+directories.workspace = true
 jiff.workspace = true
 passcloud-app.workspace = true
 passcloud-core.workspace = true
 ratatui.workspace = true
 rpassword.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 unicode-width.workspace = true
 zeroize.workspace = true

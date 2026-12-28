@@ -17,6 +17,7 @@ These change independently.
 | Recipe encoding | the name `passcloud.recipe.1` | 1 |
 | Vault format | `version` in `vault.json` and `v` in item files | 4 |
 | Archive format | `version` in a `.passcloud` file | 4 |
+| Share format | `version` in a `.passcloud-share` file | 1 |
 
 Rules:
 
@@ -64,6 +65,7 @@ Every derived key has its own.
 | `passcloud.kmac.v1.stream.fingerprint` | the fingerprint key | the random bytes for the words |
 | `passcloud.kmac.v1.vault-kek` | vault Argon2id output | the key that wraps the data key |
 | `passcloud.kmac.v1.record` | vault data key | the key of one write of one item |
+| `passcloud.kmac.v1.share` | a share's derived key (§12) | the key of one share |
 
 The generation root is never used as an encryption key.
 
@@ -462,3 +464,45 @@ An unlock runs Argon2id twice. In headless Chrome a 64 MiB unlock of the web app
 The lanes are computed one after another (the `argon2` crate's `parallel` feature is off), so a defender pays about four times the wall time an attacker with four cores pays. Turning it on would add `rayon` and would not work in WebAssembly.
 
 **Not measured:** any real iPhone or Android phone, a low-end computer, Firefox or Safari, and the memory limit of an iOS AutoFill extension. The last is why the default is 64 MiB and not 256: a profile made with more might never open inside AutoFill. This has to be checked on a device before autofill is built.
+
+## 12. Shares
+
+A share gives someone chosen fields of chosen records without giving them a key of the vault. It is a new file holding a copy of only those values: nothing else of a record, its history, tags or links is in it, so there is nothing for the recipient's software to hide.
+
+```json
+{ "format": "passcloud-share", "version": 1,
+  "kdf": { "version": 19, "memoryKiB": 65536, "iterations": 3, "parallelism": 4, "outputBytes": 64, "salt": "<base64, 16 bytes>" },
+  "iv": "<base64, 12 bytes>", "ct": "<base64>" }
+```
+
+`salt` and `iv` are new random bytes for every share. `kdf` takes the settings of §4 and no others, checked before memory is set aside. Unknown fields are refused.
+
+```
+P   = utf8(NFC(passphrase))                              at least 12 characters
+dk  = KMAC256(Argon2id(P, S = salt, K empty, m, t = 3, p = 4, T = 64), "", 256, "passcloud.kmac.v1.vault-kek")
+key = KMAC256(dk, "", 256, "passcloud.kmac.v1.share")
+aad = fields("passcloud.share", u32(1), u32(19), u32(memoryKiB), u32(3), u32(4), u32(64), salt)
+ct  = AES-256-GCM(key, iv, plain, aad)
+plain = u32(len(json)) || json || zero bytes up to a multiple of 512
+```
+
+`dk` is the construction of the vault's `kek` (§5) with the share's own salt; the second KMAC keeps a share key out of every other use.
+
+The passphrase Passcloud makes is six words of the list (about 77 bits), shown once and never stored. A typed one is as strong as it is typed: a share is a target for offline guessing by whoever holds the file.
+
+`json` is:
+
+```json
+{ "created": 1766500000000, "expires": 1767104800000,
+  "records": [ { "title": "Router", "schema": "password",
+                 "fields": [ { "def": { "id": "password", "label": "Password", "type": "password" }, "value": "…" } ] } ] }
+```
+
+- `title` is what the sharer chose to call the record.
+- `def` is the field's `id`, `label` and `type`, and where the field sets them, its `storage`, `interface`, `display`, `repeated`, unit and limits, `sensitivity` above the type's, and the same of its parts. No help, rules, conditions, choices, formula or link is included.
+- `value` is the value itself: a password made from a recipe is made and put in as text, a computed field as its result, and a link as the name of the record, or the one value it borrows, concealed as that value is. Files, hidden fields, fields kept from export and operation-only keys are not offered.
+- A field that asks for the master password before it is shown asks for it before it is shared.
+
+`expires`, in milliseconds, is optional. It is inside the encryption, so it cannot be changed without the passphrase, and a reader refuses a share past it. **It is advisory:** anyone with the passphrase can decrypt the file with other software, and what was imported stays. A share cannot be revoked.
+
+A wrong passphrase and a changed file cannot be told apart. Sharing to a recipient's public key, revocable links and emergency access need public-key cryptography or a server, and are not built.

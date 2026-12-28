@@ -3,7 +3,7 @@
 
 use passcloud_core::{
     Algorithm, Attachment, Display, Factor, FieldDef, FieldValue, Item, Otp, Sensitivity, Session, Storage,
-    check_value, day, decode_secret,
+    certificate_summaries, check_value, day, decode_secret,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -11,6 +11,8 @@ use zeroize::Zeroizing;
 
 use crate::{
     attach::{FileView, about},
+    codes::{Chart, Code, Meter},
+    organize::date_of,
     shape::{self, Shape},
 };
 
@@ -44,6 +46,14 @@ pub struct FieldView {
     pub live: bool,
     /// Attached files, when on show.
     pub files: Vec<FileView>,
+    /// A QR code or barcode of the value, which `lines` also draw in block characters.
+    pub code: Option<Code>,
+    /// The values over time, or of a list, to draw.
+    pub chart: Option<Chart>,
+    /// How strong a password looks.
+    pub meter: Option<Meter>,
+    /// Shown big.
+    pub large: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -63,7 +73,10 @@ pub fn safe_href(href: &str) -> bool {
 
 /// Whether a field is hidden until asked for.
 pub fn concealed(def: &FieldDef) -> bool {
-    def.sensitivity() >= Sensitivity::Confidential || def.display() == Display::Concealed
+    // A display of the user's choosing cannot show what the type hides.
+    def.sensitivity() >= Sensitivity::Confidential
+        || def.display() == Display::Concealed
+        || def.field_type().display == Display::Concealed
 }
 
 /// The value of a stored field.
@@ -104,7 +117,7 @@ pub fn readable(value: &Value) -> String {
 }
 
 /// The day a date, date and time, or month ends on.
-fn day_of(text: &str) -> Option<i64> {
+pub(crate) fn day_of(text: &str) -> Option<i64> {
     if text.len() == 7 {
         let (year, month) = text.split_once('-')?;
         let (mut year, mut month): (i64, i64) = (year.parse().ok()?, month.parse().ok()?);
@@ -216,8 +229,19 @@ fn show(def: &FieldDef, value: &Value, today: i64, view: &mut FieldView) {
             return;
         }
         Display::QrCode | Display::Barcode => {
-            view.lines = vec![text, "The code can't be drawn here.".into()];
+            view.code = if display == Display::QrCode { Code::qr(&text) } else { Code::barcode(&text) };
+            view.block = true;
+            view.lines = match &view.code {
+                Some(code) => code.lines(),
+                None if display == Display::QrCode => vec![text, "Too long for a QR code.".into()],
+                None => vec![text, "A barcode takes up to 64 plain characters.".into()],
+            };
             return;
+        }
+        Display::Fingerprint if text.len() >= 16 && text.bytes().all(|b| b.is_ascii_hexdigit()) => {
+            let groups: Vec<&str> = (0..text.len()).step_by(4).map(|at| &text[at..text.len().min(at + 4)]).collect();
+            view.block = true;
+            Some(groups.join(" "))
         }
         Display::JsonTree => {
             view.block = true;
@@ -229,8 +253,45 @@ fn show(def: &FieldDef, value: &Value, today: i64, view: &mut FieldView) {
             view.lines = pretty.lines().map(str::to_owned).collect();
             return;
         }
-        Display::CodeBlock | Display::Certificate | Display::LargeType => {
+        Display::Certificate => {
             view.block = true;
+            let all: String = match value {
+                Value::Array(all) => all.iter().map(plain).collect::<Vec<_>>().join("\n"),
+                _ => text.clone(),
+            };
+            let summaries = certificate_summaries(&all);
+            if !summaries.is_empty() {
+                view.lines = Vec::new();
+                for (at, c) in summaries.iter().enumerate() {
+                    if at > 0 {
+                        view.lines.push(String::new());
+                    }
+                    let left = c.until - today;
+                    if at == 0 {
+                        view.tone = match left {
+                            ..0 => "bad",
+                            0..=30 => "warn",
+                            _ => "",
+                        };
+                    }
+                    let word = if left < 0 { "expired" } else { "expires" };
+                    view.lines.extend([
+                        format!("Subject: {}", c.subject),
+                        format!("Issuer: {}", c.issuer),
+                        format!("Valid: {} – {}, {word} {}", iso(c.from), iso(c.until), relative(left)),
+                    ]);
+                }
+                return;
+            }
+            None
+        }
+        Display::CodeBlock => {
+            view.block = true;
+            None
+        }
+        Display::LargeType => {
+            view.block = true;
+            view.large = true;
             None
         }
         Display::Link | Display::Email | Display::Telephone => {
@@ -272,6 +333,116 @@ fn show(def: &FieldDef, value: &Value, today: i64, view: &mut FieldView) {
         first.push_str(unit);
     }
     view.block |= view.lines.len() > 1;
+}
+
+/// `2027-03-01` for a day number.
+fn iso(day: i64) -> String {
+    jiff::civil::date(1970, 1, 1).saturating_add(jiff::Span::new().days(day.clamp(-700_000, 2_900_000))).to_string()
+}
+
+/// Lines that were taken out and put in, with those around them: the longest run of common lines is kept.
+pub(crate) fn line_diff(old: &str, new: &str) -> Vec<String> {
+    let (old, new): (Vec<&str>, Vec<&str>) = (old.lines().collect(), new.lines().collect());
+    // Past this it is all taken out and all put in, rather than a table of millions.
+    if old.len().saturating_mul(new.len()) > 250_000 {
+        return old.iter().map(|l| format!("- {l}")).chain(new.iter().map(|l| format!("+ {l}"))).collect();
+    }
+    let width = new.len() + 1;
+    let mut common = vec![0u32; (old.len() + 1) * width];
+    for i in (0..old.len()).rev() {
+        for j in (0..new.len()).rev() {
+            common[i * width + j] = if old[i] == new[j] {
+                common[(i + 1) * width + j + 1] + 1
+            } else {
+                common[(i + 1) * width + j].max(common[i * width + j + 1])
+            };
+        }
+    }
+    let (mut i, mut j, mut all) = (0, 0, Vec::new());
+    while i < old.len() || j < new.len() {
+        if i < old.len() && j < new.len() && old[i] == new[j] {
+            all.push(format!("  {}", old[i]));
+            (i, j) = (i + 1, j + 1);
+        } else if i < old.len() && (j == new.len() || common[(i + 1) * width + j] >= common[i * width + j + 1]) {
+            all.push(format!("- {}", old[i]));
+            i += 1;
+        } else {
+            all.push(format!("+ {}", new[j]));
+            j += 1;
+        }
+    }
+    all
+}
+
+/// A value as a comparison of versions shows it, a line for each entry or part.
+pub(crate) fn text_lines(value: &Value) -> String {
+    lines(value).join("\n")
+}
+
+/// The numbers of a value over the record's history, or of a list, for a sparkline or a chart.
+fn series(ctx: &Ctx, def: &FieldDef, value: &Value) -> Option<Chart> {
+    let kind = if def.display() == Display::Sparkline { "sparkline" } else { "chart" };
+    let points: Vec<(String, f64)> = match value {
+        Value::Array(all) => {
+            all.iter().enumerate().filter_map(|(at, v)| Some(((at + 1).to_string(), number(v)?))).collect()
+        }
+        _ => {
+            let held = |fields: &[passcloud_core::Field]| {
+                fields.iter().find(|f| f.id == def.id).and_then(|f| match &f.value {
+                    FieldValue::Stored { value } => number(value.reveal()),
+                    _ => None,
+                })
+            };
+            let mut points: Vec<(String, f64)> =
+                ctx.item.history.iter().rev().filter_map(|r| Some((date_of(r.updated.ms), held(&r.fields)?))).collect();
+            points.push((date_of(ctx.item.updated.ms), number(value)?));
+            // A version that changed something else is no point of its own.
+            points.dedup_by(|later, earlier| later.1 == earlier.1);
+            points
+        }
+    };
+    (!points.is_empty()).then_some(Chart { kind, points })
+}
+
+/// The draws that need more than the value: strength, what changed, and numbers over time.
+fn show_derived(ctx: &Ctx, def: &FieldDef, value: &Value, view: &mut FieldView) {
+    match def.display() {
+        Display::Sparkline | Display::Chart => {
+            if let Some(chart) = series(ctx, def, value) {
+                view.lines = chart.lines();
+                view.block = true;
+                view.chart = Some(chart);
+            } else {
+                show(def, value, ctx.today, view);
+            }
+        }
+        Display::Diff => {
+            let now = text_lines(value);
+            let before = ctx.item.history.iter().find_map(|r| {
+                let held = r.fields.iter().find(|f| f.id == def.id)?;
+                let FieldValue::Stored { value } = &held.value else { return None };
+                Some(text_lines(value.reveal())).filter(|text| *text != now)
+            });
+            view.block = true;
+            view.lines = match before {
+                Some(before) => line_diff(&before, &now),
+                None => lines(value),
+            };
+        }
+        _ => show(def, value, ctx.today, view),
+    }
+}
+
+/// A meter for a password. Said even while it is hidden, but not for one that asks again to be seen.
+fn measure(ctx: &Ctx, def: &FieldDef, password: &str, revealed: bool, view: &mut FieldView) {
+    if def.display() != Display::Strength || def.sensitivity() >= Sensitivity::Restricted && !revealed {
+        return;
+    }
+    let meter = Meter::of(password, ctx.session.policy().min_password_bits);
+    view.lines.push(meter.line());
+    view.tone = meter.tone;
+    view.block = true;
+    view.meter = Some(meter);
 }
 
 /// A value of no particular display, a line for each entry or part.
@@ -409,8 +580,7 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView
             view.reveal = Some(revealed);
             if !revealed {
                 view.lines = vec![MASK.into()];
-                view.swatch = None;
-                view.href = None;
+                (view.swatch, view.href, view.code, view.chart, view.large) = (None, None, None, None, false);
             }
         }
         return view;
@@ -423,6 +593,9 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView
             }
             if hidden && !revealed {
                 view.lines = vec![MASK.into()];
+            } else if def.display() == Display::RelatedCount {
+                let count = linked(session, item, &def.id).len();
+                view.lines = vec![format!("{count} {}", if count == 1 { "record" } else { "records" })];
             } else {
                 view.links = linked(session, item, &def.id);
                 view.lines = view.links.iter().map(|link| link.title.clone()).collect();
@@ -430,11 +603,13 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView
         }
         Some(value @ FieldValue::Derived { .. }) => {
             view.reveal = Some(revealed);
-            view.lines = vec![match value.resolve(session.root(), ctx.this_year) {
-                Ok(secret) if revealed => secret.to_string(),
-                Ok(_) => MASK.into(),
-                Err(e) => e.to_string(),
-            }];
+            match value.resolve(session.root(), ctx.this_year) {
+                Ok(secret) => {
+                    view.lines = vec![if revealed { secret.to_string() } else { MASK.into() }];
+                    measure(ctx, def, &secret, revealed, &mut view);
+                }
+                Err(e) => view.lines = vec![e.to_string()],
+            }
         }
         Some(FieldValue::Stored { value }) if value.is_blank() => view.copy = false,
         Some(FieldValue::Stored { .. }) if def.display() == Display::Otp => {
@@ -457,6 +632,9 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView
                     view.reveal = Some(false);
                     view.lines =
                         vec![if def.sensitivity() == Sensitivity::Confidential { partly(value) } else { MASK.into() }];
+                    if let Some(text) = value.as_str() {
+                        measure(ctx, def, text, false, &mut view);
+                    }
                 }
                 shape => {
                     if hidden {
@@ -486,7 +664,12 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView
                                 .collect();
                             view.block = true;
                         }
-                        _ => show(def, value, today, &mut view),
+                        _ => {
+                            show_derived(ctx, def, value, &mut view);
+                            if let Some(text) = value.as_str() {
+                                measure(ctx, def, text, revealed, &mut view);
+                            }
+                        }
                     }
                 }
             }

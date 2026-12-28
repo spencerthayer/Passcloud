@@ -10,11 +10,12 @@ use passcloud_core::{
 use crate::{
     Outcome, actions,
     args::{
-        Args, Command, Deliver, FolderAction, RecipeArgs, SettingName, Switch, SyncAction, TagAction, TemplateAction,
+        Args, Command, Deliver, FolderAction, McpAction, PassAction, RecipeArgs, SequenceAction, SettingName, Switch,
+        SyncAction, TagAction, TemplateAction,
     },
-    attach,
+    attach, grants,
     master::{Secrets, Typed, confirm},
-    organize, records, refs, sync, transfer, tui,
+    mcp, organize, pass, records, refs, sequence, sync, transfer, tui,
 };
 
 pub fn run(args: Args) -> Outcome {
@@ -24,7 +25,12 @@ pub fn run(args: Args) -> Outcome {
     };
     let dir = vault_at(&folder);
     let stdin = args.master_stdin;
-    let secrets = Secrets { stdin, recovery_file: args.recovery_secret_file.as_deref() };
+    // An agent's host starts the MCP server without a terminal, so it asks as ssh does.
+    let askpass = match &args.command {
+        Some(Command::Mcp { action: None, .. }) => std::env::var_os("SSH_ASKPASS").filter(|p| !p.is_empty()),
+        _ => None,
+    };
+    let secrets = Secrets { stdin, recovery_file: args.recovery_secret_file.as_deref(), askpass };
     let Some(command) = args.command else {
         if stdin {
             return Err("--master-stdin needs a command, such as get.".into());
@@ -129,6 +135,32 @@ pub fn run(args: Args) -> Outcome {
         Command::Sync { action: Some(SyncAction::Status) } => sync::status(&folder),
         Command::Sync { action: Some(SyncAction::Clone { url }) } => sync::clone(&folder, &url, &secrets),
         Command::Sync { action } => sync::run(&dir, &folder, unlock(&dir, &secrets)?, &secrets, action),
+        Command::Mcp { action, idle } => {
+            let session = unlock(&dir, &secrets)?.0;
+            match action {
+                None => mcp::serve(&dir, &folder, session, idle.0),
+                Some(McpAction::Grant { what }) => grants::grant(&session, what),
+                Some(McpAction::Revoke { what }) => grants::revoke(&session, what),
+                Some(McpAction::Grants { json }) => grants::list(&session, json),
+            }
+        }
+        Command::Sequence { action } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            match action {
+                SequenceAction::Show { record, json } => sequence::show(&session, &record, json),
+                SequenceAction::Set { record, steps } => sequence::set(&dir, &mut session, &record, &steps),
+                SequenceAction::Remove { record } => sequence::remove(&dir, &mut session, &record),
+            }
+        }
+        Command::Pass { action } => match action {
+            PassAction::List { store, json } => pass::list(&store, json),
+            PassAction::Get { name, field, to, store } => pass::get(&store, &name, field.as_deref(), &to),
+            PassAction::Import { names, store } => {
+                // A store that is not there is told before asking for the password.
+                let mut session = unlock(&dir, &secrets)?.0;
+                pass::import(&dir, &mut session, &store, &names)
+            }
+        },
         Command::Fingerprint => {
             let setup = header(&dir)?.setup();
             let master = secrets.master(false, 0)?;

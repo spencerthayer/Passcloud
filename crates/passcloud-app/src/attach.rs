@@ -111,7 +111,8 @@ impl App {
 
     /// A picture as a `data:` address, for an image file that is on show.
     pub fn preview(&self, id: &str) -> Option<String> {
-        let file = self.shown_file(&id.parse().ok()?).filter(is_image)?;
+        let id = id.parse().ok()?;
+        let file = self.shown_file(&id).or_else(|| self.gallery_file(&id)).filter(is_image)?;
         let content = self.session.as_ref()?.read_attachment(&file).ok()?;
         let mut address = format!("data:{};base64,", file.media_type);
         BASE64_STANDARD.encode_string(&*content, &mut address);

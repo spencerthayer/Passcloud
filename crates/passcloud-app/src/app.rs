@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
 };
 
 use passcloud_core::{
@@ -20,15 +20,18 @@ use crate::{
     keeper::Keeper,
     key::Key,
     keymap::{self, Keymap, QUICK_ACCESS, Typed},
+    layout::Card,
     lock::Lock,
     organize::{Scope, ViewDraft},
     palette::{Leave, Palette},
     pick::{Pick, Purpose},
+    present::day_of,
     recipe::Setting,
     records::Reauth,
     search::{Found, Words},
     sharing::{Job, Master},
     sheet::Body,
+    show::Look,
     transfer::Export,
     vaults::Parked,
 };
@@ -165,6 +168,7 @@ pub struct Row {
     pub group: String,
     pub title: String,
     pub side: Side,
+    pub card: Card,
 }
 
 pub enum Side {
@@ -251,6 +255,16 @@ pub enum Action {
     /// Changes shortcuts.
     Shortcuts,
     Sync,
+    /// Shows the live value or the password in large characters.
+    Magnify,
+    ShowQr,
+    ShowBarcode,
+    /// Makes a file of chosen fields of chosen records.
+    Share,
+    TagColors,
+    /// Moves the selected card of a board a column back or on.
+    CardBack,
+    CardNext,
     Focus,
     Commands,
     Back,
@@ -505,7 +519,12 @@ impl App {
         let view = self.current_view().map(|(_, view)| view);
         // A palette is for finding: the likeliest first, whatever has been typed.
         let ranked = (self.palette.is_some() || !query.words.is_empty()) && view.is_none();
-        let by = view.map_or("tag", |view| view.group.as_str());
+        // A layout that groups in its own way takes the records as sorted, in one group.
+        let by = match view {
+            Some(view) if matches!(self.layout_kind(), "list" | "table" | "gallery") => view.group.as_str(),
+            Some(_) => "none",
+            None => "tag",
+        };
         let mut found: Vec<(Found, &Item)> =
             self.found(&query).into_iter().filter_map(|f| f.item().map(|item| (f, item))).collect();
         let across = found.iter().any(|(f, _)| f.vault != self.vault);
@@ -513,11 +532,8 @@ impl App {
             found.sort_by_cached_key(|(_, item)| {
                 (item.title.to_lowercase(), item.login().to_lowercase(), item.id.clone())
             });
-            match view.map(|view| view.sort.as_str()) {
-                Some("updated") => found.sort_by(|a, b| b.1.updated.cmp(&a.1.updated)),
-                Some("created") => found.sort_by(|a, b| b.1.created.cmp(&a.1.created)),
-                Some("type") => found.sort_by(|a, b| a.1.schema.cmp(&b.1.schema)),
-                _ => {}
+            if let Some(view) = view {
+                self.sort_as(&mut found, &view.sort);
             }
         }
         // Nothing asked for in particular, in a list too long to take in at once.
@@ -536,6 +552,7 @@ impl App {
         recent.sort_by(|a, b| b.1.total_cmp(&a.1));
         recent.truncate(RECENT);
         let rank = |id: &Id| recent.iter().position(|(used, _)| *used == id);
+        let colors = self.tag_colors();
         let mut rows: Vec<(Option<usize>, Row)> = found
             .into_iter()
             .map(|(found, item)| {
@@ -553,6 +570,10 @@ impl App {
                         .unwrap_or_else(|| "No folder".into()),
                     "type" => kind(),
                     "none" => "All".into(),
+                    field if field.starts_with("field/") => {
+                        let value = self.cell(&item.id, &field[6..]);
+                        if value.is_empty() { "Other".into() } else { value }
+                    }
                     _ => item.tags.first().cloned().unwrap_or_else(|| "Other".into()),
                 };
                 let side = if self.drafts.contains_key(&item.id) {
@@ -571,7 +592,9 @@ impl App {
                     Side::Kept => Side::Of(format!("{} · kept", found.vault)),
                     Side::Edited => Side::Edited,
                 };
-                (recent, Row { choice: Choice::Saved(item.id.clone()), group, title: item.title.clone(), side })
+                let color = item.tags.iter().find_map(|tag| colors.get(tag).copied());
+                let card = Card { color, ..Card::default() };
+                (recent, Row { choice: Choice::Saved(item.id.clone()), group, title: item.title.clone(), side, card })
             })
             .collect();
         if !ranked {
@@ -584,16 +607,46 @@ impl App {
                 )
             });
         }
-        let mut rows: Vec<Row> = rows.into_iter().map(|(_, row)| row).collect();
+        let mut rows: Vec<Row> = self.arrange(rows.into_iter().map(|(_, row)| row).collect());
         if let Some(fresh) = &self.fresh {
             rows.push(Row {
                 choice: Choice::New,
                 group: "Not saved".into(),
                 title: fresh.config.site_name(),
                 side: Side::Login(fresh.config.login.clone()),
+                card: Card::default(),
             });
         }
         rows
+    }
+
+    /// Orders records as a view says: by a column, or back to front with a `-` before it. They come sorted
+    /// by title, which breaks ties.
+    fn sort_as(&self, found: &mut [(Found, &Item)], sort: &str) {
+        let (reverse, by) = sort.strip_prefix('-').map_or((false, sort), |by| (true, by));
+        match by {
+            "updated" => found.sort_by(|a, b| b.1.updated.cmp(&a.1.updated)),
+            "created" => found.sort_by(|a, b| b.1.created.cmp(&a.1.created)),
+            "type" => found.sort_by(|a, b| a.1.schema.cmp(&b.1.schema)),
+            _ => {
+                if let Some(field) = by.strip_prefix("field/") {
+                    // Numbers and dates by what they are, other text by its letters, and the empty last.
+                    found.sort_by_cached_key(|(_, item)| {
+                        let value = self.cell(&item.id, field).to_lowercase();
+                        let number = value
+                            .parse::<f64>()
+                            .ok()
+                            .or_else(|| day_of(&value).map(|day| day as f64))
+                            .map(|n| n.to_bits() as i64)
+                            .map(|bits| bits ^ (((bits >> 63) as u64) >> 1) as i64);
+                        (value.is_empty(), number.is_none(), number, value)
+                    });
+                }
+            }
+        }
+        if reverse {
+            found.reverse();
+        }
     }
 
     pub fn item(&self) -> Option<&Item> {
@@ -679,10 +732,13 @@ impl App {
         let choice = if on_page {
             exact.or(for_page).map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New))
         } else if !query.words.is_empty() || plain && !text.is_empty() {
-            exact.or(close).map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New)).or(first)
+            exact.or(close).map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New)).or(first.clone())
         } else {
-            self.selected.clone().filter(still_there).or(first)
+            self.selected.clone().filter(still_there).or(first.clone())
         };
+        // A layout can leave out records the search finds, such as those with no date on a calendar.
+        let left_out = |c: &Choice| self.view.is_some() && !rows.iter().any(|row| row.choice == *c);
+        let choice = if choice.as_ref().is_some_and(left_out) { first } else { choice };
         self.select(choice);
     }
 
@@ -705,14 +761,22 @@ impl App {
     }
 
     fn move_selection(&mut self, down: bool) {
-        let rows = self.rows();
-        if rows.is_empty() {
+        // A calendar or a timeline lists a record once for each of its dates: the keys go to each record once.
+        let mut order: Vec<Choice> = Vec::new();
+        let mut seen: HashSet<Id> = HashSet::new();
+        for row in self.rows() {
+            match &row.choice {
+                Choice::Saved(id) if !seen.insert(id.clone()) => {}
+                _ => order.push(row.choice),
+            }
+        }
+        if order.is_empty() {
             return;
         }
-        let at = rows.iter().position(|row| Some(&row.choice) == self.selected.as_ref()).unwrap_or(0);
-        let next = (at + if down { 1 } else { rows.len() - 1 }) % rows.len();
+        let at = order.iter().position(|choice| Some(choice) == self.selected.as_ref()).unwrap_or(0);
+        let next = (at + if down { 1 } else { order.len() - 1 }) % order.len();
         if next != at {
-            self.select(Some(rows[next].choice.clone()));
+            self.select(Some(order.swap_remove(next)));
         }
     }
 
@@ -903,6 +967,10 @@ impl App {
             A::Vaults => self.device.many(),
             A::EditFolder | A::DeleteFolder => matches!(self.scope, Scope::Folder(_)),
             A::EditView | A::DeleteView => self.view.is_some(),
+            A::Magnify | A::ShowQr | A::ShowBarcode => self.selected.is_some(),
+            A::Share => saved,
+            A::TagColors => self.session.as_ref().is_some_and(|s| s.items().iter().any(|i| !i.tags.is_empty())),
+            A::CardBack | A::CardNext => item.is_some() && self.layout_kind() == "kanban",
             A::ExportSchema => matches!(self.export, Some(Export::Schema(_))),
             A::Back => {
                 !self.prompt.text().is_empty()
@@ -1081,6 +1149,13 @@ impl App {
             Action::ExportSchema => self.dialog = Some(Dialog::export_schema()),
             Action::Shortcuts => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Shortcuts))),
             Action::Sync => self.open_sync(),
+            Action::Magnify => self.look(Look::Large),
+            Action::ShowQr => self.look(Look::Qr),
+            Action::ShowBarcode => self.look(Look::Barcode),
+            Action::Share => self.open_share_sheet(),
+            Action::TagColors => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::TagColors))),
+            Action::CardBack => self.shift_card(false),
+            Action::CardNext => self.shift_card(true),
             Action::Restore | Action::ImportKeyfile | Action::Attach => {}
         }
     }
@@ -1233,6 +1308,9 @@ impl App {
             }
             (Focus::Prompt | Focus::List, Key::Up | Key::Down) => self.move_selection(key == Key::Down),
             (Focus::Prompt | Focus::List, Key::Enter) => self.run_enter(),
+            (Focus::List, Key::Left | Key::Right) if self.layout_kind() == "kanban" => {
+                self.shift_card(key == Key::Right);
+            }
             (Focus::List, Key::Right) => self.act(Action::Focus),
             _ => self.type_key(key),
         }

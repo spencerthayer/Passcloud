@@ -1,11 +1,12 @@
-//! Folders, the archive, the trash, saved views and their tables.
+//! Folders, the archive, the trash, and saved views: the sheet that sets one up and the columns of a table.
 
-use passcloud_core::{Id, Item, ItemKind, Session, View};
+use passcloud_core::{Display, Id, Item, ItemKind, Session, View};
 
 use crate::{
     App,
     dialogs::{Confirm, Dialog},
-    present::{Ctx, field_view, has_value},
+    layout::LAYOUTS,
+    present::{Ctx, concealed, field_view, has_value, readable, stored},
     sheet::{Body, Control, Failed, Kind, Next, Sheet},
 };
 
@@ -168,29 +169,74 @@ impl ViewDraft {
     }
 
     pub(crate) fn controls(&self, app: &App) -> Vec<Control> {
-        let mut query = Control::new("query", Kind::Text, "Search").value(&*self.view.query);
+        let view = &self.view;
+        let mut query = Control::new("query", Kind::Text, "Search").value(&*view.query);
         query.hint = "everything".into();
-        let radio = |key: &str, label: &str, value: &str, options: &[&str]| {
-            let mut c = Control::new(key, Kind::Radio, label).value(value);
-            c.options = options.iter().map(|s| (*s).into()).collect();
+        query.help = "Words and filters: type:server, tag:work, folder:name, is:favorite, has:password.".into();
+        let pick = |key: &str, kind: Kind, label: &str, value: &str, options: Vec<String>| {
+            let mut c = Control::new(key, kind, label).value(value);
+            c.options = options;
             c
         };
+        let owned = |all: &[&str]| all.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
         let mut name = Control::new("name", Kind::Text, "Name").value(&*self.name);
         name.hint = "Servers".into();
-        let mut all = vec![name, query, radio("layout", "Layout", &self.view.layout, &["list", "table"])];
-        if self.view.layout == "table" {
+        let layout = view.layout.as_str();
+        let layouts = LAYOUTS.iter().map(|(id, _)| (*id).to_owned()).collect();
+        let mut all = vec![name, query, pick("layout", Kind::Radio, "Layout", layout, layouts)];
+        if let Some((_, about)) = LAYOUTS.iter().find(|(id, about)| *id == layout && !about.is_empty()) {
+            all.push(Control::new("note/layout", Kind::Note, *about));
+        }
+        if layout == "table" {
             all.push(Control::new("columns", Kind::Heading, "Columns"));
-            let fields = app.columns_for(&self.view.query);
+            let fields = app.columns_for(&view.query);
             let known = COLUMNS.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned()));
             for (id, label) in known.chain(fields) {
                 let mut c = Control::new(format!("column/{id}"), Kind::Check, label);
-                c.on = Some(self.view.columns.contains(&id));
+                c.on = Some(view.columns.contains(&id));
                 c.depth = 1;
                 all.push(c);
             }
         }
-        all.push(radio("sort", "Sort by", &self.view.sort, &SORTS));
-        all.push(radio("group", "Group by", &self.view.group, &GROUPS));
+        // A calendar, a timeline and a graph have an order of their own.
+        if !matches!(layout, "calendar" | "timeline" | "graph") {
+            let (reverse, sort) = view.sort.strip_prefix('-').map_or((false, view.sort.as_str()), |s| (true, s));
+            let sorts = app.sorts(&view.query);
+            let shown = sorts.iter().find(|(id, _)| id == sort).map_or("title", |(_, label)| label.as_str());
+            let labels = sorts.iter().map(|(_, label)| label.clone()).collect();
+            all.push(pick("sort", Kind::Select, "Sort by", shown, labels));
+            let mut c =
+                Control::new("reverse", Kind::Toggle, "Back to front").value(if reverse { "yes" } else { "no" });
+            c.on = Some(reverse);
+            all.push(c);
+        }
+        match layout {
+            "kanban" => {
+                let fields = app.choice_fields(&view.query);
+                let chosen = view.group.strip_prefix("field/");
+                let shown = fields.iter().find(|f| Some(f.id.as_str()) == chosen).map_or("", |f| &f.label);
+                if fields.is_empty() {
+                    let none = "None of these records has a choice field to make columns of.";
+                    all.push(Control::new("note/lanes", Kind::Note, none));
+                } else {
+                    let labels = fields.iter().map(|f| f.label.clone()).collect();
+                    all.push(pick("lanes", Kind::Select, "Columns by", shown, labels));
+                }
+            }
+            "list" | "table" | "gallery" => {
+                let mut options = owned(&GROUPS);
+                let fields = app.choice_fields(&view.query);
+                let chosen = view.group.strip_prefix("field/");
+                let shown = fields
+                    .iter()
+                    .find(|f| Some(f.id.as_str()) == chosen)
+                    .map_or(view.group.as_str(), |f| &f.label)
+                    .to_owned();
+                options.extend(fields.iter().map(|f| f.label.clone()));
+                all.push(pick("group", Kind::Radio, "Group by", &shown, options));
+            }
+            _ => {}
+        }
         all.push(Control::new("save", Kind::Button, "Save view"));
         all
     }
@@ -199,9 +245,35 @@ impl ViewDraft {
         match key {
             "name" => self.name = value.into(),
             "query" => self.view.query = value.into(),
-            "layout" => self.view.layout = value.into(),
-            "sort" => self.view.sort = value.into(),
-            "group" => self.view.group = value.into(),
+            "layout" => {
+                self.view.layout = value.into();
+                let fielded = self.view.group.starts_with("field/");
+                if value == "kanban" && !fielded {
+                    let first = app.choice_fields(&self.view.query).into_iter().next();
+                    if let Some(field) = first {
+                        self.view.group = format!("field/{}", field.id);
+                    }
+                }
+            }
+            "sort" | "reverse" => {
+                let (mut reverse, mut sort) = match self.view.sort.strip_prefix('-') {
+                    Some(sort) => (true, sort.to_owned()),
+                    None => (false, self.view.sort.clone()),
+                };
+                if key == "reverse" {
+                    reverse = value == "true";
+                } else if let Some((id, _)) = app.sorts(&self.view.query).into_iter().find(|(_, l)| l == value) {
+                    sort = id;
+                }
+                self.view.sort = if reverse { format!("-{sort}") } else { sort };
+            }
+            "group" | "lanes" => {
+                let field = app.choice_fields(&self.view.query).into_iter().find(|f| f.label == value);
+                match field {
+                    Some(field) => self.view.group = format!("field/{}", field.id),
+                    None => self.view.group = value.into(),
+                }
+            }
             _ => {
                 let on = self.controls(app).iter().any(|c| c.key == key && c.on == Some(true));
                 if on.to_string() != value {
@@ -233,13 +305,22 @@ impl ViewDraft {
         if self.view.layout == "table" && self.view.columns.is_empty() {
             return Err("Choose at least one column.".into());
         }
+        let mut view = self.view.clone();
+        if view.layout == "kanban" {
+            let fields = app.choice_fields(&view.query);
+            let chosen = view.group.strip_prefix("field/");
+            if !fields.iter().any(|f| Some(f.id.as_str()) == chosen) {
+                let first = fields.first().ok_or("None of these records has a choice field to make columns of.")?;
+                view.group = format!("field/{}", first.id);
+            }
+        }
         let session = app.session.as_ref().ok_or("Locked.")?;
         let mut item = match &self.item {
             Some(id) => session.entry(id).ok_or("That view is gone.")?.clone(),
             None => Item::of_kind(ItemKind::View, ""),
         };
         item.title = name.into();
-        item.view = Some(self.view.clone());
+        item.view = Some(view);
         let id = item.id.clone();
         if !app.store(item) {
             return Err(app.status().map(|s| s.text.clone()).unwrap_or_default().into());
@@ -378,6 +459,13 @@ impl App {
         all
     }
 
+    /// What a view of these search results can be sorted by: how it is kept, and its name.
+    pub(crate) fn sorts(&self, query: &str) -> Vec<(String, String)> {
+        let mut all: Vec<(String, String)> = SORTS.iter().map(|s| ((*s).to_owned(), (*s).to_owned())).collect();
+        all.extend(self.columns_for(query).into_iter().map(|(id, label)| (format!("field/{id}"), label)));
+        all
+    }
+
     /// The columns of the table on screen: ID and heading. Empty for a list.
     pub fn columns(&self) -> Vec<(String, String)> {
         let Some((_, view)) = self.current_view().filter(|(_, view)| view.layout == "table") else {
@@ -411,6 +499,14 @@ impl App {
                 let defs = session.defs(item);
                 let def = defs.iter().find(|d| d.id == field);
                 let Some(def) = def.filter(|d| !d.is_secret() && has_value(item, d)) else { return String::new() };
+                // What is drawn on the record reads as its value in a line.
+                use Display as D;
+                if matches!(def.display(), D::QrCode | D::Barcode | D::Sparkline | D::Chart | D::Diff | D::Strength)
+                    && !concealed(def)
+                    && let Some(value) = stored(item, field)
+                {
+                    return readable(value);
+                }
                 let ctx = Ctx { session, item, today: self.today(), now_ms: self.now_ms(), this_year: self.this_year };
                 field_view(&ctx, def, false).lines.join(" ")
             }

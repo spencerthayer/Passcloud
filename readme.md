@@ -63,7 +63,17 @@ Besides site passwords, a vault keeps records: logins, cards, identities, server
 
 ### Search
 
-Type to find. Search looks at titles, other names, websites, tags, field names and values that are not secret; it never reads a secret value. A word after a name asks for one thing, such as `github otp`, and filters narrow it, such as `type:server`, `tag:work`, `expires:30d`, `has:attachment` or `risk:>=4`. A search can be saved as a list or table view.
+Type to find. Search looks at titles, other names, websites, tags, field names and values that are not secret; it never reads a secret value. A word after a name asks for one thing, such as `github otp`, and filters narrow it, such as `type:server`, `tag:work`, `expires:30d`, `has:attachment` or `risk:>=4`.
+
+### Views
+
+A search can be saved as a view, also called a smart folder, and listed with the folders. A view can be a list, a table with the columns you choose, a gallery, a board with a column for each choice of a field (moving a card changes the field), a calendar of expiry, renewal and rotation dates, a tree of folders, a timeline of changes, a graph of which records link to which, or a list of coordinates. Passcloud draws no map and asks no map service. Tags can have colors.
+
+### Looking closely, and sharing
+
+A password or field can be shown in large type with the place of each character, or as a QR code or barcode made on your device. A field of your own can be shown as a strength meter, a chart or what changed since its last version, and two versions of a record can be compared.
+
+*Share* makes a separate file holding only the fields you tick, locked with a passphrase that is shown once. Send the file and the passphrase by different routes. Whoever has both can add those records to their own vault with *Import*. A share can be given an expiry, which Passcloud honors but cannot enforce against other software. Attached files are not shared.
 
 ### Security dashboard
 

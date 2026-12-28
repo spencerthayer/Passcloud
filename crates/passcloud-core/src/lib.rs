@@ -31,6 +31,7 @@ mod seal;
 mod search;
 mod session;
 mod settings;
+mod share;
 mod site;
 mod store;
 mod stream;
@@ -46,7 +47,9 @@ pub use field_types::{FieldType, Format, field_type, field_types};
 pub use files::{Files, Folder, Stamp, read_backup, write_private};
 pub use formula::{Context, FormulaError, evaluate, references};
 pub use generate::{GenerateError, PassType, SiteConfig, generate};
-pub use health::{Exception, Finding, FindingKind, Policy, Report, Severity, password_bits};
+pub use health::{
+    CertificateSummary, Exception, Finding, FindingKind, Policy, Report, Severity, certificate_summaries, password_bits,
+};
 pub use hlc::Hlc;
 pub use item::{Data, Field, FieldValue, Id, Item, ItemKind, Link, Recipe, Revision, Secret, SiteRecipe, View};
 pub use keys::{Keys, RootKey};
@@ -61,6 +64,7 @@ pub use seal::Header;
 pub use search::{Compare, Filter, Hit, Query, RecordAction, SearchContext, State, Surface};
 pub use session::{Session, VaultFile, Version};
 pub use settings::Settings;
+pub use share::{Chosen, MIN_SHARE_PASSPHRASE, Share, ShareError, SharedField, SharedRecord, is_share, open_share};
 pub use site::{is_site_like, login_name, normalize_login, normalize_site, site_name};
 pub use store::VaultStore;
 pub use templates::{builtin, builtins, export_schema, parse_schema};

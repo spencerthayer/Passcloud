@@ -123,7 +123,7 @@ pub fn import(
     save(dir, session, imported)
 }
 
-fn save(dir: &VaultStore, session: &mut Session, imported: Imported) -> Outcome {
+pub fn save(dir: &VaultStore, session: &mut Session, imported: Imported) -> Outcome {
     let Imported { items, folders, warnings } = imported;
     let count = items.len();
     for item in folders.into_iter().chain(items) {

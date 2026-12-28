@@ -69,10 +69,10 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 #scope .tools { flex-wrap: wrap; gap: 0 2ch; margin-inline-start: 0; padding-inline: 1ch; }
 #scope button { color: var(--ink-3); }
 
-/* A table takes the whole width, and a record takes its place once opened. */
-body[data-layout="table"] main { grid-template-columns: minmax(0, 1fr); }
-body[data-layout="table"][data-view="list"] #item, body[data-layout="table"][data-view="item"] .records { display: none; }
-body[data-layout="table"] #hints [data-act="back"] { display: inline; }
+/* A table and the other layouts take the whole width, and a record takes their place once opened. */
+body[data-wide] main { grid-template-columns: minmax(0, 1fr); }
+body[data-wide][data-view="list"] #item, body[data-wide][data-view="item"] .records { display: none; }
+body[data-wide] #hints [data-act="back"] { display: inline; }
 .opt.cells { display: grid; grid-template-columns: repeat(var(--columns), minmax(14ch, 1fr)); justify-content: stretch; width: max-content; min-width: 100%; }
 .opt.cells.head { color: var(--ink-3); border-bottom: 1px solid var(--iron); background: none; }
 
@@ -329,3 +329,115 @@ body[data-palette] #dialog:not([data-kind="confirm"]) { width: 100%; height: 100
 @media (max-width: 46rem) {
 	.control > .preview { margin-inline-start: 1ch; max-width: calc(100% - 2ch); }
 }
+
+/* ── Layouts of a saved view ─────────────────────────────────────────────────────────── */
+.dot { display: inline-block; width: 1ch; height: 1ch; margin-inline-end: 1ch; border-radius: 50%; background: var(--tag, var(--iron)); }
+[data-color="red"] { --tag: var(--bad); }
+[data-color="orange"] { --tag: light-dark(#c2560c, #ff9a52); }
+[data-color="yellow"] { --tag: light-dark(#b38f00, #f5d547); }
+[data-color="green"] { --tag: var(--okay); }
+[data-color="blue"] { --tag: var(--blue); }
+[data-color="violet"] { --tag: var(--violet); }
+[data-color="pink"] { --tag: var(--pink); }
+[data-color="gray"] { --tag: var(--ink-3); }
+.tags { display: flex; flex-wrap: wrap; gap: 0 2ch; }
+
+.layout-note { margin-block: 0 1lh; padding-inline: 1ch; }
+.entry { position: relative; min-width: 0; padding-inline: 1ch; overflow-wrap: anywhere; outline: none; }
+.entry .side, .entry .detail, .entry .branch { color: var(--ink-3); }
+.entry[data-tone="bad"] .side { color: var(--bad-text); }
+.entry[data-tone="warn"] .side { color: var(--amber); }
+@media (hover: hover) { .entry:hover { background: var(--block); } }
+.entry[aria-selected="true"], .entry[aria-selected="true"] :is(.side, .detail, .branch, .edge, .tool) { background: var(--select); color: var(--on-select); }
+.entry.row { display: flex; gap: 0 2ch; min-height: 1lh; }
+.entry.row .side { flex: 0 0 auto; }
+.entry.row .title { flex: 1; min-width: 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22ch, 100%), 1fr)); gap: 1lh 2ch; margin-block-end: 1lh; }
+.entry.card { display: flex; flex-direction: column; border: 1px solid var(--iron); border-radius: 4px; padding-block-end: 0.5lh; }
+.entry.card .title { font-weight: 700; }
+.shot { display: grid; place-items: center; height: 6lh; margin-inline: -1ch; margin-block-end: 0.5lh; overflow: hidden; background: var(--block); color: var(--ink-3); border-radius: 3px 3px 0 0; }
+.shot b { font-size: 2em; line-height: 1.5; font-weight: 400; }
+.shot .preview { width: 100%; height: 100%; max-height: none; margin: 0; border: 0; object-fit: cover; }
+
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(22ch, 1fr); gap: 2ch; align-items: start; overflow-x: auto; }
+.lane { display: flex; flex-direction: column; gap: 0.5lh; min-width: 0; min-height: 6lh; padding-block-end: 0.5lh; border: 1px solid transparent; border-radius: 4px; }
+.lane[data-over] { border-color: var(--violet); background: var(--block); }
+.lane .card { cursor: grab; padding-block: 0.25lh; }
+.moves { display: flex; justify-content: flex-end; gap: 1ch; }
+.moves .tool { min-width: 3ch; text-align: center; }
+
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; margin-block-end: 1lh; background: var(--iron); border: 1px solid var(--iron); }
+.month > * { background: var(--ground); min-width: 0; overflow: hidden; white-space: nowrap; padding-inline: 0.5ch; }
+.month .weekday { color: var(--ink-3); }
+.month .day { display: flex; flex-direction: column; min-height: 3lh; }
+.month .day b { font-weight: 400; color: var(--ink-3); }
+.month .day[data-due] { background: var(--block); cursor: pointer; }
+.month .day[data-due] b { color: var(--ink); font-weight: 700; }
+.month .day[data-today] b { color: var(--pink); text-decoration: underline; }
+.month .what { text-overflow: ellipsis; overflow: hidden; color: var(--violet); }
+.month .day[data-tone="bad"] .what { color: var(--bad-text); }
+.month .day[data-tone="warn"] .what { color: var(--amber); }
+.month .more { color: var(--ink-3); }
+
+.folder, .entry.leaf { padding-inline-start: calc(var(--depth, 0) * 3ch + 1ch); }
+.folder { color: var(--violet); overflow-wrap: anywhere; }
+.entry.leaf .branch { flex: none; margin-inline-end: -1ch; }
+/* A tree stays a tree when narrow: the name keeps its line, and what it is gives way. */
+.entry.row.leaf { flex-wrap: nowrap; }
+.entry.leaf .side { flex: 0 1 auto; max-width: 35%; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry.event .branch { flex: none; }
+.entry.event .side { flex: 0 1 40ch; }
+
+.entry.node { display: flex; flex-direction: column; margin-block-end: 0.5lh; }
+.entry.node .head { display: flex; justify-content: space-between; gap: 2ch; }
+.entry.node .title { font-weight: 700; min-width: 0; }
+.entry.node .head .side { flex: none; white-space: nowrap; }
+.edge { display: block; width: 100%; white-space: pre-wrap; color: var(--ink-2); cursor: pointer; }
+.entry.node .detail { padding-inline-start: 2ch; }
+
+/* ── What is drawn ───────────────────────────────────────────────────────────────────── */
+.code-mark { display: block; margin-block: 0.5lh; border-radius: 2px; }
+.code-mark.qr { width: min(100%, 17lh); aspect-ratio: 1; }
+.code-mark.barcode { width: min(100%, 48ch); height: 4lh; }
+.shown .code-mark { margin-inline: auto; }
+.shown .code-mark.qr { width: min(100%, 22lh); }
+.meter { display: flex; align-items: center; gap: 1ch; flex-wrap: wrap; }
+.track { display: block; width: 16ch; height: 0.5lh; background: var(--block); }
+.track i { display: block; height: 100%; background: var(--violet); }
+.meter.ok .track i { background: var(--okay); }
+.meter.warn .track i { background: var(--amber); }
+.meter.bad .track i { background: var(--bad); }
+.f[data-live] .track { background: color-mix(in srgb, var(--on-select) 30%, transparent); }
+.f[data-live] .meter .track i { background: var(--on-select); }
+.spark { display: flex; align-items: center; gap: 1ch; flex-wrap: wrap; }
+.spark svg { width: 24ch; height: 1.5lh; color: var(--violet); }
+.f[data-live] .spark svg { color: var(--on-select); }
+.bars { display: grid; grid-template-columns: auto minmax(8ch, 1fr) auto; gap: 0 1ch; align-items: center; white-space: normal; }
+.bars .track { width: 100%; background: none; }
+.field .v.big-type { font-size: 1.6em; line-height: 1.5; }
+.large { display: flex; flex-wrap: wrap; gap: 0.5lh 0.5ch; padding: 0; list-style: none; }
+.large li { display: flex; flex-direction: column; align-items: center; min-width: 4ch; padding-block: 0.25lh; background: var(--block); }
+.large b { font-size: 2.4em; line-height: 1.3; font-weight: 400; white-space: pre; }
+.large span { color: var(--ink-3); }
+.large .digit b { color: var(--blue); }
+.large .symbol b, .large .space b { color: var(--pink); }
+.large .upper-case b { font-weight: 700; }
+.shown { flex: 0 1 auto; min-height: 0; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+.opt.add { background: var(--add); }
+.opt.del { background: var(--del); }
+.opt:is(.add, .del) > * { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 46rem) {
+	/* One column of a board under the other, so that none is off the side. */
+	.board { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
+	.lane { min-height: 0; }
+	.month .day { min-height: 2lh; }
+	.month .what, .month .more { display: none; }
+	.month .day[data-due] b::after { content: "•"; margin-inline-start: 0.25ch; }
+	.cards { grid-template-columns: repeat(auto-fill, minmax(min(16ch, 100%), 1fr)); gap: 0.5lh 1ch; }
+	.entry.row { flex-wrap: wrap; }
+	.entry.event .side { flex: 1 1 100%; order: 3; padding-inline-start: 3ch; }
+}
+[data-touch] :is(.entry.row, .folder, .edge) { min-height: 2lh; display: flex; align-items: center; }
+[data-touch] .moves .tool { min-height: 2lh; min-width: 6ch; }

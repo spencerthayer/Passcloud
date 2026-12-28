@@ -302,6 +302,25 @@ pub enum Command {
         #[command(subcommand)]
         action: Option<SyncAction>,
     },
+    /// Serve AI agents over the Model Context Protocol on standard input and output: only what `mcp grant`
+    /// allows, and no stored secret
+    Mcp {
+        #[command(subcommand)]
+        action: Option<McpAction>,
+        /// Lock and stop after this long unused: 30s, 15m, 1h or never
+        #[arg(long, default_value = "15m", value_name = "TIME", value_parser = idle)]
+        idle: Idle,
+    },
+    /// The steps that enter a record somewhere: type a field, press a key, wait
+    Sequence {
+        #[command(subcommand)]
+        action: SequenceAction,
+    },
+    /// Read an existing `pass` or `passage` store where it is. Weaker than a vault: its names are not encrypted
+    Pass {
+        #[command(subcommand)]
+        action: PassAction,
+    },
     /// Show the two words that identify your master password
     Fingerprint,
     #[command(name = passcloud_app::clipboard::HELPER, hide = true)]
@@ -333,6 +352,140 @@ impl Values {
     pub fn is_empty(&self) -> bool {
         self.set.is_empty() && self.set_file.is_empty()
     }
+}
+
+#[derive(Subcommand)]
+pub enum McpAction {
+    /// Allow agents something
+    Grant {
+        #[command(subcommand)]
+        what: McpGrant,
+    },
+    /// Take a grant back
+    Revoke {
+        #[command(subcommand)]
+        what: McpRevoke,
+    },
+    /// List what agents may do
+    Grants {
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum McpGrant {
+    /// See records' names, sites, tags and field names, never their values
+    Metadata {
+        #[arg(required_unless_present = "all")]
+        records: Vec<String>,
+        /// Every record, those made later too
+        #[arg(long, conflicts_with = "records")]
+        all: bool,
+    },
+    /// Get the current one-time code of a record
+    Totp {
+        record: String,
+        /// When a record has several
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Run one command, exactly as written here, with secrets in its environment
+    Run {
+        /// What an agent calls it: small letters, digits, - and _
+        name: String,
+        /// NAME=passcloud://record/field. Repeat for more
+        #[arg(long = "env", short, required = true, value_name = "NAME=REFERENCE")]
+        env: Vec<String>,
+        /// Where it runs. Without it, the folder you are in now
+        #[arg(long, value_name = "FOLDER")]
+        cwd: Option<PathBuf>,
+        /// Also give the agent what the command prints, with the secrets blanked
+        #[arg(long)]
+        output: bool,
+        /// Stop it after this many seconds
+        #[arg(long, default_value_t = 60, value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..=600))]
+        timeout: u64,
+        /// The program and its arguments, after `--`
+        #[arg(required = true, last = true)]
+        command: Vec<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum McpRevoke {
+    Metadata {
+        #[arg(required_unless_present = "all")]
+        records: Vec<String>,
+        #[arg(long, conflicts_with = "records")]
+        all: bool,
+    },
+    Totp {
+        record: String,
+    },
+    Run {
+        name: String,
+    },
+    /// Every grant
+    All,
+}
+
+#[derive(Subcommand)]
+pub enum SequenceAction {
+    /// Show a record's steps
+    Show {
+        record: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Replace a record's steps: type:FIELD, key:tab, key:enter, key:space, delay:MILLISECONDS
+    Set {
+        record: String,
+        #[arg(required = true)]
+        steps: Vec<String>,
+    },
+    Remove {
+        record: String,
+    },
+}
+
+#[derive(ClapArgs)]
+pub struct PassStore {
+    /// The store. Without it, $PASSWORD_STORE_DIR or ~/.password-store
+    #[arg(long, value_name = "FOLDER")]
+    pub store: Option<PathBuf>,
+    /// The age identities of a passage store. Without it, $PASSAGE_IDENTITIES_FILE or ~/.passage/identities
+    #[arg(long, value_name = "FILE")]
+    pub identity: Option<PathBuf>,
+}
+
+#[derive(Subcommand)]
+pub enum PassAction {
+    /// List the entries
+    List {
+        #[command(flatten)]
+        store: PassStore,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Decrypt one entry with gpg or age, and copy its password or another field
+    Get {
+        name: String,
+        /// Another field: username, url, notes, otp for the current code, or the entry's own key
+        #[arg(long)]
+        field: Option<String>,
+        #[command(flatten)]
+        to: Deliver,
+        #[command(flatten)]
+        store: PassStore,
+    },
+    /// Bring entries into the vault. The store is left as it is
+    Import {
+        /// Entries or folders of the store. Without any, everything
+        names: Vec<String>,
+        #[command(flatten)]
+        store: PassStore,
+    },
 }
 
 #[derive(Subcommand)]

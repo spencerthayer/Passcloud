@@ -6,6 +6,7 @@ use passcloud_core::{
     export::{Export as Plain, emergency_kit},
     export_schema,
     import::{self, Format, ImportError, Imported, Mapping},
+    is_share,
 };
 use zeroize::Zeroizing;
 
@@ -35,6 +36,8 @@ pub(crate) enum Export {
     OtpUris,
     /// The variables of one record.
     Env(Id),
+    /// A share of chosen fields, already encrypted.
+    Share(Zeroizing<String>),
     /// A copy of an attached file, and whether it asks for the master password first.
     Attachment(Box<Attachment>, bool),
 }
@@ -129,6 +132,7 @@ impl App {
             Export::SshConfig => "ssh-config".into(),
             Export::OtpUris => "passcloud-otp.txt".into(),
             Export::Env(_) => "passcloud.env".into(),
+            Export::Share(_) => "shared.passcloud-share".into(),
             Export::Attachment(file, _) => file.file_name(),
         }
     }
@@ -145,6 +149,7 @@ impl App {
         let (bytes, warnings) = match &what {
             Export::Backup => text(session.export()),
             Export::Profile => text(session.profile_file().to_json()),
+            Export::Share(share) => text(share.to_string()),
             Export::Schema(id) => text(export_schema(session.schema(id).ok_or("That collection is gone.")?)),
             Export::Attachment(file, _) => (session.read_attachment(file).map_err(|e| e.to_string())?, Vec::new()),
             Export::Kit => {
@@ -176,6 +181,11 @@ impl App {
     /// wrote is shown first.
     pub(crate) fn import_bytes(&mut self, name: &str, bytes: Zeroizing<Vec<u8>>) -> Result<(), String> {
         if let Ok(text) = std::str::from_utf8(&bytes) {
+            if is_share(text) {
+                self.close_dialogs();
+                self.dialog = Some(Dialog::open_share(text.to_owned()));
+                return Ok(());
+            }
             match Source::parse(text) {
                 Ok(Source::Backup(_)) => return crate::dialogs::import_text(self, text.to_owned(), None),
                 Ok(Source::Profile(_)) => {

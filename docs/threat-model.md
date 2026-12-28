@@ -87,6 +87,10 @@ Someone with write access can also:
 
 Not covered: whoever can write to the **local** `.git` folder can make git run programs as you. A repository inside a shared or synced folder gives that to everyone who can write there.
 
+### A share of chosen fields
+
+Whoever holds a share file can try passphrases against it offline, as long as they keep it; whoever has the file and the passphrase has those values for good. An expiry is honored by Passcloud and by nothing else, and there is no revoking: change the credential instead. The passphrase Passcloud makes is six random words; one you type is only as good as you make it. The file says nothing about what it holds beyond its size, rounded to 512 bytes (cryptography §12).
+
 ### A shared (team) vault
 
 Everyone with its master password is fully trusted: they can read, change and delete everything, nothing records who did, and removing their access to the repository does not take back their copy or the data key.

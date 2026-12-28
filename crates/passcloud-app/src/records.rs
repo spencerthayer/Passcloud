@@ -11,11 +11,13 @@ use zeroize::Zeroizing;
 use crate::{
     App, CLEAR_SECONDS, Choice, Focus,
     dialogs::{Confirm, Dialog},
+    fieldshare::SharePlan,
     organize::{Scope, date_of},
     present::{Ctx, FieldView, Linked, copy_value, field_view, has_value, otp, safe_href, stored},
     record::RecordDraft,
     shape::{self, Shape},
     sheet::Body,
+    show::Look,
     transfer::Export,
 };
 
@@ -28,6 +30,10 @@ pub(crate) enum Pending {
     Export(Export),
     /// Filling the page with something restricted.
     Fill,
+    /// Looking closely at a restricted field.
+    Look(Look, Option<String>),
+    /// Sharing something restricted.
+    Share(Box<SharePlan>),
 }
 
 pub(crate) struct Reauth {
@@ -177,6 +183,12 @@ impl App {
             },
             Pending::Export(what) => self.deliver(what),
             Pending::Fill => self.fill(),
+            Pending::Look(look, field) => self.look_at(look, field),
+            Pending::Share(plan) => {
+                if let Err(problem) = self.make_share(*plan) {
+                    self.complain(problem);
+                }
+            }
         }
     }
 

@@ -32,6 +32,7 @@ jiff = "0.2"
 keepass = { version = "0.18", features = ["save_kdbx4"] }
 p12-keystore = "0.4"
 proptest = "1.12"
+qrcodegen = "1.8"
 quick-xml = "0.42"
 ratatui = "0.30"
 regex-lite = "0.1"

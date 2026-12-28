@@ -1,5 +1,7 @@
 //! A searchable list to pick from: templates, field types, folders, records, views and collections.
 
+use std::collections::BTreeSet;
+
 use passcloud_core::{Finding, FindingKind, Id, RecordAction, Report, builtin, builtins, field_types};
 
 use crate::{
@@ -9,9 +11,11 @@ use crate::{
     input::Input,
     key::Key,
     keymap,
+    layout::TAG_COLORS,
     organize::{FolderDraft, Scope, folder_tree},
     sharing::Job,
     sheet::{Body, Control, Sheet},
+    show::{Look, kind_of},
     sync::Direction,
     transfer::Export,
     vaults::VaultDraft,
@@ -63,6 +67,14 @@ pub(crate) enum Purpose {
     Health(Box<Report>),
     /// The shortcuts, to change one.
     Shortcuts,
+    /// A value looked at closely: the field, or the password block without one.
+    Look(Look, Option<String>),
+    /// An earlier version against the record now.
+    Compare(usize),
+    TagColors,
+    TagColor(String),
+    /// Another record for a share, besides these.
+    ShareRecord(Vec<Id>),
     Sync {
         note: String,
         /// The vault is a folder, so what a sync service delivers can be merged.
@@ -92,6 +104,10 @@ pub struct PickLine {
     pub tool: Option<&'static str>,
     /// The command that does the same, so that its key is shown beside it.
     pub shortcut: Option<Action>,
+    /// `add` or `del`, for a line of a comparison.
+    pub tone: &'static str,
+    /// A tag color to show beside it.
+    pub color: Option<&'static str>,
     does: Does,
 }
 
@@ -123,6 +139,8 @@ enum Does {
     Settle,
     Connect,
     Clone,
+    /// A line that only says something.
+    Nothing,
 }
 
 #[derive(Clone, Copy)]
@@ -136,7 +154,18 @@ enum OfCollection {
 
 fn line(label: impl Into<String>, side: impl Into<String>, group: impl Into<String>, does: Does) -> PickLine {
     let (label, side, group) = (label.into(), side.into(), group.into());
-    PickLine { label, side, group, on: None, note: String::new(), tool: None, shortcut: None, does }
+    PickLine {
+        label,
+        side,
+        group,
+        on: None,
+        note: String::new(),
+        tool: None,
+        shortcut: None,
+        tone: "",
+        color: None,
+        does,
+    }
 }
 
 /// The records of the dashboard: each kind of finding, worst first, then what was dismissed.
@@ -223,6 +252,11 @@ impl Pick {
             Purpose::Health(report) => format!("Security score {} of 100", report.score),
             Purpose::Shortcuts => "Keyboard shortcuts".into(),
             Purpose::Sync { .. } => "Sync".into(),
+            Purpose::Look(look, _) => look.title().into(),
+            Purpose::Compare(at) => format!("Changes since {}", app.version_day(*at)),
+            Purpose::TagColors => "Tag colors".into(),
+            Purpose::TagColor(tag) => format!("Color of #{tag}"),
+            Purpose::ShareRecord(_) => "Share another record".into(),
         }
     }
 
@@ -232,6 +266,16 @@ impl Pick {
             Purpose::Health(report) => report,
             Purpose::Sync { note, .. } => return note.clone(),
             Purpose::Shortcuts => return "Pick one to change its keys.".into(),
+            Purpose::Look(look, field) => {
+                let name = app.looked_at(*look, field.as_deref()).map(|(name, _)| name).unwrap_or_default();
+                return match look {
+                    Look::Large => format!("{name}, each character with its place."),
+                    _ => format!("{name}. Anyone who sees the code can read it."),
+                };
+            }
+            Purpose::Compare(_) => {
+                return "− as it was, + as it is now. Hidden values stay hidden unless the versions are shown.".into();
+            }
             _ => return String::new(),
         };
         let picked = self.lines(app).into_iter().nth(self.pick).map(|line| line.note);
@@ -318,6 +362,12 @@ impl Pick {
                     all.push(line(label, count.to_string(), "Folders", Does::Scope(Scope::Folder(folder.id.clone()))));
                 }
                 all.push(line("New folder…", "", "Folders", Does::Act(Action::NewFolder)));
+                // A smart folder is a saved view: a filter that keeps itself up to date.
+                for view in session.views() {
+                    let layout = view.view.as_ref().map_or("list", |v| &v.layout);
+                    all.push(line(&view.title, layout, "Smart folders", Does::View(view.id.clone())));
+                }
+                all.push(line("New smart folder…", "", "Smart folders", Does::Act(Action::SaveView)));
                 all
             }
             Purpose::Views => {
@@ -459,6 +509,66 @@ impl Pick {
                 all.push(line("Put all shortcuts back", "", "In Passcloud", Does::ResetShortcuts));
                 all
             }
+            Purpose::Look(look, field) => {
+                let Ok((_, value)) = app.looked_at(*look, field.as_deref()) else { return Vec::new() };
+                match app.code_of(*look, &value) {
+                    Some(code) => code.lines().into_iter().map(|l| line(l, "", "", Does::Nothing)).collect(),
+                    None => value
+                        .chars()
+                        .enumerate()
+                        .map(|(at, c)| line(format!("{:>3}   {c}", at + 1), kind_of(c), "", Does::Nothing))
+                        .collect(),
+                }
+            }
+            Purpose::Compare(at) => {
+                let mut all: Vec<PickLine> = app
+                    .differences(*at)
+                    .into_iter()
+                    .map(|difference| {
+                        let mut row = line(difference.text, "", difference.field, Does::Nothing);
+                        row.tone = difference.tone;
+                        row
+                    })
+                    .collect();
+                if all.is_empty() {
+                    all.push(line("Only its folder, tags or other filing changed.", "", "", Does::Nothing));
+                }
+                all
+            }
+            Purpose::TagColors => {
+                let colors = app.tag_colors();
+                let tags: BTreeSet<&String> = session.items().into_iter().flat_map(|item| &item.tags).collect();
+                tags.into_iter()
+                    .map(|tag| {
+                        let color = colors.get(tag).copied();
+                        let mut row = line(format!("#{tag}"), color.unwrap_or_default(), "", Does::Value(tag.clone()));
+                        row.color = color;
+                        row
+                    })
+                    .collect()
+            }
+            Purpose::TagColor(tag) => {
+                let now = app.tag_colors().get(tag).copied();
+                std::iter::once("")
+                    .chain(TAG_COLORS)
+                    .map(|color| {
+                        let label = if color.is_empty() { "none" } else { color };
+                        let mut row = line(label, "", "", Does::Value(color.into()));
+                        row.on = Some(now.unwrap_or_default() == color);
+                        row.color = (!color.is_empty()).then_some(color);
+                        row
+                    })
+                    .collect()
+            }
+            Purpose::ShareRecord(taken) => session
+                .items()
+                .into_iter()
+                .filter(|item| !taken.contains(&item.id))
+                .map(|item| {
+                    let kind = session.schema(&item.schema).map(|s| s.name.clone()).unwrap_or_default();
+                    line(&item.title, kind, "", Does::Record(item.id.clone()))
+                })
+                .collect(),
             &Purpose::Sync { folder, git, repository, can_clone, .. } => {
                 let mut all = Vec::new();
                 if repository {
@@ -509,6 +619,10 @@ impl Pick {
         };
         let esc = if self.many() { "done" } else { "close" };
         let mut all = vec![("↑/↓", "choose"), ("enter", enter)];
+        // A closer look and a comparison are only read.
+        if matches!(self.purpose, Purpose::Look(..) | Purpose::Compare(_)) {
+            all.pop();
+        }
         if health && let Some(tool) = self.lines(app).get(self.pick).and_then(|line| line.tool) {
             all.push(("ctrl+d", tool));
         }
@@ -587,6 +701,24 @@ impl Pick {
                 sheet_picked(app, &key, &folder.map(|f| f.to_string()).unwrap_or_default());
             }
             (Purpose::Link { key, .. }, Does::Record(id)) => sheet_picked(app, &key, id.as_str()),
+            (Purpose::ShareRecord(_), Does::Record(id)) => {
+                if let Some(Dialog::Sheet(mut sheet)) = app.dialog.take() {
+                    if let (Body::Share(draft), Some(item)) =
+                        (&mut sheet.body, app.session.as_ref().and_then(|s| s.get(&id)))
+                    {
+                        draft.add(item);
+                        sheet.touched(app, "add");
+                    }
+                    app.dialog = Some(Dialog::Sheet(sheet));
+                }
+            }
+            (Purpose::TagColors, Does::Value(tag)) => {
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::TagColor(tag))));
+            }
+            (Purpose::TagColor(tag), Does::Value(color)) => {
+                app.set_tag_color(&tag, &color);
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::TagColors)));
+            }
             (Purpose::FieldType, Does::Value(kind)) => new_field(app, &kind),
             (Purpose::MoveTo(record), Does::Folder(folder)) => app.move_to(&record, folder),
             (Purpose::MoveTo(record), Does::Act(_)) => {

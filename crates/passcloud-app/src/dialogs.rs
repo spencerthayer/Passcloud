@@ -68,6 +68,8 @@ enum FormDoes {
     Clone,
     /// The master password, for keys another device changed, before the sync goes on.
     SyncMaster(Option<Job>),
+    /// The passphrase of a share, with its text.
+    OpenShare(String),
 }
 
 pub struct Confirm {
@@ -95,6 +97,9 @@ enum ConfirmDoes {
     SaveProfile,
     Fill,
     Nothing,
+    /// The passphrase of a share just made.
+    CopySecret(Zeroizing<String>),
+    AddShared(Vec<Item>),
 }
 
 /// One on or off setting of the vault.
@@ -164,6 +169,13 @@ const COMMANDS: &[(Action, &str, &str)] = &[
     (Action::Settings, "Settings", ""),
     (Action::Shortcuts, "Keyboard shortcuts", ""),
     (Action::Sync, "Sync", ""),
+    (Action::Share, "Share fields of records", ""),
+    (Action::Magnify, "Show in large type", ""),
+    (Action::ShowQr, "Show as QR code", ""),
+    (Action::ShowBarcode, "Show as barcode", ""),
+    (Action::CardBack, "Move card to the column before", ""),
+    (Action::CardNext, "Move card to the next column", ""),
+    (Action::TagColors, "Tag colors", ""),
     (Action::Lock, "Lock", "ctrl+l"),
     (Action::Quit, "Quit", "ctrl+c"),
 ];
@@ -442,6 +454,28 @@ impl Dialog {
         Self::form("Sync", note, fields, FormDoes::SyncMaster(Some(job)))
     }
 
+    /// The one time the passphrase of a share is on screen.
+    pub(crate) fn share_passphrase(passphrase: Zeroizing<String>) -> Self {
+        let question = format!(
+            "{}\n\nSend it apart from the file. It is not kept and not shown again: without it the share can't \
+             be opened.",
+            *passphrase
+        );
+        let does = ConfirmDoes::CopySecret(passphrase);
+        Self::Confirm(Confirm { title: "Share passphrase", question, verb: "copy", cancel: "done", does })
+    }
+
+    pub(crate) fn open_share(text: String) -> Self {
+        let passphrase = FormField { label: "phrase", hint: "", input: Input::default(), hidden: true };
+        let note = "A share of chosen fields. Type the passphrase it was sent with.";
+        Self::form("Open a share", note, vec![passphrase], FormDoes::OpenShare(text))
+    }
+
+    pub(crate) fn add_shared(question: String, items: Vec<Item>) -> Self {
+        let does = ConfirmDoes::AddShared(items);
+        Self::Confirm(Confirm { title: "Add shared records", question, verb: "add", cancel: "cancel", does })
+    }
+
     pub(crate) fn kdbx_password() -> Self {
         let hidden = |label| FormField { label, hint: "", input: Input::default(), hidden: true };
         let note = "A password for the KeePass file. Anyone who has both can read what is in it.";
@@ -595,6 +629,11 @@ impl Dialog {
                     }
                 } else if matches!(key, Key::Char('r' | 'o') | Key::Ctrl('o')) {
                     app.shown ^= true;
+                } else if matches!(key, Key::Char('d')) && !past.is_empty() {
+                    let at = *pick;
+                    app.below.push(self);
+                    app.dialog = Some(Dialog::Pick(Pick::new(crate::pick::Purpose::Compare(at))));
+                    return;
                 } else if matches!(key, Key::Char('s') | Key::Ctrl('s'))
                     && let Some(version) = past.get(*pick)
                 {
@@ -771,6 +810,13 @@ impl Form {
                 app.confirmed_export(Export::Kdbx(Zeroizing::new(password.to_owned())));
                 Ok(())
             }
+            FormDoes::OpenShare(text) => {
+                let passphrase = self.fields[0].input.text();
+                if passphrase.is_empty() {
+                    return Err("Type the passphrase.".into());
+                }
+                app.read_share(text, passphrase)
+            }
             FormDoes::ImportWith(text) => {
                 let master = self.fields[0].input.text();
                 let secret = match self.fields.get(1) {
@@ -813,6 +859,12 @@ impl Confirm {
     fn go(&self, app: &mut App) {
         match &self.does {
             ConfirmDoes::Nothing => {}
+            ConfirmDoes::CopySecret(secret) => {
+                app.copy_text(secret, "the passphrase");
+                // It stays until it is put away: this is the only time it is shown.
+                app.dialog = Some(Dialog::share_passphrase(secret.clone()));
+            }
+            ConfirmDoes::AddShared(items) => app.add_shared(items),
             ConfirmDoes::Fill => app.fill(),
             ConfirmDoes::SaveProfile => app.act(Action::ExportProfile),
             ConfirmDoes::Leave(action) => {

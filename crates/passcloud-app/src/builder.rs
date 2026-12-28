@@ -1,8 +1,8 @@
 //! The schema builder: a collection, and one field of a collection or of a single record.
 
 use passcloud_core::{
-    Condition, FieldDef, Id, Item, ItemKind, Options, Relation, Schema, Section, Sensitivity, Storage, export_schema,
-    field_type, parse_schema, references,
+    Condition, Display, FieldDef, Id, Item, ItemKind, Options, Relation, Schema, Section, Sensitivity, Storage,
+    export_schema, field_type, parse_schema, references,
 };
 use serde_json::Value;
 
@@ -90,6 +90,49 @@ const ROLES: [&str; 21] = [
     "security-answer",
 ];
 const AS_ITS_TYPE: &str = "as its type says";
+/// The displays a value of each kind of storage can be given, by name.
+fn displays(storage: Storage) -> &'static [(&'static str, Display)] {
+    use Display as D;
+    match storage {
+        Storage::Text => &[
+            ("plain", D::Raw),
+            ("large type", D::LargeType),
+            ("strength meter", D::Strength),
+            ("QR code", D::QrCode),
+            ("barcode", D::Barcode),
+            ("badge", D::Badge),
+            ("fingerprint", D::Fingerprint),
+            ("changes", D::Diff),
+        ],
+        Storage::LongText => &[
+            ("plain", D::Raw),
+            ("code block", D::CodeBlock),
+            ("large type", D::LargeType),
+            ("QR code", D::QrCode),
+            ("certificate summary", D::Certificate),
+            ("changes", D::Diff),
+        ],
+        Storage::Integer | Storage::Decimal => &[
+            ("plain", D::Raw),
+            ("rating", D::Rating),
+            ("progress bar", D::Progress),
+            ("gauge", D::Gauge),
+            ("percentage", D::Percentage),
+            ("currency", D::Currency),
+            ("sparkline", D::Sparkline),
+            ("chart", D::Chart),
+        ],
+        Storage::List => &[("tags", D::Tags), ("sparkline", D::Sparkline), ("chart", D::Chart)],
+        Storage::Date | Storage::Month | Storage::DateTime => &[
+            ("formatted", D::Formatted),
+            ("relative date", D::RelativeDate),
+            ("countdown", D::Countdown),
+            ("expiry status", D::Expiry),
+        ],
+        Storage::Reference => &[("linked records", D::Related), ("number of records", D::RelatedCount)],
+        _ => &[],
+    }
+}
 const NEVER_FILLED: &str = "never filled";
 const BY_NAME: &str = "a field by its name";
 
@@ -173,6 +216,7 @@ pub(crate) struct FieldDraft {
     required: bool,
     repeated: bool,
     sensitivity: Option<Sensitivity>,
+    display: Option<Display>,
     autofill: Option<String>,
     section: String,
     choices: String,
@@ -215,6 +259,7 @@ impl FieldDraft {
             required: def.required,
             repeated: def.repeated,
             sensitivity: def.sensitivity,
+            display: def.display,
             autofill: def.autofill.clone(),
             section: def.section.clone(),
             choices: def.options.choices.join("\n"),
@@ -255,6 +300,11 @@ impl FieldDraft {
             // Settings of the old type do not carry over.
             def = FieldDef::new(def.id, def.label, self.kind.clone());
         }
+        // One this form cannot offer, as an imported definition may name, stays with its type.
+        def.display = self.display.filter(|d| {
+            self.kind == self.def.kind && self.def.display == Some(*d)
+                || displays(def.storage()).iter().any(|(_, one)| one == d)
+        });
         def
     }
 
@@ -281,6 +331,15 @@ impl FieldDraft {
         }
         let concealment = CONCEALMENT.iter().find(|(_, s)| *s == self.sensitivity).map_or("secret", |(n, _)| n);
         all.push(select("sensitivity", "Concealment", concealment, CONCEALMENT.iter().map(|c| c.0.into()).collect()));
+        let choices = displays(storage);
+        if !choices.is_empty() {
+            // A choice made for another type does not carry over, so it shows as the type's own.
+            let chosen = def.display.and_then(|d| choices.iter().find(|(_, one)| *one == d));
+            let options = std::iter::once(AS_ITS_TYPE).chain(choices.iter().map(|c| c.0)).map(str::to_owned);
+            let mut c = select("display", "Shown as", chosen.map_or(AS_ITS_TYPE, |c| c.0), options.collect());
+            c.help = "How the value reads. It never shows what concealment hides.".into();
+            all.push(c);
+        }
         if !formula && !matches!(storage, Storage::List | Storage::Reference) {
             all.push(toggle("repeated", "Several values", self.repeated));
         }
@@ -395,6 +454,10 @@ impl FieldDraft {
                 if let Some((_, sensitivity)) = CONCEALMENT.iter().find(|(name, _)| *name == value) {
                     self.sensitivity = *sensitivity;
                 }
+            }
+            "display" => {
+                let choices = displays(self.shaped().storage());
+                self.display = choices.iter().find(|(name, _)| *name == value).map(|(_, display)| *display);
             }
             "autofill" => {
                 self.autofill = match value {

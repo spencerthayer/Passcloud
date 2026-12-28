@@ -10,7 +10,7 @@ use std::{
     process::{Command, ExitStatus},
 };
 
-use passcloud_core::{Action, FieldValue, Item, Session, VaultStore, write_private};
+use passcloud_core::{Action, FieldDef, FieldValue, Item, Session, VaultStore, write_private};
 use serde_json::Value;
 use zeroize::Zeroizing;
 
@@ -23,7 +23,7 @@ use crate::{
     records::{self, plain, resolve, stored},
 };
 
-const SCHEME: &str = "passcloud://";
+pub const SCHEME: &str = "passcloud://";
 
 fn decode(text: &str) -> Outcome<String> {
     let mut bytes = Vec::with_capacity(text.len());
@@ -42,6 +42,15 @@ fn decode(text: &str) -> Outcome<String> {
     String::from_utf8(bytes).map_err(|_| format!("{text} is not text.").into())
 }
 
+/// The record, field and part that `record/field` names. A record with `/` in its title is written with `%2F`.
+pub fn reference<'a>(session: &'a Session, path: &str) -> Outcome<(&'a Item, FieldDef, Option<String>)> {
+    let (record, wanted) =
+        path.rsplit_once('/').ok_or_else(|| format!("{SCHEME}{path} names no field. Write {SCHEME}record/field."))?;
+    let item = resolve(session, &decode(record)?)?;
+    let (def, part) = records::field(session, item, &decode(wanted)?)?;
+    Ok((item, def, part))
+}
+
 /// What a reader of references needs: the open vault, to read and to move counters on.
 struct Vault<'a> {
     dir: &'a VaultStore,
@@ -50,13 +59,10 @@ struct Vault<'a> {
 }
 
 impl Vault<'_> {
-    /// The value `record/field` names. A record with `/` in its title is written with `%2F`.
+    /// The value `record/field` names.
     fn value(&mut self, path: &str) -> Outcome<Zeroizing<String>> {
-        let (record, wanted) = path
-            .rsplit_once('/')
-            .ok_or_else(|| format!("{SCHEME}{path} names no field. Write {SCHEME}record/field."))?;
-        let item = resolve(self.session, &decode(record)?)?.clone();
-        let (def, part) = records::field(self.session, &item, &decode(wanted)?)?;
+        let (item, def, part) = reference(self.session, path)?;
+        let item = item.clone();
         let taken = records::read(self.session, &item, &def, part.as_deref())?;
         used(self.folder, self.session, &item, Some(&def.id), Action::Inject);
         spend(self.dir, self.session, taken.used)?;

@@ -3,13 +3,16 @@
 //! The contract is [`Screen`] out and [`Did`](crate::Did) back. A painter draws what it is told and decides
 //! nothing:
 //!
-//! - `vault.rows` are the list, or a table when `vault.columns` is not empty (each row then has `cells`).
-//!   `vault.scope` heads it when it shows a folder, the archive, the trash or a saved view.
+//! - `vault.rows` are the list, or a table when `vault.columns` is not empty (each row then has `cells`), or
+//!   another layout when `vault.layout` says so: a row then also has its [`Card`], and a board takes
+//!   [`Did::Card`](crate::Did) back. `vault.scope` heads it when it shows a folder, the archive, the trash or
+//!   a saved view.
 //! - `vault.item` is the open record: the password block (`password`), the recipe (`settings`), its `fields`
 //!   ([`FieldView`]), the records that point at it (`referrers`) and what can be done with it (`actions`).
 //! - `vault.dialog` is the one dialog on top. `pick` is a searchable list; `sheet` is a column of
 //!   [`Control`]s with the live one marked, and `keys` says which keys act on it. The record editor, the
-//!   collection builder, a field definition, a view and a folder are all sheets.
+//!   collection builder, a field definition, a view, a folder and a share are all sheets. `show` is a value
+//!   looked at closely.
 //! - `vault.deriving` or `lock.deriving`: call [`App::derive`] once the screen is painted.
 //! - [`App::wants_file`] and [`App::wants_open`] ask the host for a file panel or to open an address.
 //!
@@ -22,10 +25,12 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
 use crate::{
-    Action, App, Choice, Dialog, FieldView, Flow, Focus, Linked, Scope, Setting, Side, Step,
+    Action, App, Card, Choice, Code, Dialog, FieldView, Flow, Focus, Layout, Linked, Scope, Setting, Side, Step,
     dialogs::{SETTINGS_NOTE, commands, history, setting_links, toggles},
     organize::folder_label,
+    pick::{Pick, Purpose},
     sheet::Control,
+    show::{Look, kind_of},
 };
 
 /// A text field on screen that the user can type in.
@@ -214,6 +219,8 @@ struct VaultScreen {
     scope: Option<ScopeScreen>,
     /// The headings of a table. None for a list.
     columns: Vec<String>,
+    /// What goes around the rows of a gallery, a board, a calendar and the other layouts.
+    layout: Option<Layout>,
     rows: Vec<RowScreen>,
     empty: &'static str,
     /// Set while the master password is being checked again.
@@ -246,6 +253,8 @@ struct RowScreen {
     selected: bool,
     /// One for each column of a table.
     cells: Vec<String>,
+    #[serde(flatten)]
+    card: Card,
 }
 
 #[derive(Serialize)]
@@ -256,6 +265,8 @@ struct ItemScreen {
     origin: String,
     /// The collection, folder and tags, for a saved record.
     about: String,
+    /// Its tags that have a color.
+    tags: Vec<TagScreen>,
     /// Whether there is a password block.
     password: bool,
     /// The password while it is shown.
@@ -269,6 +280,12 @@ struct ItemScreen {
     referrers: Vec<Linked>,
     /// What can be done with it.
     actions: Vec<Hint>,
+}
+
+#[derive(Serialize)]
+struct TagScreen {
+    name: String,
+    color: &'static str,
 }
 
 #[derive(Serialize)]
@@ -310,13 +327,64 @@ struct StatusScreen {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 enum DialogScreen {
-    Settings { note: &'static str, rows: Vec<SwitchRow>, pick: usize },
-    Commands { filter: String, rows: Vec<PickRow>, pick: usize },
-    History { rows: Vec<PickRow>, pick: usize, shown: bool },
-    Form { title: &'static str, note: &'static str, fields: Vec<FieldScreen>, at: usize, problem: Option<String> },
-    Confirm { title: &'static str, question: String, verb: &'static str, cancel: &'static str },
-    Pick { title: String, note: String, filter: String, rows: Vec<PickRow>, pick: usize, keys: Vec<LockKey> },
-    Sheet { title: String, note: &'static str, problem: Option<String>, controls: Vec<Control>, keys: Vec<LockKey> },
+    Settings {
+        note: &'static str,
+        rows: Vec<SwitchRow>,
+        pick: usize,
+    },
+    Commands {
+        filter: String,
+        rows: Vec<PickRow>,
+        pick: usize,
+    },
+    History {
+        rows: Vec<PickRow>,
+        pick: usize,
+        shown: bool,
+    },
+    Form {
+        title: &'static str,
+        note: &'static str,
+        fields: Vec<FieldScreen>,
+        at: usize,
+        problem: Option<String>,
+    },
+    Confirm {
+        title: &'static str,
+        question: String,
+        verb: &'static str,
+        cancel: &'static str,
+    },
+    Pick {
+        title: String,
+        note: String,
+        filter: String,
+        rows: Vec<PickRow>,
+        pick: usize,
+        keys: Vec<LockKey>,
+    },
+    Sheet {
+        title: String,
+        note: &'static str,
+        problem: Option<String>,
+        controls: Vec<Control>,
+        keys: Vec<LockKey>,
+    },
+    /// A value in large type, or as a QR code or barcode.
+    Show {
+        title: &'static str,
+        note: String,
+        characters: Vec<Character>,
+        code: Option<Code>,
+        keys: Vec<LockKey>,
+    },
+}
+
+#[derive(Serialize)]
+struct Character {
+    text: String,
+    /// What it is: `digit`, `upper case`, `symbol` and so on.
+    kind: &'static str,
 }
 
 #[derive(Serialize)]
@@ -336,6 +404,9 @@ struct PickRow {
     on: Option<bool>,
     /// What `ctrl+d` does to the line, for a button on it.
     tool: Option<&'static str>,
+    /// `add` or `del`, for a line of a comparison.
+    tone: &'static str,
+    color: Option<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -407,7 +478,9 @@ impl App {
         let kept = items.iter().filter(|item| item.schema == "login" && item.is_kept()).count();
         let made = items.iter().filter(|item| item.recipe().is_some()).count();
         let columns = self.columns();
-        let rows = self.rows().into_iter().map(|row| {
+        let all = self.rows();
+        let layout = self.layout_screen(&all);
+        let rows = all.into_iter().map(|row| {
             let (side, kind) = match row.side {
                 Side::Login(login) => (login, "login"),
                 Side::Kept => ("kept".into(), "kept"),
@@ -415,6 +488,7 @@ impl App {
                 Side::Of(name) => (name, "record"),
             };
             let selected = self.selected.as_ref() == Some(&row.choice);
+            let card = row.card;
             let cells = columns
                 .iter()
                 .map(|(column, _)| match &row.choice {
@@ -423,7 +497,16 @@ impl App {
                     Choice::New => String::new(),
                 })
                 .collect();
-            RowScreen { id: choice_id(&row.choice), group: row.group, title: row.title, side, kind, selected, cells }
+            RowScreen {
+                id: choice_id(&row.choice),
+                group: row.group,
+                title: row.title,
+                side,
+                kind,
+                selected,
+                cells,
+                card,
+            }
         });
         let rows: Vec<RowScreen> = rows.collect();
         Some(VaultScreen {
@@ -435,6 +518,7 @@ impl App {
             focus: self.focus,
             scope: self.scope_screen(keys),
             columns: columns.into_iter().map(|(_, label)| label).collect(),
+            layout,
             rows,
             empty: empty_list(self),
             deriving: self.is_deriving(),
@@ -519,6 +603,12 @@ impl App {
             }
             about.join(" · ")
         });
+        let colors = self.tag_colors();
+        let tags = item
+            .map(|item| {
+                item.tags.iter().filter_map(|t| Some(TagScreen { name: t.clone(), color: colors.get(t)? })).collect()
+            })
+            .unwrap_or_default();
         let favorite = item.is_some_and(|item| item.favorite);
         let pinned = item.is_some_and(|item| item.pinned);
         let archived = item.is_some_and(|item| item.archived);
@@ -532,6 +622,11 @@ impl App {
                 (Action::Move, "folder"),
                 (Action::Archive, if archived { "unarchive" } else { "archive" }),
                 (Action::History, "history"),
+                (Action::Magnify, "large"),
+                (Action::ShowQr, "QR"),
+                (Action::Share, "share"),
+                (Action::CardBack, "← column"),
+                (Action::CardNext, "column →"),
                 (Action::Delete, "trash"),
                 (Action::Untrash, "restore"),
                 (Action::Purge, "delete forever"),
@@ -541,6 +636,7 @@ impl App {
             title,
             origin,
             about: about.unwrap_or_default(),
+            tags,
             favorite,
             password: password.is_some(),
             value: match &password {
@@ -687,6 +783,21 @@ impl App {
                 verb: confirm.verb,
                 cancel: confirm.cancel,
             },
+            Dialog::Pick(list @ Pick { purpose: Purpose::Look(look, field), .. }) => {
+                let value = self.looked_at(*look, field.as_deref()).map(|(_, value)| value).unwrap_or_default();
+                DialogScreen::Show {
+                    title: look.title(),
+                    note: list.note(self),
+                    characters: match look {
+                        Look::Large => {
+                            value.chars().map(|c| Character { text: c.to_string(), kind: kind_of(c) }).collect()
+                        }
+                        _ => Vec::new(),
+                    },
+                    code: self.code_of(*look, &value),
+                    keys: key_hints(vec![("esc", "close")]),
+                }
+            }
             Dialog::Pick(list) => DialogScreen::Pick {
                 title: list.title(self),
                 note: list.note(self),
@@ -703,7 +814,15 @@ impl App {
                                 self.key_label(keys, action).into()
                             }
                         });
-                        PickRow { label: line.label, side, group: line.group, on: line.on, tool: line.tool }
+                        PickRow {
+                            label: line.label,
+                            side,
+                            group: line.group,
+                            on: line.on,
+                            tool: line.tool,
+                            tone: line.tone,
+                            color: line.color,
+                        }
                     })
                     .collect(),
                 pick: list.pick,

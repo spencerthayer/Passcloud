@@ -10,6 +10,7 @@ use crate::{
     App,
     builder::{FieldDraft, SchemaDraft},
     dialogs::{Confirm, Dialog},
+    fieldshare::ShareDraft,
     generator::GeneratorDraft,
     health::PolicyDraft,
     input::Input,
@@ -149,6 +150,7 @@ pub(crate) enum Body {
     Policy(Box<PolicyDraft>),
     Import(Box<ImportDraft>),
     Vault(VaultDraft),
+    Share(Box<ShareDraft>),
 }
 
 /// What a control asks for beyond the sheet itself.
@@ -206,6 +208,7 @@ impl Sheet {
             Body::Policy(_) => "Security policy".into(),
             Body::Import(draft) => draft.heading(),
             Body::Vault(_) => "New vault".into(),
+            Body::Share(_) => "Share fields".into(),
         }
     }
 
@@ -217,6 +220,7 @@ impl Sheet {
             Body::Policy(_) => "What counts as a problem. Kept in the vault, so every device agrees.",
             Body::Import(_) => "Nothing is saved until you choose to import.",
             Body::Vault(_) => "A vault of its own, with its own master password.",
+            Body::Share(_) => "",
             Body::Field(_) | Body::Folder(_) | Body::Generator(_) => "",
         }
     }
@@ -678,6 +682,8 @@ impl Sheet {
             all.extend([("ctrl+g", "another"), ("ctrl+s", "use"), ("esc", "cancel")]);
         } else if matches!(self.body, Body::Import(_)) {
             all.extend([("ctrl+s", "import"), ("esc", "cancel")]);
+        } else if matches!(self.body, Body::Share(_)) {
+            all.extend([("ctrl+s", "share"), ("esc", "cancel")]);
         } else {
             all.extend([("ctrl+s", "save"), ("esc", "cancel")]);
         }
@@ -724,6 +730,7 @@ impl Body {
             Self::Policy(draft) => draft.controls(),
             Self::Import(draft) => draft.controls(app),
             Self::Vault(draft) => draft.controls(),
+            Self::Share(draft) => draft.controls(app),
         }
     }
 
@@ -746,6 +753,7 @@ impl Body {
             Self::Policy(draft) => draft.set(key, value),
             Self::Import(draft) => draft.set(key, value),
             Self::Vault(draft) => draft.set(key, value),
+            Self::Share(draft) => draft.set(key, value),
         }
     }
 
@@ -788,6 +796,7 @@ impl Body {
                 Next::Stay
             }
             Self::Vault(_) => Next::Stay,
+            Self::Share(draft) => draft.press(app, key),
         }
     }
 
@@ -796,6 +805,7 @@ impl Body {
             Self::Record(draft) => draft.check(key),
             Self::Field(draft) => draft.check(key),
             Self::View(draft) => draft.check(key),
+            Self::Share(draft) => draft.check(key),
             _ => {}
         }
     }
@@ -807,6 +817,7 @@ impl Body {
             Self::Collection(draft) => draft.remove(key),
             Self::Folder(draft) => draft.remove(key),
             Self::Import(draft) => draft.remove(key),
+            Self::Share(draft) => draft.remove(key),
             _ => {}
         }
     }
@@ -839,6 +850,7 @@ impl Body {
             Self::Policy(draft) => draft.save(app),
             Self::Import(draft) => draft.save(app),
             Self::Vault(draft) => draft.save(app),
+            Self::Share(draft) => draft.save(app),
         }
     }
 }

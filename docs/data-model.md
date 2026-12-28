@@ -11,7 +11,7 @@ Everything in a vault is an item: one encrypted file, merged and synced on its o
 | record (default) | `schema`, `fields`, fields of its own (`custom`), title, tags, aliases, folder, favorite, pinned, archived |
 | `schema` | `definition`: a collection the user made |
 | `folder` | A title and a parent folder |
-| `view` | A saved query with layout, columns, sort and group |
+| `view` | A saved query with layout, columns, sort and group. `group` is `tag`, `folder`, `type`, `none` or `field/<id>` (a board's columns); `sort` with `-` before it is back to front |
 | `settings` | The user's choices |
 
 `trashed` keeps an item recoverable. Deleting removes its contents and history for good.

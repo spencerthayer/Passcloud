@@ -5,10 +5,15 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use passcloud_core::{Id, Item, Keys, Memory, ProfileFile, SecurityMode, Session, VaultStore};
+use passcloud_core::{
+    Display, FieldDef, FieldValue, Id, Item, ItemKind, Keys, Memory, ProfileFile, SecurityMode, Session, VaultStore,
+};
 use serde_json::{Value, json};
 
-use crate::{Action, App, Control, Dialog, Did, Flow, Focus, Folders, Key, Kind, Leave, Nowhere, Op, Scope, TextField};
+use crate::{
+    Action, App, Control, Dialog, Did, Flow, Focus, Folders, Key, Kind, Leave, Nowhere, Op, Scope, TextField,
+    layout::LAYOUTS, show::Look,
+};
 
 const NOW: u64 = 1_800_000_000_000;
 
@@ -1335,4 +1340,319 @@ fn a_custom_field_is_filled_into_the_form_field_it_names() {
     on_page(&mut ui, "https://bank.test/login");
     ui.press("enter");
     assert_eq!(filled(&mut ui)["custom:customerNo"], "99-1234");
+}
+
+// ── Layouts, closer looks and sharing ──────────────────────────────────────────────────
+
+impl Ui {
+    /// Saves a search as a view with a layout, and opens it.
+    fn view(&mut self, query: &str, layout: &str) -> &mut Self {
+        self.press("esc esc").typed(query).command("save search as a view");
+        self.fill("name", layout);
+        self.go("layout");
+        for _ in 0..LAYOUTS.iter().position(|(id, _)| *id == layout).unwrap() {
+            self.press("right");
+        }
+        assert_eq!(self.control("layout").value, layout);
+        self.press("ctrl+s");
+        assert!(self.app.dialog.is_none(), "{}", self.json()["vault"]["dialog"]);
+        self
+    }
+
+    fn put(&mut self, item: Item) -> Id {
+        let id = item.id.clone();
+        assert!(self.app.store(item));
+        self.app.search_changed();
+        id
+    }
+
+    fn rows(&self) -> Vec<Value> {
+        self.json()["vault"]["rows"].as_array().unwrap().clone()
+    }
+
+    /// One member of every row.
+    fn column(&self, key: &str) -> Vec<String> {
+        self.rows().iter().map(|row| row[key].as_str().unwrap_or_default().to_owned()).collect()
+    }
+
+    fn layout(&self) -> Value {
+        self.json()["vault"]["layout"].clone()
+    }
+}
+
+/// A record of a user's own with one field of a type.
+fn with_field(title: &str, kind: &str, display: Option<Display>, value: impl Into<Value>) -> Item {
+    let mut item = Item::record("custom", title);
+    let mut def = FieldDef::new("it", "It", kind);
+    def.display = display;
+    item.custom.push(def);
+    item.set_value("it", Some(FieldValue::stored(value)));
+    item
+}
+
+#[test]
+fn a_board_moves_cards_by_changing_their_field() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.make("server", &[("f/hostname", "a.example.com")]);
+    ui.make("server", &[("f/hostname", "b.example.com")]);
+    ui.make("secure note", &[("f/title", "no environment here")]);
+    ui.view("", "kanban");
+    let layout = ui.layout();
+    assert_eq!(layout["lanes"], json!(["Development", "Staging", "Production", "No environment"]));
+    assert_eq!(layout["note"], "1 record without the Environment field not shown.");
+    assert_eq!(ui.column("group"), ["No environment", "No environment"]);
+
+    // From the last column, left goes back one, by the keys of the list.
+    assert_eq!(ui.app.focus, Focus::List);
+    ui.press("left");
+    assert_eq!(ui.value("a.example.com", "environment"), json!("Production"));
+    assert_eq!(ui.status(), "Moved a.example.com to Production.");
+    assert_eq!(ui.column("title"), ["a.example.com", "b.example.com"]);
+
+    let id = ui.find("b.example.com").id.to_string();
+    ui.app.apply(Did::Card { id: id.clone(), lane: "Development".into() });
+    assert_eq!(ui.column("title"), ["b.example.com", "a.example.com"]);
+    ui.command("move card to the next column");
+    assert_eq!(ui.value("b.example.com", "environment"), json!("Staging"));
+    ui.app.apply(Did::Card { id: id.clone(), lane: "Anywhere".into() });
+    assert_eq!(ui.value("b.example.com", "environment"), json!("Staging"), "only a choice");
+    ui.app.apply(Did::Card { id, lane: "No environment".into() });
+    assert!(ui.value("b.example.com", "environment").is_null());
+}
+
+#[test]
+fn a_calendar_lists_each_date_and_the_keys_visit_each_record_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let mut key = Item::record("api-credential", "Deploy key");
+    key.set_value("expiration", Some(FieldValue::stored("2027-03-09")));
+    key.custom.push(FieldDef::new("renew", "Renewal", "renewal-date"));
+    key.set_value("renew", Some(FieldValue::stored("2027-01-20")));
+    ui.put(key);
+    let mut old = Item::record("password", "Old");
+    old.set_value("password", Some(FieldValue::stored("hunter2")));
+    old.set_value("rotation-date", Some(FieldValue::stored("2026-12-01")));
+    ui.put(old);
+    ui.make("server", &[("f/hostname", "undated.example.com")]);
+    ui.view("", "calendar");
+    assert_eq!(ui.column("title"), ["Old", "Deploy key", "Deploy key"]);
+    assert_eq!(ui.column("day"), ["2026-12-01", "2027-01-20", "2027-03-09"]);
+    assert_eq!(ui.column("group"), ["December 2026", "January 2027", "March 2027"]);
+    assert_eq!(ui.column("tone"), ["bad", "warn", ""]);
+    assert_eq!(ui.column("side")[2], "9 · Expiration");
+    assert_eq!(ui.layout()["note"], "1 record with no expiry, renewal or rotation date not shown.");
+    assert!(!ui.shows("hunter2"));
+    ui.press("down");
+    assert_eq!(ui.json()["vault"]["item"]["title"], "Deploy key");
+    ui.press("down");
+    assert_eq!(ui.json()["vault"]["item"]["title"], "Old", "round again, past the second date of one record");
+}
+
+#[test]
+fn a_tree_and_a_timeline_and_smart_folders() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let mut work = Item::of_kind(ItemKind::Folder, "Work");
+    work.title = "Work".into();
+    let work = ui.put(work);
+    let mut inner = Item::of_kind(ItemKind::Folder, "Servers");
+    inner.folder = Some(work.clone());
+    let inner = ui.put(inner);
+    ui.put(Item::of_kind(ItemKind::Folder, "Empty"));
+    let mut deep = Item::record("server", "deep");
+    deep.folder = Some(inner);
+    ui.put(deep.clone());
+    ui.put(Item::record("server", "loose"));
+    ui.view("", "tree");
+    assert_eq!(ui.column("group"), ["Work / Servers", "No folder"]);
+    assert_eq!(ui.rows()[0]["depth"], 2);
+    let folders = ui.layout()["folders"].clone();
+    let names: Vec<(&str, u64)> = folders
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["name"].as_str().unwrap(), f["depth"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(names, [("Empty", 0), ("Work", 0), ("Servers", 1)]);
+
+    let mut changed = ui.find("deep");
+    changed.set_value("os", Some(FieldValue::stored("Debian")));
+    // A day later, still at work, so that the vault does not lock.
+    ui.app.last_key_ms = NOW + 90_000_000;
+    ui.app.tick(NOW + 90_000_000, 2027);
+    ui.put(changed);
+    ui.view("", "timeline");
+    let what: Vec<(String, String)> = ui.column("title").into_iter().zip(ui.column("side")).collect();
+    let what: Vec<(&str, &str)> = what.iter().map(|(t, s)| (t.as_str(), s.split_once(" · ").unwrap().1)).collect();
+    assert_eq!(what, [("deep", "changed operating system"), ("deep", "created"), ("loose", "created")]);
+    assert!(ui.column("day")[0] > ui.column("day")[1]);
+
+    // Saved views are the smart folders, listed with the folders.
+    ui.press("esc esc").command("folders");
+    assert!(ui.shows("Smart folders"));
+    ui.pick("timeline");
+    assert_eq!(ui.layout()["kind"], "timeline");
+}
+
+#[test]
+fn a_graph_shows_links_and_a_map_only_coordinates() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.make("ssh key", &[("f/comment", "deploy")]);
+    ui.press("ctrl+n").pick("server").fill("f/hostname", "web.example.com");
+    ui.go("f/ssh-keys").press("enter").pick("deploy").press("esc ctrl+s");
+    ui.make("server", &[("f/hostname", "alone.example.com")]);
+    let cabin = with_field("Cabin", "coordinates", None, json!({"latitude": "45.5", "longitude": "-122.6"}));
+    ui.put(cabin);
+    ui.view("", "graph");
+    assert_eq!(ui.column("title"), ["deploy", "web.example.com"]);
+    let rows = ui.rows();
+    assert_eq!(rows[0]["group"], "deploy and 1 linked");
+    assert_eq!(rows[0]["lines"][0]["text"], "└◀─ web.example.com · SSH keys");
+    assert_eq!(rows[1]["lines"][0]["text"], "└─▶ SSH keys: deploy");
+    assert_eq!(rows[1]["lines"][0]["id"], rows[0]["id"]);
+    assert_eq!(ui.layout()["note"], "2 records with no links not shown.");
+
+    ui.view("", "map");
+    assert_eq!(ui.column("title"), ["Cabin"]);
+    assert_eq!(ui.column("side"), ["45.5, -122.6"]);
+    assert_eq!(ui.rows()[0]["lines"][0]["text"], "It: 45.5, -122.6");
+    assert!(ui.layout()["note"].as_str().unwrap().starts_with("Coordinates only: no map is drawn"));
+}
+
+#[test]
+fn a_gallery_shows_pictures_but_nothing_concealed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let png = b"\x89PNG\r\n\x1a\nnot really";
+    let file = {
+        let session = ui.app.session.as_mut().unwrap();
+        let mut content = &png[..];
+        ui.app.dir.add_attachment_from(session, &mut content, png.len() as u64, "cat.png", "image/png", NOW).unwrap()
+    };
+    let mut pet = with_field("Pet", "image", None, file.value());
+    pet.custom.push(FieldDef::new("chip", "Chip", "short-text"));
+    pet.set_value("chip", Some(FieldValue::stored("985-112")));
+    pet.custom.push(FieldDef::new("code", "Code", "password"));
+    pet.set_value("code", Some(FieldValue::stored("hunter2")));
+    pet.tags = vec!["home".into()];
+    ui.put(pet);
+    ui.view("", "gallery");
+    let row = ui.rows()[0].clone();
+    assert_eq!(row["image"], file.id.to_string());
+    assert_eq!(row["lines"], json!([{"text": "Chip: 985-112", "id": null}]));
+    assert!(!ui.shows("hunter2"));
+    assert!(ui.app.preview(&file.id.to_string()).unwrap().starts_with("data:image/png;base64,"));
+
+    ui.command("tag colors").pick("home").pick("green");
+    assert_eq!(ui.app.tag_colors()["home"], "green");
+    ui.press("esc");
+    assert_eq!(ui.rows()[0]["color"], "green");
+    assert_eq!(ui.json()["vault"]["item"]["tags"], json!([{"name": "home", "color": "green"}]));
+}
+
+#[test]
+fn strength_charts_and_changes_are_drawn_without_showing_secrets() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let mut item = with_field("Numbers", "integer", Some(Display::Sparkline), 1);
+    for (id, kind, display) in [("pw", "password", Display::Strength), ("plan", "long-text", Display::Diff)] {
+        let mut def = FieldDef::new(id, id, kind);
+        def.display = Some(display);
+        item.custom.push(def);
+    }
+    item.set_value("pw", Some(FieldValue::stored("hunter2")));
+    item.set_value("plan", Some(FieldValue::stored("one\ntwo")));
+    ui.put(item.clone());
+    let mut item = ui.find("Numbers");
+    item.set_value("it", Some(FieldValue::stored(9)));
+    item.set_value("plan", Some(FieldValue::stored("one\nthree")));
+    ui.app.tick(NOW + 1000, 2027);
+    ui.put(item);
+    let fields = ui.json()["vault"]["item"]["fields"].clone();
+    assert_eq!(fields[0]["chart"]["kind"], "sparkline");
+    assert_eq!(fields[0]["lines"], json!(["▁█ 1 → 9"]));
+    assert_eq!(fields[1]["lines"][0], "••••••••");
+    assert_eq!(fields[1]["meter"]["word"], "very weak");
+    assert_eq!(fields[2]["lines"], json!(["  one", "- two", "+ three"]));
+    assert!(!ui.shows("hunter2"));
+
+    // The versions compare in a list of their own, hidden values still hidden.
+    let mut item = ui.find("Numbers");
+    item.set_value("pw", Some(FieldValue::stored("correct horse")));
+    ui.app.tick(NOW + 2000, 2027);
+    ui.put(item);
+    ui.command("earlier versions").press("d");
+    assert!(ui.shows("Changes since") && ui.shows("••••••••") && !ui.shows("hunter2"));
+    ui.press("esc r d");
+    assert!(ui.shows("- hunter2") && ui.shows("+ correct horse"));
+}
+
+#[test]
+fn a_value_is_shown_large_or_as_a_code() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let mut wifi = Item::record("wireless-network", "Home");
+    wifi.set_value("ssid", Some(FieldValue::stored("Nest;5G")));
+    wifi.set_value("password", Some(FieldValue::stored("hunter2")));
+    ui.put(wifi);
+    ui.command("large type");
+    let dialog = ui.json()["vault"]["dialog"].clone();
+    assert_eq!(dialog["kind"], "show");
+    assert_eq!(dialog["characters"][0], json!({"text": "h", "kind": "lower case"}));
+    assert_eq!(dialog["characters"].as_array().unwrap().len(), 7);
+    ui.press("esc").command("qr code");
+    assert_eq!(ui.json()["vault"]["dialog"]["code"]["kind"], "qr");
+    let (name, value) = ui.app.looked_at(Look::Qr, Some("password")).unwrap();
+    assert_eq!((name.as_str(), value.as_str()), ("Join Nest;5G", "WIFI:T:WPA;S:Nest\\;5G;P:hunter2;;"));
+
+    // A restricted value asks for the master password first, as showing it does.
+    ui.press("esc").put(with_field("Seed", "mnemonic-recovery-phrase", None, "abandon ability"));
+    ui.search("Seed");
+    ui.command("large type");
+    assert!(ui.shows("Unlock again") && !ui.shows("abandon"));
+}
+
+#[test]
+fn chosen_fields_are_shared_and_taken_into_another_vault() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(&tmp.path().join("one"));
+    ui.keep("Router", "admin-login", "hunter2-hunter2");
+    ui.command("share fields");
+    assert!(ui.shows("Share fields"));
+    ui.press("ctrl+s");
+    assert!(ui.shows("Choose at least one field"));
+    ui.go("field/0/password").press("enter").go("expires").press("right ctrl+s");
+    // The path to write to, over the passphrase that is shown once.
+    let file = tmp.path().join("router.passcloud-share");
+    ui.press("ctrl+u").typed(file.to_str().unwrap()).press("enter");
+    let question = ui.json()["vault"]["dialog"]["question"].as_str().unwrap().to_owned();
+    let passphrase = question.lines().next().unwrap().to_owned();
+    assert_eq!(passphrase.split('-').count(), 6);
+    ui.press("enter");
+    assert_eq!(ui.copied(), passphrase);
+    ui.press("esc");
+    assert!(ui.app.dialog.is_none() && !ui.shows(&passphrase));
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(!text.contains("hunter2") && !text.contains("Router"));
+
+    let mut other = self::ui(&tmp.path().join("two"));
+    other.app.use_bytes(Action::Import, "router.passcloud-share", text.clone().into_bytes());
+    other.typed("wrong passphrase").press("enter");
+    assert!(other.shows("Wrong passphrase"));
+    other.press("ctrl+u").typed(&passphrase).press("enter");
+    assert!(other.shows("Router: Password") && !other.shows("admin-login"));
+    other.press("enter");
+    let item = other.find("Router");
+    assert_eq!(item.fields.len(), 1);
+    assert_eq!(other.value("Router", "password"), json!("hunter2-hunter2"));
+
+    // Seven days later it is refused.
+    other.app.tick(NOW + 8 * 86_400_000, 2027);
+    other.app.unlock(keys());
+    other.app.dialog = None;
+    other.app.use_bytes(Action::Import, "router.passcloud-share", text.into_bytes());
+    other.typed(&passphrase).press("enter");
+    assert!(other.shows("That share expired on"));
 }

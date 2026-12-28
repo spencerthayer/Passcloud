@@ -4,6 +4,9 @@
  *
  * Every app with a window or a page is this one. Each gives `start` its way to reach the Rust app.
  */
+import { type Child, dot, h, tool } from "./dom";
+import { type Chart, type Character, type Code, type Meter, characters as largeType, chart as drawChart, code as drawCode, meter as drawMeter } from "./draw";
+import { type Actions, type Layout, type Row, layout as drawLayout } from "./layouts";
 import shell from "./shell.html?raw";
 import "./style.css";
 
@@ -12,7 +15,7 @@ import "./style.css";
 type Focus = "prompt" | "list" | "recipe";
 type TextField = "master" | "prompt" | "login" | "filter" | { form: number };
 type Lines = [label: string, value: string][];
-interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null }
+interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null }
 interface KeyName { key: string; label: string }
 
 interface Lock {
@@ -30,7 +33,6 @@ interface Lock {
 	reveal: string | null;
 	keys: KeyName[];
 }
-interface Row { id: string; group: string; title: string; side: string; kind: string; selected: boolean; cells: string[] }
 interface Setting { id: string; label: string; value: string; on: boolean | null; live: boolean; copy: boolean }
 interface Linked { id: string; title: string; side: string }
 /** A field of the open record: crates/passcloud-app/src/present.rs. */
@@ -38,9 +40,10 @@ interface FileView { id: string; about: string; missing: boolean; image: boolean
 interface FieldView {
 	id: string; label: string; section: string; lines: string[]; tone: string; block: boolean; swatch: string | null;
 	href: string | null; links: Linked[]; copy: boolean; reveal: boolean | null; problem: string | null; live: boolean;
-	files: FileView[];
+	files: FileView[]; code: Code | null; chart: Chart | null; meter: Meter | null; large: boolean;
 }
 interface Item {
+	tags: { name: string; color: string }[];
 	title: string; favorite: boolean; origin: string; about: string; password: boolean; value: string | null; problem: string | null;
 	changes: { old: Lines; new: Lines; note: string } | null; settings: Setting[]; fields: FieldView[]; referrers: Linked[]; actions: Hint[];
 }
@@ -60,11 +63,12 @@ type Dialog =
 	| { kind: "settings"; note: string; rows: { label: string; on: boolean; value: string | null }[]; pick: number }
 	| { kind: "confirm"; title: string; question: string; verb: string; cancel: string }
 	| { kind: "pick"; title: string; note: string; filter: string; rows: PickRow[]; pick: number; keys: KeyName[] }
-	| { kind: "sheet"; title: string; note: string; problem: string | null; controls: Control[]; keys: KeyName[] };
+	| { kind: "sheet"; title: string; note: string; problem: string | null; controls: Control[]; keys: KeyName[] }
+	| { kind: "show"; title: string; note: string; characters: Character[]; code: Code | null; keys: KeyName[] };
 interface Scope { label: string; actions: Hint[] }
 interface Vault {
 	fingerprint: string; made: number; kept: number; other: number; prompt: string; focus: Focus; scope: Scope | null;
-	columns: string[]; rows: Row[]; empty: string; deriving: boolean;
+	columns: string[]; layout: Layout | null; rows: Row[]; empty: string; deriving: boolean;
 	item: Item | null; hints: Hint[]; status: { text: string; bad: boolean } | null; dialog: Dialog | null;
 	/** The first keys of shortcuts the user changed, and whether one of several keys is half typed. */
 	shortcuts: string[]; pending: boolean;
@@ -83,6 +87,7 @@ export type Did =
 	| { do: "control"; key: string; op: Op }
 	| { do: "field"; id: string; op: "focus" | "copy" | "reveal" | "follow" }
 	| { do: "open"; id: string }
+	| { do: "card"; id: string; lane: string }
 	| { do: "saveFile"; field: string; file: string };
 export type Op = "focus" | "press" | "remove" | "edit" | "reveal" | "generate" | "check"
 	| { text: string } | { set: string } | { step: boolean } | { move: boolean };
@@ -137,17 +142,6 @@ function show(screen: Screen) {
 // ── Building elements ───────────────────────────────────────────────────────────────────
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-type Child = Node | string | false | null | undefined;
-
-/** Text only ever goes in as text, never as HTML. */
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string | boolean | null>, ...children: Child[]) {
-	const el = document.createElement(tag);
-	for (const [name, value] of Object.entries(attributes)) {
-		if (value !== null && value !== false) el.setAttribute(name, value === true ? "" : value);
-	}
-	el.append(...children.filter((child) => child !== false && child != null));
-	return el;
-}
 
 const painted = new Map<string, string>();
 /** Rebuilds a part of the screen, but only when what it shows has changed. */
@@ -281,7 +275,10 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 	document.body.toggleAttribute("data-locked", !!lock);
 	document.body.toggleAttribute("data-palette", !!host.palette);
 	document.body.dataset.view = vault?.focus === "recipe" ? "item" : "list";
-	document.body.dataset.layout = vault?.columns.length ? "table" : "list";
+	const layout = vault?.layout?.kind ?? (vault?.columns.length ? "table" : "list");
+	document.body.dataset.layout = layout;
+	// Everything but a plain list takes the whole width, and a record takes its place once opened.
+	document.body.toggleAttribute("data-wide", layout !== "list");
 	part("version", version, () => [version]);
 	part("meta", vault && [place, vault.fingerprint, vault.made, vault.kept, vault.other], () => vault ? [
 		h("span", {}, place),
@@ -292,11 +289,11 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 		h("b", {}, vault.scope.label),
 		h("span", { class: "tools" }, ...vault.scope.actions.map(actionButton)),
 	] : []));
-	part("list", vault && [vault.rows, vault.empty, vault.columns], () => (vault ? list(vault) : []));
+	part("list", vault && [vault.rows, vault.empty, vault.columns, vault.layout], () => (vault ? list(vault) : []));
 	$("list").style.setProperty("--columns", String(vault?.columns.length ?? 0));
-	$("list").querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-	const selected = vault?.rows.find((row) => row.selected);
-	if (selected) $("list").setAttribute("aria-activedescendant", `row-${selected.id}`);
+	const selected = $("list").querySelector('[aria-selected="true"]');
+	selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	if (selected) $("list").setAttribute("aria-activedescendant", selected.id);
 	else $("list").removeAttribute("aria-activedescendant");
 	part("item", vault?.item, () => (vault?.item ? item(vault.item) : []));
 	$("item").querySelector("[data-live]")?.scrollIntoView({ block: "nearest" });
@@ -367,21 +364,32 @@ function dialogFocus(dialog: Dialog): HTMLElement | undefined {
 	return dialog.kind === "form" ? inputs.get(`form${dialog.at}`) : $("dialog");
 }
 
-function list({ rows, empty, columns }: Vault): Child[] {
+/** A click or tap on a record of the list. */
+function choose(row: Row) {
+	send({ do: "row", id: row.id });
+	// The palette is for running: a click does what enter does.
+	if (host.palette) return key("enter");
+	// Where only one pane is on screen, a tap opens the record.
+	if (document.body.hasAttribute("data-wide") || matchMedia("(max-width: 46rem)").matches) send({ do: "focus", focus: "recipe" });
+}
+
+const layoutActions: Actions = {
+	choose,
+	open: (id) => send({ do: "open", id }),
+	move: (id, lane) => send({ do: "card", id, lane }),
+	picture,
+};
+
+function list({ rows, empty, columns, layout }: Vault): Child[] {
+	if (layout) return drawLayout(rows, layout, empty, layoutActions);
 	if (!rows.length) return [h("p", { class: "none" }, empty)];
 	let group: string | undefined;
 	const all = rows.flatMap((row) => {
 		const cells = columns.length
-			? row.cells.map((cell) => h("span", {}, cell))
-			: [h("span", {}, row.title), h("span", { class: `side ${row.kind}` }, row.side)];
+			? row.cells.map((cell, at) => h("span", {}, at === 0 && dot(row.color), cell))
+			: [h("span", {}, dot(row.color), row.title), h("span", { class: `side ${row.kind}` }, row.side)];
 		const el = h("div", { class: columns.length ? "opt cells" : "opt", role: "option", id: `row-${row.id}`, "aria-selected": String(row.selected) }, ...cells);
-		el.addEventListener("click", () => {
-			send({ do: "row", id: row.id });
-			// The palette is for running: a click does what enter does.
-			if (host.palette) return key("enter");
-			// Where only one pane is on screen, a tap opens the record.
-			if (columns.length || matchMedia("(max-width: 46rem)").matches) send({ do: "focus", focus: "recipe" });
-		});
+		el.addEventListener("click", () => choose(row));
 		// What a search finds is ranked, and has no groups.
 		const head = row.group !== group && !!row.group && h("div", { class: "group", role: "presentation" }, row.group);
 		group = row.group;
@@ -397,7 +405,7 @@ const characters = (value: string) => [...value].map((c) => {
 	return kind ? h("span", { class: kind }, c) : c;
 });
 
-function item({ title, favorite, origin, about, password, value, problem, changes, settings, fields, referrers, actions }: Item): Child[] {
+function item({ title, favorite, origin, about, tags, password, value, problem, changes, settings, fields, referrers, actions }: Item): Child[] {
 	const lines = (sign: string, kind: string, all: Lines) =>
 		all.map(([label, now]) => h("p", { class: `change ${kind}` }, h("span", {}, sign), h("span", {}, label), h("span", {}, now)));
 	let section = "";
@@ -405,6 +413,7 @@ function item({ title, favorite, origin, about, password, value, problem, change
 		rail(favorite ? `${title} ★` : title),
 		h("p", { class: "dim" }, origin),
 		about && h("p", { class: "dim" }, about),
+		tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
 		password && h("p", { class: "block" }, ...(problem ? [h("span", { class: "dim" }, problem)]
 			: value !== null ? characters(value)
 			: [h("span", { role: "img", "aria-label": "Password, hidden" }, "•".repeat(16))])),
@@ -420,15 +429,6 @@ function item({ title, favorite, origin, about, password, value, problem, change
 		...referrers.map((linked) => h("div", { class: "f link" }, recordLink(linked), h("span", { class: "side dim" }, linked.side))),
 		actions.length > 0 && h("p", { class: "keys actions" }, ...actions.map(actionButton)),
 	];
-}
-
-function tool(label: string, run: () => void, name?: string) {
-	const button = h("button", { class: "tool", tabindex: "-1", "aria-label": name ?? null }, label);
-	button.addEventListener("click", (e) => {
-		e.stopPropagation();
-		run();
-	});
-	return button;
 }
 
 function recordLink({ id, title }: Linked) {
@@ -465,17 +465,20 @@ function file(field: string, { id, about, missing, image }: FileView) {
 		image && picture(id, about));
 }
 
-function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, copy, reveal, problem, live, files }: FieldView) {
+function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, copy, reveal, problem, live, files, code, chart, meter, large }: FieldView) {
 	const go = (op: "focus" | "copy" | "reveal" | "follow") => send({ do: "field", id, op });
-	const shown = files.length ? files.map((one) => file(id, one)) : links.length
+	// What is drawn stands in for its lines of block characters. A meter comes after the value's own.
+	const written = code || chart ? [] : meter ? lines.slice(0, -1) : lines;
+	const shown: Child[] = files.length ? files.map((one) => file(id, one)) : links.length
 		? links.map((linked) => h("div", {}, linked.id ? recordLink(linked) : linked.title, linked.side && h("span", { class: "dim" }, ` ${linked.side}`)))
-		: lines.map((line) => h("div", {}, ...(reveal ? characters(line) : [line || "\u00a0"])));
+		: written.map((line) => h("div", {}, ...(reveal ? characters(line) : [line || "\u00a0"])));
 	let open: Node | false = false;
 	if (href && host.opensLinks) open = tool("open", () => go("follow"), `Open ${label}`);
 	else if (href) open = h("a", { class: "tool", href, target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-label": `Open ${label}` }, "open");
 	const el = h("div", { class: "f field", "data-live": live, "data-field-id": id },
 		h("span", { class: "k" }, label),
-		h("div", { class: `v ${tone}${block ? " code" : ""}` }, swatch(color), ...shown,
+		h("div", { class: `v ${tone}${block ? " code" : ""}${large ? " big-type" : ""}` }, swatch(color), ...shown,
+			code && drawCode(code), chart && drawChart(chart), meter && drawMeter(meter),
 			problem && h("div", { class: "problem" }, problem)),
 		h("span", { class: "tools" },
 			reveal !== null && tool(reveal ? "hide" : "show", () => go("reveal"), `${reveal ? "Hide" : "Show"} ${label}`),
@@ -660,8 +663,8 @@ function lockScreen({ title, vault, hint, enter, back, note, bad, deriving, fiel
 function menu(rows: PickRow[], pick: number, none: string) {
 	let group = "";
 	return h("div", { class: "menu", role: "listbox" }, ...(rows.length ? rows.flatMap((row, at) => {
-		const el = h("div", { class: "opt", role: "option", id: `line-${at}`, "aria-selected": String(at === pick) },
-			h("span", {}, row.on !== null && h("i", { "aria-hidden": "true" }, row.on ? "● " : "○ "), row.label),
+		const el = h("div", { class: `opt ${row.tone}`, role: "option", id: `line-${at}`, "aria-selected": String(at === pick) },
+			h("span", {}, row.on !== null && h("i", { "aria-hidden": "true" }, row.on ? "● " : "○ "), dot(row.color), row.label),
 			h("span", { class: `side ${symbols(row.side)}` }, row.side),
 			// A finding of the dashboard can be dismissed without being opened.
 			row.tool !== null && tool(row.tool, () => { send({ do: "point", at }); key("ctrl+d"); }, `${row.tool} ${row.label}`));
@@ -690,7 +693,7 @@ function dialog(open: Dialog): Child[] {
 			return [
 				rail("Earlier versions"),
 				h("div", { class: "form" }, menu(open.rows, open.pick, "Nothing has changed.")),
-				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "copy password"], ["r", "r", open.shown ? "hide" : "show"], ["s", "s", "restore"], ["esc", "esc", "close"]),
+				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "copy password"], ["d", "d", "compare"], ["r", "r", open.shown ? "hide" : "show"], ["s", "s", "restore"], ["esc", "esc", "close"]),
 			];
 		case "pick":
 			return [
@@ -706,6 +709,13 @@ function dialog(open: Dialog): Child[] {
 				open.note && h("p", { class: "dim" }, open.note),
 				h("div", { class: "form sheet" }, ...open.controls.map(control)),
 				open.problem && h("p", { class: "problem", role: "alert" }, open.problem),
+				keysLine(...open.keys.map(shortcut)),
+			];
+		case "show":
+			return [
+				rail(open.title),
+				h("p", { class: "dim" }, open.note),
+				h("div", { class: "form shown" }, open.code ? drawCode(open.code) : largeType(open.characters)),
 				keysLine(...open.keys.map(shortcut)),
 			];
 		case "settings":
@@ -842,7 +852,11 @@ export async function start(to: Host) {
 	document.addEventListener("keydown", pressed);
 	// Buttons and rows act without taking the focus, which Rust decides.
 	const native = (e: Event) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-	document.addEventListener("mousedown", (e) => { if (!native(e)) e.preventDefault(); });
+	document.addEventListener("mousedown", (e) => {
+		// What can be dragged needs the pointer's default to start a drag.
+		const drags = e.target instanceof Element && e.target.closest('[draggable="true"]') && !e.target.closest("button");
+		if (!native(e) && !drags) e.preventDefault();
+	});
 	document.addEventListener("contextmenu", (e) => { if (!native(e)) e.preventDefault(); });
 	document.querySelector(".prompt")!.addEventListener("click", () => inputs.get("prompt")?.focus());
 	matchMedia("(max-width: 46rem)").addEventListener("change", () => send({ do: "look" }));

@@ -449,6 +449,34 @@ fn changed_ms(item: &Item, field: &str) -> u64 {
     since
 }
 
+/// The day a record's secrets are due to change, how often they must, and the one due first. `None` for a
+/// record with no rotation interval of its own or under the policy, or one that is retired.
+fn rotation<'a>(record: &Record<'a>, policy: &Policy) -> Option<(i64, u64, Option<&'a str>)> {
+    let item = record.item;
+    if matches!(record.text("status"), Some("Retired" | "Revoked")) {
+        return None;
+    }
+    let own = record.defs.iter().filter(|d| d.kind == "rotation-interval").find_map(|d| match item.value(&d.id)? {
+        FieldValue::Stored { value } => value.reveal().as_u64().map(|seconds| seconds / 86_400),
+        _ => None,
+    });
+    let every = own.or_else(|| policy.rotation_days.get(&item.schema).map(|d| u64::from(*d))).filter(|d| *d > 0)?;
+    let secrets = record.defs.iter().filter(|d| d.is_secret() && record.has_value(&d.id));
+    // The secret changed longest ago is the one that is due first.
+    let stated = record.date("rotation-date").or_else(|| record.date("created"));
+    let oldest = secrets.map(|d| (rotated_day(item, &d.id, stated), Some(d.id.as_str()))).min();
+    let (since, field) = oldest.unwrap_or((stated.unwrap_or((item.created.ms / DAY_MS) as i64), None));
+    Some((since.saturating_add(i64::try_from(every).unwrap_or(i64::MAX)), every, field))
+}
+
+impl Session {
+    /// The day a record's secrets are next due to change, in days since 1970.
+    pub fn rotation_due(&self, item: &Item, policy: &Policy) -> Option<i64> {
+        let defs = self.defs(item);
+        rotation(&Record::new(item, &defs), policy).map(|(due, ..)| due)
+    }
+}
+
 /// The day a secret was last changed. A date the user gives wins, unless the vault has seen a change since.
 fn rotated_day(item: &Item, field: &str, stated: Option<i64>) -> i64 {
     let since = changed_ms(item, field);
@@ -788,26 +816,8 @@ impl Check<'_> {
 
     fn rotation(&mut self, record: &Record) {
         let item = record.item;
-        if matches!(record.text("status"), Some("Retired" | "Revoked")) {
-            return;
-        }
-        let own =
-            record.defs.iter().filter(|d| d.kind == "rotation-interval").find_map(|d| match item.value(&d.id)? {
-                FieldValue::Stored { value } => value.reveal().as_u64().map(|seconds| seconds / 86_400),
-                _ => None,
-            });
-        let Some(every) = own.or_else(|| self.policy.rotation_days.get(&item.schema).map(|d| u64::from(*d))) else {
-            return;
-        };
-        if every == 0 {
-            return;
-        }
-        let secrets = record.defs.iter().filter(|d| d.is_secret() && record.has_value(&d.id));
-        // The secret changed longest ago is the one that is due first.
-        let stated = record.date("rotation-date").or_else(|| record.date("created"));
-        let oldest = secrets.map(|d| (rotated_day(item, &d.id, stated), Some(d.id.as_str()))).min();
-        let (since, field) = oldest.unwrap_or((stated.unwrap_or((item.created.ms / DAY_MS) as i64), None));
-        let late = (self.today - since).saturating_sub(i64::try_from(every).unwrap_or(i64::MAX));
+        let Some((due, every, field)) = rotation(record, self.policy) else { return };
+        let late = self.today - due;
         if late > 0 {
             let message = format!("Rotation is {late} days overdue; it is due every {every} days.");
             self.add(item, field, FindingKind::OverdueRotation, Severity::Medium, message);
@@ -1206,6 +1216,34 @@ fn pem_blocks(text: &str) -> impl Iterator<Item = (&str, Zeroizing<Vec<u8>>)> {
         STANDARD.decode_vec(base64.as_bytes(), &mut bytes).ok()?;
         Some((label, bytes))
     })
+}
+
+/// What a certificate says about itself, for showing it.
+pub struct CertificateSummary {
+    pub subject: String,
+    pub issuer: String,
+    /// Days since 1970.
+    pub from: i64,
+    pub until: i64,
+}
+
+/// The certificates in a PEM text, in order. Empty if there is none it can read.
+pub fn certificate_summaries(text: &str) -> Vec<CertificateSummary> {
+    pem_blocks(text)
+        .filter(|(kind, _)| *kind == "CERTIFICATE")
+        .filter_map(|(_, der)| Certificate::from_der(&der).ok())
+        .map(|parsed| {
+            let body = parsed.tbs_certificate();
+            let day = |time: &x509_cert::time::Time| (time.to_unix_duration().as_secs() / 86_400) as i64;
+            let validity = body.validity();
+            CertificateSummary {
+                subject: body.subject().to_string(),
+                issuer: body.issuer().to_string(),
+                from: day(&validity.not_before),
+                until: day(&validity.not_after),
+            }
+        })
+        .collect()
 }
 
 fn ssh_string<'a>(input: &mut &'a [u8]) -> Option<&'a [u8]> {

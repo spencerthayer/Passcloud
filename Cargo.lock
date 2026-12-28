@@ -4163,6 +4163,7 @@ dependencies = [
  "keyring-core",
  "passcloud-core",
  "psl",
+ "qrcodegen",
  "serde",
  "serde_json",
  "sha3",
@@ -4178,7 +4179,9 @@ name = "passcloud-cli"
 version = "4.0.0-alpha.1"
 dependencies = [
  "assert_cmd",
+ "base64 0.23.1",
  "clap",
+ "directories",
  "insta",
  "jiff 0.2.46",
  "passcloud-app",
@@ -4187,6 +4190,7 @@ dependencies = [
  "rexpect",
  "rpassword",
  "rsa",
+ "serde",
  "serde_json",
  "ssh-agent-lib",
  "ssh-key",
@@ -4847,6 +4851,12 @@ dependencies = [
  "ar_archive_writer",
  "cc",
 ]
+
+[[package]]
+name = "qrcodegen"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
 
 [[package]]
 name = "quick-error"

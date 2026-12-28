@@ -49,6 +49,11 @@ pub enum Did {
     Open {
         id: String,
     },
+    /// Moved a card of a board to a column.
+    Card {
+        id: String,
+        lane: String,
+    },
     /// Saves a copy of one file of a field of the open record.
     SaveFile {
         field: String,
@@ -120,6 +125,11 @@ impl App {
                     FieldOp::Copy => self.copy_field(&id),
                     FieldOp::Reveal => self.reveal_field(&id),
                     FieldOp::Follow => self.follow(&id),
+                }
+            }
+            Did::Card { id, lane } => {
+                if self.dialog.is_none() {
+                    self.move_card(&id, &lane);
                 }
             }
             Did::Open { id } => {
