@@ -265,7 +265,10 @@ impl Field {
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum FieldValue {
     /// Kept as given. A secret kept this way cannot be made again, so it needs a backup.
-    Stored { value: Data },
+    Stored {
+        #[serde(alias = "text")]
+        value: Data,
+    },
     /// Made from the master password, never kept.
     Derived { recipe: Recipe },
     /// Records of this vault, or one of their fields. Nothing reaches into another vault.
@@ -362,6 +365,16 @@ impl Item {
             settings: None,
             extra: Map::new(),
         }
+    }
+
+    /// Reads an item written before records had schemas, by builds of 27 December 2026.
+    pub(crate) fn upgrade(mut self) -> Self {
+        match self.extra.remove("template").as_ref().and_then(Value::as_str) {
+            Some("settings") => self.kind = ItemKind::Settings,
+            Some("login") => self.schema = "login".into(),
+            _ => {}
+        }
+        self
     }
 
     /// An empty record of a schema.
@@ -567,5 +580,19 @@ mod tests {
         for bad in ["", "../../etc/passwd", "AAAAAAAAAAAAAAAAAAAAAAAAAA", "a/aaaaaaaaaaaaaaaaaaaaaaaa"] {
             assert!(bad.parse::<Id>().is_err());
         }
+    }
+
+    /// The first builds wrote a `template` and kept text under `text`. Vaults made with them still open.
+    #[test]
+    fn an_item_from_before_schemas_still_reads() {
+        let old = r#"{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaa","template":"login","title":"x.com","site":"x.com","fields":[
+            {"id":"username","label":"Login","kind":"username","value":{"mode":"stored","text":"me","secret":false}},
+            {"id":"password","label":"Password","kind":"password","value":{"mode":"stored","text":"pw","secret":true}}],
+            "created":"1:0:0","updated":"1:0:0"}"#;
+        let item = serde_json::from_str::<Item>(old).unwrap().upgrade();
+        assert_eq!((item.kind, item.schema.as_str(), item.login()), (ItemKind::Record, "login", "me"));
+        assert_eq!(item.password().unwrap().resolve(&root(), 2026).unwrap().as_str(), "pw");
+        let settings = old.replace("\"login\",\"title\"", "\"settings\",\"title\"");
+        assert_eq!(serde_json::from_str::<Item>(&settings).unwrap().upgrade().kind, ItemKind::Settings);
     }
 }

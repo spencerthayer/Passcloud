@@ -228,7 +228,7 @@ impl DataKey {
         let (length, rest) = plain.split_first_chunk().ok_or_else(damaged)?;
         let json = rest.get(..u32::from_be_bytes(*length) as usize).ok_or_else(damaged)?;
         let item: Item = serde_json::from_slice(json).map_err(|_| damaged())?;
-        if item.id == *id { Ok(item) } else { Err(damaged()) }
+        if item.id == *id { Ok(item.upgrade()) } else { Err(damaged()) }
     }
 
     /// A key for one write of one attachment chunk.
