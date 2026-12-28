@@ -1,8 +1,15 @@
 //! `passcloud`: passwords made from one master password.
 
+mod actions;
+#[cfg(unix)]
+mod agent;
 mod args;
 mod commands;
 mod master;
+mod organize;
+mod records;
+mod refs;
+mod transfer;
 mod tui;
 
 use std::process::ExitCode;

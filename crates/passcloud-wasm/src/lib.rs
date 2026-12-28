@@ -43,8 +43,13 @@ pub fn generate_from_root(root: &[u8], recipe: &str, year: f64) -> Result<String
 #[wasm_bindgen]
 pub struct Passcloud {
     app: App,
-    copied: Arc<Mutex<Option<Zeroizing<String>>>>,
+    copied: Arc<Mutex<Option<Copied>>>,
+    /// The seconds after which what was last taken off `copied` is cleared.
+    seconds: u32,
 }
+
+/// A secret waiting for the page to put it on the clipboard, and for how long.
+type Copied = (Zeroizing<String>, u64);
 
 #[wasm_bindgen]
 impl Passcloud {
@@ -54,11 +59,13 @@ impl Passcloud {
     pub fn new(touch: bool, can_fill: bool, page: Option<String>) -> Passcloud {
         let copied = Arc::new(Mutex::new(None));
         let to = copied.clone();
-        let copy = move |secret: &str| {
-            *to.lock().unwrap_or_else(PoisonError::into_inner) = Some(Zeroizing::new(secret.to_owned()));
+        let copy = move |secret: &str, seconds| {
+            *to.lock().unwrap_or_else(PoisonError::into_inner) = Some((Zeroizing::new(secret.to_owned()), seconds));
             Ok(())
         };
-        let mut app = App::new(VaultStore::new(storage::Vault), Box::new(copy), Box::new(storage::Secrets));
+        let first = VaultStore::new(storage::Vault::named("default"));
+        let mut app = App::new(first, Box::new(copy), Box::new(storage::Secrets));
+        app.set_device(Box::new(storage::Browser));
         app.touch = touch;
         app.file_panels = true;
         app.no_quit = true;
@@ -67,7 +74,7 @@ impl Passcloud {
         app.can_fill = can_fill;
         app.start_search = page.map(|address| site_name(&address, true));
         app.place = "this browser".into();
-        Passcloud { app, copied }
+        Passcloud { app, copied, seconds: 0 }
     }
 
     /// Says whether anything on screen changed.
@@ -100,8 +107,21 @@ impl Passcloud {
     /// A secret to put on the clipboard.
     #[wasm_bindgen(js_name = takeCopy)]
     pub fn take_copy(&mut self) -> Option<String> {
-        let secret = self.copied.lock().unwrap_or_else(PoisonError::into_inner).take();
-        secret.map(|secret| secret.to_string())
+        let (secret, seconds) = self.copied.lock().unwrap_or_else(PoisonError::into_inner).take()?;
+        self.seconds = seconds as u32;
+        Some(secret.to_string())
+    }
+
+    /// After how many seconds the secret last taken is cleared.
+    #[wasm_bindgen(js_name = copySeconds)]
+    pub fn copy_seconds(&self) -> u32 {
+        self.seconds
+    }
+
+    /// An address to open.
+    #[wasm_bindgen(js_name = takeOpen)]
+    pub fn take_open(&mut self) -> Option<String> {
+        self.app.wants_open.take()
     }
 
     /// A password to fill into the page in front.
@@ -110,26 +130,44 @@ impl Passcloud {
         self.app.wants_fill.take().map(|secret| secret.to_string())
     }
 
-    /// The action that needs a file: `restore` or `import` to open one, `export` or `exportProfile` to
-    /// download one.
+    /// The action that needs a file: `restore`, `import`, `importKeyfile` or `importSchema` to open one, any
+    /// other to download one.
     #[wasm_bindgen(js_name = takeFile)]
     pub fn take_file(&mut self) -> Option<String> {
         let action = self.app.wants_file.take()?;
         serde_json::to_value(action).ok()?.as_str().map(str::to_owned)
     }
 
-    /// Restores or imports the text of the file the user picked.
+    /// Restores from, or takes the collection definition in, the text of the file the user picked.
     #[wasm_bindgen(js_name = useText)]
     pub fn use_text(&mut self, name: &str, text: String) -> Result<(), JsError> {
         self.app.use_text(action(name)?, text);
         Ok(())
     }
 
-    /// The content of a file to download, unless there is a problem, which the screen then says.
-    #[wasm_bindgen(js_name = exportText)]
-    pub fn export_text(&mut self, name: &str) -> Result<Option<String>, JsError> {
-        let action = action(name)?;
-        Ok(self.app.export_text(action).map_err(|problem| self.app.complain(problem)).ok())
+    /// Takes in the bytes of a file to import, or its key file.
+    #[wasm_bindgen(js_name = useBytes)]
+    pub fn use_bytes(&mut self, name: &str, file: &str, bytes: Vec<u8>) -> Result<(), JsError> {
+        self.app.use_bytes(action(name)?, file, bytes);
+        Ok(())
+    }
+
+    /// The content of the file to download, unless there is a problem, which the screen then says.
+    #[wasm_bindgen(js_name = exportFile)]
+    pub fn export_file(&mut self) -> Option<Vec<u8>> {
+        match self.app.export_file() {
+            Ok(bytes) => Some(bytes.to_vec()),
+            Err(problem) => {
+                self.app.complain(problem);
+                None
+            }
+        }
+    }
+
+    /// The name to give the file of [`Passcloud::export_file`].
+    #[wasm_bindgen(js_name = exportName)]
+    pub fn export_name(&self) -> String {
+        self.app.export_name()
     }
 
     /// The download has started.

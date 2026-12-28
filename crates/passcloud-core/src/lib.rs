@@ -6,14 +6,18 @@
 //! Nothing here reads the clock or the network. Callers pass the time and the year.
 
 mod archive;
+mod attachments;
 mod date;
 mod encode;
 mod error;
+pub mod export;
 mod field_types;
 mod files;
 mod formula;
 mod generate;
+mod health;
 mod hlc;
+pub mod import;
 mod item;
 mod keys;
 mod kmac;
@@ -24,21 +28,25 @@ mod profile;
 mod random;
 mod schema;
 mod seal;
+mod search;
 mod session;
 mod settings;
 mod site;
 mod store;
 mod stream;
 mod templates;
+mod usage;
 mod validate;
 mod words;
 
 pub use archive::{Backup, Credentials, ImportReport, Source};
+pub use attachments::{Attached, Attachment, MAX_ATTACHMENT, MAX_ATTACHMENT_TOTAL, MAX_ATTACHMENTS, SWEEP_GRACE_MS};
 pub use error::{Error, Result};
 pub use field_types::{FieldType, Format, field_type, field_types};
 pub use files::{Files, Folder, Stamp, read_backup, write_private};
 pub use formula::{Context, FormulaError, evaluate, references};
 pub use generate::{GenerateError, PassType, SiteConfig, generate};
+pub use health::{Exception, Finding, FindingKind, Policy, Report, Severity, password_bits};
 pub use hlc::Hlc;
 pub use item::{Data, Field, FieldValue, Id, Item, ItemKind, Link, Recipe, Revision, Secret, SiteRecipe, View};
 pub use keys::{Keys, RootKey};
@@ -50,9 +58,11 @@ pub use schema::{
     Check, Condition, Display, FieldDef, Interface, Options, Relation, Rule, Schema, Section, Sensitivity, Storage,
 };
 pub use seal::Header;
+pub use search::{Compare, Filter, Hit, Query, RecordAction, SearchContext, State, Surface};
 pub use session::{Session, VaultFile, Version};
 pub use settings::Settings;
 pub use site::{is_site_like, login_name, normalize_login, normalize_site, site_name};
 pub use store::VaultStore;
 pub use templates::{builtin, builtins, export_schema, parse_schema};
+pub use usage::{Action, HALF_LIFE_MS, UsageLog, Used};
 pub use validate::{Problem, check_value, holds, validate};

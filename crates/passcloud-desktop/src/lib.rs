@@ -19,9 +19,10 @@ use std::{
 };
 
 #[cfg(desktop)]
-use passcloud_app::{Action, Key};
-use passcloud_app::{App, Did, Screen, now_ms, system_keeper, this_year, vault_at};
+use passcloud_app::Action;
+use passcloud_app::{App, Did, Folders, Screen, now_ms, system_keeper, this_year, vault_at};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri_plugin_opener::OpenerExt;
 
 #[cfg(desktop)]
 use desktop as system;
@@ -33,14 +34,17 @@ const CHANGED: &str = "changed";
 
 struct Shared(Mutex<App>);
 
-fn run(folder: Option<PathBuf>, copy: fn(&str) -> Result<(), String>) -> Result<(), Box<dyn Error>> {
-    let mut app = App::new(vault_at(&folder.ok_or("No vault folder.")?), Box::new(copy), system_keeper());
+fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Result<(), Box<dyn Error>> {
+    let folder = folder.ok_or("No vault folder.")?;
+    let mut app = App::new(vault_at(&folder), Box::new(copy), system_keeper());
+    app.set_device(Box::new(Folders::new(folder)));
     app.file_panels = true;
     app.touch = cfg!(mobile);
     app.tick(now_ms(), this_year());
 
     system::configure(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(Shared(Mutex::new(app)))
         .invoke_handler(tauri::generate_handler![handle, derive])
         .setup(|tauri| {
@@ -86,17 +90,25 @@ fn derive(app: AppHandle) -> Screen {
     settle(&app)
 }
 
-/// Does what the app asked for: quit, show a file panel, or gray out menu items.
+/// Does what the app asked for: quit, open a link, show a file panel, or gray out menu items.
 fn settle(handle: &AppHandle) -> Screen {
-    let (screen, quit, wants_file, can) = {
+    let (screen, quit, wants_file, wants_open, can) = {
         let mut app = locked(handle);
-        (app.screen(system::shortcut), app.quit, app.wants_file.take(), system::available(&app))
+        let wants = (app.wants_file.take(), app.wants_open.take());
+        (app.screen(system::shortcut), app.quit, wants.0, wants.1, system::available(&app))
     };
     // These wait for the main thread, which may itself be waiting for the app, so it has to be free by now.
     if quit {
         handle.exit(0);
     }
     system::enable(handle, &can);
+    // The app gives only web, mail and telephone addresses.
+    if let Some(address) = wants_open
+        && let Err(e) = handle.opener().open_url(address, None::<&str>)
+    {
+        locked(handle).complain(format!("Could not open it: {e}"));
+        let _ = handle.emit(CHANGED, ());
+    }
     if let Some(action) = wants_file {
         system::ask_for_file(handle, action);
     }
@@ -106,17 +118,7 @@ fn settle(handle: &AppHandle) -> Screen {
 /// Runs an action that did not come from the window.
 #[cfg(desktop)]
 fn act(handle: &AppHandle, action: Action) {
-    {
-        let mut app = locked(handle);
-        if action == Action::Quit {
-            // Asks about unsaved changes, and choosing it again means it.
-            app.key(Key::Ctrl('c'));
-        } else {
-            app.active();
-            app.dialog = None;
-            app.act(action);
-        }
-    }
+    locked(handle).run(action);
     settle(handle);
     let _ = handle.emit(CHANGED, ());
 }

@@ -74,6 +74,20 @@ impl Secrets<'_> {
         Ok(Some(RecoverySecret::parse(&text)?))
     }
 
+    /// A secret value of a record: the next line of standard input, or typed unseen.
+    pub fn value(&self, label: &str) -> Outcome<Zeroizing<String>> {
+        let value = if self.stdin { line()? } else { hidden(&format!("{label}: "))? };
+        if value.is_empty() {
+            return Err(format!("No value was given for {label}.").into());
+        }
+        Ok(value)
+    }
+
+    /// Typed unseen; nothing typed means leave it as it is.
+    pub fn value_or_keep(&self, label: &str) -> Outcome<Zeroizing<String>> {
+        hidden(&format!("{label}: "))
+    }
+
     /// A new recovery secret, saved by the user before anything depends on it: written to the given file,
     /// or shown and typed back.
     pub fn new_recovery(&self) -> Outcome<RecoverySecret> {

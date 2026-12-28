@@ -298,6 +298,7 @@ A folder:
 ```
 vault.json
 items/<item ID>.pc
+attachments/<content ID>.<n>.pc
 .lock                 an advisory lock between programs, empty
 ```
 
@@ -368,6 +369,36 @@ The Mac, iPhone and terminal apps keep a second copy of the encrypted files outs
 
 A mirror of a different `vaultId` is discarded. See the threat model for what this does not cover.
 
+### 7.6 Attachments
+
+A file attached to a record is kept apart from it. The record holds, encrypted with the rest of it, the value
+
+```json
+{ "id": "<content ID>", "series": "<ID>", "name": "scan.pdf", "type": "application/pdf",
+  "size": 12345, "sha3": "<base64, SHA3-256 of the content>", "added": 1766500000000 }
+```
+
+`id` names one content, which never changes once written. `series` is the same for every revision of one attachment; earlier revisions are in the record's history.
+
+The content is cut into `total = max(1, ceil(size / 1048576))` chunks of 1,048,576 bytes, the last one shorter. Chunk `n`, counted from 0, is `attachments/<id>.<n>.pc`:
+
+```json
+{ "v": 4, "added": 1766500000000, "salt": "<base64, 32 bytes>", "iv": "<base64, 12 bytes>", "ct": "<base64>" }
+```
+
+```
+ck    = KMAC256(data key, fields("passcloud.chunk-key", utf8(vaultId), utf8(id), salt), 256, "passcloud.kmac.v1.record")
+aad   = fields("passcloud.chunk", u32(4), utf8(vaultId), utf8(id), u32(n), u32(total), u64(added))
+ct    = AES-256-GCM(ck, iv, plain, aad)
+plain = the chunk's content || zero bytes up to a multiple of 512, at least 512
+```
+
+As with items, every write has a new `salt` and `iv`, so one AES key encrypts one message. A chunk of another vault or content, at another place, or among another number of chunks does not open. A reader also requires each chunk to have the length `size` gives it, and the whole to have the digest `sha3`; `size`, `sha3` and `total` come from the record, which is authenticated as an item.
+
+Someone who reads the folder learns the number of attachments, each one's size rounded up to 512 bytes, and when it was added.
+
+Limits: 32 MiB for one attachment; 256 MiB and 10,000 contents for all that records and their history refer to. Content no record refers to is removed when the record holding it is deleted, or by a sweep once it is 7 days old (`added`), and never while an item file does not open. A mirror (§7.5) holds the chunks too.
+
 ## 8. Archives, restore, import
 
 ### 8.1 Archive
@@ -375,8 +406,11 @@ A mirror of a different `vaultId` is discarded. See the threat model for what th
 A `.passcloud` file:
 
 ```json
-{ "format": "passcloud-archive", "version": 4, "header": { … vault.json … }, "items": { "<id>": { … item file … } } }
+{ "format": "passcloud-archive", "version": 4, "header": { … vault.json … }, "items": { "<id>": { … item file … } },
+  "attachments": { "<content ID>": [ { … chunk 0 … }, { … chunk 1 … } ] } }
 ```
+
+`attachments` is left out when there are none. It holds the chunk files of every content the included items refer to; one that is missing or damaged in the vault being exported is left out. An archive is at most 512 MiB. Restore and import check every chunk they take before writing anything, and import seals chunks again under the open vault's data key and `vaultId`.
 
 Deleted items are not included. It can be opened with the master password (and recovery secret), so it is also a target for offline guessing.
 

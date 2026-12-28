@@ -155,6 +155,18 @@ pub(crate) struct ItemFile {
     sealed: SealedFields,
 }
 
+/// `attachments/<id>.<index>.pc`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChunkFile {
+    v: u32,
+    /// When the content was added. Authenticated.
+    pub added: u64,
+    salt: String,
+    iv: String,
+    ct: String,
+}
+
 /// `serde` cannot flatten into a type that refuses unknown fields.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct SealedFields {
@@ -218,6 +230,65 @@ impl DataKey {
         let item: Item = serde_json::from_slice(json).map_err(|_| damaged())?;
         if item.id == *id { Ok(item) } else { Err(damaged()) }
     }
+
+    /// A key for one write of one attachment chunk.
+    fn chunk_key(&self, id: &Id, salt: &[u8]) -> Zeroizing<[u8; 32]> {
+        let input = Fields::new("passcloud.chunk-key").str(self.vault_id.as_str()).str(id.as_str()).bytes(salt);
+        kmac256(&*self.key, &input.finish(), RECORD_KEY)
+    }
+
+    /// Ties a chunk to its vault, content, place and number of places, so chunks cannot be moved, swapped,
+    /// left out or added.
+    fn chunk_context(&self, id: &Id, index: u32, total: u32, added: u64) -> Vec<u8> {
+        let fields = Fields::new("passcloud.chunk").u32(VERSION).str(self.vault_id.as_str()).str(id.as_str());
+        fields.u32(index).u32(total).u64(added).finish()
+    }
+
+    /// Bytes a chunk of `length` bytes of content holds: rounded up like items.
+    pub fn padded(length: usize) -> usize {
+        length.max(1).next_multiple_of(PAD)
+    }
+
+    pub fn seal_chunk(&self, id: &Id, index: u32, total: u32, added: u64, content: &[u8]) -> ChunkFile {
+        let mut plain = Zeroizing::new(Vec::with_capacity(Self::padded(content.len())));
+        plain.extend_from_slice(content);
+        plain.resize(Self::padded(content.len()), 0);
+        let mut salt = [0; 32];
+        getrandom::fill(&mut salt).expect("the system has random numbers");
+        let context = self.chunk_context(id, index, total, added);
+        let Sealed { iv, ct } = seal(&self.chunk_key(id, &salt), &plain, &context);
+        ChunkFile { v: VERSION, added, salt: BASE64_STANDARD.encode(salt), iv, ct }
+    }
+
+    /// The padded content, or `None` if the file is not that chunk of that content of this vault.
+    pub fn open_chunk(&self, id: &Id, index: u32, total: u32, file: &ChunkFile) -> Option<Zeroizing<Vec<u8>>> {
+        let salt = BASE64_STANDARD.decode(&file.salt).ok().filter(|s| file.v == VERSION && s.len() == 32)?;
+        let sealed = Sealed { iv: file.iv.clone(), ct: file.ct.clone() };
+        open(&self.chunk_key(id, &salt), &sealed, &self.chunk_context(id, index, total, file.added))
+    }
+
+    fn local_context(&self, name: &str) -> Fields {
+        Fields::new("passcloud.local").u32(VERSION).str(self.vault_id.as_str()).str(name)
+    }
+
+    /// Encrypts something this device keeps about the vault and never syncs, such as usage history.
+    pub fn seal_local(&self, name: &str, plain: &[u8]) -> String {
+        let mut salt = [0; 32];
+        getrandom::fill(&mut salt).expect("the system has random numbers");
+        let key = kmac256(&*self.key, &self.local_context(name).bytes(&salt).finish(), RECORD_KEY);
+        let Sealed { iv, ct } = seal(&key, plain, &self.local_context(name).finish());
+        let file = ItemFile { v: VERSION, salt: BASE64_STANDARD.encode(salt), sealed: SealedFields { iv, ct } };
+        serde_json::to_string(&file).expect("valid JSON")
+    }
+
+    /// `None` if it was not sealed by this vault under this name.
+    pub fn open_local(&self, name: &str, text: &str) -> Option<Zeroizing<Vec<u8>>> {
+        let file: ItemFile = serde_json::from_str(text).ok()?;
+        let salt = BASE64_STANDARD.decode(&file.salt).ok().filter(|s| file.v == VERSION && s.len() == 32)?;
+        let key = kmac256(&*self.key, &self.local_context(name).bytes(&salt).finish(), RECORD_KEY);
+        let sealed = Sealed { iv: file.sealed.iv, ct: file.sealed.ct };
+        open(&key, &sealed, &self.local_context(name).finish())
+    }
 }
 
 #[cfg(test)]
@@ -227,6 +298,17 @@ mod tests {
 
     fn data_key(byte: u8, vault: u8) -> DataKey {
         DataKey { key: Zeroizing::new([byte; 32]), vault_id: Id::from_bytes([vault; 16]) }
+    }
+
+    #[test]
+    fn local_data_opens_only_for_its_vault_and_name() {
+        let key = data_key(1, 2);
+        let sealed = key.seal_local("usage", b"history");
+        assert!(!sealed.contains("history"));
+        assert_eq!(key.open_local("usage", &sealed).unwrap().as_slice(), b"history");
+        assert!(key.open_local("other", &sealed).is_none());
+        assert!(data_key(1, 3).open_local("usage", &sealed).is_none());
+        assert!(data_key(9, 2).open_local("usage", &sealed).is_none());
     }
 
     fn header(kek: u8) -> Header {

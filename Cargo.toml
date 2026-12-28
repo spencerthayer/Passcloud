@@ -22,12 +22,17 @@ assert_cmd = "2.2"
 base64 = "0.23"
 clap = { version = "4.6", features = ["derive"] }
 cshake = { version = "0.2", features = ["zeroize"] }
+csv = "1.4"
 directories = "6"
+flate2 = "1"
 getrandom = "0.4"
 hmac = { version = "0.13", features = ["zeroize"] }
 insta = "1.49"
 jiff = "0.2"
+keepass = { version = "0.18", features = ["save_kdbx4"] }
+p12-keystore = "0.4"
 proptest = "1.12"
+quick-xml = "0.42"
 ratatui = "0.30"
 regex-lite = "0.1"
 rexpect = "0.7"
@@ -42,7 +47,14 @@ unicode-normalization = "0.1"
 unicode-width = "0.2"
 url = "2.5"
 wasm-bindgen = "0.2"
+x509-cert = { version = "0.3", default-features = false }
 zeroize = "1.9"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# The SSH agent of the command line. rsa and ssh-key are the versions ssh-agent-lib uses.
+rsa = { version = "0.9", features = ["sha2"] }
+ssh-agent-lib = "0.6"
+ssh-key = { version = "0.6", features = ["encryption"] }
+tokio = { version = "1", features = ["rt", "net", "time", "signal", "macros"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

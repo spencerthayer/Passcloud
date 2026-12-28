@@ -39,6 +39,24 @@ impl Input {
         self.cursor += clean.chars().count();
     }
 
+    /// As [`Input::insert`], keeping line breaks, for a field of several lines.
+    pub fn insert_lines(&mut self, text: &str) {
+        for (at, line) in text.split('\n').enumerate() {
+            if at > 0 {
+                self.newline();
+            }
+            self.insert(line);
+        }
+    }
+
+    pub fn newline(&mut self) {
+        let at = self.byte(self.cursor);
+        let grown = [&self.text[..at], "\n", &self.text[at..]].concat();
+        self.text.zeroize();
+        self.text = grown;
+        self.cursor += 1;
+    }
+
     /// Whether the key was an editing key.
     pub fn key(&mut self, key: Key) -> bool {
         let end = self.text.chars().count();

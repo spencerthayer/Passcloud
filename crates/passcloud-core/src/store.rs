@@ -1,10 +1,16 @@
 //! A vault where it is kept, and this device's memory of it.
 
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    sync::Arc,
+};
 
 use crate::{
     Credentials, Error, Files, Folder, Header, Id, ImportReport, Item, Keys, Memory, RecoverySecret, Result, Session,
-    Settings, Stamp, VaultFile, Version, files::MAX_FILE,
+    Settings, Stamp, VaultFile, Version,
+    attachments::{check_room, contents},
+    files::MAX_FILE,
 };
 
 /// Every write happens under a lock, after reading the latest version, and replaces one file in one step.
@@ -66,6 +72,7 @@ impl VaultStore {
     pub fn open(&self, keys: Keys) -> Result<Session> {
         let header = self.header()?.ok_or(Error::NoVault)?;
         let mut session = Session::unlock(header, keys)?;
+        session.sources = self.places().cloned().collect();
         let held = self.load(self.files.as_ref(), &mut session)?;
         self.heal(&mut session, &held)?;
         Ok(session)
@@ -114,9 +121,16 @@ impl VaultStore {
                 Err(e) => return Err(e),
             }
         }
+        // Attachments first, so that no saved record refers to one that is not there.
+        session.staged.iter().try_for_each(|(path, text)| self.files.write(path, text))?;
+        if let Some(mirror) = &self.mirror {
+            Self::copy_missing(session, mirror.as_ref(), self.files.as_ref())?;
+        }
         session.files().iter().try_for_each(|file| self.write(file))?;
         // Last, so a vault only exists once all of it does.
         self.write(&session.header_file())?;
+        session.sources = self.places().cloned().collect();
+        session.staged.clear();
         self.remember(session);
         Ok(())
     }
@@ -143,6 +157,7 @@ impl VaultStore {
         if before.as_ref().is_some_and(|known| known.updated != item.updated) {
             return Err(Error::ChangedElsewhere);
         }
+        check_room(session, contents(Some(&item)).into_values().map(|a| (a.id, a.size)))?;
         let file = session.put(item, now_ms)?;
         self.write_or_forget(session, &file, id, before)
     }
@@ -159,11 +174,41 @@ impl VaultStore {
         self.write_or_forget(session, &file, id, before)
     }
 
+    /// [`Session::remove`], written to disk, and the attachments nothing else refers to with it.
     pub fn remove(&self, session: &mut Session, id: &Id, now_ms: u64) -> Result<()> {
+        let mut attached = BTreeSet::new();
+        self.change(session, id, |session| {
+            attached.extend(contents(session.entry(id)).into_keys());
+            session.remove(id, now_ms)
+        })?;
+        if !attached.is_empty() {
+            // The item is gone either way; what is left over is swept up later.
+            let _ = self.remove_unused(session, attached);
+        }
+        Ok(())
+    }
+
+    /// Puts an item in the trash, keeping it and its history.
+    pub fn trash(&self, session: &mut Session, id: &Id, now_ms: u64) -> Result<()> {
+        self.change(session, id, |session| session.trash(id, now_ms))
+    }
+
+    /// Takes an item out of the trash.
+    pub fn untrash(&self, session: &mut Session, id: &Id, now_ms: u64) -> Result<()> {
+        self.change(session, id, |session| session.untrash(id, now_ms))
+    }
+
+    /// Changes one item on top of its latest saved version.
+    fn change(
+        &self,
+        session: &mut Session,
+        id: &Id,
+        change: impl FnOnce(&mut Session) -> Result<VaultFile>,
+    ) -> Result<()> {
         let _lock = self.lock_for(session)?;
         refresh(self.files.as_ref(), session, id)?;
         let before = session.items.get(id).cloned();
-        let file = session.remove(id, now_ms)?;
+        let file = change(session)?;
         self.write_or_forget(session, &file, id.clone(), before)
     }
 
@@ -226,13 +271,29 @@ impl VaultStore {
 
     /// Locks the vault, and makes sure the place still holds the one that is open: writing into another
     /// would leave files its key cannot read.
-    fn lock_for(&self, session: &Session) -> Result<Box<dyn std::any::Any>> {
+    pub(crate) fn lock_for(&self, session: &Session) -> Result<Box<dyn std::any::Any>> {
         if !self.exists() {
             return Err(Error::Replaced);
         }
         let lock = self.files.lock()?;
         self.same_vault(session)?;
         Ok(lock)
+    }
+
+    /// The vault, then its mirror.
+    pub(crate) fn places(&self) -> impl Iterator<Item = &Arc<dyn Files>> {
+        std::iter::once(&self.files).chain(&self.mirror)
+    }
+
+    pub(crate) fn load_all(&self, session: &mut Session) -> Result<()> {
+        self.load(self.files.as_ref(), session).map(drop)
+    }
+
+    /// Removes one file from the vault and the mirror, as well as it goes.
+    pub(crate) fn unlink(&self, path: &str) {
+        for files in self.places() {
+            let _ = files.remove(path);
+        }
     }
 
     /// Reads every account, and says which version of each the files hold.
@@ -279,6 +340,8 @@ impl VaultStore {
             .collect();
         let header = self.files.read("vault.json")?.and_then(|text| Header::parse(&text).ok());
         let old_header = header.is_some_and(|header| session.header().supersedes(&header));
+        // Attachments the folder lost, before the records that refer to them are put back.
+        Self::copy_missing(session, mirror.as_ref(), self.files.as_ref())?;
         if !behind.is_empty() || old_header {
             let _lock = self.files.lock()?;
             for id in &behind {
@@ -302,6 +365,7 @@ impl VaultStore {
             if other {
                 let _ = mirror.clear();
             }
+            let _ = Self::copy_missing(session, self.files.as_ref(), mirror.as_ref());
             for file in session.files() {
                 self.see(&file);
             }
@@ -310,14 +374,14 @@ impl VaultStore {
     }
 
     /// Puts one file in the mirror, unless it is there already.
-    fn see(&self, file: &VaultFile) {
+    pub(crate) fn see(&self, file: &VaultFile) {
         let Some(mirror) = &self.mirror else { return };
         if mirror.read(&file.path).ok().flatten().as_deref() != Some(&file.text) {
             let _ = mirror.write(&file.path, &file.text);
         }
     }
 
-    fn write(&self, file: &VaultFile) -> Result<()> {
+    pub(crate) fn write(&self, file: &VaultFile) -> Result<()> {
         // It could be written, but never read back.
         if file.text.len() as u64 > MAX_FILE {
             return Err(Error::Io("That is too large to keep.".into()));

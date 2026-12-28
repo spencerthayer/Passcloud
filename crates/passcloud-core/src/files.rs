@@ -17,12 +17,16 @@ pub(crate) const MAX_FILE: u64 = 16 * 1024 * 1024;
 /// where there is no vault.
 pub type Stamp = [u64; 2];
 
-/// The files of one vault, named `vault.json` and `items/<id>.pc`.
+/// The files of one vault, named `vault.json`, `items/<id>.pc` and `attachments/<id>.<n>.pc`.
 pub trait Files: Send + Sync {
     fn read(&self, path: &str) -> Result<Option<String>>;
     /// Replaces a file in one step: a failure leaves the old version.
     fn write(&self, path: &str, text: &str) -> Result<()>;
     fn item_ids(&self) -> Result<Vec<Id>>;
+    /// The names of the files under `attachments/`.
+    fn blob_names(&self) -> Result<Vec<String>>;
+    /// Removes one file. One that is not there is not an error.
+    fn remove(&self, path: &str) -> Result<()>;
     /// Keeps other writers out until the result is dropped.
     fn lock(&self) -> Result<Box<dyn Any>>;
     fn stamp(&self) -> Stamp;
@@ -57,17 +61,23 @@ impl Files for Folder {
     }
 
     fn item_ids(&self) -> Result<Vec<Id>> {
-        let dir = self.0.join("items");
-        let entries = match fs::read_dir(&dir) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-            entries => entries.map_err(|e| failed("read", &dir, &e))?,
-        };
-        let mut ids = Vec::new();
-        for entry in entries {
-            let name = entry.map_err(|e| failed("read", &dir, &e))?.file_name();
-            ids.extend(name.to_str().and_then(|name| name.strip_suffix(".pc")).and_then(|id| id.parse::<Id>().ok()));
+        let names = self.names("items")?;
+        Ok(names.iter().filter_map(|name| name.strip_suffix(".pc")?.parse().ok()).collect())
+    }
+
+    fn blob_names(&self) -> Result<Vec<String>> {
+        let mut names = self.names("attachments")?;
+        // Not the temporary files a crash can leave.
+        names.retain(|name| name.ends_with(".pc"));
+        Ok(names)
+    }
+
+    fn remove(&self, path: &str) -> Result<()> {
+        let path = self.0.join(path);
+        match fs::remove_file(&path) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(failed("remove", &path, &e)),
+            _ => Ok(()),
         }
-        Ok(ids)
     }
 
     fn lock(&self) -> Result<Box<dyn Any>> {
@@ -92,20 +102,30 @@ impl Files for Folder {
 
     /// Only what Passcloud wrote. The folder may hold other things.
     fn clear(&self) -> Result<()> {
-        let header = self.0.join("vault.json");
-        let mut paths = vec![header];
-        paths.extend(self.item_ids()?.iter().map(|id| self.0.join(format!("items/{id}.pc"))));
-        for path in paths {
-            match fs::remove_file(&path) {
-                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(failed("remove", &path, &e)),
-                _ => {}
-            }
-        }
-        Ok(())
+        self.remove("vault.json")?;
+        self.item_ids()?.iter().try_for_each(|id| self.remove(&format!("items/{id}.pc")))?;
+        self.blob_names()?.iter().try_for_each(|name| self.remove(&format!("attachments/{name}")))
     }
 
     fn location(&self) -> String {
         self.0.display().to_string()
+    }
+}
+
+impl Folder {
+    /// The file names in one of the vault's folders.
+    fn names(&self, folder: &str) -> Result<Vec<String>> {
+        let dir = self.0.join(folder);
+        let entries = match fs::read_dir(&dir) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            entries => entries.map_err(|e| failed("read", &dir, &e))?,
+        };
+        let mut names = Vec::new();
+        for entry in entries {
+            let name = entry.map_err(|e| failed("read", &dir, &e))?.file_name();
+            names.extend(name.into_string().ok());
+        }
+        Ok(names)
     }
 }
 

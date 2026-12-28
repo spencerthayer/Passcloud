@@ -14,21 +14,30 @@ use crate::CLEAR_SECONDS;
 pub const HELPER: &str = "__clipboard";
 const READY: &str = "ready";
 
-/// Copies a secret and clears it 30 seconds later, even if this program has quit by then.
+/// Copies a secret and clears it [`CLEAR_SECONDS`] later, even if this program has quit by then.
+pub fn copy(secret: &str) -> Result<(), String> {
+    copy_for(secret, CLEAR_SECONDS)
+}
+
+/// [`copy`] for a secret that is good for less, such as a one-time code.
 ///
 /// A separate process does it: on Linux the clipboard's contents live in the program that copied them.
 /// The secret goes through a pipe, because other programs can read arguments.
-pub fn copy(secret: &str) -> Result<(), String> {
-    start(secret).map_err(|e| format!("Could not copy: {e}")).and_then(|answer| match answer.trim_end() {
+pub fn copy_for(secret: &str, seconds: u64) -> Result<(), String> {
+    start(secret, seconds).map_err(|e| format!("Could not copy: {e}")).and_then(|answer| match answer.trim_end() {
         READY => Ok(()),
         "" => Err("Could not copy: the clipboard helper stopped.".into()),
         problem => Err(problem.to_owned()),
     })
 }
 
-fn start(secret: &str) -> io::Result<String> {
+/// Tells the helper when to clear. Not secret.
+const SECONDS: &str = "PASSCLOUD_CLEAR_SECONDS";
+
+fn start(secret: &str, seconds: u64) -> io::Result<String> {
     let mut command = Command::new(env::current_exe()?);
     command.arg(HELPER).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    command.env(SECONDS, seconds.to_string());
     // Away from ctrl+c and from the terminal closing.
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
@@ -90,5 +99,6 @@ fn clear_after() -> Duration {
     if let Some(ms) = env::var("PASSCLOUD_TEST_CLEAR_MS").ok().and_then(|ms| ms.parse().ok()) {
         return Duration::from_millis(ms);
     }
-    Duration::from_secs(CLEAR_SECONDS)
+    let asked = env::var(SECONDS).ok().and_then(|seconds| seconds.parse().ok());
+    Duration::from_secs(asked.map_or(CLEAR_SECONDS, |seconds: u64| seconds.min(CLEAR_SECONDS)))
 }

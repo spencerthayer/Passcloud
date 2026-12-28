@@ -5,7 +5,9 @@ use std::str::FromStr;
 pub enum Key {
     Char(char),
     Ctrl(char),
+    Alt(char),
     Enter,
+    ShiftEnter,
     Esc,
     Tab,
     BackTab,
@@ -19,7 +21,7 @@ pub enum Key {
     Delete,
 }
 
-/// `enter`, `ctrl+p`, or the character itself.
+/// `enter`, `shift+enter`, `ctrl+p`, `alt+p`, or the character itself.
 impl FromStr for Key {
     type Err = String;
 
@@ -30,6 +32,7 @@ impl FromStr for Key {
         };
         Ok(match name {
             "enter" => Self::Enter,
+            "shift+enter" => Self::ShiftEnter,
             "esc" => Self::Esc,
             "tab" => Self::Tab,
             "backtab" => Self::BackTab,
@@ -41,11 +44,15 @@ impl FromStr for Key {
             "end" => Self::End,
             "backspace" => Self::Backspace,
             "delete" => Self::Delete,
-            _ => match (one(name), name.strip_prefix("ctrl+").and_then(one)) {
-                (Some(c), _) => Self::Char(c),
-                (_, Some(c)) => Self::Ctrl(c),
-                _ => return Err(format!("no key is called {name}")),
-            },
+            _ => {
+                let held = |prefix: &str| name.strip_prefix(prefix).and_then(one);
+                match (one(name), held("ctrl+"), held("alt+")) {
+                    (Some(c), ..) => Self::Char(c),
+                    (_, Some(c), _) => Self::Ctrl(c),
+                    (.., Some(c)) => Self::Alt(c),
+                    _ => return Err(format!("no key is called {name}")),
+                }
+            }
         })
     }
 }

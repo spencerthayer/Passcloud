@@ -34,7 +34,7 @@ pub fn run(dir: VaultStore, mode: Mode) -> Outcome {
     let mut terminal = ratatui::try_init()?;
     let _restore = Restore;
     execute!(io::stdout(), EnableBracketedPaste)?;
-    let mut app = App::new(dir, Box::new(clipboard::copy), system_keeper());
+    let mut app = App::new(dir, Box::new(clipboard::copy_for), system_keeper());
     event_loop(&mut terminal, &mut app, &Theme::detect(mode))
 }
 

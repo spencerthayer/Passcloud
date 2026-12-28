@@ -2,7 +2,7 @@
 
 use passcloud_core::{
     Condition, FieldDef, FieldValue, Id, Item, ItemKind, Keys, Link, Memory, ProfileFile, Relation, Schema,
-    SecurityMode, Session, SiteConfig, builtin, day,
+    SecurityMode, Session, SiteConfig, VaultStore, builtin, day,
 };
 
 const NOW: u64 = 1_800_000_000_000;
@@ -29,6 +29,54 @@ fn with(schema: &str, title: &str, values: &[(&str, FieldValue)]) -> Item {
 
 fn link(item: &Id, field: Option<&str>) -> FieldValue {
     FieldValue::Reference { to: vec![Link { item: item.clone(), field: field.map(Into::into) }] }
+}
+
+#[test]
+fn trash_and_removal_are_written_and_reach_every_kind_of_item() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = VaultStore::folder(tmp.path());
+    let mut s = session();
+    dir.create(&mut s).unwrap();
+    let folder = Item::of_kind(ItemKind::Folder, "Work");
+    let record = with("server", "web", &[("hostname", FieldValue::stored("web-01"))]);
+    let (folder_id, record_id) = (folder.id.clone(), record.id.clone());
+    dir.save(&mut s, folder, NOW).unwrap();
+    dir.save(&mut s, record, NOW).unwrap();
+
+    let again = |s: &Session| {
+        let keys = Keys::from_bytes(s.header().profile.profile_id.clone(), [7; 64], [7; 32]);
+        dir.open(keys).unwrap()
+    };
+    dir.trash(&mut s, &record_id, NOW).unwrap();
+    assert!(again(&s).items().is_empty() && again(&s).trashed()[0].id == record_id);
+    dir.untrash(&mut s, &record_id, NOW).unwrap();
+    assert_eq!(again(&s).items().len(), 1);
+    dir.remove(&mut s, &folder_id, NOW).unwrap();
+    assert!(again(&s).folders().is_empty());
+}
+
+#[test]
+fn a_title_takes_the_first_website_and_the_names_of_links() {
+    let mut s = session();
+    let login = with(
+        "login",
+        "",
+        &[("websites", FieldValue::stored(serde_json::json!(["https://www.a.com/x", "https://b.com"])))],
+    );
+    assert_eq!(s.title_for(&login), "a.com");
+    let database = with("database", "", &[("database", FieldValue::stored("shop"))]);
+    assert_eq!(s.title_for(&database), "shop");
+    let person = put(&mut s, Item::record("identity", "Ada"));
+    let contact = with("emergency-contact", "", &[("identity", link(&person, None))]);
+    assert_eq!(s.title_for(&contact), "Ada");
+}
+
+#[test]
+fn the_master_password_is_checked_again() {
+    let setup = ProfileFile::new(SecurityMode::Standard, Memory::Mib64);
+    let s = Session::create("correct horse battery staple", None, &setup).unwrap();
+    assert!(s.verify("correct horse battery staple", None).is_ok());
+    assert!(s.verify("wrong horse battery staple", None).is_err());
 }
 
 #[test]

@@ -17,7 +17,7 @@ pub fn main() -> Result<(), Box<dyn Error>> {
         Some(arg) if arg == "--vault-dir" => folder = args.next().map(PathBuf::from),
         _ => {}
     }
-    crate::run(folder, clipboard::copy)
+    crate::run(folder, clipboard::copy_for)
 }
 
 pub fn configure(builder: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
@@ -60,20 +60,25 @@ pub fn enable(handle: &AppHandle, can: &[bool]) {
 }
 
 pub fn ask_for_file(handle: &AppHandle, action: Action) {
-    let mut panel = handle.dialog().file().add_filter("Passcloud backup", &["passcloud", "json"]);
+    let mut panel = handle.dialog().file();
+    // Other programs' exports and key files can be called anything.
+    if matches!(action, Action::Restore | Action::ImportSchema) {
+        panel = panel.add_filter("Passcloud file", &["passcloud", "json"]);
+    }
     if let Some(window) = main_window(handle) {
         panel = panel.set_parent(&window);
     }
-    let handle = handle.clone();
+    let app = handle.clone();
     let done = move |file: Option<FilePath>| {
         if let Some(path) = file.and_then(|file| file.into_path().ok()) {
-            locked(&handle).use_file(action, &path);
-            let _ = handle.emit(CHANGED, ());
+            // Through `settle`, as using a file can ask for the next thing.
+            locked(&app).use_file(action, &path);
+            crate::settle(&app);
+            let _ = app.emit(CHANGED, ());
         }
     };
     match action {
-        Action::Import | Action::Restore => panel.pick_file(done),
-        Action::ExportProfile => panel.set_file_name("passcloud-profile.json").save_file(done),
-        _ => panel.set_file_name("passcloud-backup.passcloud").save_file(done),
+        Action::Import | Action::ImportKeyfile | Action::Restore | Action::ImportSchema => panel.pick_file(done),
+        _ => panel.set_file_name(locked(handle).export_name()).save_file(done),
     }
 }

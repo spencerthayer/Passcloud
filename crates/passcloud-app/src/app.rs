@@ -1,23 +1,57 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use passcloud_core::{
-    GenerateError, Id, Item, Session, SiteConfig, SiteRecipe, Stamp, VaultStore, is_site_like, normalize_site,
-    site_name,
+    Filter, GenerateError, Id, Item, Query, Schema, Session, SiteConfig, SiteRecipe, Stamp, UsageLog, VaultStore,
+    is_site_like, normalize_site, site_name,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 use crate::{
-    CLEAR_SECONDS, TextField, dialogs::Dialog, input::Input, keeper::Keeper, key::Key, lock::Lock, recipe::Setting,
+    CLEAR_SECONDS, TextField,
+    builder::SchemaDraft,
+    device::{Alone, Device, USAGE, open_usage, seal_usage},
+    dialogs::Dialog,
+    generator::Generator,
+    input::Input,
+    keeper::Keeper,
+    key::Key,
+    lock::Lock,
+    organize::{Scope, ViewDraft},
+    pick::{Pick, Purpose},
+    recipe::Setting,
+    records::Reauth,
+    search::{Found, Words},
+    sheet::Body,
+    transfer::Export,
+    vaults::Parked,
 };
 
 const IDLE_MS: u64 = 5 * 60 * 1000;
 const STATUS_MS: u64 = 3000;
+/// A list longer than this puts the records used most on top.
+const LONG_LIST: usize = 8;
+const RECENT: usize = 5;
 
-pub type Copy = Box<dyn FnMut(&str) -> Result<(), String> + Send>;
+/// Puts a secret on the clipboard, to be cleared after the seconds given.
+pub type Copy = Box<dyn FnMut(&str, u64) -> Result<(), String> + Send>;
 
 pub struct App {
+    /// Where the vault on screen is kept.
     pub dir: VaultStore,
+    pub(crate) device: Box<dyn Device>,
+    /// The name of the vault on screen.
+    pub(crate) vault: String,
+    /// The vaults there are, as last looked.
+    pub(crate) known: Vec<String>,
+    /// The other vaults that are unlocked.
+    pub(crate) parked: Vec<Parked>,
+    /// What this device has seen used of the vault on screen.
+    pub(crate) usage: UsageLog,
+    /// The directory the user works in, where an app knows it, for ranking searches.
+    pub directory: Option<String>,
+    /// How the generator was last set.
+    pub(crate) generator: Generator,
     pub(crate) copy: Copy,
     pub(crate) keeper: Box<dyn Keeper>,
     pub lock: Lock,
@@ -37,6 +71,26 @@ pub struct App {
     pub shown: bool,
     pub all_hints: bool,
     pub dialog: Option<Dialog>,
+    /// The dialogs the open one was opened over.
+    pub(crate) below: Vec<Dialog>,
+    /// Which records the list is about.
+    pub scope: Scope,
+    /// The saved view on screen.
+    pub view: Option<Id>,
+    /// The field of the open record that the keys act on, past the recipe.
+    pub line: Option<String>,
+    /// Concealed fields of the open record that are on show.
+    pub(crate) revealed: BTreeSet<String>,
+    /// The record the master password was typed again for.
+    pub(crate) verified: Option<Id>,
+    /// What was typed to check, until it is.
+    pub(crate) reauth: Option<Reauth>,
+    /// What is being exported, if not a backup.
+    pub(crate) export: Option<Export>,
+    /// An address to open. The host takes it and opens it.
+    pub wants_open: Option<String>,
+    /// The second a one-time code on screen was last shown for.
+    second: u64,
     /// Set by an app that has its own panels for choosing a file, instead of typing a path.
     pub file_panels: bool,
     /// Import or export, once it needs such a panel. The app takes it and shows one.
@@ -91,6 +145,8 @@ pub enum Side {
     Login(String),
     Kept,
     Edited,
+    /// The collection of a record that is not a login.
+    Of(String),
 }
 
 pub struct Status {
@@ -109,16 +165,58 @@ pub enum Action {
     Undo,
     CopyOld,
     History,
-    Details,
+    Edit,
+    /// A new record of any collection.
+    New,
+    AddField,
     Favorite,
+    Pin,
+    Archive,
+    Move,
     AnotherLogin,
+    /// To the trash.
     Delete,
+    Untrash,
+    /// Deletes a record in the trash for good.
+    Purge,
     Keep,
+    /// What Enter does with the open record.
+    Default,
+    CopyPassword,
+    CopyUsername,
+    CopyCode,
+    OpenSite,
+    /// Picks one field of the open record to copy.
+    SelectField,
+    /// Lists everything that can be done with the open record.
+    Actions,
+    /// Chooses what Enter does with the open record.
+    SelectDefault,
+    OpenRecord,
+    /// The security dashboard.
+    Dashboard,
+    Policy,
+    Vaults,
+    /// Lists what can be written out.
+    ExportAs,
+    Folders,
+    NewFolder,
+    EditFolder,
+    DeleteFolder,
+    Views,
+    SaveView,
+    EditView,
+    DeleteView,
+    Collections,
+    ImportSchema,
+    ExportSchema,
     Import,
     Export,
     ExportProfile,
     /// Set up a vault from a file, on the lock screen.
     Restore,
+    /// Asks the host for the key file of the file being imported.
+    ImportKeyfile,
     Settings,
     /// Puts the password into the page in front.
     Fill,
@@ -133,8 +231,16 @@ pub enum Action {
 impl App {
     pub fn new(dir: VaultStore, copy: Copy, keeper: Box<dyn Keeper>) -> Self {
         let folder = std::path::Path::new(&dir.location()).file_name().map(|name| name.to_string_lossy().into_owned());
+        let folder = folder.unwrap_or_default();
         Self {
-            place: format!("~/{}", folder.unwrap_or_default()),
+            place: format!("~/{folder}"),
+            device: Box::new(Alone::new(folder.clone(), dir.clone())),
+            known: vec![folder.clone()],
+            vault: folder,
+            parked: Vec::new(),
+            usage: UsageLog::default(),
+            directory: None,
+            generator: Generator::default(),
             dir,
             copy,
             keeper,
@@ -157,6 +263,16 @@ impl App {
             shown: false,
             all_hints: false,
             dialog: None,
+            below: Vec::new(),
+            scope: Scope::All,
+            view: None,
+            line: None,
+            revealed: BTreeSet::new(),
+            verified: None,
+            reauth: None,
+            export: None,
+            wants_open: None,
+            second: 0,
             file_panels: false,
             wants_file: None,
             touch: false,
@@ -183,7 +299,7 @@ impl App {
         // Also when the clock jumps, as it does when a laptop wakes up.
         if now_ms.abs_diff(self.last_key_ms) >= IDLE_MS {
             self.last_key_ms = now_ms;
-            if self.session.is_some() {
+            if self.session.is_some() || !self.parked.is_empty() {
                 self.lock_now();
                 self.lock.problem = Some("Locked after 5 minutes without use.".into());
             } else {
@@ -191,11 +307,15 @@ impl App {
             }
         }
         let read = self.read_changes();
-        read || restarted || before != (self.session.is_some(), self.status().is_some(), self.this_year)
+        // A one-time code on screen counts down.
+        let second = now_ms / 1000;
+        let counting = second != self.second && self.shows_code();
+        self.second = second;
+        counting || read || restarted || before != (self.session.is_some(), self.status().is_some(), self.this_year)
     }
 
     /// Takes in what another program saved to this vault. Unsaved changes here stay.
-    fn read_changes(&mut self) -> bool {
+    pub(crate) fn read_changes(&mut self) -> bool {
         let Some(session) = &mut self.session else { return false };
         let stamp = self.dir.stamp();
         if stamp == Stamp::default() || stamp == self.read_at {
@@ -210,11 +330,20 @@ impl App {
             self.dialog = Some(Dialog::healed());
         }
         let Some(session) = &self.session else { return true };
-        self.drafts.retain(|id, _| session.get(id).is_some());
+        let parked = &self.parked;
+        self.drafts.retain(|id, _| session.get(id).is_some() || parked.iter().any(|p| p.session.get(id).is_some()));
+        if self.view.as_ref().is_some_and(|id| session.entry(id).is_none()) {
+            self.view = None;
+        }
+        if let Scope::Folder(id) = &self.scope
+            && session.entry(id).is_none()
+        {
+            self.scope = Scope::All;
+        }
         if let Some(Choice::Saved(id)) = &self.selected
             && session.get(id).is_none()
         {
-            self.dialog = None;
+            self.close_dialogs();
             self.selected = None;
         }
         if self.selected.is_none() {
@@ -246,15 +375,25 @@ impl App {
 
     // ── Lock ────────────────────────────────────────────────────────────────────────────
 
-    /// Forgets the key and everything that came from it.
+    /// Forgets the keys of every vault and everything that came from them.
     pub fn lock_now(&mut self) {
         self.session = None;
+        self.parked.clear();
+        self.usage = UsageLog::default();
         self.drafts.clear();
         self.fresh = None;
         self.fresh_wanted = false;
         self.selected = None;
         self.shown = false;
-        self.dialog = None;
+        self.close_dialogs();
+        self.scope = Scope::All;
+        self.view = None;
+        self.line = None;
+        self.revealed.clear();
+        self.verified = None;
+        self.reauth = None;
+        self.export = None;
+        self.wants_open = None;
         self.wants_file = None;
         self.wants_fill = None;
         self.status = None;
@@ -265,28 +404,134 @@ impl App {
 
     // ── What is on screen ───────────────────────────────────────────────────────────────
 
-    /// Accounts that match the search, grouped by first tag. An unsaved one comes last.
+    pub(crate) fn close_dialogs(&mut self) {
+        self.dialog = None;
+        self.below.clear();
+    }
+
+    /// Whether a sheet holds changes that closing it would lose.
+    fn editing(&self) -> bool {
+        self.dialog.iter().chain(&self.below).any(|d| matches!(d, Dialog::Sheet(sheet) if sheet.dirty))
+    }
+
+    /// Runs an action chosen outside the screen, such as from a menu bar. What is being edited is not thrown
+    /// away without asking.
+    pub fn run(&mut self, action: Action) {
+        self.active();
+        if action == Action::Quit {
+            // Asks about unsaved changes, and choosing it again means it.
+            return self.key(Key::Ctrl('c'));
+        }
+        if self.editing() {
+            if action == Action::Lock {
+                self.ask_to_leave(action);
+            } else {
+                self.complain("Save or cancel what you are editing first.");
+            }
+            return;
+        }
+        self.close_dialogs();
+        self.act(action);
+    }
+
+    fn ask_to_leave(&mut self, action: Action) {
+        if let Some(open) = self.dialog.take() {
+            self.below.push(open);
+        }
+        self.dialog = Some(Dialog::leave_editing(action));
+    }
+
+    /// Every collection by its ID, gathered once for a pass over many records.
+    pub(crate) fn schemas(&self) -> HashMap<&str, &Schema> {
+        self.session.as_ref().map(|s| s.schemas().into_iter().map(|s| (s.id.as_str(), s)).collect()).unwrap_or_default()
+    }
+
+    /// The records the search finds. With words, best first and in no groups; else in the groups of the view
+    /// or by first tag, pinned and then the most used ones first. An unsaved account comes last.
     pub fn rows(&self) -> Vec<Row> {
         let Some(session) = &self.session else { return Vec::new() };
-        let search = Search::new(self.prompt.text());
-        let mut rows: Vec<Row> = session
-            .items()
+        let query = Query::parse(self.prompt.text());
+        let view = self.current_view().map(|(_, view)| view);
+        let ranked = !query.words.is_empty() && view.is_none();
+        let by = view.map_or("tag", |view| view.group.as_str());
+        let mut found: Vec<(Found, &Item)> =
+            self.found(&query).into_iter().filter_map(|f| f.item().map(|item| (f, item))).collect();
+        let across = found.iter().any(|(f, _)| f.vault != self.vault);
+        if !ranked {
+            found.sort_by_cached_key(|(_, item)| {
+                (item.title.to_lowercase(), item.login().to_lowercase(), item.id.clone())
+            });
+            match view.map(|view| view.sort.as_str()) {
+                Some("updated") => found.sort_by(|a, b| b.1.updated.cmp(&a.1.updated)),
+                Some("created") => found.sort_by(|a, b| b.1.created.cmp(&a.1.created)),
+                Some("type") => found.sort_by(|a, b| a.1.schema.cmp(&b.1.schema)),
+                _ => {}
+            }
+        }
+        // Nothing asked for in particular, in a list too long to take in at once.
+        let browsing = view.is_none() && self.scope == Scope::All && query.words.is_empty() && query.filters.is_empty();
+        let mut recent: Vec<(&Id, f64)> = if browsing && found.len() > LONG_LIST {
+            let used = self.usage.scores(self.now_ms);
+            found
+                .iter()
+                .filter(|(_, item)| !item.pinned)
+                .filter_map(|(_, item)| Some((&item.id, *used.get(&item.id)?)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        recent.sort_by(|a, b| b.1.total_cmp(&a.1));
+        recent.truncate(RECENT);
+        let rank = |id: &Id| recent.iter().position(|(used, _)| *used == id);
+        let mut rows: Vec<(Option<usize>, Row)> = found
             .into_iter()
-            .filter(|item| search.matches(item))
-            .map(|item| Row {
-                choice: Choice::Saved(item.id.clone()),
-                group: item.tags.first().cloned().unwrap_or_else(|| "Other".into()),
-                title: item.title.clone(),
-                side: if self.drafts.contains_key(&item.id) {
+            .map(|(found, item)| {
+                let kind =
+                    || found.session.schema(&item.schema).map_or_else(|| "Record".to_owned(), |s| s.name.clone());
+                let recent = rank(&item.id);
+                let group = match by {
+                    _ if ranked => String::new(),
+                    _ if item.pinned => "Pinned".into(),
+                    _ if recent.is_some() => "Recent".into(),
+                    "folder" => item
+                        .folder
+                        .as_ref()
+                        .map(|f| crate::organize::folder_label(session, f))
+                        .unwrap_or_else(|| "No folder".into()),
+                    "type" => kind(),
+                    "none" => "All".into(),
+                    _ => item.tags.first().cloned().unwrap_or_else(|| "Other".into()),
+                };
+                let side = if self.drafts.contains_key(&item.id) {
                     Side::Edited
+                } else if item.schema != "login" {
+                    Side::Of(kind())
                 } else if item.is_kept() {
                     Side::Kept
                 } else {
                     Side::Login(item.login().to_owned())
-                },
+                };
+                // Which vault each is in, once more than one is being searched.
+                let side = match side {
+                    side if !across => side,
+                    Side::Login(login) | Side::Of(login) => Side::Of(format!("{} · {login}", found.vault)),
+                    Side::Kept => Side::Of(format!("{} · kept", found.vault)),
+                    Side::Edited => Side::Edited,
+                };
+                (recent, Row { choice: Choice::Saved(item.id.clone()), group, title: item.title.clone(), side })
             })
             .collect();
-        rows.sort_by_cached_key(|row| (row.group == "Other", row.group.to_lowercase()));
+        if !ranked {
+            rows.sort_by_cached_key(|(recent, row)| {
+                (
+                    row.group != "Pinned",
+                    recent.unwrap_or(usize::MAX),
+                    row.group == "Other" || row.group == "No folder",
+                    row.group.to_lowercase(),
+                )
+            });
+        }
+        let mut rows: Vec<Row> = rows.into_iter().map(|(_, row)| row).collect();
         if let Some(fresh) = &self.fresh {
             rows.push(Row {
                 choice: Choice::New,
@@ -324,7 +569,11 @@ impl App {
     pub fn password(&self) -> Option<Result<Zeroizing<String>, GenerateError>> {
         match self.recipe() {
             Some(recipe) => self.make(recipe),
-            None => Some(self.item()?.password()?.resolve(self.session.as_ref()?.root(), self.this_year)),
+            // Other collections show their passwords as fields.
+            None => {
+                let item = self.item().filter(|item| item.schema == "login")?;
+                Some(item.password()?.resolve(self.session.as_ref()?.root(), self.this_year))
+            }
         }
     }
 
@@ -339,34 +588,42 @@ impl App {
     pub fn search_changed(&mut self) {
         let text = self.prompt.text().trim().to_owned();
         self.fresh_wanted = false;
-        let search = Search::new(&text);
+        let query = Query::parse(&text);
+        let words = Words::new(&query);
         let Some(session) = &self.session else { return };
         let keep_www = !session.settings().ignore_www;
         let site = site_name(&text, keep_www);
-        let found: Vec<&Item> = session.items().into_iter().filter(|item| search.matches(item)).collect();
+        let found = self.found(&query);
+        let any = !found.is_empty();
+        // The open vault's first.
+        let mut found: Vec<(bool, &Item)> =
+            found.iter().filter_map(|f| Some((f.vault != self.vault, f.item()?))).collect();
+        found.sort_by_key(|(elsewhere, _)| *elsewhere);
+        let found: Vec<&Item> = found.into_iter().map(|(_, item)| item).filter(|item| words.name(item)).collect();
         let loose = |item: &&&Item| !keep_www && item.site.as_deref().is_some_and(|s| normalize_site(s) == site);
         let exact =
             found.iter().find(|item| item.site.as_ref() == Some(&site)).or_else(|| found.iter().find(loose)).copied();
-        let close = found.iter().find(|item| search.starts(item)).copied();
-        let offer = search.is_plain() && exact.is_none() && (is_site_like(&text) || found.is_empty());
-        self.fresh = (offer && !site.is_empty()).then(|| session.recipe(SiteConfig::new(&*text, "")));
+        let close = found.iter().find(|item| words.start(item)).copied();
+        let everywhere = self.scope == Scope::All && self.view.is_none();
+        let plain = !query.filters.iter().any(|f| !matches!(f, Filter::Vault(_)));
+        // `github otp` asks for a field of what it finds, not for a new account.
+        let asks_nothing_known = found.is_empty() && (query.hint.is_none() || !any);
+        let offer = everywhere && plain && exact.is_none() && (is_site_like(&text) || asks_nothing_known);
+        let fresh = (offer && !site.is_empty()).then(|| session.recipe(SiteConfig::new(&*text, "")));
 
-        let first = self.rows().into_iter().next().map(|row| row.choice);
-        let still_there = |choice: &Choice| match choice {
-            Choice::New => false,
-            Choice::Saved(id) => found.iter().any(|item| item.id == *id),
-        };
+        let exact = exact.map(|item| item.id.clone());
+        let close = close.map(|item| item.id.clone());
+        self.fresh = fresh;
+        let rows = self.rows();
+        let first = rows.first().map(|row| row.choice.clone());
+        let still_there = |choice: &Choice| *choice != Choice::New && rows.iter().any(|row| row.choice == *choice);
         // The address of the page in front picks only its own account. One that merely resembles it, as a
         // lookalike site's would, has to be chosen by hand.
         let on_page = self.start_search.as_deref().is_some_and(|page| page.trim() == text);
         let choice = if on_page {
-            exact.map(|item| Choice::Saved(item.id.clone())).or(self.fresh.is_some().then_some(Choice::New))
-        } else if search.is_plain() && !search.text.is_empty() {
-            exact
-                .or(close)
-                .map(|item| Choice::Saved(item.id.clone()))
-                .or(self.fresh.is_some().then_some(Choice::New))
-                .or(first)
+            exact.map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New))
+        } else if !query.words.is_empty() || plain && !text.is_empty() {
+            exact.or(close).map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New)).or(first)
         } else {
             self.selected.clone().filter(still_there).or(first)
         };
@@ -377,6 +634,16 @@ impl App {
         if self.selected != choice || choice == Some(Choice::New) {
             self.shown = false;
             self.setting = Setting::Type;
+            self.line = None;
+            self.revealed.clear();
+            self.verified = None;
+        }
+        // A record of another unlocked vault takes its vault with it.
+        if let Some(Choice::Saved(id)) = &choice
+            && self.session.as_ref().is_none_or(|s| s.get(id).is_none())
+            && let Some(vault) = self.parked.iter().find(|p| p.session.get(id).is_some()).map(|p| p.name.clone())
+        {
+            self.activate(&vault);
         }
         self.selected = choice;
     }
@@ -393,11 +660,34 @@ impl App {
         }
     }
 
-    fn move_setting(&mut self, down: bool) {
-        let Some(recipe) = self.recipe() else { return };
-        let all = Setting::of(recipe);
-        let at = all.iter().position(|s| *s == self.setting).unwrap_or(0);
-        self.pick_setting(all[(at + if down { 1 } else { all.len() - 1 }) % all.len()], None);
+    /// Moves through the recipe's settings and on into the record's fields.
+    fn move_line(&mut self, down: bool) {
+        let settings = self.recipe().map(Setting::of).unwrap_or_default();
+        let fields = self.line_ids();
+        let count = settings.len() + fields.len();
+        if count == 0 {
+            return;
+        }
+        let at = match &self.line {
+            Some(line) => fields.iter().position(|f| f == line).map_or(0, |at| settings.len() + at),
+            None => settings.iter().position(|s| *s == self.setting).unwrap_or(0),
+        };
+        let next = (at + if down { 1 } else { count - 1 }) % count;
+        match settings.get(next) {
+            Some(setting) => self.pick_setting(*setting, None),
+            None => {
+                self.focus = Focus::Recipe;
+                self.line = Some(fields[next - settings.len()].clone());
+            }
+        }
+    }
+
+    /// Gives the open record the focus, on its first line if it has no recipe.
+    pub(crate) fn enter_record(&mut self) {
+        self.focus = Focus::Recipe;
+        if self.recipe().is_none() && self.line.is_none() {
+            self.line = self.line_ids().into_iter().next();
+        }
     }
 
     /// Goes to a setting, and also changes it if given a direction.
@@ -405,6 +695,7 @@ impl App {
         let Some(recipe) = self.recipe().filter(|recipe| Setting::of(recipe).contains(&setting)) else { return };
         self.login = Input::new(&recipe.config.login);
         self.setting = setting;
+        self.line = None;
         self.focus = Focus::Recipe;
         if let Some(forward) = forward {
             self.step(setting, forward);
@@ -470,18 +761,47 @@ impl App {
         }
     }
 
-    pub fn copy_text(&mut self, secret: &str, what: &str) {
-        match (self.copy)(secret) {
+    /// Says whether it was copied.
+    pub fn copy_text(&mut self, secret: &str, what: &str) -> bool {
+        self.copy_for(secret, what, CLEAR_SECONDS)
+    }
+
+    pub(crate) fn copy_for(&mut self, secret: &str, what: &str, seconds: u64) -> bool {
+        match (self.copy)(secret, seconds) {
             Ok(()) => {
                 let open = if self.clears_while_open { " while Passcloud stays open" } else { "" };
-                self.say(format!("Copied {what}. It clears in {CLEAR_SECONDS} seconds{open}."));
+                self.say(format!("Copied {what}. It clears in {seconds} seconds{open}."));
+                true
             }
-            Err(e) => self.complain(e),
+            Err(e) => {
+                self.complain(e);
+                false
+            }
         }
     }
 
+    /// Notes a use of a record, for ranking searches. The log is read again first, as another window or the
+    /// command line may have added to it.
+    pub(crate) fn used(&mut self, id: &Id, field: Option<&str>, action: passcloud_core::Action) {
+        let Some(session) = &self.session else { return };
+        let Some(item) = session.get(id) else { return };
+        let mut usage = open_usage(session, self.device.read(&self.vault, USAGE));
+        usage.record(item, field, action, self.now_ms);
+        // Ranking is not worth interrupting anyone for.
+        let _ = self.device.write(&self.vault, USAGE, &seal_usage(session, &usage));
+        self.usage = usage;
+    }
+
+    /// Drops what was remembered about a record that is deleted for good.
+    pub(crate) fn forget_use(&mut self, id: &Id) {
+        let Some(session) = &self.session else { return };
+        self.usage = open_usage(session, self.device.read(&self.vault, USAGE));
+        self.usage.forget(id);
+        let _ = self.device.write(&self.vault, USAGE, &seal_usage(session, &self.usage));
+    }
+
     /// What the account is called in messages.
-    fn title(&self) -> String {
+    pub(crate) fn title(&self) -> String {
         match (self.item(), self.recipe()) {
             (Some(item), _) => item.title.clone(),
             (None, Some(recipe)) => recipe.config.site_name(),
@@ -492,29 +812,47 @@ impl App {
     // ── Actions ─────────────────────────────────────────────────────────────────────────
 
     pub fn can(&self, action: Action) -> bool {
-        if self.touch && matches!(action, Action::Quit | Action::Hints | Action::Focus) {
+        use Action as A;
+        if self.touch && matches!(action, A::Quit | A::Hints | A::Focus) {
             return false;
         }
-        if self.no_quit && action == Action::Quit {
+        if self.no_quit && action == A::Quit {
             return false;
         }
         if self.session.is_none() {
-            return action == Action::Quit;
+            return action == A::Quit;
         }
-        if action == Action::Restore {
-            return false;
-        }
-        let saved = self.item().is_some();
+        let item = self.item();
+        let saved = item.is_some_and(|item| item.trashed.is_none());
+        let trashed = item.is_some_and(|item| item.trashed.is_some());
         match action {
-            Action::Copy | Action::Reveal => self.selected.is_some(),
-            Action::Fill => self.can_fill && self.selected.is_some(),
-            Action::NewVersion => self.recipe().is_some(),
-            Action::Save => self.draft().is_some() || self.selected == Some(Choice::New),
-            Action::Undo | Action::CopyOld => self.draft().is_some(),
-            Action::History => self.item().is_some_and(|item| !item.history.is_empty()),
-            Action::Details | Action::Favorite | Action::Delete => saved,
-            Action::AnotherLogin => self.item().is_some_and(|item| item.recipe().is_some()),
-            Action::Back => !self.prompt.text().is_empty() || self.focus != Focus::Prompt,
+            A::Restore | A::ImportKeyfile => false,
+            A::Copy | A::Reveal => self.selected.is_some(),
+            A::Fill => self.can_fill && self.password().is_some(),
+            A::NewVersion => !trashed && self.recipe().is_some(),
+            A::Save => self.draft().is_some() || self.selected == Some(Choice::New),
+            A::Undo | A::CopyOld => self.draft().is_some(),
+            A::History => item.is_some_and(|item| !item.history.is_empty()),
+            A::Edit | A::AddField | A::Favorite | A::Pin | A::Archive | A::Move | A::Delete => saved,
+            A::Untrash | A::Purge => trashed,
+            A::AnotherLogin => saved && item.is_some_and(|item| item.recipe().is_some()),
+            A::Default => self.selected.is_some(),
+            A::CopyPassword => self.selected.is_some() && self.password_field().is_some(),
+            A::CopyUsername => self.username_field().is_some(),
+            A::CopyCode => self.code_field().is_some(),
+            A::OpenSite => self.site_address().is_some(),
+            A::SelectField | A::Actions | A::SelectDefault => item.is_some(),
+            A::OpenRecord => self.selected.is_some(),
+            A::Vaults => self.device.many(),
+            A::EditFolder | A::DeleteFolder => matches!(self.scope, Scope::Folder(_)),
+            A::EditView | A::DeleteView => self.view.is_some(),
+            A::ExportSchema => matches!(self.export, Some(Export::Schema(_))),
+            A::Back => {
+                !self.prompt.text().is_empty()
+                    || self.focus != Focus::Prompt
+                    || self.scope != Scope::All
+                    || self.view.is_some()
+            }
             _ => true,
         }
     }
@@ -524,18 +862,37 @@ impl App {
             return;
         }
         match action {
-            Action::Copy => match self.password() {
-                Some(Ok(secret)) => self.copy_text(&secret, &format!("the password for {}", self.title())),
-                Some(Err(e)) => self.complain(e.to_string()),
-                None => {}
+            Action::Copy => match (&self.line, self.password()) {
+                (Some(line), _) if self.focus == Focus::Recipe => self.copy_field(&line.clone()),
+                (_, Some(_)) => self.copy_password(),
+                (_, None) => self.copy_first(),
             },
+            Action::Default => self.run_enter(),
+            Action::CopyPassword => self.copy_password(),
+            Action::CopyUsername => self.copy_username(),
+            Action::CopyCode => self.copy_code(),
+            Action::OpenSite => self.open_site(),
+            Action::SelectField => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Fields))),
+            Action::Actions => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Actions))),
+            Action::SelectDefault => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Default))),
+            Action::OpenRecord => self.enter_record(),
+            Action::Dashboard => self.open_dashboard(),
+            Action::Policy => self.open_policy(),
+            Action::Vaults => {
+                self.refresh_vaults();
+                self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Vaults)));
+            }
+            Action::ExportAs => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Export))),
             Action::CopyOld => {
                 let old = self.item().and_then(Item::recipe).and_then(|recipe| self.make(recipe));
                 if let Some(Ok(secret)) = old {
                     self.copy_text(&secret, &format!("the old password for {}", self.title()));
                 }
             }
-            Action::Reveal => self.shown ^= true,
+            Action::Reveal => match &self.line {
+                Some(line) if self.focus == Focus::Recipe => self.reveal_field(&line.clone()),
+                _ => self.shown ^= true,
+            },
             Action::Fill => {
                 let page = self.start_search.as_deref().map(normalize_site).unwrap_or_default();
                 // What the password is for: the site it is made from, or the one a kept secret is filed under.
@@ -559,14 +916,21 @@ impl App {
                     self.say(format!("Put back the saved recipe for {}.", self.title()));
                 }
             }
-            Action::Favorite => {
-                if let Some(mut item) = self.item().cloned() {
-                    item.favorite ^= true;
-                    let now = if item.favorite { "is now a favorite" } else { "is no longer a favorite" };
-                    let said = format!("{} {now}.", item.title);
-                    if self.store(item) {
-                        self.say(said);
-                    }
+            Action::Favorite => self.update_record(|item| {
+                item.favorite ^= true;
+                if item.favorite { "is now a favorite" } else { "is no longer a favorite" }
+            }),
+            Action::Pin => self.update_record(|item| {
+                item.pinned ^= true;
+                if item.pinned { "is pinned to the top" } else { "is no longer pinned" }
+            }),
+            Action::Archive => self.update_record(|item| {
+                item.archived ^= true;
+                if item.archived { "is in the archive" } else { "is out of the archive" }
+            }),
+            Action::Move => {
+                if let Some(id) = self.item().map(|item| item.id.clone()) {
+                    self.dialog = Some(Dialog::Pick(Pick::new(Purpose::MoveTo(id))));
                 }
             }
             Action::AnotherLogin => {
@@ -580,18 +944,18 @@ impl App {
                     self.login.clear();
                 }
             }
-            Action::Focus => {
-                self.focus = match self.focus {
-                    Focus::Prompt => Focus::List,
-                    Focus::List if self.selected.is_some() => Focus::Recipe,
-                    _ => Focus::Prompt,
-                };
-            }
+            Action::Focus => match self.focus {
+                Focus::Prompt => self.focus = Focus::List,
+                Focus::List if self.selected.is_some() => self.enter_record(),
+                _ => self.focus = Focus::Prompt,
+            },
             Action::Back => {
                 if self.focus == Focus::Recipe {
                     self.focus = Focus::List;
                 } else {
                     self.focus = Focus::Prompt;
+                    self.scope = Scope::All;
+                    self.view = None;
                     self.prompt.clear();
                     self.search_changed();
                 }
@@ -605,21 +969,96 @@ impl App {
             }
             Action::Commands => self.dialog = Some(Dialog::commands()),
             Action::History => self.dialog = Some(Dialog::history()),
-            Action::Details => self.dialog = self.item().map(Dialog::details),
-            Action::Delete => self.dialog = self.item().map(Dialog::delete),
+            Action::New => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::NewRecord))),
+            Action::Edit => self.edit_record(),
+            Action::AddField => {
+                self.edit_record();
+                if let Some(Dialog::Sheet(mut sheet)) = self.dialog.take() {
+                    sheet.focus(self, "custom/add");
+                    self.below.push(Dialog::Sheet(sheet));
+                    self.dialog = Some(Dialog::Pick(Pick::new(Purpose::FieldType)));
+                }
+            }
+            Action::Delete => self.trash_record(false),
+            Action::Untrash => self.trash_record(true),
+            Action::Purge => self.ask_purge(),
             Action::Keep => self.dialog = Some(Dialog::keep(self.prompt.text())),
-            Action::Import | Action::Export | Action::ExportProfile if self.file_panels => {
+            Action::Folders => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Browse))),
+            Action::NewFolder => {
+                let inside = match &self.scope {
+                    Scope::Folder(id) => Some(id.clone()),
+                    _ => None,
+                };
+                self.open_sheet(Body::Folder(crate::organize::FolderDraft::new(inside)));
+            }
+            Action::EditFolder => self.edit_folder(),
+            Action::DeleteFolder => self.ask_delete_folder(),
+            Action::Views => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Views))),
+            Action::SaveView => {
+                let draft = ViewDraft::new(self.prompt.text().trim().to_owned());
+                self.open_sheet(Body::View(Box::new(draft)));
+            }
+            Action::EditView => {
+                let query = self.prompt.text().trim().to_owned();
+                if let Some(draft) = self.current_view().and_then(|(item, _)| ViewDraft::edit(item, query)) {
+                    self.open_sheet(Body::View(Box::new(draft)));
+                }
+            }
+            Action::DeleteView => {
+                if let Some((item, _)) = self.current_view() {
+                    self.dialog = Some(Dialog::Confirm(crate::dialogs::Confirm::remove_entry(item, "view")));
+                }
+            }
+            Action::Collections => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Collections))),
+            Action::Export | Action::ExportProfile => {
+                self.export = Some(if action == Action::Export { Export::Backup } else { Export::Profile });
+                if self.file_panels {
+                    self.wants_file = Some(action);
+                } else if action == Action::Export {
+                    self.dialog = Some(Dialog::export());
+                } else {
+                    self.dialog = Some(Dialog::export_profile());
+                }
+            }
+            Action::Import | Action::ImportSchema | Action::ExportSchema if self.file_panels => {
                 self.wants_file = Some(action);
             }
             Action::Import => self.dialog = Some(Dialog::import()),
-            Action::Export => self.dialog = Some(Dialog::export()),
-            Action::ExportProfile => self.dialog = Some(Dialog::export_profile()),
-            Action::Restore => {}
+            Action::ImportSchema => self.dialog = Some(Dialog::import_schema()),
+            Action::ExportSchema => self.dialog = Some(Dialog::export_schema()),
+            Action::Restore | Action::ImportKeyfile => {}
         }
+    }
+
+    /// Makes a collection from a definition someone shared. It gets an ID of its own if it brings one that
+    /// is taken.
+    pub(crate) fn add_schema(&mut self, text: &str) -> Result<(), String> {
+        let mut schema = passcloud_core::parse_schema(text)?;
+        let session = self.session.as_ref().ok_or("Locked.")?;
+        if session.schema(&schema.id).is_some() {
+            let taken: Vec<String> = session.schemas().iter().map(|s| s.id.clone()).collect();
+            schema.id = crate::builder::slug(&schema.name, &taken);
+        }
+        let mut item = Item::of_kind(passcloud_core::ItemKind::Schema, schema.name.clone());
+        let (name, id) = (schema.name.clone(), item.id.clone());
+        item.definition = Some(Box::new(schema));
+        if !self.store(item) {
+            return Err(self.status().map(|s| s.text.clone()).unwrap_or_default());
+        }
+        let draft = self.session.as_ref().and_then(|s| s.entry(&id)).and_then(SchemaDraft::of);
+        if let Some(draft) = draft {
+            self.open_sheet(Body::Collection(Box::new(draft)));
+        }
+        self.say(format!("Imported the {name} collection."));
+        Ok(())
     }
 
     /// Notes that a profile file or backup was saved somewhere, so that the reminder stops.
     pub fn exported(&mut self) {
+        // Only a backup or the profile brings a lost vault back.
+        if !matches!(self.export.take(), None | Some(Export::Backup | Export::Profile)) {
+            return;
+        }
         let now = self.now_ms;
         let Some(session) = self.session.as_mut().filter(|session| !session.settings().profile_saved) else { return };
         if let Err(e) = self.dir.save_settings(session, |settings| settings.profile_saved = true, now) {
@@ -630,7 +1069,12 @@ impl App {
     /// Hands the password on screen to the host to put into the page.
     pub(crate) fn fill(&mut self) {
         match self.password() {
-            Some(Ok(secret)) => self.wants_fill = Some(secret),
+            Some(Ok(secret)) => {
+                self.wants_fill = Some(secret);
+                if let Some(Choice::Saved(id)) = self.selected.clone() {
+                    self.used(&id, Some("password"), passcloud_core::Action::Autofill);
+                }
+            }
             Some(Err(e)) => self.complain(e.to_string()),
             None => {}
         }
@@ -652,32 +1096,46 @@ impl App {
             if matches!(self.dialog, Some(Dialog::Confirm(_))) {
                 self.lock_now();
                 self.quit = true;
+            } else if self.editing() {
+                self.ask_to_leave(Action::Quit);
             } else {
-                self.dialog = None;
+                self.close_dialogs();
                 self.act(Action::Quit);
             }
             return;
         }
         if let Some(dialog) = self.dialog.take() {
+            // Only the record underneath has a second thing for enter to do.
+            let key = if key == Key::ShiftEnter { Key::Enter } else { key };
             return dialog.key(self, key);
         }
         self.status = None;
         match key {
+            Key::Alt('p') => return self.copy_password(),
+            Key::Alt('u') => return self.copy_username(),
+            Key::Alt('t') => return self.copy_code(),
+            Key::Alt('o') => return self.open_site(),
+            Key::Alt('f') => return self.act(Action::SelectField),
+            Key::Alt('a') => return self.act(Action::Actions),
+            Key::Alt(_) => return,
+            Key::ShiftEnter => return self.act(Action::OpenRecord),
             Key::Ctrl('p') => return self.act(Action::Commands),
             Key::Ctrl('o') => return self.act(Action::Reveal),
             Key::Ctrl('s') => return self.act(Action::Save),
             Key::Ctrl('g') => return self.act(Action::Hints),
             Key::Ctrl('l') => return self.act(Action::Lock),
+            Key::Ctrl('n') => return self.act(Action::New),
+            Key::Ctrl('e') => return self.act(Action::Edit),
             Key::Ctrl(_) => return self.type_key(key),
             Key::Esc => return self.act(Action::Back),
             Key::Tab => return self.act(Action::Focus),
             Key::BackTab => {
-                self.focus = match self.focus {
-                    Focus::Recipe => Focus::List,
-                    Focus::List => Focus::Prompt,
-                    Focus::Prompt if self.selected.is_some() => Focus::Recipe,
-                    Focus::Prompt => Focus::List,
-                };
+                match self.focus {
+                    Focus::Recipe => self.focus = Focus::List,
+                    Focus::List => self.focus = Focus::Prompt,
+                    Focus::Prompt if self.selected.is_some() => self.enter_record(),
+                    Focus::Prompt => self.focus = Focus::List,
+                }
                 return;
             }
             _ => {}
@@ -693,21 +1151,33 @@ impl App {
                 'v' => Action::NewVersion,
                 'o' => Action::CopyOld,
                 'u' => Action::Undo,
+                'e' => Action::Edit,
+                'n' => Action::New,
                 '/' => Action::Commands,
-                ' ' if self.focus == Focus::Recipe => return self.step(self.setting, true),
+                ' ' if self.focus == Focus::Recipe => {
+                    return match &self.line {
+                        Some(line) => self.reveal_field(&line.clone()),
+                        None => self.step(self.setting, true),
+                    };
+                }
                 _ => return,
             };
             return self.act(action);
         }
         match (self.focus, key) {
-            (Focus::Recipe, Key::Up | Key::Down) => self.move_setting(key == Key::Down),
-            (Focus::Recipe, Key::Enter) if self.setting == Setting::Login => self.move_setting(true),
+            (Focus::Recipe, Key::Up | Key::Down) => self.move_line(key == Key::Down),
+            (Focus::Recipe, Key::Enter) if self.line.is_some() => {
+                let line = self.line.clone().unwrap_or_default();
+                if self.is_link(&line) { self.follow(&line) } else { self.copy_field(&line) }
+            }
+            (Focus::Recipe, Key::Left | Key::Right) if self.line.is_some() => {}
+            (Focus::Recipe, Key::Enter) if self.setting == Setting::Login => self.move_line(true),
             (Focus::Recipe, Key::Enter) => self.step(self.setting, true),
             (Focus::Recipe, Key::Left | Key::Right) if self.setting != Setting::Login => {
                 self.step(self.setting, key == Key::Right);
             }
             (Focus::Prompt | Focus::List, Key::Up | Key::Down) => self.move_selection(key == Key::Down),
-            (Focus::Prompt | Focus::List, Key::Enter) => self.act(Action::Copy),
+            (Focus::Prompt | Focus::List, Key::Enter) => self.run_enter(),
             (Focus::List, Key::Right) => self.act(Action::Focus),
             _ => self.type_key(key),
         }
@@ -718,7 +1188,7 @@ impl App {
         match self.focus {
             Focus::Prompt => true,
             Focus::List => false,
-            Focus::Recipe => self.setting == Setting::Login && self.recipe().is_some(),
+            Focus::Recipe => self.line.is_none() && self.setting == Setting::Login && self.recipe().is_some(),
         }
     }
 
@@ -742,6 +1212,10 @@ impl App {
             (TextField::Filter, Some(Dialog::Commands { filter, pick })) => {
                 *filter = Input::new(text);
                 *pick = 0;
+            }
+            (TextField::Filter, Some(Dialog::Pick(list))) => {
+                list.filter = Input::new(text);
+                list.pick = 0;
             }
             (TextField::Form(at), Some(Dialog::Form(form))) if at < form.fields.len() => {
                 form.at = at;
@@ -776,8 +1250,8 @@ impl App {
         self.last_key_ms = self.now_ms;
         if self.session.is_none() {
             self.lock.input.insert(text);
-        } else if let Some(dialog) = &mut self.dialog {
-            dialog.paste(text);
+        } else if let Some(dialog) = self.dialog.take() {
+            dialog.paste(self, text);
         } else if self.focus == Focus::Recipe && self.is_typing() {
             self.login.insert(text);
             self.login_changed();
@@ -786,57 +1260,5 @@ impl App {
             self.prompt.insert(text);
             self.search_changed();
         }
-    }
-}
-
-/// `#work`, `is:favorite`, `is:kept`, and any other words, all of which have to match.
-struct Search {
-    text: String,
-    site: String,
-    tags: Vec<String>,
-    favorite: bool,
-    kept: bool,
-}
-
-impl Search {
-    fn new(typed: &str) -> Self {
-        let mut search =
-            Self { text: String::new(), site: String::new(), tags: Vec::new(), favorite: false, kept: false };
-        let mut words = Vec::new();
-        for word in typed.split_whitespace() {
-            match word.to_lowercase().as_str() {
-                "is:favorite" => search.favorite = true,
-                "is:kept" => search.kept = true,
-                word => match word.strip_prefix('#') {
-                    Some(tag) => search.tags.push(tag.to_owned()),
-                    None => words.push(word.to_owned()),
-                },
-            }
-        }
-        search.text = words.join(" ");
-        // A pasted address should find its site.
-        search.site = if is_site_like(&search.text) { normalize_site(&search.text) } else { search.text.clone() };
-        search
-    }
-
-    /// Only words, no filters.
-    fn is_plain(&self) -> bool {
-        self.tags.is_empty() && !self.favorite && !self.kept
-    }
-
-    fn matches(&self, item: &Item) -> bool {
-        let has = |text: &str| text.to_lowercase().contains(&self.text);
-        let site = item.site.as_deref().unwrap_or_default();
-        (!self.favorite || item.favorite)
-            && (!self.kept || item.is_kept())
-            && self.tags.iter().all(|tag| item.tags.iter().any(|t| t.to_lowercase().starts_with(tag)))
-            && (site.contains(&self.site) || has(&item.title) || has(item.login()) || item.tags.iter().any(|t| has(t)))
-    }
-
-    fn starts(&self, item: &Item) -> bool {
-        let starts = |text: &str| text.to_lowercase().starts_with(&self.text);
-        starts(&item.title)
-            || item.site.as_deref().is_some_and(|site| site.starts_with(&self.site))
-            || starts(item.login())
     }
 }

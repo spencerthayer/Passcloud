@@ -3,8 +3,12 @@
 use serde_json::Value;
 
 use crate::{
-    Context, Error, FieldDef, FieldValue, GenerateError, Id, Item, ItemKind, Problem, Result, Schema, Session,
-    VaultFile, builtin, builtins, date::parse_date, evaluate, references, validate,
+    Context, Error, FieldDef, FieldValue, GenerateError, Id, Item, ItemKind, Problem, RecoverySecret, Result, Schema,
+    Session, Storage, VaultFile, builtin, builtins,
+    date::parse_date,
+    evaluate,
+    keys::{derive_kek, secret_for},
+    references, site_name, validate,
 };
 
 /// How many links are followed to reach a value.
@@ -61,8 +65,29 @@ impl Session {
         self.put(item, now_ms)
     }
 
-    fn live(&self, id: &Id) -> Result<&Item> {
+    pub(crate) fn live(&self, id: &Id) -> Result<&Item> {
         self.items.get(id).filter(|item| !item.deleted).ok_or(Error::NoSuchItem)
+    }
+
+    /// Any item that is not deleted: a record, folder, view or collection, trashed ones included.
+    pub fn entry(&self, id: &Id) -> Option<&Item> {
+        self.live(id).ok()
+    }
+
+    /// The item holding the definition of one of the user's collections.
+    pub fn schema_item(&self, schema: &str) -> Option<&Item> {
+        self.of_kind(ItemKind::Schema)
+            .into_iter()
+            .filter(|item| item.definition.as_ref().is_some_and(|d| d.id == schema))
+            .max_by_key(|item| item.definition.as_ref().map(|d| d.version))
+    }
+
+    /// Checks the master password again, for what an unlocked vault does not give without it. As slow as
+    /// unlocking.
+    pub fn verify(&self, master: &str, secret: Option<&RecoverySecret>) -> Result<()> {
+        let secret = secret_for(self.header.profile.security_mode, secret)?;
+        let kek = derive_kek(master, secret, &self.header.kdf)?;
+        self.header.open_data_key(&kek).map(drop)
     }
 
     /// The user's own schemas. One that reuses a built-in ID is ignored: a shared definition must not quietly
@@ -227,18 +252,44 @@ impl Session {
         while let Some((before, after)) = rest.split_once('{') {
             let Some((name, tail)) = after.split_once('}') else { break };
             title += before;
-            if let (Some(def), Some(FieldValue::Stored { value })) =
-                (defs.iter().find(|f| f.id == name), item.value(name))
+            if let (Some(def), Some(value)) = (defs.iter().find(|f| f.id == name), item.value(name))
                 && !def.is_secret()
             {
-                title += &value.text();
+                title += &self.title_part(def, value);
             }
             rest = tail;
         }
         title += rest;
         let title = title.replace("()", "");
-        let title = title.trim_matches(|c: char| c.is_whitespace() || "-–—·:/,".contains(c));
+        let title = title.trim_matches(|c: char| c.is_whitespace() || "-–—·:/,@".contains(c));
+        // `{database} on {hostname}` with one of the two.
+        let title = title.strip_suffix(" on").or_else(|| title.strip_prefix("on ")).unwrap_or(title);
         if title.is_empty() { schema.name.clone() } else { title.to_owned() }
+    }
+
+    /// A value as a title shows it: of several websites the first one's site, of several names all of them,
+    /// and of a link the title of what it points at.
+    fn title_part(&self, def: &FieldDef, value: &FieldValue) -> String {
+        match value {
+            FieldValue::Reference { to } => to
+                .iter()
+                .filter_map(|link| self.entry(&link.item))
+                .map(|other| other.title.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+            FieldValue::Stored { value } if def.storage() == Storage::Text && def.field_type().id == "url" => {
+                let first = match value.reveal() {
+                    Value::Array(all) => all.iter().find_map(Value::as_str),
+                    other => other.as_str(),
+                };
+                first.map(|url| site_name(url, false)).unwrap_or_default()
+            }
+            FieldValue::Stored { value } => match value.reveal() {
+                Value::Array(all) => all.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "),
+                _ => value.text().to_string(),
+            },
+            FieldValue::Derived { .. } => String::new(),
+        }
     }
 }
 

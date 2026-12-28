@@ -23,7 +23,14 @@ export default defineConfig({
 				],
 			},
 			// Set explicitly: vite-plugin-pwa only enables these for autoUpdate when it injects the registration itself.
-			workbox: { globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2,wasm}"], skipWaiting: true, clientsClaim: true },
+			workbox: {
+				globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2,wasm}"],
+				// The app's wasm, with every import and export format in it, is over the 2 MiB default, and
+				// offline use needs it.
+				maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+				skipWaiting: true,
+				clientsClaim: true,
+			},
 		}),
 	],
 });

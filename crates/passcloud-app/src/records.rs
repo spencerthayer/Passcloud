@@ -1,0 +1,411 @@
+//! What can be done with the open record: reading its fields, copying and revealing them, filing it away
+//! and bringing back an earlier version.
+
+use passcloud_core::{
+    Action as Verb, Display, Factor, FieldDef, FieldValue, Id, Item, RecoverySecret, SecurityMode, Sensitivity, holds,
+    site_name,
+};
+use serde_json::Value;
+use zeroize::Zeroizing;
+
+use crate::{
+    App, CLEAR_SECONDS, Choice, Focus,
+    dialogs::{Confirm, Dialog},
+    organize::{Scope, date_of},
+    present::{Ctx, FieldView, Linked, copy_value, field_view, has_value, otp, safe_href, stored},
+    record::RecordDraft,
+    shape::{self, Shape},
+    sheet::Body,
+    transfer::Export,
+};
+
+/// What waits for the master password to be typed again.
+pub(crate) enum Pending {
+    Copy(String),
+    Reveal(String),
+    /// Reveals a control of the sheet on screen.
+    Sheet(String),
+    Export(Export),
+}
+
+pub(crate) struct Reauth {
+    pub master: Zeroizing<String>,
+    pub secret: Option<RecoverySecret>,
+    pub then: Pending,
+}
+
+impl App {
+    /// Days since 1970, where this device is.
+    pub fn today(&self) -> i64 {
+        passcloud_core::day(&date_of(self.now_ms())).unwrap_or_default()
+    }
+
+    /// The fields of a record that its collection defines, in the order they are listed, with their heading.
+    pub(crate) fn listed(&self, item: &Item) -> Vec<(String, FieldDef)> {
+        let Some(session) = &self.session else { return Vec::new() };
+        let schema = session.schema(&item.schema);
+        let mut all: Vec<(String, FieldDef)> = Vec::new();
+        let defs = session.defs(item);
+        let in_schema = |id: &str| schema.and_then(|s| s.field(id));
+        let sections = schema.map(|s| s.sections.as_slice()).unwrap_or_default();
+        let unsectioned = |def: &FieldDef| !sections.iter().any(|s| s.id == def.section);
+        all.extend(
+            defs.iter().filter(|d| in_schema(&d.id).is_some() && unsectioned(d)).map(|d| (String::new(), d.clone())),
+        );
+        for section in sections {
+            all.extend(
+                defs.iter()
+                    .filter(|d| in_schema(&d.id).is_some() && d.section == section.id)
+                    .map(|d| (section.label.clone(), d.clone())),
+            );
+        }
+        for def in defs.iter().filter(|d| in_schema(&d.id).is_none()) {
+            let custom = item.custom.iter().any(|c| c.id == def.id);
+            all.push((if custom { "Custom fields" } else { "Other" }.into(), def.clone()));
+        }
+        all
+    }
+
+    /// Whether a field has a place of its own on screen: the password block and the recipe.
+    fn has_own_place(&self, item: &Item, def: &FieldDef) -> bool {
+        item.schema == "login" && (def.id == "password" || def.id == "username" && self.recipe().is_some())
+    }
+
+    /// The fields of the open record that hold something, or that something is wrong with.
+    pub fn fields(&self) -> Vec<FieldView> {
+        let (Some(session), Some(item)) = (&self.session, self.item()) else { return Vec::new() };
+        let today = self.today();
+        let ctx = Ctx { session, item, today, now_ms: self.now_ms(), this_year: self.this_year };
+        let problems = session.problems(item, today);
+        let lookup = |name: &str| stored(item, name).cloned();
+        // With no password block, showing the record shows all of it.
+        let all_shown = self.shown && self.password().is_none();
+        self.listed(item)
+            .into_iter()
+            .filter(|(_, def)| !def.hidden && !self.has_own_place(item, def))
+            .filter(|(_, def)| def.visible_when.as_ref().is_none_or(|c| holds(c, &lookup)))
+            .filter_map(|(section, def)| {
+                let problem =
+                    problems.iter().find(|p| p.field == def.id || p.field.starts_with(&format!("{}[", def.id)));
+                if !has_value(item, &def) && problem.is_none() {
+                    return None;
+                }
+                let restricted = def.sensitivity() >= Sensitivity::Restricted;
+                let revealed = self.revealed.contains(&def.id) || all_shown && !restricted;
+                let mut view = field_view(&ctx, &def, revealed);
+                view.section = section;
+                view.problem = problem
+                    .map(|p| p.message.strip_prefix(&format!("{}: ", def.label)).unwrap_or(&p.message).to_owned());
+                view.live = self.focus == Focus::Recipe && self.line.as_ref() == Some(&def.id);
+                Some(view)
+            })
+            .collect()
+    }
+
+    /// The records that point at the open one, with the field that does.
+    pub fn referrers(&self) -> Vec<Linked> {
+        let (Some(session), Some(item)) = (&self.session, self.item()) else { return Vec::new() };
+        session
+            .referrers(&item.id)
+            .into_iter()
+            .map(|other| {
+                let fields: Vec<String> = session
+                    .defs(other)
+                    .into_iter()
+                    .filter(|def| {
+                        matches!(other.value(&def.id), Some(FieldValue::Reference { to }) if to.iter().any(|l| l.item == item.id))
+                    })
+                    .map(|def| def.label)
+                    .collect();
+                Linked { id: other.id.to_string(), title: other.title.clone(), side: fields.join(", ") }
+            })
+            .collect()
+    }
+
+    /// The field of the open record and its definition.
+    fn field(&self, id: &str) -> Option<FieldDef> {
+        let (session, item) = (self.session.as_ref()?, self.item()?);
+        session.defs(item).into_iter().find(|d| d.id == id)
+    }
+
+    pub(crate) fn is_verified(&self) -> bool {
+        matches!(&self.selected, Some(Choice::Saved(id)) if self.verified.as_ref() == Some(id))
+    }
+
+    /// Asks for the master password before something that needs it again.
+    pub(crate) fn ask_again(&mut self, then: Pending) {
+        let Some(session) = &self.session else { return };
+        let profile = &session.header().profile;
+        let needs_secret =
+            profile.security_mode == SecurityMode::HighSecurity && self.keeper.load(&profile.profile_id).is_none();
+        self.dialog = Some(Dialog::verify(then, needs_secret));
+    }
+
+    /// Checks what was typed again, and then does what waited for it. As slow as unlocking.
+    pub(crate) fn verify(&mut self, reauth: Reauth) {
+        let Reauth { master, secret, then } = reauth;
+        let Some(session) = &self.session else { return };
+        let secret = secret.or_else(|| self.keeper.load(&session.header().profile.profile_id));
+        if session.verify(&master, secret.as_ref()).is_err() {
+            return self.complain("That is not the master password.");
+        }
+        if let Some(Choice::Saved(id)) = &self.selected {
+            self.verified = Some(id.clone());
+        }
+        match then {
+            Pending::Copy(field) => self.copy_field(&field),
+            Pending::Reveal(field) => {
+                self.revealed.insert(field);
+            }
+            Pending::Sheet(key) => match self.dialog.take() {
+                Some(Dialog::Sheet(mut sheet)) => {
+                    sheet.show(self, &key);
+                    self.dialog = Some(Dialog::Sheet(sheet));
+                }
+                other => self.dialog = other,
+            },
+            Pending::Export(what) => self.deliver(what),
+        }
+    }
+
+    /// Copies what Enter means for a record with no password of its own: its first secret, or else its first
+    /// value.
+    pub(crate) fn copy_first(&mut self) {
+        let Some(item) = self.item() else { return };
+        let usable: Vec<FieldDef> = self
+            .listed(item)
+            .into_iter()
+            .map(|(_, def)| def)
+            .filter(|def| def.copyable() && !def.hidden && def.formula.is_none() && has_value(item, def))
+            .collect();
+        let first = usable.iter().find(|def| def.is_secret()).or_else(|| usable.first()).map(|def| def.id.clone());
+        match first {
+            Some(field) => self.copy_field(&field),
+            None => self.complain("There is nothing to copy."),
+        }
+    }
+
+    pub fn copy_field(&mut self, id: &str) {
+        let (Some(def), Some(session), Some(item)) = (self.field(id), &self.session, self.item()) else { return };
+        if !def.copyable() {
+            let label = def.label;
+            return self.complain(format!("{label} can't be copied."));
+        }
+        if def.sensitivity() >= Sensitivity::Restricted && !self.is_verified() {
+            return self.ask_again(Pending::Copy(id.to_owned()));
+        }
+        let ctx = Ctx { session, item, today: self.today(), now_ms: self.now_ms(), this_year: self.this_year };
+        let what = format!("the {} of {}", def.label.to_lowercase(), item.title);
+        let used = item.clone();
+        let code = def.display() == Display::Otp;
+        // A code is not kept past the moment it stops working.
+        let seconds = otp(item, &def)
+            .filter(|_| code)
+            .and_then(|otp| otp.code(self.now_ms() / 1000).seconds_left)
+            .map_or(CLEAR_SECONDS, |left| u64::from(left).min(CLEAR_SECONDS));
+        match copy_value(&ctx, &def) {
+            Ok(value) => {
+                if !self.copy_for(&value, &what, seconds) {
+                    return;
+                }
+                let verb = if code { Verb::CopyCode } else { Verb::Copy };
+                self.used(&used.id, Some(id), verb);
+                if code {
+                    self.used_code(used, &def);
+                }
+            }
+            Err(problem) => self.complain(problem),
+        }
+    }
+
+    /// Moves a counter-based code on, once one has been taken, and saves that.
+    fn used_code(&mut self, mut item: Item, def: &FieldDef) {
+        let Some(mut otp) = otp(&item, def) else { return };
+        let Factor::Hotp { .. } = otp.factor() else { return };
+        otp.advance();
+        let Factor::Hotp { counter } = otp.factor() else { return };
+        let uri = stored(&item, &def.id)
+            .and_then(Value::as_str)
+            .is_some_and(|text| text.trim_start().to_ascii_lowercase().starts_with("otpauth:"));
+        // A secret typed on its own counts in the field beside it, where the collection has one.
+        let beside = self.session.as_ref().is_some_and(|s| s.defs(&item).iter().any(|d| d.id == "counter"));
+        if !uri && beside {
+            item.set_value("counter", Some(FieldValue::stored(counter)));
+        } else {
+            item.set_value(&def.id, Some(FieldValue::stored(otp.to_uri().as_str())));
+        }
+        self.store(item);
+    }
+
+    /// Shows a concealed field, or hides it again.
+    pub fn reveal_field(&mut self, id: &str) {
+        let Some(def) = self.field(id) else { return };
+        if self.revealed.remove(id) {
+            return;
+        }
+        if def.sensitivity() >= Sensitivity::Restricted && !self.is_verified() {
+            return self.ask_again(Pending::Reveal(id.to_owned()));
+        }
+        self.revealed.insert(id.to_owned());
+        if let Some(record) = self.item().map(|item| item.id.clone()) {
+            self.used(&record, Some(id), Verb::Reveal);
+        }
+    }
+
+    /// Follows a link: to a record, or out to an address.
+    pub fn follow(&mut self, id: &str) {
+        let Some(view) = self.fields().into_iter().find(|f| f.id == id) else { return };
+        if let Some(href) = view.href.filter(|href| safe_href(href)) {
+            self.wants_open = Some(href);
+            if let Some(record) = self.item().map(|item| item.id.clone()) {
+                self.used(&record, Some(id), Verb::OpenUrl);
+            }
+        } else if let Some(Ok(target)) = view.links.first().map(|link| link.id.parse::<Id>()) {
+            self.show_record(&target);
+        }
+    }
+
+    /// Opens a record wherever it is, clearing what would leave it out of the list.
+    pub fn show_record(&mut self, id: &Id) {
+        let Some(item) = self.session.as_ref().and_then(|s| s.get(id)) else { return };
+        let (trashed, archived) = (item.trashed.is_some(), item.archived);
+        let choice = Some(Choice::Saved(id.clone()));
+        if !self.rows().iter().any(|row| Some(&row.choice) == choice.as_ref()) {
+            self.scope = match (trashed, archived) {
+                (true, _) => Scope::Trash,
+                (_, true) => Scope::Archive,
+                _ => Scope::All,
+            };
+            self.view = None;
+            self.prompt.clear();
+            self.search_changed();
+        }
+        self.select(choice);
+        self.enter_record();
+    }
+
+    /// Picks a record again after it may have left the list. Then the list has the focus: the record that was
+    /// open is not replaced by another in front of the user.
+    pub(crate) fn keep_selection(&mut self) {
+        let rows = self.rows();
+        if !rows.iter().any(|row| Some(&row.choice) == self.selected.as_ref()) {
+            let first = rows.into_iter().next().map(|row| row.choice);
+            self.select(first);
+            if self.focus == Focus::Recipe {
+                self.focus = Focus::List;
+            }
+        }
+    }
+
+    pub fn new_record(&mut self, schema: &str) {
+        let Some(schema) = self.session.as_ref().and_then(|s| s.schema(schema)).cloned() else { return };
+        let folder = match &self.scope {
+            Scope::Folder(id) => Some(id.clone()),
+            _ => None,
+        };
+        let mut draft = RecordDraft::blank(&schema, folder);
+        let typed = self.prompt.text().trim();
+        if passcloud_core::is_site_like(typed) {
+            draft.prefill(&site_name(typed, true));
+        }
+        self.below.clear();
+        self.open_sheet(Body::Record(Box::new(draft)));
+    }
+
+    pub(crate) fn edit_record(&mut self) {
+        let Some(item) = self.item() else { return };
+        let draft = RecordDraft::of(self, item);
+        self.open_sheet(Body::Record(Box::new(draft)));
+    }
+
+    /// Loads the live control of a sheet again, after another changed it.
+    pub(crate) fn refocus(&mut self) {
+        match self.below.pop() {
+            Some(Dialog::Sheet(mut sheet)) => {
+                let at = sheet.at.clone();
+                sheet.touched(self, &at);
+                self.below.push(Dialog::Sheet(sheet));
+            }
+            Some(other) => self.below.push(other),
+            None => {}
+        }
+    }
+
+    pub(crate) fn update_record(&mut self, change: impl FnOnce(&mut Item) -> &'static str) {
+        let Some(mut item) = self.item().cloned() else { return };
+        let done = change(&mut item);
+        let said = format!("{} {done}.", item.title);
+        if self.store(item) {
+            self.say(said);
+            self.keep_selection();
+        }
+    }
+
+    pub(crate) fn trash_record(&mut self, restore: bool) {
+        let Some(item) = self.item() else { return };
+        let (id, title) = (item.id.clone(), item.title.clone());
+        let now = self.now_ms();
+        let Some(session) = &mut self.session else { return };
+        let done = if restore { self.dir.untrash(session, &id, now) } else { self.dir.trash(session, &id, now) };
+        if let Err(e) = done {
+            return self.complain(e.to_string());
+        }
+        self.drafts.remove(&id);
+        if restore {
+            self.go_to(Scope::All);
+            self.show_record(&id);
+            self.say(format!("Restored {title}."));
+        } else {
+            self.keep_selection();
+            self.say(format!("Moved {title} to the trash."));
+        }
+    }
+
+    pub(crate) fn ask_purge(&mut self) {
+        if let Some(item) = self.item() {
+            self.dialog = Some(Dialog::Confirm(Confirm::purge(item)));
+        }
+    }
+
+    pub(crate) fn purge(&mut self, id: &Id) {
+        if self.remove_entry(id) {
+            self.drafts.remove(id);
+            self.forget_use(id);
+            self.keep_selection();
+            self.say("Deleted it for good.");
+        }
+    }
+
+    /// Puts an earlier version back. What is there now goes into the history.
+    pub(crate) fn restore_version(&mut self, at: usize) {
+        let Some(mut item) = self.item().cloned() else { return };
+        let Some(version) = item.history.get(at).cloned() else { return };
+        item.title = version.title;
+        item.fields = version.fields;
+        if let Some(recipe) = item.recipe() {
+            item.site = Some(site_name(&recipe.config.site, recipe.config.keep_www));
+        }
+        let id = item.id.clone();
+        let when = date_of(version.updated.ms);
+        if self.store(item) {
+            self.drafts.remove(&id);
+            self.say(format!("Restored the version from {when}."));
+        }
+    }
+
+    /// Whether the open record shows a code that changes with time.
+    pub(crate) fn shows_code(&self) -> bool {
+        let (Some(session), Some(item)) = (&self.session, self.item()) else { return false };
+        session.defs(item).iter().any(|d| d.display() == Display::Otp && has_value(item, d))
+    }
+
+    /// The lines of the open record that the keys walk through, after the recipe's.
+    pub(crate) fn line_ids(&self) -> Vec<String> {
+        self.fields().into_iter().map(|f| f.id).collect()
+    }
+
+    /// Whether a field points at other records rather than holding something.
+    pub(crate) fn is_link(&self, id: &str) -> bool {
+        self.field(id).is_some_and(|def| matches!(shape::shape(&def), Shape::Links { .. }))
+    }
+}

@@ -4,19 +4,36 @@
 //! desktop, phone, web and extension apps paint the [`Screen`] it describes. Anything decided here is the
 //! same in all of them.
 
+mod actions;
 mod app;
+mod builder;
 #[cfg(not(any(target_os = "ios", target_arch = "wasm32")))]
 pub mod clipboard;
+mod device;
 mod dialogs;
 mod did;
+mod generator;
+mod health;
 mod input;
 mod keeper;
 mod key;
 mod lock;
+mod organize;
+mod pick;
 #[cfg(not(target_arch = "wasm32"))]
 mod places;
+mod present;
 mod recipe;
+mod record;
+mod records;
 mod screen;
+mod search;
+mod shape;
+mod sheet;
+#[cfg(test)]
+mod tests;
+mod transfer;
+mod vaults;
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -24,20 +41,25 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use passcloud_core::{ImportReport, Item};
 
 pub use app::{Action, App, Choice, Focus, Row, Side, Status};
+pub use device::Device;
 pub use dialogs::{
     Confirm, Dialog, Form, FormField, Past, SETTINGS_NOTE, Toggle, commands, history, key_name, toggles,
 };
-pub use did::Did;
+pub use did::{Did, FieldOp};
 pub use input::Input;
 #[cfg(not(target_arch = "wasm32"))]
 pub use keeper::system as system_keeper;
 pub use keeper::{Keeper, Memory as MemoryKeeper, Nowhere};
 pub use key::Key;
 pub use lock::{Flow, Lock, MIN_MASTER, Step};
+pub use organize::Scope;
+pub use pick::{Pick, PickLine};
 #[cfg(not(target_arch = "wasm32"))]
-pub use places::{default_vault, vault_at};
+pub use places::{Folders, default_vault, load_usage, record_use, vault_at};
+pub use present::{FieldView, Linked, MASK};
 pub use recipe::Setting;
 pub use screen::{Changes, Screen, TextField, changes, empty_list, lock_hint, lock_note, lock_title, origin};
+pub use sheet::{Control, Kind, Op, Sheet};
 
 /// How long a copied password stays on the clipboard.
 pub const CLEAR_SECONDS: u64 = 30;

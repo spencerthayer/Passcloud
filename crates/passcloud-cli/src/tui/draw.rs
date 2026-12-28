@@ -148,7 +148,8 @@ fn list(app: &App, t: &Theme, area: Rect, frame: &mut Frame) {
     let mut at = 0;
     let mut group = None;
     for row in &rows {
-        if group != Some(&row.group) {
+        // Search results are ranked, not grouped.
+        if !row.group.is_empty() && group != Some(&row.group) {
             if group.is_some() {
                 lines.push(Line::default());
             }
@@ -165,6 +166,7 @@ fn list(app: &App, t: &Theme, area: Rect, frame: &mut Frame) {
             Side::Login(login) => (login.as_str(), t.ink3),
             Side::Kept => ("kept", t.amber),
             Side::Edited => ("edited", t.pink),
+            Side::Of(name) => (name.as_str(), t.ink3),
         };
         let title = fit(&row.title, width.saturating_sub(2));
         let side = fit(side, width.saturating_sub(title.width() + 4));
@@ -548,8 +550,7 @@ fn dialog(shown: &Dialog, app: &App, t: &Theme, screen: Rect, frame: &mut Frame)
             let rows = past.iter().enumerate().map(|(i, past)| {
                 let value = match &past.value {
                     Some(value) if app.shown => fit(value, width.saturating_sub(16)),
-                    Some(_) => past.what.clone(),
-                    None => "Can't be made".into(),
+                    _ => past.what.clone(),
                 };
                 bar(&value, &past.when, i == *pick)
             });
@@ -581,6 +582,34 @@ fn dialog(shown: &Dialog, app: &App, t: &Theme, screen: Rect, frame: &mut Frame)
             }
             let enter = if form.at + 1 == form.fields.len() { "confirm" } else { "next" };
             lines.push(keys(&[("enter", enter), ("esc", "cancel")], t, width as u16));
+            lines
+        }
+        Dialog::Pick(list) => {
+            let mut lines = vec![rule(&list.title(app), t, width), Line::default()];
+            let sign = Span::styled("> ", Style::new().fg(t.green).bold());
+            lines.push(typed(&list.filter, "Type to filter", false, true, t, width as u16 - 2, sign));
+            let rows = list.lines(app).into_iter().enumerate().map(|(i, row)| {
+                let mark = row.on.map_or("", |on| if on { "● " } else { "○ " });
+                bar(&format!("{mark}{}", row.label), &row.side, i == list.pick)
+            });
+            lines.extend(window(rows.collect(), list.pick));
+            lines.extend([Line::default(), keys(&list.keys(app), t, width as u16)]);
+            lines
+        }
+        Dialog::Sheet(sheet) => {
+            let mut lines = vec![rule(&sheet.title(), t, width), Line::default()];
+            let controls = sheet.controls(app);
+            let at = controls.iter().position(|c| c.live).unwrap_or(0);
+            let rows = controls.iter().map(|c| {
+                let value = if c.secret && !c.revealed && c.filled { "••••••••" } else { &c.value };
+                let mark = c.on.map_or("", |on| if on { "● " } else { "○ " });
+                bar(&format!("{mark}{} {value}", c.label), c.error.as_deref().unwrap_or_default(), c.live)
+            });
+            lines.extend(window(rows.collect(), at));
+            if let Some(problem) = &sheet.problem {
+                lines.extend(wrap(problem, width).into_iter().map(|line| Line::styled(line, t.bad)));
+            }
+            lines.extend([Line::default(), keys(&sheet.keys(app), t, width as u16)]);
             lines
         }
         Dialog::Confirm(confirm) => {

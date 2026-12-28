@@ -94,6 +94,8 @@ Then drag `target/release/bundle/macos/Passcloud.app` to your Applications folde
 
 Type to find an account, or type any site to make its password, then press Enter to copy it. `⌘K` lists everything else, the menu bar has the shortcuts, and everything can be clicked. It locks itself after five minutes without use.
 
+Besides site passwords it keeps records of many kinds, such as servers, cards, passports and software licences, and of collections you define yourself. `⌘N` (*new*) starts one. You can give a record extra fields, link it to other records, file it in folders, tag, pin and archive it, save a search as a list or table view, and bring back an earlier version. Deleting moves a record to the trash. *Commands → Collections and templates* builds your own kinds and shares their definitions, never your records. The web app, the extension and the iPhone app do the same.
+
 Everything under [Command Line](#command-line) about bringing your saved sites over, keeping secrets, where things are and the clipboard is true of the Mac app too.
 
 ## iPhone App

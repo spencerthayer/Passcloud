@@ -1,12 +1,31 @@
 //! The wording both apps share, and the whole screen as data for an app that paints with HTML.
+//!
+//! The contract is [`Screen`] out and [`Did`](crate::Did) back. A painter draws what it is told and decides
+//! nothing:
+//!
+//! - `vault.rows` are the list, or a table when `vault.columns` is not empty (each row then has `cells`).
+//!   `vault.scope` heads it when it shows a folder, the archive, the trash or a saved view.
+//! - `vault.item` is the open record: the password block (`password`), the recipe (`settings`), its `fields`
+//!   ([`FieldView`]), the records that point at it (`referrers`) and what can be done with it (`actions`).
+//! - `vault.dialog` is the one dialog on top. `pick` is a searchable list; `sheet` is a column of
+//!   [`Control`]s with the live one marked, and `keys` says which keys act on it. The record editor, the
+//!   collection builder, a field definition, a view and a folder are all sheets.
+//! - `vault.deriving` or `lock.deriving`: call [`App::derive`] once the screen is painted.
+//! - [`App::wants_file`] and [`App::wants_open`] ask the host for a file panel or to open an address.
+//!
+//! A concealed value is in none of these unless the user asked to see it.
+
+use std::borrow::Cow;
 
 use passcloud_core::{Item, SiteRecipe};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
 use crate::{
-    Action, App, Choice, Dialog, Flow, Focus, Setting, Side, Step,
+    Action, App, Choice, Dialog, FieldView, Flow, Focus, Linked, Scope, Setting, Side, Step,
     dialogs::{SETTINGS_NOTE, commands, history, toggles},
+    organize::folder_label,
+    sheet::Control,
 };
 
 /// A text field on screen that the user can type in.
@@ -30,13 +49,20 @@ pub struct Changes {
 
 pub fn origin(item: &Item) -> String {
     match item.recipe() {
+        None if item.schema != "login" => "Kept in the vault, encrypted.".into(),
         None => "Kept in the vault, encrypted. Back it up.".into(),
         Some(recipe) => format!("Made for {}, never stored.", recipe.config.site_name()),
     }
 }
 
 pub fn empty_list(app: &App) -> &'static str {
-    if app.prompt.text().is_empty() {
+    if app.scope == Scope::Trash {
+        "The trash is empty."
+    } else if app.scope == Scope::Archive {
+        "Nothing is archived."
+    } else if matches!(app.scope, Scope::Folder(_)) && app.prompt.text().is_empty() {
+        "This folder is empty."
+    } else if app.prompt.text().is_empty() {
         "Nothing saved yet. Type a site, like example.com, to make its password."
     } else {
         "No account matches."
@@ -133,6 +159,8 @@ pub struct Screen {
 #[serde(rename_all = "camelCase")]
 struct LockScreen {
     title: &'static str,
+    /// Which vault, once there is more than one.
+    vault: Option<String>,
     hint: &'static str,
     enter: &'static str,
     /// Whether there is an earlier question to go back to.
@@ -176,14 +204,28 @@ struct VaultScreen {
     fingerprint: String,
     made: usize,
     kept: usize,
+    /// Records of other collections.
+    other: usize,
     prompt: String,
     focus: Focus,
+    /// What the list is narrowed to, other than by the search.
+    scope: Option<ScopeScreen>,
+    /// The headings of a table. None for a list.
+    columns: Vec<String>,
     rows: Vec<RowScreen>,
     empty: &'static str,
+    /// Set while the master password is being checked again.
+    deriving: bool,
     item: Option<ItemScreen>,
     hints: Vec<Hint>,
     status: Option<StatusScreen>,
     dialog: Option<DialogScreen>,
+}
+
+#[derive(Serialize)]
+struct ScopeScreen {
+    label: String,
+    actions: Vec<Hint>,
 }
 
 #[derive(Serialize)]
@@ -193,9 +235,11 @@ struct RowScreen {
     group: String,
     title: String,
     side: String,
-    /// `login`, `kept` or `edited`.
+    /// `login`, `kept`, `edited` or `record`.
     kind: &'static str,
     selected: bool,
+    /// One for each column of a table.
+    cells: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -204,14 +248,21 @@ struct ItemScreen {
     title: String,
     favorite: bool,
     origin: String,
+    /// The collection, folder and tags, for a saved record.
+    about: String,
+    /// Whether there is a password block.
+    password: bool,
     /// The password while it is shown.
     value: Option<String>,
     /// Why there is no password.
     problem: Option<String>,
     changes: Option<ChangesScreen>,
     settings: Vec<SettingScreen>,
-    /// For a kept secret, which has no recipe to show it in.
-    login: Option<String>,
+    fields: Vec<FieldView>,
+    /// The records that point at this one.
+    referrers: Vec<Linked>,
+    /// What can be done with it.
+    actions: Vec<Hint>,
 }
 
 #[derive(Serialize)]
@@ -231,13 +282,15 @@ struct SettingScreen {
     /// For settings that are on or off.
     on: Option<bool>,
     live: bool,
+    /// Whether it can be copied.
+    copy: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Hint {
     key: &'static str,
-    label: &'static str,
+    label: Cow<'static, str>,
     action: Action,
 }
 
@@ -256,6 +309,8 @@ enum DialogScreen {
     History { rows: Vec<PickRow>, pick: usize, shown: bool },
     Form { title: &'static str, note: &'static str, fields: Vec<FieldScreen>, at: usize, problem: Option<String> },
     Confirm { title: &'static str, question: String, verb: &'static str, cancel: &'static str },
+    Pick { title: String, note: String, filter: String, rows: Vec<PickRow>, pick: usize, keys: Vec<LockKey> },
+    Sheet { title: String, note: &'static str, problem: Option<String>, controls: Vec<Control>, keys: Vec<LockKey> },
 }
 
 #[derive(Serialize)]
@@ -264,11 +319,15 @@ struct SwitchRow {
     on: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct PickRow {
     label: String,
     side: String,
+    group: String,
+    on: Option<bool>,
+    /// What `ctrl+d` does to the line, for a button on it.
+    tool: Option<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -279,6 +338,10 @@ struct FieldScreen {
     /// Empty for a secret. What the user types stays in the field, and nothing sends it back.
     text: String,
     hidden: bool,
+}
+
+fn key_hints(all: Vec<(&'static str, &'static str)>) -> Vec<LockKey> {
+    all.into_iter().map(|(key, label)| LockKey { key, label: label.into() }).collect()
 }
 
 /// The name of a choice, for a click to send back.
@@ -294,7 +357,7 @@ impl App {
     pub fn screen(&self, keys: fn(Action) -> &'static str) -> Screen {
         Screen {
             version: concat!("v", env!("CARGO_PKG_VERSION")),
-            place: self.place.clone(),
+            place: if self.known.len() > 1 { self.vault.clone() } else { self.place.clone() },
             touch: self.touch,
             lock: self.session.is_none().then(|| self.lock_screen()),
             vault: self.vault_screen(keys),
@@ -305,6 +368,7 @@ impl App {
         let note = lock_note(self);
         LockScreen {
             title: lock_title(self),
+            vault: (self.vault_names().len() > 1).then(|| self.vault.clone()),
             hint: lock_hint(self),
             enter: match (self.lock_step(), self.flow()) {
                 (Step::Discard, _) => "delete",
@@ -331,34 +395,81 @@ impl App {
     fn vault_screen(&self, keys: fn(Action) -> &'static str) -> Option<VaultScreen> {
         let session = self.session.as_ref()?;
         let items = session.items();
-        let kept = items.iter().filter(|item| item.is_kept()).count();
+        let kept = items.iter().filter(|item| item.schema == "login" && item.is_kept()).count();
+        let made = items.iter().filter(|item| item.recipe().is_some()).count();
+        let columns = self.columns();
         let rows = self.rows().into_iter().map(|row| {
             let (side, kind) = match row.side {
                 Side::Login(login) => (login, "login"),
                 Side::Kept => ("kept".into(), "kept"),
                 Side::Edited => ("edited".into(), "edited"),
+                Side::Of(name) => (name, "record"),
             };
             let selected = self.selected.as_ref() == Some(&row.choice);
-            RowScreen { id: choice_id(&row.choice), group: row.group, title: row.title, side, kind, selected }
+            let cells = columns
+                .iter()
+                .map(|(column, _)| match &row.choice {
+                    Choice::Saved(id) => self.cell(id, column),
+                    Choice::New if column == "title" => row.title.clone(),
+                    Choice::New => String::new(),
+                })
+                .collect();
+            RowScreen { id: choice_id(&row.choice), group: row.group, title: row.title, side, kind, selected, cells }
         });
+        let rows: Vec<RowScreen> = rows.collect();
         Some(VaultScreen {
             fingerprint: session.fingerprint(),
-            made: items.len() - kept,
+            made,
             kept,
+            other: items.len() - made - kept,
             prompt: self.prompt.text().to_owned(),
             focus: self.focus,
-            rows: rows.collect(),
+            scope: self.scope_screen(keys),
+            columns: columns.into_iter().map(|(_, label)| label).collect(),
+            rows,
             empty: empty_list(self),
-            item: self.item_screen(),
+            deriving: self.is_deriving(),
+            item: self.item_screen(keys),
             hints: self.hints(keys),
             status: self.status().map(|status| StatusScreen { text: status.text.clone(), bad: status.bad }),
             dialog: self.dialog.as_ref().map(|dialog| self.dialog_screen(dialog, keys)),
         })
     }
 
-    fn item_screen(&self) -> Option<ItemScreen> {
+    fn buttons(&self, keys: fn(Action) -> &'static str, all: &[(Action, &'static str)]) -> Vec<Hint> {
+        all.iter()
+            .filter(|(action, _)| self.can(*action))
+            .map(|&(action, label)| Hint { key: keys(action), label: label.into(), action })
+            .collect()
+    }
+
+    fn scope_screen(&self, keys: fn(Action) -> &'static str) -> Option<ScopeScreen> {
+        let session = self.session.as_ref()?;
+        let (label, actions): (String, &[(Action, &str)]) = match (&self.view, &self.scope) {
+            (Some(_), _) => (
+                format!("View: {}", self.current_view()?.0.title),
+                &[(Action::EditView, "edit"), (Action::DeleteView, "delete"), (Action::Back, "close")],
+            ),
+            (None, Scope::All) => return None,
+            (None, Scope::Archive) => ("Archive".into(), &[(Action::Back, "close")]),
+            (None, Scope::Trash) => ("Trash".into(), &[(Action::Back, "close")]),
+            (None, Scope::Folder(id)) => (
+                format!("Folder: {}", folder_label(session, id)),
+                &[
+                    (Action::EditFolder, "rename"),
+                    (Action::NewFolder, "new inside"),
+                    (Action::DeleteFolder, "delete"),
+                    (Action::Back, "close"),
+                ],
+            ),
+        };
+        Some(ScopeScreen { label, actions: self.buttons(keys, actions) })
+    }
+
+    fn item_screen(&self, keys: fn(Action) -> &'static str) -> Option<ItemScreen> {
         let selected = self.selected.as_ref()?;
-        let (title, origin) = match (selected, self.item()) {
+        let item = self.item();
+        let (title, origin) = match (selected, item) {
             (_, Some(item)) => (item.title.clone(), origin(item)),
             (Choice::New, _) => (self.fresh.as_ref()?.config.site_name(), "Made just now, not saved.".to_owned()),
             _ => return None,
@@ -370,26 +481,61 @@ impl App {
                 label: id.label(),
                 value: if id == Setting::Login { recipe.config.login.clone() } else { id.show(recipe, self.this_year) },
                 on: id.switch(recipe),
-                live: self.focus == Focus::Recipe && self.setting == id,
+                live: self.focus == Focus::Recipe && self.line.is_none() && self.setting == id,
+                copy: id == Setting::Login && !recipe.config.login.is_empty() && item.is_some(),
             };
             Setting::of(recipe).into_iter().map(screen).collect()
         });
+        let about = item.zip(self.session.as_ref()).map(|(item, session)| {
+            let mut about = vec![session.schema(&item.schema).map_or("Record", |s| &s.name).to_owned()];
+            about.extend(item.folder.as_ref().map(|f| folder_label(session, f)));
+            about.extend(item.tags.iter().map(|t| format!("#{t}")));
+            for (on, word) in
+                [(item.pinned, "pinned"), (item.archived, "archived"), (item.trashed.is_some(), "in the trash")]
+            {
+                if on {
+                    about.push(word.into());
+                }
+            }
+            about.join(" · ")
+        });
+        let favorite = item.is_some_and(|item| item.favorite);
+        let pinned = item.is_some_and(|item| item.pinned);
+        let archived = item.is_some_and(|item| item.archived);
+        let actions = self.buttons(
+            keys,
+            &[
+                (Action::Actions, "actions"),
+                (Action::Edit, "edit"),
+                (Action::Favorite, if favorite { "unfavorite" } else { "favorite" }),
+                (Action::Pin, if pinned { "unpin" } else { "pin" }),
+                (Action::Move, "folder"),
+                (Action::Archive, if archived { "unarchive" } else { "archive" }),
+                (Action::History, "history"),
+                (Action::Delete, "trash"),
+                (Action::Untrash, "restore"),
+                (Action::Purge, "delete forever"),
+            ],
+        );
         Some(ItemScreen {
             title,
             origin,
-            favorite: self.item().is_some_and(|item| item.favorite),
+            about: about.unwrap_or_default(),
+            favorite,
+            password: password.is_some(),
             value: match &password {
                 Some(Ok(secret)) if self.shown => Some(secret.to_string()),
                 _ => None,
             },
             problem: match &password {
                 Some(Err(e)) => Some(e.to_string()),
-                Some(Ok(_)) => None,
-                None => Some("No password".into()),
+                _ => None,
             },
             changes: changes(self).map(|Changes { old, new, note }| ChangesScreen { old, new, note }),
-            login: if settings.is_none() { self.item().map(|item| item.login().to_owned()) } else { None },
             settings: settings.unwrap_or_default(),
+            fields: self.fields(),
+            referrers: self.referrers(),
+            actions,
         })
     }
 
@@ -398,17 +544,38 @@ impl App {
         if self.focus == Focus::Recipe {
             all.push((Action::Back, "back"));
         }
+        all.push((Action::New, "new"));
         all.extend([(Action::Fill, "fill"), (Action::Copy, "copy")]);
         all.push((Action::Reveal, if self.shown { "hide" } else { "show" }));
         all.extend([(Action::Save, "save"), (Action::CopyOld, "copy old"), (Action::Undo, "undo")]);
         if self.all_hints {
             all.extend([(Action::NewVersion, "new version"), (Action::Focus, "change focus"), (Action::Lock, "lock")]);
         }
+        all.extend([(Action::Edit, "edit"), (Action::Folders, "folders")]);
+        if self.all_hints {
+            all.extend([(Action::Dashboard, "security"), (Action::Vaults, "vaults"), (Action::Import, "import")]);
+        }
         all.extend([(Action::Commands, "commands"), (Action::Hints, if self.all_hints { "less" } else { "more" })]);
         all.retain(|(action, _)| self.can(*action));
-        let enter = |action| action == Action::Copy && self.focus != Focus::Recipe && !self.touch;
+        // What enter does, where that is not copying the password.
+        let other = (self.focus != Focus::Recipe).then(|| self.enter_action()).flatten().filter(|choice| {
+            let password = choice.field.as_deref().is_none_or(|field| field == "password");
+            !(choice.action == passcloud_core::Action::Copy && password && self.password().is_some())
+        });
+        let enter = |action| action == Action::Copy && other.is_none() && self.focus != Focus::Recipe && !self.touch;
         let key = |action| if enter(action) { "enter" } else { keys(action) };
-        all.into_iter().map(|(action, label)| Hint { key: key(action), label, action }).collect()
+        let mut hints: Vec<Hint> =
+            all.into_iter().map(|(action, label)| Hint { key: key(action), label: label.into(), action }).collect();
+        if let Some(choice) = other {
+            let label = self.action_label(&choice);
+            let label = if label == "Fill into the page" { "fill".into() } else { label.to_lowercase().into() };
+            let key = if self.touch { "" } else { "enter" };
+            // The command that does the same would be a second button for it.
+            let same = App::action_shortcut(&choice);
+            hints.retain(|hint| Some(hint.action) != same && !(label == "fill" && hint.action == Action::Fill));
+            hints.insert(0, Hint { key, label, action: Action::Default });
+        }
+        hints
     }
 
     fn dialog_screen(&self, dialog: &Dialog, keys: fn(Action) -> &'static str) -> DialogScreen {
@@ -422,7 +589,11 @@ impl App {
                 filter: filter.text().to_owned(),
                 rows: commands(self, filter.text())
                     .into_iter()
-                    .map(|(action, label, _)| PickRow { label: label.into(), side: keys(action).into() })
+                    .map(|(action, label, _)| PickRow {
+                        label: label.into(),
+                        side: keys(action).into(),
+                        ..PickRow::default()
+                    })
                     .collect(),
                 pick: *pick,
             },
@@ -432,10 +603,10 @@ impl App {
                     .map(|past| PickRow {
                         label: match &past.value {
                             Some(value) if self.shown => value.to_string(),
-                            Some(_) => past.what,
-                            None => "Can't be made".into(),
+                            _ => past.what,
                         },
                         side: past.when,
+                        ..PickRow::default()
                     })
                     .collect(),
                 pick: *pick,
@@ -462,6 +633,31 @@ impl App {
                 question: confirm.question.clone(),
                 verb: confirm.verb,
                 cancel: confirm.cancel,
+            },
+            Dialog::Pick(list) => DialogScreen::Pick {
+                title: list.title(self),
+                note: list.note(self),
+                filter: list.filter.text().to_owned(),
+                rows: list
+                    .lines(self)
+                    .into_iter()
+                    .map(|line| {
+                        let side = line.shortcut.map_or(line.side, |action| {
+                            // Enter is the key of the first action, whatever the menu calls it.
+                            if action == Action::Default && !self.touch { "enter".into() } else { keys(action).into() }
+                        });
+                        PickRow { label: line.label, side, group: line.group, on: line.on, tool: line.tool }
+                    })
+                    .collect(),
+                pick: list.pick,
+                keys: key_hints(list.keys(self)),
+            },
+            Dialog::Sheet(sheet) => DialogScreen::Sheet {
+                title: sheet.title(),
+                note: sheet.note(),
+                problem: sheet.problem.clone(),
+                controls: sheet.controls(self),
+                keys: key_hints(sheet.keys(self)),
             },
         }
     }
@@ -492,7 +688,7 @@ mod tests {
         if !dir.exists() {
             dir.create(&mut Session::create_with(keys(), &setup).unwrap()).unwrap();
         }
-        let mut app = App::new(dir, Box::new(|_| Ok(())), Box::new(Nowhere));
+        let mut app = App::new(dir, Box::new(|_, _| Ok(())), Box::new(Nowhere));
         app.tick(NOW, 2026);
         app.unlock(keys());
         // Past the reminder to save a recovery profile.
@@ -574,7 +770,7 @@ mod tests {
 
     /// An app with no vault, keeping secrets in `keeper`.
     fn fresh(dir: &std::path::Path, keeper: &MemoryKeeper) -> App {
-        let mut app = App::new(VaultStore::folder(dir), Box::new(|_| Ok(())), Box::new(keeper.clone()));
+        let mut app = App::new(VaultStore::folder(dir), Box::new(|_, _| Ok(())), Box::new(keeper.clone()));
         app.tick(NOW, 2026);
         app
     }
@@ -655,7 +851,8 @@ mod tests {
         first.pick_setting(Setting::Login, None);
         first.type_text(TextField::Login, "Spencer");
         let password = first.password().unwrap().unwrap();
-        let profile = first.export_text(Action::ExportProfile).unwrap();
+        first.export = Some(crate::transfer::Export::Profile);
+        let profile = String::from_utf8(first.export_file().unwrap().to_vec()).unwrap();
 
         let mut second = fresh(&tmp.path().join("two"), &keeper);
         second.file_panels = true;
@@ -730,7 +927,7 @@ mod tests {
         let store =
             || VaultStore::folder(tmp.path().join("vault")).mirrored(passcloud_core::Folder(tmp.path().join("seen")));
         let open = || {
-            let mut app = App::new(store(), Box::new(|_| Ok(())), Box::new(keeper.clone()));
+            let mut app = App::new(store(), Box::new(|_, _| Ok(())), Box::new(keeper.clone()));
             app.tick(NOW, 2026);
             app
         };
@@ -767,7 +964,7 @@ mod tests {
         std::fs::create_dir_all(tmp.path().join("alone")).unwrap();
         std::fs::write(tmp.path().join("alone/vault.json"), "damaged").unwrap();
         keeper.save(&profile, &RecoverySecret::generate()).unwrap();
-        let mut app = App::new(alone, Box::new(|_| Ok(())), Box::new(keeper.clone()));
+        let mut app = App::new(alone, Box::new(|_, _| Ok(())), Box::new(keeper.clone()));
         app.can_discard = true;
         app.tick(NOW, 2026);
         press(&mut app, &["ctrl+d"]);

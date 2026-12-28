@@ -12,6 +12,7 @@ publish.workspace = true
 jiff.workspace = true
 passcloud-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sha3.workspace = true
 zeroize.workspace = true
 
@@ -39,7 +40,6 @@ zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] 
 jiff = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile.workspace = true
 
 [lints]

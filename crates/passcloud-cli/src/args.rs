@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{ffi::OsString, path::PathBuf, time::Duration};
 
 use clap::{Args as ClapArgs, Parser, Subcommand, ValueEnum};
 use passcloud_core::{Memory, PassType, Settings, SiteRecipe};
@@ -61,22 +61,174 @@ pub enum Command {
         #[arg(long, value_name = "64|128|256", value_parser = memory)]
         memory: Option<Memory>,
     },
-    /// Copy a password, and clear it after 30 seconds
+    /// Copy a password or another field, and clear it after 30 seconds
+    #[command(visible_alias = "copy")]
     Get {
         /// A site like github.com, or the name of a saved account
         site: String,
         /// Needed when a site has several accounts
         login: Option<String>,
-        /// Write the password to standard output instead of copying it
+        #[command(flatten)]
+        to: Deliver,
+        /// Another field of a saved record, by name: username, recovery-codes, variables.API_KEY
         #[arg(long)]
-        print: bool,
+        field: Option<String>,
         #[command(flatten)]
         recipe: RecipeArgs,
     },
-    /// List saved accounts
+    /// List saved records
     List {
         #[arg(long)]
         json: bool,
+        /// Only records of this template
+        #[arg(long)]
+        template: Option<String>,
+        /// Only records in this folder or below it
+        #[arg(long)]
+        folder: Option<String>,
+        #[arg(long)]
+        tag: Option<String>,
+        /// What is in the trash
+        #[arg(long, conflicts_with_all = ["template", "folder", "tag"])]
+        trashed: bool,
+    },
+    /// Show a record. Concealed values stay hidden
+    Show {
+        /// A title, another name, a site or an ID
+        record: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Make a record from a template
+    Add {
+        /// A template's ID, as `passcloud templates` lists them
+        #[arg(long)]
+        template: String,
+        /// Without it, the template makes one
+        #[arg(long)]
+        title: Option<String>,
+        #[command(flatten)]
+        values: Values,
+        /// Put it in this folder
+        #[arg(long)]
+        folder: Option<String>,
+        /// Repeat for more
+        #[arg(long = "tag", value_name = "TAG")]
+        tags: Vec<String>,
+    },
+    /// Change a record. With nothing to change, asks field by field
+    Edit {
+        record: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[command(flatten)]
+        values: Values,
+        /// Remove a field's value
+        #[arg(long, value_name = "FIELD")]
+        unset: Vec<String>,
+        /// Move it to this folder
+        #[arg(long, conflicts_with = "no_folder")]
+        folder: Option<String>,
+        /// Take it out of its folder
+        #[arg(long)]
+        no_folder: bool,
+        /// Replaces the tags. Repeat for more
+        #[arg(long = "tag", value_name = "TAG")]
+        tags: Vec<String>,
+        #[arg(long, value_name = "ON|OFF", hide_possible_values = true)]
+        favorite: Option<Switch>,
+        #[arg(long, value_name = "ON|OFF", hide_possible_values = true)]
+        archived: Option<Switch>,
+        /// Don't ask before replacing a made password
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Put a record in the trash
+    Trash { record: String },
+    /// Take a record out of the trash
+    Restore { record: String },
+    /// Templates: list them, show one, or share your own
+    #[command(visible_alias = "template")]
+    Templates {
+        #[command(subcommand)]
+        action: Option<TemplateAction>,
+    },
+    /// Find records. `tag:`, `type:`, `folder:`, `is:` and other filters work as in the apps
+    Search {
+        query: Vec<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Copy the one-time code of a record
+    Otp {
+        record: String,
+        /// When a record has several
+        #[arg(long)]
+        field: Option<String>,
+        #[command(flatten)]
+        to: Deliver,
+    },
+    /// Make a random password, passphrase, PIN, token, UUID or recovery codes. Needs no vault
+    Generate(Generate),
+    /// List, make, rename or delete folders
+    Folder {
+        #[command(subcommand)]
+        action: Option<FolderAction>,
+    },
+    /// List tags, or add and remove them on a record
+    Tag {
+        #[command(subcommand)]
+        action: Option<TagAction>,
+    },
+    /// Check the vault for weak, reused, old and expiring secrets
+    Health {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Open a record's website
+    Open { record: String },
+    /// List the records linked to and from one
+    Related { record: String },
+    /// Start ssh with a saved SSH connection or server
+    Connect { record: String },
+    /// Run a program with secrets in its environment
+    Run {
+        /// A record whose variables to pass on, such as an environment configuration. Repeat for more
+        #[arg(long = "profile", short, value_name = "RECORD")]
+        profiles: Vec<String>,
+        /// One variable: NAME=passcloud://record/field
+        #[arg(long = "env", short, value_name = "NAME=REFERENCE")]
+        env: Vec<String>,
+        /// The program and its arguments, after `--`
+        #[arg(required = true, last = true)]
+        command: Vec<OsString>,
+    },
+    /// Fill in the `passcloud://record/field` references of a template file
+    Inject {
+        /// The template, or `-` for standard input
+        template: PathBuf,
+        /// Write the result to a file only you can read
+        #[arg(long, short, conflicts_with = "print", value_name = "FILE")]
+        output: Option<PathBuf>,
+        /// Write the result to standard output instead of copying it
+        #[arg(long)]
+        print: bool,
+        /// Replace the output file if it exists
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Serve the vault's SSH keys to ssh and git, until you stop it
+    #[command(name = "ssh-agent")]
+    SshAgent {
+        /// Where to listen. Without it, a new private folder
+        #[arg(long, value_name = "PATH")]
+        socket: Option<PathBuf>,
+        /// Ask before every signature, with $SSH_ASKPASS or at the terminal
+        #[arg(long)]
+        confirm: bool,
+        /// Lock and stop after this long unused: 30s, 15m, 1h or never
+        #[arg(long, default_value = "15m", value_name = "TIME", value_parser = idle)]
+        idle: Idle,
     },
     /// Save how a site's password is made, or change it
     Save {
@@ -95,7 +247,8 @@ pub enum Command {
         #[arg(long)]
         yes: bool,
     },
-    /// Delete a saved account
+    /// Delete a record for good
+    #[command(visible_alias = "delete")]
     Remove {
         site: String,
         /// Needed when a site has several accounts
@@ -104,11 +257,37 @@ pub enum Command {
         #[arg(long)]
         yes: bool,
     },
-    /// Merge a .passcloud backup made with this profile
-    Import { file: PathBuf },
-    /// Write the whole vault to one encrypted file
+    /// Merge a .passcloud backup, or bring in another program's export
+    Import {
+        /// The file, or `-` for standard input
+        file: PathBuf,
+        /// What kind of file it is, when that can't be told: passcloud, bitwarden, onepux, kdbx, chrome, pass, ...
+        #[arg(long)]
+        format: Option<String>,
+        /// The template of the records of a generic CSV or JSON file
+        #[arg(long)]
+        template: Option<String>,
+        /// Which column or key goes to which field: COLUMN=FIELD. Repeat for more
+        #[arg(long = "map", value_name = "COLUMN=FIELD")]
+        map: Vec<String>,
+        /// A KeePass key file
+        #[arg(long, value_name = "FILE")]
+        keyfile: Option<PathBuf>,
+        /// The entry's path in a password store, for its title
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// Write the whole vault to one encrypted file, or to another program's format
     Export {
         file: PathBuf,
+        #[arg(long, value_enum, default_value_t)]
+        format: ExportFormat,
+        /// The record to write, for `--format env`
+        #[arg(long)]
+        record: Option<String>,
+        /// Allow a file that holds secrets in plain text
+        #[arg(long)]
+        yes_plaintext: bool,
         /// Replace the file if it exists
         #[arg(long)]
         yes: bool,
@@ -117,6 +296,179 @@ pub enum Command {
     Fingerprint,
     #[command(name = passcloud_app::clipboard::HELPER, hide = true)]
     ClipboardHelper,
+}
+
+/// Where a secret goes: the clipboard, unless said otherwise.
+#[derive(ClapArgs)]
+pub struct Deliver {
+    /// Write it to standard output instead of copying it
+    #[arg(long)]
+    pub print: bool,
+    /// Copy it, which is what happens anyway
+    #[arg(long, conflicts_with = "print")]
+    pub copy: bool,
+}
+
+#[derive(ClapArgs)]
+pub struct Values {
+    /// FIELD=VALUE, or just FIELD to be asked, as secrets must be. Repeat for more
+    #[arg(long = "set", value_name = "FIELD[=VALUE]")]
+    pub set: Vec<String>,
+    /// Read a field from a file, or from the rest of standard input with `-`
+    #[arg(long = "set-file", value_name = "FIELD=PATH")]
+    pub set_file: Vec<String>,
+}
+
+impl Values {
+    pub fn is_empty(&self) -> bool {
+        self.set.is_empty() && self.set_file.is_empty()
+    }
+}
+
+#[derive(Subcommand)]
+pub enum TemplateAction {
+    /// List every template
+    List,
+    /// Show a template's fields
+    Show { template: String },
+    /// Print a template's definition, which holds no records
+    Export { template: String },
+    /// Add or update one of your own from a definition file
+    Add { file: PathBuf },
+    /// Put one of your own in the trash. Its records stay
+    Remove { template: String },
+}
+
+#[derive(Subcommand)]
+pub enum FolderAction {
+    /// List the folders
+    List,
+    New {
+        name: String,
+        /// The folder to make it in
+        #[arg(long)]
+        parent: Option<String>,
+    },
+    Rename {
+        folder: String,
+        name: String,
+    },
+    /// Delete a folder. What is in it moves up
+    #[command(visible_alias = "delete")]
+    Remove {
+        folder: String,
+        /// Don't ask first
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum TagAction {
+    /// List the tags in use
+    List,
+    Add {
+        record: String,
+        #[arg(required = true)]
+        tags: Vec<String>,
+    },
+    Remove {
+        record: String,
+        #[arg(required = true)]
+        tags: Vec<String>,
+    },
+}
+
+#[derive(Clone, Copy, Default, PartialEq, ValueEnum)]
+pub enum RandomKind {
+    #[default]
+    Password,
+    Passphrase,
+    Pin,
+    Token,
+    Uuid,
+    RecoveryCodes,
+}
+
+#[derive(Clone, Copy, Default, ValueEnum)]
+pub enum TokenEncoding {
+    #[default]
+    Hex,
+    Base32,
+    Base64,
+}
+
+#[derive(ClapArgs)]
+pub struct Generate {
+    #[arg(long, value_enum, default_value_t)]
+    pub kind: RandomKind,
+    /// Characters of a password (20), digits of a PIN (6) or characters of a recovery code (10)
+    #[arg(long)]
+    pub length: Option<usize>,
+    /// Words of a passphrase
+    #[arg(long, default_value_t = 6)]
+    pub words: usize,
+    #[arg(long, default_value = "-")]
+    pub separator: String,
+    /// Capitalize the words of a passphrase
+    #[arg(long)]
+    pub capitalize: bool,
+    #[arg(long)]
+    pub no_lowercase: bool,
+    #[arg(long)]
+    pub no_uppercase: bool,
+    #[arg(long)]
+    pub no_digits: bool,
+    #[arg(long)]
+    pub no_symbols: bool,
+    /// Characters never to use in a password
+    #[arg(long, default_value = "")]
+    pub exclude: String,
+    /// Random bits of a token
+    #[arg(long, default_value_t = 256)]
+    pub bits: usize,
+    #[arg(long, value_enum, default_value_t)]
+    pub encoding: TokenEncoding,
+    /// How many recovery codes
+    #[arg(long, default_value_t = 10)]
+    pub count: usize,
+    #[command(flatten)]
+    pub to: Deliver,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, ValueEnum)]
+pub enum ExportFormat {
+    /// The encrypted .passcloud backup
+    #[default]
+    Backup,
+    Json,
+    Csv,
+    /// KeePass KDBX 4, locked with a password you choose
+    Kdbx,
+    /// The variables of one record
+    Env,
+    SshConfig,
+    OtpUris,
+}
+
+/// How long the agent waits unused before it locks. `None` is never.
+#[derive(Clone, Copy)]
+pub struct Idle(pub Option<Duration>);
+
+fn idle(text: &str) -> Result<Idle, String> {
+    if text == "never" {
+        return Ok(Idle(None));
+    }
+    let bad = || "use 30s, 15m, 1h or never".to_owned();
+    let (number, unit) = text.split_at_checked(text.len().saturating_sub(1)).ok_or_else(bad)?;
+    let unit = match unit {
+        "s" => 1,
+        "m" => 60,
+        "h" => 3600,
+        _ => return Err(bad()),
+    };
+    let seconds = number.parse::<u64>().ok().filter(|n| *n > 0).and_then(|n| n.checked_mul(unit)).ok_or_else(bad)?;
+    Ok(Idle(Some(Duration::from_secs(seconds))))
 }
 
 fn memory(text: &str) -> Result<Memory, String> {

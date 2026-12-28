@@ -58,6 +58,78 @@ body[data-locked] :is(main, .meta, .prompt, footer) { visibility: hidden; }
 main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-height: 0; }
 #list, #item { overflow-y: auto; min-width: 0; outline: none; scrollbar-width: thin; scrollbar-color: var(--iron) transparent; }
 #item { max-width: 72ch; }
+.records { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#list { flex: 1; min-height: 0; }
+/* What the list is narrowed to, and what can be done with that. */
+#scope { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; color: var(--violet); margin-block-end: 1lh; }
+#scope:not(:has(b)) { display: none; }
+#scope b { padding-inline: 1ch; overflow-wrap: anywhere; }
+#scope button kbd { display: none; }
+#scope [data-act="back"] { display: inline; }
+#scope .tools { flex-wrap: wrap; gap: 0 2ch; margin-inline-start: 0; padding-inline: 1ch; }
+#scope button { color: var(--ink-3); }
+
+/* A table takes the whole width, and a record takes its place once opened. */
+body[data-layout="table"] main { grid-template-columns: minmax(0, 1fr); }
+body[data-layout="table"][data-view="list"] #item, body[data-layout="table"][data-view="item"] .records { display: none; }
+body[data-layout="table"] #hints [data-act="back"] { display: inline; }
+.opt.cells { display: grid; grid-template-columns: repeat(var(--columns), minmax(14ch, 1fr)); justify-content: stretch; width: max-content; min-width: 100%; }
+.opt.cells.head { color: var(--ink-3); border-bottom: 1px solid var(--iron); background: none; }
+
+/* The fields of a record and the lines of a sheet */
+.f { gap: 0; }
+.field .k, .control .k { overflow-wrap: anywhere; padding-inline-end: 1ch; }
+.field .k { flex-basis: 16ch; }
+.control .f.select > .value { flex: 0 1 auto; padding-inline: 1ch; }
+.control .f.select > .tool { margin-inline: 0; }
+.control .f.select > .tools { margin-inline-start: auto; }
+.field .v, .control .f > .value { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.field .v.code { white-space: pre-wrap; }
+.field .v.dim { color: var(--ink-2); }
+.field .v.ok { color: var(--green); }
+.field .v.warn { color: var(--amber); }
+.field .v.bad { color: var(--bad-text); }
+.field .v.badge > div { display: inline-block; background: var(--block); padding-inline: 1ch; }
+.field .v .digit { color: var(--blue); }
+.field .v .symbol { color: var(--pink); }
+.tools { display: flex; flex: none; align-items: flex-start; gap: 1ch; margin-inline-start: 1ch; }
+.tool, .v a { color: var(--ink-3); text-decoration: none; cursor: pointer; }
+.v .tool { color: var(--blue); }
+a.tool { line-height: inherit; }
+.f[data-live] :is(.v, .v *, .tool, .value, .radios button) { color: var(--on-select); }
+.f[data-live] .badge > div { background: none; }
+.swatch { display: inline-block; width: 2ch; height: 1em; margin-inline-end: 1ch; vertical-align: middle; border: 1px solid var(--iron); }
+.f.link { justify-content: space-between; gap: 2ch; }
+.actions button kbd { display: none; }
+.actions button:not(:last-child)::after { content: " • "; white-space: pre; color: var(--iron); }
+
+.control { padding-inline-start: calc(var(--depth, 0) * 2ch); }
+.control .f { align-items: flex-start; }
+.control .k { flex-basis: 18ch; }
+.control > :is(.problem, .help) { padding-inline: 19ch 1ch; }
+.control .group { gap: 1ch; }
+.control .group::after { order: 1; }
+.control .group .tools { order: 2; }
+.control .group[data-live] { background: var(--select); color: var(--on-select); }
+.control .group[data-live] .tool { color: var(--on-select); }
+.button { display: block; width: 100%; padding-inline: 1ch; color: var(--violet); }
+.button[data-live] { background: var(--select); color: var(--on-select); }
+.radios { display: flex; flex: 1; flex-wrap: wrap; gap: 0 2ch; min-width: 0; }
+.radios i { margin-inline-end: 1ch; }
+.radios [aria-checked="true"] i { color: var(--green); }
+.box { margin-inline-end: 1ch; }
+.box[aria-checked="true"] { color: var(--green); }
+.f[data-live] .box { color: var(--on-select); }
+.control .choice { padding-inline-start: 19ch; }
+.f input[type="range"] { flex: 1; min-width: 0; margin-inline-end: 1ch; accent-color: var(--violet); height: 1lh; }
+.f[data-live] input[type="range"] { accent-color: var(--on-select); }
+.in textarea { display: block; width: 100%; font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0; background: var(--block); outline: none; resize: vertical; user-select: text; -webkit-user-select: text; }
+.in textarea::placeholder { color: var(--ink-3); }
+.f[data-live] textarea { background: transparent; }
+.in textarea.concealed { -webkit-text-security: disc; }
+@supports not (-webkit-text-security: disc) { .in textarea.concealed { color: transparent; text-shadow: 0 0 1ch var(--ink); } }
+.in input[type="date"], .in input[type="time"], .in input[type="month"] { caret-color: auto; }
+.f[data-live] .in input { caret-color: var(--on-select); }
 .group { display: flex; align-items: center; gap: 1ch; color: var(--ink-3); height: 1lh; }
 .group::after { content: ""; flex: 1; border-top: 1px solid var(--iron); }
 .opt + .group { margin-top: 1lh; }
@@ -73,7 +145,10 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 	.f:hover .step { color: var(--ink-2); }
 	button:hover, button:hover kbd { color: var(--ink); }
 }
-.opt[aria-selected="true"], .opt[aria-selected="true"] .side { background: var(--select); color: var(--on-select); }
+.opt > .tool { flex: none; }
+.opt > .tool:not(:first-child) { margin-inline-start: 0; }
+.opt .side { margin-inline-start: auto; }
+.opt[aria-selected="true"], .opt[aria-selected="true"] :is(.side, .tool) { background: var(--select); color: var(--on-select); }
 /* The bar goes quiet while the recipe has focus, so only one thing on screen looks live. */
 [data-view="item"] #list .opt[aria-selected="true"], [data-view="item"] #list .opt[aria-selected="true"] .side { background: var(--iron); color: var(--ink); }
 .none { padding-inline: 1ch; color: var(--ink-2); }
@@ -134,6 +209,14 @@ kbd { font: inherit; color: var(--ink-2); }
 .form .line > label { flex: 0 0 7ch; color: var(--ink-3); }
 .form .line:focus-within > label { color: var(--green); }
 .menu { min-height: 1lh; overflow-y: auto; margin-inline: -1ch; }
+.menu .group { padding-inline: 1ch; margin-block-start: 1lh; }
+.menu .opt + .group { margin-top: 1lh; }
+/* A list or a sheet keeps its title and keys on screen; what is between them scrolls. */
+#dialog:is([data-kind="pick"], [data-kind="sheet"]) { width: min(76ch, 100% - 4ch); overflow: hidden; }
+#dialog[data-kind="pick"] { height: min(30lh, 100% - 2lh); }
+#dialog:is([data-kind="pick"], [data-kind="sheet"]) > * { flex: none; }
+#dialog:is([data-kind="pick"], [data-kind="sheet"]) > :is(.menu, .sheet) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--iron) transparent; }
+.sheet { margin-inline: -1ch; }
 /* A setting that is on or off. Its label wraps: all of it has to be read. */
 .switch { justify-content: flex-start; gap: 1ch; white-space: normal; }
 .switch span:not(.side) { flex: 1; }
@@ -154,7 +237,7 @@ kbd { font: inherit; color: var(--ink-2); }
 .secret { color: var(--pink); font-weight: bold; overflow-wrap: anywhere; margin-block: 1lh; user-select: text; -webkit-user-select: text; }
 
 /* Small windows: one-line header, then one pane at a time. */
-[data-act="back"] { display: none; }
+#hints [data-act="back"] { display: none; }
 @media (max-width: 60rem), (max-height: 38rem) {
 	.big { display: none; }
 	.slim { display: grid; }
@@ -163,12 +246,26 @@ kbd { font: inherit; color: var(--ink-2); }
 @media (max-width: 46rem) {
 	.term { padding-inline: 2ch; }
 	main { grid-template-columns: minmax(0, 1fr); }
-	[data-view="list"] #item, [data-view="item"] #list { display: none; }
+	[data-view="list"] #item, [data-view="item"] .records { display: none; }
 	.dots { display: none; }
-	[data-act="back"] { display: inline; }
+	#hints [data-act="back"] { display: inline; }
 	[data-touch] .meta :first-child:not(i, b) { display: none; }
 	/* One thing at a time: the list has the search field, an account has its own buttons. */
-	[data-touch][data-view="item"] .prompt, [data-touch][data-view="list"] :is([data-act="reveal"], [data-act="save"], [data-act="undo"], [data-act="copyOld"]) { display: none; }
+	[data-touch][data-view="item"] .prompt, [data-touch][data-view="list"] :is(#hints [data-act="reveal"], #hints [data-act="save"], #hints [data-act="undo"], #hints [data-act="copyOld"], #hints [data-act="edit"]) { display: none; }
+	[data-touch][data-view="item"] :is(#hints [data-act="new"], #hints [data-act="folders"], #hints [data-act="edit"]) { display: none; }
+	/* A list or a sheet fills a narrow screen. */
+	#dialog:is([data-kind="pick"], [data-kind="sheet"]) { width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; padding: calc(env(safe-area-inset-top) + 0.5lh) max(2ch, env(safe-area-inset-right)) max(0.5lh, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left)); }
+	/* A label takes its own line, so that its value has the width. */
+	.sheet .f:not(.choice) { flex-wrap: wrap; }
+	.sheet .f:not(.choice) > .k { flex-basis: 100%; }
+	.sheet .f:not(.choice) > :is(.in, .value, .radios, input[type="range"]) { flex: 1 1 60%; }
+	.sheet .f.select > .value { flex: 0 1 auto; }
+	.control > :is(.problem, .help) { padding-inline: 1ch; }
+	.control .choice { padding-inline-start: 1ch; }
+	.field { flex-wrap: wrap; }
+	.field .k { flex-basis: 100%; }
+	.field .v { flex: 1 1 60%; }
+	.field .tools { margin-inline-start: auto; }
 }
 /* A phone or tablet: rows two lines tall, to fit a finger, and room for the notch and the home bar.
    Text is 16px because iOS zooms in on fields with less. */
@@ -177,6 +274,22 @@ kbd { font: inherit; color: var(--ink-2); }
 [data-touch][data-keyboard] .term { padding-bottom: 0; }
 [data-touch] :is(.opt, .f, .line, .prompt) { min-height: 2lh; align-items: center; }
 [data-touch] .in input { height: 2lh; }
+[data-touch] :is(.tool, .button, .radios button, .box, .choice, .control .group) { min-height: 2lh; display: inline-flex; align-items: center; }
+[data-touch] .tool { padding-inline: 1ch; justify-content: center; min-width: 4ch; }
+[data-touch] .button { display: flex; }
+[data-touch] .choice { display: flex; }
+[data-touch] .control .group { display: flex; }
+[data-touch] .v .tool { padding-inline: 0; justify-content: flex-start; }
+[data-touch] .tools { gap: 0; }
+[data-touch] .opt.cells { grid-template-columns: repeat(var(--columns), minmax(14ch, 1fr)); }
+[data-touch] .menu .opt { align-items: center; }
+[data-touch] :is(#scope button, .actions button) { min-height: 2lh; padding-inline: 1ch; }
+[data-touch] .actions button::after { content: none; }
+[data-touch] .field { align-items: center; }
+/* A sheet's lines have their own buttons, so only saving and leaving are left below. */
+[data-touch] #dialog[data-kind="sheet"] .keys button:not([data-key="ctrl+s"], [data-key="esc"]) { display: none; }
+[data-touch] #dialog[data-kind="sheet"] .keys [data-key="ctrl+s"] { background: var(--select); color: var(--on-select); padding-inline: 3ch; }
+[data-touch] .in textarea { min-height: 3lh; }
 [data-touch] .pick :is(.number, .label) { display: flex; align-items: center; min-height: 2lh; }
 [data-touch] .pick { padding-block-end: 0.5lh; }
 [data-touch] .caret { top: 0.5lh; }
@@ -186,7 +299,7 @@ kbd { font: inherit; color: var(--ink-2); }
 [data-touch] :is(#hints, .keys) { gap: 0 1ch; color: var(--ink); }
 [data-touch] :is(#hints, .keys) button { min-height: 2lh; padding-inline: 1ch; }
 [data-touch] :is(#hints, .keys) button::after { content: none !important; }
-[data-touch] :is([data-act="copy"], [data-key="enter"], [data-key="unlock"]) { background: var(--select); color: var(--on-select); padding-inline: 3ch !important; }
+[data-touch] :is([data-act="copy"], [data-act="default"], [data-key="enter"], [data-key="unlock"]) { background: var(--select); color: var(--on-select); padding-inline: 3ch !important; }
 [data-touch] #status { padding-block: 0.5lh; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }

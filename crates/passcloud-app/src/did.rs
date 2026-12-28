@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use zeroize::Zeroize;
 
-use crate::{Action, App, Choice, Focus, Key, Setting, TextField};
+use crate::{Action, App, Choice, Dialog, Focus, Key, Op, Setting, TextField};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", tag = "do")]
@@ -35,6 +35,30 @@ pub enum Did {
     Point {
         at: usize,
     },
+    /// Did something to a control of the open sheet.
+    Control {
+        key: String,
+        op: Op,
+    },
+    /// Did something to a field of the open record.
+    Field {
+        id: String,
+        op: FieldOp,
+    },
+    /// Opens a record that another points at, or that points at it.
+    Open {
+        id: String,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FieldOp {
+    Focus,
+    Copy,
+    Reveal,
+    /// Follows its link.
+    Follow,
 }
 
 impl App {
@@ -64,11 +88,39 @@ impl App {
                 }
             }
             Did::Setting { setting, forward } => self.pick_setting(setting, forward),
+            Did::Focus { focus: Focus::Recipe } if self.session.is_some() => self.enter_record(),
             Did::Focus { focus } => self.focus = focus,
             Did::Point { at } if self.session.is_none() => self.point_lock(at),
             Did::Point { at } => {
                 if let Some(dialog) = &mut self.dialog {
                     dialog.point(at);
+                }
+            }
+            Did::Control { key, op } => match self.dialog.take() {
+                Some(Dialog::Sheet(sheet)) => sheet.apply(self, &key, op),
+                other => self.dialog = other,
+            },
+            Did::Field { id, op } => {
+                // The login of a recipe is not a field line of its own.
+                let listed = self.fields().iter().any(|f| f.id == id) || id == "username";
+                if !listed || self.dialog.is_some() {
+                    return;
+                }
+                if id != "username" {
+                    (self.focus, self.line) = (Focus::Recipe, Some(id.clone()));
+                }
+                match op {
+                    FieldOp::Focus => {}
+                    FieldOp::Copy => self.copy_field(&id),
+                    FieldOp::Reveal => self.reveal_field(&id),
+                    FieldOp::Follow => self.follow(&id),
+                }
+            }
+            Did::Open { id } => {
+                if let Ok(id) = id.parse()
+                    && self.dialog.is_none()
+                {
+                    self.show_record(&id);
                 }
             }
         }

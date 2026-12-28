@@ -1,0 +1,651 @@
+//! A searchable list to pick from: templates, field types, folders, records, views and collections.
+
+use passcloud_core::{Finding, FindingKind, Id, RecordAction, Report, builtin, builtins, field_types};
+
+use crate::{
+    Action, App,
+    builder::{FieldDraft, SchemaDraft},
+    dialogs::{Confirm, Dialog},
+    input::Input,
+    key::Key,
+    organize::{FolderDraft, Scope, folder_tree},
+    sheet::{Body, Control, Sheet},
+    transfer::Export,
+    vaults::VaultDraft,
+};
+
+pub(crate) enum Purpose {
+    NewRecord,
+    CloneTemplate,
+    /// A new field of the sheet underneath.
+    FieldType,
+    /// Another type for the field form underneath.
+    SheetType {
+        key: String,
+    },
+    Choice {
+        key: String,
+        title: String,
+        options: Vec<String>,
+    },
+    SheetFolder {
+        key: String,
+    },
+    Link {
+        key: String,
+        many: bool,
+        schemas: Vec<String>,
+        chosen: Vec<Id>,
+        own: Id,
+    },
+    Targets {
+        key: String,
+        chosen: Vec<String>,
+    },
+    MoveTo(Id),
+    Browse,
+    Views,
+    Collections,
+    Collection(String),
+    /// What can be done with the open record.
+    Actions,
+    /// What enter does with the open record.
+    Default,
+    /// The fields of the open record, to copy one.
+    Fields,
+    Vaults,
+    /// What can be written out.
+    Export,
+    /// The security dashboard.
+    Health(Box<Report>),
+}
+
+pub struct Pick {
+    pub filter: Input,
+    pub pick: usize,
+    pub(crate) purpose: Purpose,
+}
+
+pub struct PickLine {
+    pub label: String,
+    pub side: String,
+    /// The heading it is under, empty for none.
+    pub group: String,
+    /// For lists where several can be chosen.
+    pub on: Option<bool>,
+    /// More about the line, shown while it is the picked one.
+    pub note: String,
+    /// What `ctrl+d` does to the line, for a button on it.
+    pub tool: Option<&'static str>,
+    /// The command that does the same, so that its key is shown beside it.
+    pub shortcut: Option<Action>,
+    does: Does,
+}
+
+#[derive(Clone)]
+enum Does {
+    Schema(String),
+    Value(String),
+    Folder(Option<Id>),
+    Record(Id),
+    Scope(Scope),
+    Search(&'static str),
+    Act(Action),
+    View(Id),
+    Collection(String),
+    CopyTemplate(String),
+    OfCollection(OfCollection),
+    Perform(RecordAction),
+    /// Sets the default action, of the record or of every one of its collection.
+    SetDefault(Option<RecordAction>, bool),
+    CopyField(String),
+    Vault(String),
+    NewVault,
+    Export(Export),
+    Finding(Finding, bool),
+}
+
+#[derive(Clone, Copy)]
+enum OfCollection {
+    New,
+    Edit,
+    Copy,
+    Export,
+    Delete,
+}
+
+fn line(label: impl Into<String>, side: impl Into<String>, group: impl Into<String>, does: Does) -> PickLine {
+    let (label, side, group) = (label.into(), side.into(), group.into());
+    PickLine { label, side, group, on: None, note: String::new(), tool: None, shortcut: None, does }
+}
+
+/// The records of the dashboard: each kind of finding, worst first, then what was dismissed.
+fn findings(app: &App, report: &Report) -> Vec<PickLine> {
+    let Some(session) = &app.session else { return Vec::new() };
+    let title = |finding: &Finding| session.get(&finding.record).map_or_else(String::new, |item| item.title.clone());
+    let mut all = vec![line("Policy settings…", "", "", Does::Act(Action::Policy))];
+    // The findings come worst first, so that is the order the kinds are first seen in.
+    let mut kinds: Vec<FindingKind> = Vec::new();
+    for finding in &report.findings {
+        if !kinds.contains(&finding.kind) {
+            kinds.push(finding.kind);
+        }
+    }
+    for kind in kinds {
+        let of: Vec<&Finding> = report.findings.iter().filter(|f| f.kind == kind).collect();
+        let group = format!("{} ({})", kind.label(), of.len());
+        for finding in of {
+            let severity = match finding.severity {
+                passcloud_core::Severity::Critical => "critical",
+                passcloud_core::Severity::High => "high",
+                passcloud_core::Severity::Medium => "medium",
+                passcloud_core::Severity::Low => "low",
+            };
+            let mut row = line(title(finding), severity, &*group, Does::Finding(finding.clone(), false));
+            row.note.clone_from(&finding.message);
+            row.tool = Some("dismiss");
+            all.push(row);
+        }
+    }
+    let group = format!("Dismissed ({})", report.excepted.len());
+    for finding in &report.excepted {
+        let does = Does::Finding(finding.clone(), true);
+        let mut row = line(title(finding), finding.kind.label(), &*group, does);
+        row.note.clone_from(&finding.message);
+        row.tool = Some("restore");
+        all.push(row);
+    }
+    all
+}
+
+impl Dialog {
+    /// The options of a control, to choose one.
+    pub(crate) fn choice(control: &Control) -> Self {
+        let mut pick = Pick::new(Purpose::Choice {
+            key: control.key.clone(),
+            title: control.label.clone(),
+            options: control.options.clone(),
+        });
+        pick.pick = control.options.iter().position(|o| *o == control.value).unwrap_or(0);
+        Self::Pick(pick)
+    }
+}
+
+impl Pick {
+    pub(crate) fn new(purpose: Purpose) -> Self {
+        Self { filter: Input::default(), pick: 0, purpose }
+    }
+
+    pub fn title(&self, app: &App) -> String {
+        match &self.purpose {
+            Purpose::NewRecord => "New record".into(),
+            Purpose::CloneTemplate => "Copy a template".into(),
+            Purpose::FieldType | Purpose::SheetType { .. } => "Field type".into(),
+            Purpose::Choice { title, .. } => title.clone(),
+            Purpose::SheetFolder { .. } => "Folder".into(),
+            Purpose::Link { many, .. } => if *many { "Records" } else { "Record" }.into(),
+            Purpose::Targets { .. } => "Records of".into(),
+            Purpose::MoveTo(_) => "Move to folder".into(),
+            Purpose::Browse => "Folders".into(),
+            Purpose::Views => "Saved views".into(),
+            Purpose::Collections => "Collections".into(),
+            Purpose::Collection(id) => app
+                .session
+                .as_ref()
+                .and_then(|s| s.schema(id))
+                .map(|s| s.name.clone())
+                .unwrap_or_else(|| "Collection".into()),
+            Purpose::Actions => "Actions".into(),
+            Purpose::Default => "What enter does".into(),
+            Purpose::Fields => "Copy a field".into(),
+            Purpose::Vaults => "Vaults".into(),
+            Purpose::Export => "Export".into(),
+            Purpose::Health(report) => format!("Security score {} of 100", report.score),
+        }
+    }
+
+    /// What is said above the list: about the picked line, or else about the whole.
+    pub fn note(&self, app: &App) -> String {
+        let Purpose::Health(report) = &self.purpose else { return String::new() };
+        let picked = self.lines(app).into_iter().nth(self.pick).map(|line| line.note);
+        picked.filter(|note| !note.is_empty()).unwrap_or_else(|| {
+            let found = report.findings.len();
+            let records = report.records;
+            format!("{records} records checked, {found} findings.")
+        })
+    }
+
+    /// Whether several can be chosen, so that choosing leaves it open.
+    pub fn many(&self) -> bool {
+        matches!(&self.purpose, Purpose::Link { many: true, .. } | Purpose::Targets { .. })
+    }
+
+    fn all(&self, app: &App) -> Vec<PickLine> {
+        let Some(session) = &app.session else { return Vec::new() };
+        match &self.purpose {
+            Purpose::NewRecord => {
+                let mut all: Vec<PickLine> =
+                    builtin("login").iter().map(|s| line(&s.name, "", "Common", Does::Schema(s.id.clone()))).collect();
+                for schema in session.custom_schemas() {
+                    let group = if schema.group.is_empty() { "Your collections" } else { &schema.group };
+                    all.push(line(&schema.name, "yours", group, Does::Schema(schema.id.clone())));
+                }
+                all.extend(
+                    builtins()
+                        .iter()
+                        .filter(|s| s.id != "login")
+                        .map(|s| line(&s.name, "", &s.group, Does::Schema(s.id.clone()))),
+                );
+                all
+            }
+            Purpose::CloneTemplate => {
+                builtins().iter().map(|s| line(&s.name, "", &s.group, Does::CopyTemplate(s.id.clone()))).collect()
+            }
+            Purpose::FieldType | Purpose::SheetType { .. } => {
+                field_types().iter().map(|t| line(t.label, "", t.group, Does::Value(t.id.into()))).collect()
+            }
+            Purpose::Choice { options, .. } => options
+                .iter()
+                .map(|o| line(if o.is_empty() { "none" } else { o }, "", "", Does::Value(o.clone())))
+                .collect(),
+            Purpose::SheetFolder { .. } => folders(app, None),
+            Purpose::Link { schemas, chosen, own, many, .. } => session
+                .items()
+                .into_iter()
+                .filter(|item| item.id != *own && (schemas.is_empty() || schemas.contains(&item.schema)))
+                .map(|item| {
+                    let kind = session.schema(&item.schema).map(|s| s.name.clone()).unwrap_or_default();
+                    let mut row = line(&item.title, kind, "", Does::Record(item.id.clone()));
+                    row.on = many.then(|| chosen.contains(&item.id));
+                    row
+                })
+                .collect(),
+            Purpose::Targets { chosen, .. } => session
+                .schemas()
+                .into_iter()
+                .map(|s| {
+                    let mut row = line(&s.name, "", &s.group, Does::Value(s.id.clone()));
+                    row.on = Some(chosen.contains(&s.id));
+                    row
+                })
+                .collect(),
+            Purpose::MoveTo(_) => {
+                let mut all = folders(app, None);
+                all.push(line("New folder…", "", "", Does::Act(Action::NewFolder)));
+                all
+            }
+            Purpose::Browse => {
+                let records = session.items();
+                let archived = records.iter().filter(|i| i.archived).count();
+                let favorites = records.iter().filter(|i| i.favorite && !i.archived).count();
+                let trashed = session.trashed().len();
+                let mut all = vec![
+                    line("All records", (records.len() - archived).to_string(), "", Does::Scope(Scope::All)),
+                    line("Favorites", favorites.to_string(), "", Does::Search("is:favorite")),
+                    line("Archive", archived.to_string(), "", Does::Scope(Scope::Archive)),
+                    line("Trash", trashed.to_string(), "", Does::Scope(Scope::Trash)),
+                ];
+                for (depth, folder) in folder_tree(session) {
+                    let count = records.iter().filter(|i| i.folder.as_ref() == Some(&folder.id)).count();
+                    let label = format!("{}{}", "  ".repeat(depth), folder.title);
+                    all.push(line(label, count.to_string(), "Folders", Does::Scope(Scope::Folder(folder.id.clone()))));
+                }
+                all.push(line("New folder…", "", "Folders", Does::Act(Action::NewFolder)));
+                all
+            }
+            Purpose::Views => {
+                let mut all = vec![line("Save this search as a view…", "", "", Does::Act(Action::SaveView))];
+                all.extend(session.views().into_iter().map(|item| {
+                    let layout = item.view.as_ref().map_or("list", |v| &v.layout);
+                    line(&item.title, layout, "Views", Does::View(item.id.clone()))
+                }));
+                all
+            }
+            Purpose::Collections => {
+                let mut all = vec![
+                    line("New collection…", "", "", Does::Value("new".into())),
+                    line("Copy a built-in template…", "", "", Does::Value("copy".into())),
+                    line("Import a definition…", "", "", Does::Act(Action::ImportSchema)),
+                ];
+                for schema in session.custom_schemas() {
+                    let count = session.items().iter().filter(|i| i.schema == schema.id).count();
+                    let does = Does::Collection(schema.id.clone());
+                    all.push(line(&schema.name, count.to_string(), "Your collections", does));
+                }
+                all
+            }
+            Purpose::Collection(_) => vec![
+                line("New record", "", "", Does::OfCollection(OfCollection::New)),
+                line("Edit", "", "", Does::OfCollection(OfCollection::Edit)),
+                line("Make a copy", "", "", Does::OfCollection(OfCollection::Copy)),
+                line("Export definition", "", "", Does::OfCollection(OfCollection::Export)),
+                line("Delete collection", "", "", Does::OfCollection(OfCollection::Delete)),
+            ],
+            Purpose::Actions => {
+                let mut all: Vec<PickLine> = app
+                    .record_actions()
+                    .into_iter()
+                    .enumerate()
+                    .map(|(at, choice)| {
+                        let shortcut = if at == 0 { Some(Action::Default) } else { App::action_shortcut(&choice) };
+                        let mut row = line(app.action_label(&choice), "", "", Does::Perform(choice));
+                        row.shortcut = shortcut;
+                        row
+                    })
+                    .collect();
+                all.push(line("Choose what enter does…", "", "", Does::Act(Action::SelectDefault)));
+                all
+            }
+            Purpose::Default => {
+                let Some(item) = app.item() else { return Vec::new() };
+                let schema = session.schema(&item.schema);
+                let actions = app.record_actions();
+                let choices = |group: &str, set: Option<RecordAction>, collection: bool| {
+                    let mut all = vec![line("The usual", "", group, Does::SetDefault(None, collection))];
+                    all[0].on = Some(set.is_none());
+                    for choice in &actions {
+                        let does = Does::SetDefault(Some(choice.clone()), collection);
+                        let mut row = line(app.action_label(choice), "", group, does);
+                        row.on = Some(set.as_ref() == Some(choice));
+                        all.push(row);
+                    }
+                    all
+                };
+                let mut all = choices("This record", item.default_action_override(), false);
+                // Only a collection of the user's own can be changed.
+                if session.schema_item(&item.schema).is_some()
+                    && let Some(schema) = schema
+                {
+                    let group = format!("Every {}", schema.name);
+                    all.extend(choices(&group, schema.default_action_override(), true));
+                }
+                all
+            }
+            Purpose::Fields => {
+                let mut all = Vec::new();
+                if app.password().is_some() {
+                    all.push(line("Password", "", "", Does::CopyField("password".into())));
+                    if app.username_field().is_some() && app.recipe().is_some() {
+                        all.push(line("Login", "", "", Does::CopyField("username".into())));
+                    }
+                }
+                all.extend(
+                    app.fields()
+                        .into_iter()
+                        .filter(|field| field.copy)
+                        .map(|field| line(field.label, field.section, "", Does::CopyField(field.id))),
+                );
+                all
+            }
+            Purpose::Vaults => {
+                let mut all: Vec<PickLine> = app
+                    .vault_names()
+                    .into_iter()
+                    .map(|name| {
+                        let side = if name == app.vault_name() {
+                            "current"
+                        } else if app.is_unlocked(name) {
+                            "unlocked"
+                        } else {
+                            "locked"
+                        };
+                        line(name, side, "", Does::Vault(name.to_owned()))
+                    })
+                    .collect();
+                all.push(line("New vault…", "", "", Does::NewVault));
+                all.push(line("Lock all vaults", "", "", Does::Act(Action::Lock)));
+                all
+            }
+            Purpose::Export => {
+                let other = "For other programs, not encrypted";
+                let mut all = vec![
+                    line("Encrypted backup", ".passcloud", "", Does::Export(Export::Backup)),
+                    line("Recovery profile", ".json", "", Does::Export(Export::Profile)),
+                    line("Emergency kit", ".txt", "", Does::Export(Export::Kit)),
+                    line("Everything as JSON", ".json", other, Does::Export(Export::Json)),
+                    line("Passwords as CSV", ".csv", other, Does::Export(Export::Csv)),
+                    line("KeePass database", ".kdbx", other, Does::Export(Export::Kdbx(Default::default()))),
+                    line("SSH config", "text", other, Does::Export(Export::SshConfig)),
+                    line("One-time password addresses", "otpauth", other, Does::Export(Export::OtpUris)),
+                ];
+                if let Some(item) = app.item().filter(|item| item.schema == "environment-configuration") {
+                    let does = Does::Export(Export::Env(item.id.clone()));
+                    all.push(line(format!("{} as .env", item.title), ".env", other, does));
+                }
+                for schema in session.custom_schemas() {
+                    let does = Does::Export(Export::Schema(schema.id.clone()));
+                    all.push(line(&schema.name, "definition", "Collection definitions, without records", does));
+                }
+                all
+            }
+            Purpose::Health(report) => findings(app, report),
+        }
+    }
+
+    /// The lines that match the filter.
+    pub fn lines(&self, app: &App) -> Vec<PickLine> {
+        let filter = self.filter.text().trim().to_lowercase();
+        let mut all = self.all(app);
+        if !filter.is_empty() {
+            all.retain(|l| l.label.to_lowercase().contains(&filter) || l.group.to_lowercase().contains(&filter));
+            // Names that start with what was typed come first.
+            all.sort_by_key(|l| !l.label.trim_start().to_lowercase().starts_with(&filter));
+        }
+        all
+    }
+
+    pub fn keys(&self, app: &App) -> Vec<(&'static str, &'static str)> {
+        let health = matches!(self.purpose, Purpose::Health(_));
+        let enter = if self.many() {
+            "select"
+        } else if health {
+            "open"
+        } else {
+            "pick"
+        };
+        let esc = if self.many() { "done" } else { "close" };
+        let mut all = vec![("↑/↓", "choose"), ("enter", enter)];
+        if health && let Some(tool) = self.lines(app).get(self.pick).and_then(|line| line.tool) {
+            all.push(("ctrl+d", tool));
+        }
+        all.push(("esc", esc));
+        all
+    }
+
+    pub(crate) fn key(mut self, app: &mut App, key: Key) {
+        match key {
+            Key::Esc => {
+                app.dialog = app.below.pop();
+                return;
+            }
+            Key::Enter => return self.choose(app),
+            Key::Ctrl('d') if matches!(self.purpose, Purpose::Health(_)) => {
+                if let Some(Does::Finding(finding, dismissed)) =
+                    self.lines(app).into_iter().nth(self.pick).map(|line| line.does)
+                {
+                    app.dismiss(&finding, !dismissed);
+                    if let Some(report) = app.report() {
+                        self.purpose = Purpose::Health(Box::new(report));
+                        self.pick = self.pick.min(self.lines(app).len().saturating_sub(1));
+                    }
+                }
+            }
+            Key::Up | Key::BackTab | Key::Down | Key::Tab => {
+                let count = self.lines(app).len().max(1);
+                let by = if matches!(key, Key::Down | Key::Tab) { 1 } else { count - 1 };
+                self.pick = (self.pick + by) % count;
+            }
+            _ => {
+                if self.filter.key(key) {
+                    self.pick = 0;
+                }
+            }
+        }
+        app.dialog = Some(Dialog::Pick(self));
+    }
+
+    pub(crate) fn choose(mut self, app: &mut App) {
+        let Some(chosen) = self.lines(app).into_iter().nth(self.pick) else {
+            app.dialog = Some(Dialog::Pick(self));
+            return;
+        };
+        // Several at once: the list stays, and the sheet underneath follows.
+        if self.many() {
+            let (key, value) = match (&mut self.purpose, chosen.does) {
+                (Purpose::Link { key, chosen, .. }, Does::Record(id)) => {
+                    if let Some(at) = chosen.iter().position(|c| *c == id) {
+                        chosen.remove(at);
+                    } else {
+                        chosen.push(id);
+                    }
+                    (key.clone(), chosen.iter().map(Id::to_string).collect::<Vec<_>>().join(","))
+                }
+                (Purpose::Targets { key, chosen }, Does::Value(id)) => {
+                    if let Some(at) = chosen.iter().position(|c| *c == id) {
+                        chosen.remove(at);
+                    } else {
+                        chosen.push(id);
+                    }
+                    (key.clone(), chosen.join(","))
+                }
+                _ => return,
+            };
+            apply(app, &key, &value);
+            app.dialog = Some(Dialog::Pick(self));
+            return;
+        }
+        app.dialog = app.below.pop();
+        match (self.purpose, chosen.does) {
+            (Purpose::Choice { key, .. }, Does::Value(value)) | (Purpose::SheetType { key }, Does::Value(value)) => {
+                sheet_picked(app, &key, &value);
+            }
+            (Purpose::SheetFolder { key }, Does::Folder(folder)) => {
+                sheet_picked(app, &key, &folder.map(|f| f.to_string()).unwrap_or_default());
+            }
+            (Purpose::Link { key, .. }, Does::Record(id)) => sheet_picked(app, &key, id.as_str()),
+            (Purpose::FieldType, Does::Value(kind)) => new_field(app, &kind),
+            (Purpose::MoveTo(record), Does::Folder(folder)) => app.move_to(&record, folder),
+            (Purpose::MoveTo(record), Does::Act(_)) => {
+                let draft = FolderDraft::new(None).then_move(record);
+                app.open_sheet(Body::Folder(draft));
+            }
+            (_, Does::Schema(id)) => app.new_record(&id),
+            (_, Does::CopyTemplate(id)) => {
+                if let Some(schema) = builtin(&id) {
+                    app.open_sheet(Body::Collection(Box::new(SchemaDraft::copy(schema))));
+                }
+            }
+            (_, Does::Scope(scope)) => app.go_to(scope),
+            (_, Does::Search(query)) => {
+                app.go_to(Scope::All);
+                app.prompt = Input::new(query);
+                app.search_changed();
+            }
+            (Purpose::Health(report), Does::Act(Action::Policy)) => {
+                // The dashboard stays underneath, to show what the new policy finds.
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::Health(report))));
+                app.act(Action::Policy);
+            }
+            (_, Does::Act(action)) => app.act(action),
+            (_, Does::Perform(choice)) => app.perform(&choice),
+            (_, Does::SetDefault(choice, collection)) => app.set_default(choice.as_ref(), collection),
+            (_, Does::CopyField(id)) => app.copy_listed(&id),
+            (_, Does::Vault(name)) => app.switch_vault(&name),
+            (_, Does::NewVault) => app.open_sheet(Body::Vault(VaultDraft::default())),
+            (_, Does::Export(what)) => app.begin_export(what),
+            (_, Does::Finding(finding, _)) => app.open_finding(&finding.record, finding.field.as_deref()),
+            (_, Does::View(id)) => app.open_view(&id),
+            (Purpose::Collections, Does::Collection(id)) => {
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::Collection(id))));
+            }
+            (Purpose::Collections, Does::Value(what)) => match what.as_str() {
+                "new" => app.open_sheet(Body::Collection(Box::new(SchemaDraft::new()))),
+                _ => app.dialog = Some(Dialog::Pick(Pick::new(Purpose::CloneTemplate))),
+            },
+            (Purpose::Collection(id), Does::OfCollection(what)) => of_collection(app, &id, what),
+            _ => {}
+        }
+    }
+}
+
+fn folders(app: &App, except: Option<&Id>) -> Vec<PickLine> {
+    let Some(session) = &app.session else { return Vec::new() };
+    let mut all = vec![line("No folder", "", "", Does::Folder(None))];
+    for (depth, folder) in folder_tree(session) {
+        if Some(&folder.id) != except {
+            let label = format!("{}{}", "  ".repeat(depth), folder.title);
+            all.push(line(label, "", "Folders", Does::Folder(Some(folder.id.clone()))));
+        }
+    }
+    all
+}
+
+/// Gives the sheet on top what was picked for one of its controls.
+fn sheet_picked(app: &mut App, key: &str, value: &str) {
+    match app.dialog.take() {
+        Some(Dialog::Sheet(mut sheet)) => {
+            sheet.picked(app, key, value);
+            app.dialog = Some(Dialog::Sheet(sheet));
+        }
+        other => app.dialog = other,
+    }
+}
+
+/// As [`sheet_picked`], with a list still open over the sheet.
+fn apply(app: &mut App, key: &str, value: &str) {
+    match app.below.pop() {
+        Some(Dialog::Sheet(mut sheet)) => {
+            sheet.picked(app, key, value);
+            app.below.push(Dialog::Sheet(sheet));
+        }
+        Some(other) => app.below.push(other),
+        None => {}
+    }
+}
+
+/// Opens the form for a new field of the sheet on top.
+fn new_field(app: &mut App, kind: &str) {
+    let draft = match &app.dialog {
+        Some(Dialog::Sheet(sheet)) => match &sheet.body {
+            Body::Record(record) => FieldDraft::new(app, kind, record.taken(), None),
+            Body::Collection(schema) => schema.new_field(app, kind),
+            Body::Field(field) => FieldDraft::new(app, kind, field.taken_parts(), None),
+            _ => return,
+        },
+        _ => return,
+    };
+    let sheet = Sheet::new(app, Body::Field(Box::new(draft)));
+    if let Some(under) = app.dialog.replace(Dialog::Sheet(sheet)) {
+        app.below.push(under);
+    }
+}
+
+fn of_collection(app: &mut App, id: &str, what: OfCollection) {
+    let Some(session) = &app.session else { return };
+    let item = session.schema_item(id).cloned();
+    match what {
+        OfCollection::New => app.new_record(id),
+        OfCollection::Edit => {
+            if let Some(draft) = item.as_ref().and_then(SchemaDraft::of) {
+                app.open_sheet(Body::Collection(Box::new(draft)));
+            }
+        }
+        OfCollection::Copy => {
+            if let Some(schema) = session.schema(id) {
+                let draft = SchemaDraft::copy(schema);
+                app.open_sheet(Body::Collection(Box::new(draft)));
+            }
+        }
+        OfCollection::Export => app.begin_export(Export::Schema(id.to_owned())),
+        OfCollection::Delete => {
+            let used = session.items().iter().chain(&session.trashed()).filter(|i| i.schema == id).count();
+            let Some(item) = item else { return };
+            if used > 0 {
+                let records = if used == 1 { "record is".to_owned() } else { "records are".to_owned() };
+                app.complain(format!("{used} {records} still in {}. Delete them first.", item.title));
+            } else {
+                app.dialog = Some(Dialog::Confirm(Confirm::remove_entry(&item, "collection")));
+            }
+        }
+    }
+}

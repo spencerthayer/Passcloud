@@ -14,7 +14,7 @@ use objc2_ui_kit::{
     UIActivityViewController, UIApplicationDidBecomeActiveNotification, UIApplicationWillResignActiveNotification,
     UIPasteboard, UIPasteboardOptionExpirationDate, UIPasteboardOptionLocalOnly, UIView, UIViewController,
 };
-use passcloud_app::{Action, App, CLEAR_SECONDS, now_ms, this_year};
+use passcloud_app::{Action, App, now_ms, this_year};
 use passcloud_core::write_private;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry, webview::PlatformWebview};
 use tauri_plugin_dialog::DialogExt;
@@ -29,9 +29,9 @@ fn start() {
 }
 
 /// The system clears it, even if this app is gone by then, and keeps it off the user's other devices.
-fn copy(secret: &str) -> Result<(), String> {
+fn copy(secret: &str, seconds: u64) -> Result<(), String> {
     let text = NSString::from_str(secret);
-    let until = NSDate::dateWithTimeIntervalSinceNow(CLEAR_SECONDS as f64);
+    let until = NSDate::dateWithTimeIntervalSinceNow(seconds as f64);
     let here = NSNumber::new_bool(true);
     let item = NSDictionary::<NSString, AnyObject>::from_slices(&[ns_string!("public.utf8-plain-text")], &[&*text]);
     // SAFETY: the keys and values are of the types that UIPasteboard documents.
@@ -114,8 +114,8 @@ pub fn available(_: &App) {}
 pub fn enable(_: &AppHandle, _: &()) {}
 
 pub fn ask_for_file(handle: &AppHandle, action: Action) {
-    if matches!(action, Action::Export | Action::ExportProfile) {
-        return share_file(handle, action);
+    if !matches!(action, Action::Import | Action::ImportKeyfile | Action::Restore | Action::ImportSchema) {
+        return share_file(handle);
     }
     let app = handle.clone();
     // Any file, because iOS does not know what a .passcloud file is and would gray it out.
@@ -124,25 +124,28 @@ pub fn ask_for_file(handle: &AppHandle, action: Action) {
             locked(&app).use_file(action, &path);
             // This is a copy that iOS made for us.
             let _ = fs::remove_file(path);
+            crate::settle(&app);
             let _ = app.emit(CHANGED, ());
         }
     });
 }
 
-fn share_file(handle: &AppHandle, action: Action) {
+fn share_file(handle: &AppHandle) {
     // Bound first: a `match` on the call would hold the lock into the arm that takes it again.
-    let exported = locked(handle).export_text(action);
-    let backup = match exported {
-        Ok(backup) => backup,
+    let exported = {
+        let mut app = locked(handle);
+        app.export_file().map(|bytes| (app.export_name(), bytes))
+    };
+    let (name, bytes) = match exported {
+        Ok(exported) => exported,
         Err(problem) => {
             locked(handle).complain(problem);
             let _ = handle.emit(CHANGED, ());
             return;
         }
     };
-    let name = if action == Action::ExportProfile { "passcloud-profile.json" } else { "passcloud-backup.passcloud" };
     let file = env::temp_dir().join(name);
-    let done = match (write_private(&file, backup.as_bytes()), main_window(handle)) {
+    let done = match (write_private(&file, &bytes), main_window(handle)) {
         (Err(e), _) => Err(e.to_string()),
         (Ok(()), None) => Err("The window is missing.".into()),
         (Ok(()), Some(window)) => {

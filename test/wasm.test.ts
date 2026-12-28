@@ -132,7 +132,8 @@ describe("a vault in the browser's storage", { timeout: 30_000 }, () => {
 		expect(screen(app).vault!.dialog).toMatchObject({ title: "Save your recovery profile" });
 		key(app, "enter");
 		expect(app.takeFile()).toBe("exportProfile");
-		expect(JSON.parse(app.exportText("exportProfile")!)).toMatchObject({ format: "passcloud-profile" });
+		expect(app.exportName()).toBe("passcloud-profile.json");
+		expect(JSON.parse(new TextDecoder().decode(app.exportFile()))).toMatchObject({ format: "passcloud-profile" });
 		app.exported();
 
 		expect(screen(unlock()).vault!.dialog).toBeNull();

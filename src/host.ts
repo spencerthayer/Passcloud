@@ -8,9 +8,10 @@ import init, { Passcloud } from "./wasm/passcloud_wasm";
 
 /** Held around every call into the app, so that two tabs never write the vault at once. */
 const LOCK = "passcloud.v4";
-const CLEAR_MS = 30_000;
-/** The core takes no larger backup, and a larger file need not be read to know it. */
+/** The core takes no larger file, and a larger one need not be read to know it. */
 const MAX_FILE = 64 * 1024 * 1024;
+/** What the app asks to be given a file for. Anything else it asks about is a file to download. */
+const OPENS = ["restore", "import", "importKeyfile", "importSchema"];
 
 /** What the browser extension's popup adds: the page in front. */
 export interface Front {
@@ -69,7 +70,7 @@ export async function browserHost(front?: Front): Promise<Host> {
 		// A browser refuses while the page is not in front; then it is done when it is again.
 		navigator.clipboard.writeText("").then(() => (due = false), () => {});
 	};
-	async function copy(secret: string): Promise<void> {
+	async function copy(secret: string, seconds: number): Promise<void> {
 		const given = offer;
 		offer = undefined;
 		try {
@@ -82,7 +83,7 @@ export async function browserHost(front?: Front): Promise<Host> {
 		clearing = window.setTimeout(() => {
 			due = true;
 			clear();
-		}, CLEAR_MS);
+		}, seconds * 1000);
 	}
 	window.addEventListener("focus", () => {
 		if (due) clear();
@@ -93,21 +94,28 @@ export async function browserHost(front?: Front): Promise<Host> {
 	function pick(action: string): void {
 		const input = document.createElement("input");
 		input.type = "file";
-		input.accept = ".passcloud,.json,application/json";
+		// Other programs' exports and key files can be called anything.
+		if (action === "restore" || action === "importSchema") input.accept = ".passcloud,.json,application/json";
 		input.addEventListener("change", async () => {
 			const file = input.files?.[0];
 			if (!file) return;
-			// What is too large is no backup, as the app then says.
-			const text = file.size > MAX_FILE ? "" : await file.text();
-			await inside(() => app.useText(action, text));
+			if (file.size > MAX_FILE) return complain("The file is larger than 64 MiB.");
+			if (action === "import" || action === "importKeyfile") {
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				await inside(() => app.useBytes(action, file.name, bytes));
+				bytes.fill(0);
+			} else {
+				const text = await file.text();
+				await inside(() => app.useText(action, text));
+			}
 			changed();
 		});
 		input.click();
 	}
 
-	function download(name: string, text: string): void {
+	function download(name: string, bytes: Uint8Array<ArrayBuffer>): void {
 		const link = document.createElement("a");
-		link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+		link.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
 		link.download = name;
 		link.click();
 		URL.revokeObjectURL(link.href);
@@ -118,15 +126,18 @@ export async function browserHost(front?: Front): Promise<Host> {
 	/** After a call: does what the app asked of the page, and returns what to paint. Only inside the lock. */
 	function answer(): Screen {
 		const secret = app.takeCopy();
-		if (secret !== undefined) void copy(secret);
+		if (secret !== undefined) void copy(secret, app.copySeconds());
 		const password = app.takeFill();
 		if (password !== undefined) void front?.fill(password).catch((e: Error) => complain(e.message));
+		const address = app.takeOpen();
+		if (address !== undefined) window.open(address, "_blank", "noopener,noreferrer");
 		const action = app.takeFile();
-		if (action === "restore" || action === "import") pick(action);
+		if (action !== undefined && OPENS.includes(action)) pick(action);
 		else if (action !== undefined) {
-			const text = app.exportText(action);
-			if (text !== undefined) {
-				download(action === "exportProfile" ? "passcloud-profile.json" : "passcloud-backup.passcloud", text);
+			const bytes = app.exportFile() as Uint8Array<ArrayBuffer> | undefined;
+			if (bytes !== undefined) {
+				download(app.exportName(), bytes);
+				bytes.fill(0);
 				app.exported();
 			}
 		}

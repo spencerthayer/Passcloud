@@ -3,7 +3,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::Hlc;
+use crate::{Exception, Hlc, Policy, Session};
+
+/// Names in [`Settings::changed`].
+const POLICY: &str = "policy";
+const EXCEPTION: &str = "exception:";
 
 /// The user's choices. They live in the vault, so they reach every device the vault does.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,6 +21,12 @@ pub struct Settings {
     pub ask_for_secret: bool,
     /// The recovery profile or a backup has been saved somewhere.
     pub profile_saved: bool,
+    /// The health thresholds the user chose, without exceptions. `None` is the default policy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub policy: Option<Policy>,
+    /// Each finding the user approved (`true`) or took the approval back from, by its [`Exception`] as JSON.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub exceptions: BTreeMap<String, bool>,
     /// When each choice was last made, by its name, so that two devices' changes to different ones both hold.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub changed: BTreeMap<String, Hlc>,
@@ -32,6 +42,8 @@ impl Default for Settings {
             ignore_www: true,
             ask_for_secret: false,
             profile_saved: false,
+            policy: None,
+            exceptions: BTreeMap::new(),
             changed: BTreeMap::new(),
             extra: Map::new(),
         }
@@ -60,6 +72,26 @@ impl Settings {
         for name in changed {
             self.changed.insert(name.to_owned(), at.clone());
         }
+        if self.policy != before.policy {
+            self.changed.insert(POLICY.to_owned(), at.clone());
+        }
+        for (key, dismissed) in &self.exceptions {
+            if before.exceptions.get(key) != Some(dismissed) {
+                self.changed.insert(format!("{EXCEPTION}{key}"), at.clone());
+            }
+        }
+    }
+
+    /// Changes the health thresholds. Exceptions are changed one at a time, by [`Settings::set_exception`].
+    pub fn set_policy(&mut self, policy: &Policy) {
+        let policy = Policy { exceptions: Vec::new(), ..policy.clone() };
+        self.policy = (policy != Policy::default()).then_some(policy);
+    }
+
+    /// Approves a finding, or takes the approval back. Each one merges on its own.
+    pub fn set_exception(&mut self, exception: &Exception, dismissed: bool) {
+        let key = serde_json::to_string(exception).expect("valid JSON");
+        self.exceptions.insert(key, dismissed);
     }
 
     /// Takes each choice that `older` made later. `self` is from the newer item.
@@ -74,6 +106,25 @@ impl Settings {
                 changed.insert(name.to_owned(), at.clone());
             }
         }
+        // Whether `older` made the choice called `name` later than this one did.
+        let mut later = |name: String| {
+            let Some(at) = older_changed.get(&name).filter(|at| changed.get(&name).is_none_or(|ours| *at > ours))
+            else {
+                return false;
+            };
+            changed.insert(name, at.clone());
+            true
+        };
+        if later(POLICY.to_owned()) {
+            self.policy = older.policy.take();
+        }
+        for (key, dismissed) in older.exceptions {
+            if later(format!("{EXCEPTION}{key}")) {
+                self.exceptions.insert(key, dismissed);
+            } else {
+                self.exceptions.entry(key).or_insert(dismissed);
+            }
+        }
         self.changed = changed;
         // Once saved somewhere, it stays saved.
         self.profile_saved |= older.profile_saved;
@@ -81,5 +132,20 @@ impl Settings {
             self.extra.entry(name).or_insert(value);
         }
         self
+    }
+}
+
+impl Session {
+    /// The health policy this vault keeps, with the findings the user approved.
+    pub fn policy(&self) -> Policy {
+        let settings = self.settings();
+        let mut policy = settings.policy.unwrap_or_default();
+        policy.exceptions = settings
+            .exceptions
+            .iter()
+            .filter(|(_, dismissed)| **dismissed)
+            .filter_map(|(key, _)| serde_json::from_str(key).ok())
+            .collect();
+        policy
     }
 }

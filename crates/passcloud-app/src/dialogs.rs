@@ -7,11 +7,16 @@ use passcloud_core::{
 use zeroize::Zeroizing;
 
 use crate::{
-    app::{Action, App, Choice},
+    app::{Action, App},
     describe,
     input::Input,
     key::Key,
     name,
+    organize::date_of,
+    pick::Pick,
+    records::{Pending, Reauth},
+    sheet::Sheet,
+    transfer::{Export, read_bytes},
 };
 
 pub enum Dialog {
@@ -20,6 +25,8 @@ pub enum Dialog {
     History { pick: usize },
     Form(Form),
     Confirm(Confirm),
+    Pick(Pick),
+    Sheet(Sheet),
 }
 
 pub struct Form {
@@ -39,20 +46,18 @@ pub struct FormField {
 }
 
 enum FormDoes {
-    Details(Id),
+    /// Checks the master password again before something.
+    Verify(Option<Pending>),
     Keep,
     Import,
+    ImportSchema,
+    ExportSchema,
     /// The text of a backup that needs the master password. Not its path: a phone's copy of the file is
     /// gone by the time the password is typed.
     ImportWith(String),
-    Export(What),
-}
-
-/// What an export writes.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum What {
-    Backup,
-    Profile,
+    /// Writes the export under way to a typed path.
+    Export,
+    KdbxPassword,
 }
 
 pub struct Confirm {
@@ -67,8 +72,16 @@ pub struct Confirm {
 
 enum ConfirmDoes {
     Leave(Action),
-    Delete(Id),
-    Replace(PathBuf, What),
+    /// Closes the sheet underneath without saving it.
+    Discard,
+    Purge(Id),
+    /// A view or collection.
+    Remove(Id),
+    DeleteFolder(Id),
+    Restore(usize),
+    Replace(PathBuf),
+    /// Goes on with an export that can be read by anyone who gets it.
+    InTheClear(Export),
     SaveProfile,
     Fill,
     Nothing,
@@ -83,29 +96,58 @@ pub struct Toggle {
 pub const SETTINGS_NOTE: &str = "Kept in your vault, so every device and backup has them. Accounts already \
                                   saved keep their rule, so no password changes.";
 
-/// An earlier password of the open account.
+/// An earlier version of the open record.
 pub struct Past {
     pub when: String,
+    /// The recipe of its password, or what has changed since.
     pub what: String,
+    /// Its password, where that differs from the one after it.
     pub value: Option<Zeroizing<String>>,
 }
 
 const COMMANDS: &[(Action, &str, &str)] = &[
     (Action::Copy, "Copy password", "c"),
+    (Action::Actions, "Actions for this record", "alt+a"),
+    (Action::CopyUsername, "Copy username", "alt+u"),
+    (Action::CopyCode, "Copy one-time code", "alt+t"),
+    (Action::OpenSite, "Open website", "alt+o"),
+    (Action::SelectField, "Copy one field", "alt+f"),
+    (Action::OpenRecord, "Open the full record", "shift+enter"),
     (Action::Reveal, "Show or hide password", "ctrl+o"),
     (Action::Save, "Save recipe", "ctrl+s"),
     (Action::Undo, "Undo recipe change", "u"),
     (Action::CopyOld, "Copy old password", "o"),
     (Action::NewVersion, "New version", "v"),
-    (Action::History, "Earlier passwords", ""),
-    (Action::Details, "Edit details", ""),
+    (Action::Edit, "Edit record", "ctrl+e"),
+    (Action::AddField, "Add a field", ""),
+    (Action::History, "Earlier versions", ""),
     (Action::Favorite, "Favorite, or not", ""),
+    (Action::Pin, "Pin, or not", ""),
+    (Action::Archive, "Archive, or not", ""),
+    (Action::Move, "Move to folder", ""),
     (Action::AnotherLogin, "Another login for this site", ""),
-    (Action::Delete, "Delete account", ""),
+    (Action::Delete, "Delete (move to trash)", ""),
+    (Action::Untrash, "Restore from trash", ""),
+    (Action::Purge, "Delete forever", ""),
+    (Action::New, "New record", "ctrl+n"),
     (Action::Keep, "Keep a secret", ""),
-    (Action::Import, "Import a backup", ""),
+    (Action::Folders, "Folders, archive and trash", ""),
+    (Action::NewFolder, "New folder", ""),
+    (Action::EditFolder, "Rename or move this folder", ""),
+    (Action::DeleteFolder, "Delete this folder", ""),
+    (Action::Views, "Saved views", ""),
+    (Action::SaveView, "Save search as a view", ""),
+    (Action::EditView, "Edit this view", ""),
+    (Action::DeleteView, "Delete this view", ""),
+    (Action::Collections, "Collections and templates", ""),
+    (Action::ImportSchema, "Import a collection definition", ""),
+    (Action::Dashboard, "Security dashboard", ""),
+    (Action::Policy, "Security policy", ""),
+    (Action::Vaults, "Vaults", ""),
+    (Action::Import, "Import a file or backup", ""),
     (Action::Export, "Export a backup", ""),
     (Action::ExportProfile, "Export recovery profile", ""),
+    (Action::ExportAs, "Export as…", ""),
     (Action::Back, "Clear search", "esc"),
     (Action::Hints, "More or fewer key hints", "ctrl+g"),
     (Action::Fill, "Fill into the page", ""),
@@ -130,26 +172,41 @@ pub fn commands(app: &App, filter: &str) -> Vec<(Action, &'static str, &'static 
     COMMANDS.iter().filter(fits).copied().collect()
 }
 
-/// Earlier versions whose password differs from the one after it, newest first.
+/// Earlier versions of the open record, newest first.
 pub fn history(app: &App) -> Vec<Past> {
     let (Some(item), Some(session)) = (app.item(), &app.session) else { return Vec::new() };
     let resolve = |value: Option<&FieldValue>| value.and_then(|v| v.resolve(session.root(), app.this_year).ok());
-    let mut after = resolve(item.password());
+    let password =
+        |fields: &[passcloud_core::Field]| resolve(fields.iter().find(|f| f.id == "password").map(|f| &f.value));
+    let defs = session.defs(item);
+    let label = |id: &str| defs.iter().find(|d| d.id == id).map_or_else(|| id.to_owned(), |d| d.label.to_lowercase());
+    let (mut after_title, mut after) = (&item.title, &item.fields);
     let mut all = Vec::new();
     for revision in &item.history {
-        let value = resolve(revision.password());
-        if value == after {
-            continue;
-        }
+        let value = password(&revision.fields);
+        let new_password = value != password(after);
         let what = match revision.recipe() {
-            Some(recipe) => format!("version {}, {}", recipe.config.counter, recipe.summary()),
-            None => "kept".into(),
+            Some(recipe) if new_password => format!("version {}, {}", recipe.config.counter, recipe.summary()),
+            _ if new_password && value.is_some() => "kept".into(),
+            _ => {
+                let mut changed: Vec<String> = Vec::new();
+                if revision.title != *after_title {
+                    changed.push("title".into());
+                }
+                let ids = after.iter().chain(&revision.fields).map(|f| &f.id);
+                for id in ids {
+                    let held = |fields: &[passcloud_core::Field]| fields.iter().find(|f| f.id == *id).cloned();
+                    let name = label(id);
+                    if held(after) != held(&revision.fields) && !changed.contains(&name) {
+                        changed.push(name);
+                    }
+                }
+                if changed.is_empty() { "organized".into() } else { format!("changed {}", changed.join(", ")) }
+            }
         };
-        let when = jiff::Timestamp::from_millisecond(revision.updated.ms as i64)
-            .map(|t| t.to_zoned(jiff::tz::TimeZone::system()).strftime("%Y-%m-%d").to_string())
-            .unwrap_or_default();
-        after.clone_from(&value);
-        all.push(Past { when, what, value });
+        let when = date_of(revision.updated.ms);
+        (after_title, after) = (&revision.title, &revision.fields);
+        all.push(Past { when, what, value: value.filter(|_| new_password) });
     }
     all
 }
@@ -253,17 +310,26 @@ impl Dialog {
         Self::History { pick: 0 }
     }
 
-    pub fn details(item: &Item) -> Self {
-        let mut fields = vec![field("title", "", &item.title), field("tags", "work, email", &item.tags.join(", "))];
-        if item.is_kept() {
-            fields.extend([field("login", "none", item.login()), secret("leave empty to keep it")]);
+    /// The master password, typed again for something that needs it.
+    pub(crate) fn verify(then: Pending, needs_secret: bool) -> Self {
+        let mut fields = vec![FormField { label: "master", hint: "", input: Input::default(), hidden: true }];
+        if needs_secret {
+            fields.push(secret("recovery secret"));
         }
-        Self::form(
-            "Edit details",
-            "The first tag is the group in the list.",
-            fields,
-            FormDoes::Details(item.id.clone()),
-        )
+        let note = "This one asks for your master password again.";
+        Self::form("Unlock again", note, fields, FormDoes::Verify(Some(then)))
+    }
+
+    pub fn import_schema() -> Self {
+        let note = "A collection definition someone exported. It holds no records.";
+        let path = field("file", "~/Downloads/server.passcloud-template.json", "");
+        Self::form("Import a definition", note, vec![path], FormDoes::ImportSchema)
+    }
+
+    pub fn export_schema() -> Self {
+        let note = "The collection's fields, without any record. Safe to share.";
+        let path = field("file", "", "~/collection.passcloud-template.json");
+        Self::form("Export definition", note, vec![path], FormDoes::ExportSchema)
     }
 
     pub fn keep(title: &str) -> Self {
@@ -276,25 +342,52 @@ impl Dialog {
     }
 
     pub fn import() -> Self {
-        let note = "A .passcloud backup made with this derivation profile.";
-        Self::form(
-            "Import a backup",
-            note,
-            vec![field("file", "~/Downloads/passcloud-backup.json", "")],
-            FormDoes::Import,
-        )
+        let note = "A .passcloud backup of this profile, or another program's export.";
+        Self::form("Import", note, vec![field("file", "~/Downloads/export.csv", "")], FormDoes::Import)
     }
 
     pub fn export() -> Self {
         let note = "Everything in one file, encrypted with your master password.";
         let path = field("file", "", "~/passcloud-backup.passcloud");
-        Self::form("Export a backup", note, vec![path], FormDoes::Export(What::Backup))
+        Self::form("Export a backup", note, vec![path], FormDoes::Export)
     }
 
     pub fn export_profile() -> Self {
         let note = "Not secret, but needed: without it or a backup, your passwords cannot be made again.";
         let path = field("file", "", "~/passcloud-profile.json");
-        Self::form("Export recovery profile", note, vec![path], FormDoes::Export(What::Profile))
+        Self::form("Export recovery profile", note, vec![path], FormDoes::Export)
+    }
+
+    /// Where to write an export, in an app without file panels.
+    pub(crate) fn export_to(path: &str) -> Self {
+        Self::form("Export", "Keep it where only you can read it.", vec![field("file", "", path)], FormDoes::Export)
+    }
+
+    pub(crate) fn kdbx_password() -> Self {
+        let hidden = |label| FormField { label, hint: "", input: Input::default(), hidden: true };
+        let note = "A password for the KeePass file. Anyone who has both can read what is in it.";
+        Self::form("KeePass password", note, vec![hidden("new"), hidden("again")], FormDoes::KdbxPassword)
+    }
+
+    pub(crate) fn in_the_clear(what: Export) -> Self {
+        let question = if what == Export::Kit {
+            "The emergency kit is for paper. In High Security it holds your recovery secret. Print it, then \
+             delete the file."
+        } else {
+            "This file is not encrypted: anyone who gets it can read what is in it. Delete it once you have \
+             used it."
+        };
+        Self::Confirm(Confirm {
+            title: "Not encrypted",
+            question: question.into(),
+            verb: "export",
+            cancel: "cancel",
+            does: ConfirmDoes::InTheClear(what),
+        })
+    }
+
+    pub(crate) fn notice(title: &'static str, text: String) -> Self {
+        Self::Confirm(Confirm { title, question: text, verb: "ok", cancel: "close", does: ConfirmDoes::Nothing })
     }
 
     fn backup_password(text: String, high: bool) -> Self {
@@ -310,18 +403,23 @@ impl Dialog {
         Self::Form(Form { title, note, fields, at: 0, problem: None, does })
     }
 
-    pub fn delete(item: &Item) -> Self {
-        let after = if item.is_kept() {
-            "Its password cannot be made again."
-        } else {
-            "You can make the same password again from the same settings."
-        };
+    pub(crate) fn restore(at: usize, when: &str) -> Self {
         Self::Confirm(Confirm {
-            title: "Delete account",
-            question: format!("Delete {}? {after}", name(item)),
-            verb: "delete",
+            title: "Restore version",
+            question: format!("Put back the version from {when}? What is there now stays in the history."),
+            verb: "restore",
             cancel: "cancel",
-            does: ConfirmDoes::Delete(item.id.clone()),
+            does: ConfirmDoes::Restore(at),
+        })
+    }
+
+    pub(crate) fn leave_editing(action: Action) -> Self {
+        Self::Confirm(Confirm {
+            title: "Unsaved changes",
+            question: "What you are editing is not saved. Leave without saving?".into(),
+            verb: "leave",
+            cancel: "cancel",
+            does: ConfirmDoes::Leave(action),
         })
     }
 
@@ -339,29 +437,42 @@ impl Dialog {
         })
     }
 
-    pub fn paste(&mut self, text: &str) {
-        match self {
+    pub fn paste(mut self, app: &mut App, text: &str) {
+        match &mut self {
             Self::Commands { filter, pick } => {
                 filter.insert(text);
                 *pick = 0;
             }
+            Self::Pick(list) => {
+                list.filter.insert(text);
+                list.pick = 0;
+            }
             Self::Form(form) => form.fields[form.at].input.insert(text),
+            Self::Sheet(sheet) => sheet.paste(app, text),
             Self::Settings { .. } | Self::History { .. } | Self::Confirm(_) => {}
         }
+        app.dialog = Some(self);
     }
 
     /// Goes to a row, for a click.
     pub fn point(&mut self, at: usize) {
         match self {
             Self::Commands { pick, .. } | Self::History { pick } | Self::Settings { pick } => *pick = at,
+            Self::Pick(list) => list.pick = at,
             Self::Form(form) => form.at = at.min(form.fields.len() - 1),
-            Self::Confirm(_) => {}
+            Self::Confirm(_) | Self::Sheet(_) => {}
         }
     }
 
     /// Handles a key. The dialog has been taken out of the app, and goes back unless it is done.
     pub fn key(mut self, app: &mut App, key: Key) {
+        match self {
+            Self::Pick(list) => return list.key(app, key),
+            Self::Sheet(sheet) => return sheet.key(app, key),
+            _ => {}
+        }
         if key == Key::Esc {
+            app.dialog = app.below.pop();
             return;
         }
         let by = match key {
@@ -395,17 +506,28 @@ impl Dialog {
                 let past = history(app);
                 if matches!(key, Key::Enter | Key::Char('c')) {
                     if let Some(Past { value: Some(value), when, .. }) = past.get(*pick) {
-                        return app.copy_text(value, &format!("the password from {when}"));
+                        app.copy_text(value, &format!("the password from {when}"));
+                        return;
                     }
                 } else if matches!(key, Key::Char('r' | 'o') | Key::Ctrl('o')) {
                     app.shown ^= true;
+                } else if matches!(key, Key::Char('s') | Key::Ctrl('s'))
+                    && let Some(version) = past.get(*pick)
+                {
+                    app.dialog = Some(Dialog::restore(*pick, &version.when));
+                    return;
                 }
                 *pick = turn(*pick, past.len());
             }
             Self::Form(form) => {
                 if key == Key::Enter && form.at + 1 == form.fields.len() {
                     match form.submit(app) {
-                        Ok(()) => return,
+                        Ok(()) => {
+                            if app.dialog.is_none() {
+                                app.dialog = app.below.pop();
+                            }
+                            return;
+                        }
                         Err(problem) => form.problem = Some(problem),
                     }
                 } else if key == Key::Enter {
@@ -421,48 +543,108 @@ impl Dialog {
                     return confirm.go(app);
                 }
             }
+            Self::Pick(_) | Self::Sheet(_) => {}
         }
         app.dialog = Some(self);
     }
 }
 
-impl Form {
-    fn text(&self, i: usize) -> &str {
-        self.fields[i].input.text().trim()
+impl Confirm {
+    pub(crate) fn discard() -> Self {
+        Self {
+            title: "Discard changes",
+            question: "What you changed is not saved. Discard it?".into(),
+            verb: "discard",
+            cancel: "keep editing",
+            does: ConfirmDoes::Discard,
+        }
     }
 
+    pub(crate) fn purge(item: &Item) -> Self {
+        let after = match item.recipe() {
+            Some(_) => "You can make the same password again from the same settings.",
+            None => "What it holds cannot be made again.",
+        };
+        Self {
+            title: "Delete forever",
+            question: format!("Delete {} and its history for good? {after}", name(item)),
+            verb: "delete",
+            cancel: "cancel",
+            does: ConfirmDoes::Purge(item.id.clone()),
+        }
+    }
+
+    pub(crate) fn remove_entry(item: &Item, what: &str) -> Self {
+        Self {
+            title: "Delete",
+            question: format!("Delete the {what} {}? No record is touched.", item.title),
+            verb: "delete",
+            cancel: "cancel",
+            does: ConfirmDoes::Remove(item.id.clone()),
+        }
+    }
+
+    pub(crate) fn delete_folder(folder: &Item) -> Self {
+        Self {
+            title: "Delete folder",
+            question: format!("Delete the folder {}? What is in it moves up a level.", folder.title),
+            verb: "delete",
+            cancel: "cancel",
+            does: ConfirmDoes::DeleteFolder(folder.id.clone()),
+        }
+    }
+}
+
+impl Form {
     fn submit(&mut self, app: &mut App) -> Result<(), String> {
-        match &self.does {
-            FormDoes::Details(id) => {
-                let mut item = app
-                    .session
-                    .as_ref()
-                    .and_then(|s| s.get(id))
-                    .ok_or("That account is no longer in the vault.")?
-                    .clone();
-                item.title = self.title_text()?;
-                item.tags = self.text(1).split(',').map(|t| t.trim().trim_start_matches('#').to_owned()).collect();
-                item.tags.retain(|tag| !tag.is_empty());
-                if item.is_kept() {
-                    item.set_login(self.text(2));
-                    let new = self.fields[3].input.text();
-                    if !new.is_empty() {
-                        item.set_password(FieldValue::stored(new));
-                    }
+        let text = |i: usize| self.fields[i].input.text().trim();
+        match &mut self.does {
+            FormDoes::Verify(then) => {
+                let master = Zeroizing::new(self.fields[0].input.text().to_owned());
+                let secret = match self.fields.get(1) {
+                    Some(field) => Some(RecoverySecret::parse(field.input.text()).map_err(|e| e.to_string())?),
+                    None => None,
+                };
+                if let Some(then) = then.take() {
+                    app.reauth = Some(Reauth { master, secret, then });
                 }
-                Self::store(app, item)
+                Ok(())
+            }
+            FormDoes::ImportSchema => {
+                let path = expand_home(text(0))?;
+                import_schema(app, &path)
+            }
+            FormDoes::ExportSchema => {
+                let path = expand_home(text(0))?;
+                export(app, &path)
             }
             FormDoes::Keep => {
-                let title = self.title_text()?;
+                let title = text(0).to_owned();
+                if title.is_empty() {
+                    return Err("Give it a title.".into());
+                }
                 let value = self.fields[2].input.text();
                 if value.is_empty() {
                     return Err("Type the secret to keep.".into());
                 }
-                Self::store(app, Item::kept(title, self.text(1), Secret::new(value)))
+                Self::store(app, Item::kept(title, text(1), Secret::new(value)))
             }
             FormDoes::Import => {
-                let path = expand_home(self.text(0))?;
+                let path = expand_home(text(0))?;
+                // The import sheet takes this form's place.
+                app.below.clear();
                 import(app, &path)
+            }
+            FormDoes::KdbxPassword => {
+                let password = self.fields[0].input.text();
+                if password.chars().count() < 8 {
+                    return Err("Use at least 8 characters.".into());
+                }
+                if password != self.fields[1].input.text() {
+                    return Err("Those two don't match.".into());
+                }
+                app.confirmed_export(Export::Kdbx(Zeroizing::new(password.to_owned())));
+                Ok(())
             }
             FormDoes::ImportWith(text) => {
                 let master = self.fields[0].input.text();
@@ -472,27 +654,20 @@ impl Form {
                 };
                 import_text(app, text.clone(), Some(Credentials { master, secret: secret.as_ref() }))
             }
-            FormDoes::Export(what) => {
-                let path = expand_home(self.text(0))?;
+            FormDoes::Export => {
+                let path = expand_home(text(0))?;
                 if path.exists() {
                     app.dialog = Some(Dialog::Confirm(Confirm {
                         title: "Replace file",
                         question: format!("{} exists. Replace it?", path.display()),
                         verb: "replace",
                         cancel: "cancel",
-                        does: ConfirmDoes::Replace(path, *what),
+                        does: ConfirmDoes::Replace(path),
                     }));
                     return Ok(());
                 }
-                export(app, &path, *what)
+                export(app, &path)
             }
-        }
-    }
-
-    fn title_text(&self) -> Result<String, String> {
-        match self.text(0) {
-            "" => Err("Give it a title.".into()),
-            title => Ok(title.to_owned()),
         }
     }
 
@@ -502,9 +677,8 @@ impl Form {
             // The form stays open, with what was typed.
             return Err(app.status().map(|status| status.text.clone()).unwrap_or_default());
         }
-        app.prompt.clear();
-        app.search_changed();
-        app.select(Some(Choice::Saved(id)));
+        app.show_record(&id);
+        app.focus = crate::Focus::Prompt;
         app.say(format!("Saved {name}."));
         Ok(())
     }
@@ -520,23 +694,24 @@ impl Confirm {
                 app.lock_now();
                 app.quit = *action == Action::Quit;
             }
-            ConfirmDoes::Replace(path, what) => {
-                if let Err(e) = export(app, path, *what) {
+            ConfirmDoes::Replace(path) => {
+                if let Err(e) = export(app, path) {
                     app.complain(e);
                 }
             }
-            ConfirmDoes::Delete(id) => {
-                let now = app.now_ms();
-                let Some(session) = &mut app.session else { return };
-                match app.dir.remove(session, id, now) {
-                    Ok(()) => {
-                        app.drafts.remove(id);
-                        app.search_changed();
-                        app.say("Deleted it.");
-                    }
-                    Err(e) => app.complain(e.to_string()),
+            ConfirmDoes::InTheClear(what) => app.confirmed_export(what.clone()),
+            ConfirmDoes::Discard => {
+                app.below.pop();
+                app.dialog = app.below.pop();
+            }
+            ConfirmDoes::Purge(id) => app.purge(id),
+            ConfirmDoes::Remove(id) => {
+                if app.remove_entry(id) {
+                    app.say("Deleted it.");
                 }
             }
+            ConfirmDoes::DeleteFolder(id) => app.delete_folder(id),
+            ConfirmDoes::Restore(at) => app.restore_version(*at),
         }
     }
 }
@@ -547,11 +722,26 @@ impl App {
         self.active();
         match action {
             Action::Restore if self.session.is_none() => self.restore_text(text),
-            Action::Import if self.session.is_some() => {
-                if let Err(problem) = import_text(self, text, None) {
+            Action::ImportSchema if self.session.is_some() => {
+                if let Err(problem) = self.add_schema(&text) {
                     self.complain(problem);
                 }
             }
+            _ => {}
+        }
+    }
+
+    /// Takes the bytes of a file the user picked to import, or to unlock one with.
+    pub fn use_bytes(&mut self, action: Action, name: &str, bytes: Vec<u8>) {
+        self.active();
+        let bytes = Zeroizing::new(bytes);
+        match action {
+            Action::Import if self.session.is_some() => {
+                if let Err(problem) = self.import_bytes(name, bytes) {
+                    self.complain(problem);
+                }
+            }
+            Action::ImportKeyfile => self.use_keyfile(name, bytes),
             _ => {}
         }
     }
@@ -568,8 +758,12 @@ impl App {
                 Ok(())
             }
             Action::Import => import(self, path),
-            Action::Export => export(self, path, What::Backup),
-            Action::ExportProfile => export(self, path, What::Profile),
+            Action::ImportKeyfile => read_bytes(path).map(|bytes| {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                self.use_keyfile(&name, bytes);
+            }),
+            Action::Export | Action::ExportProfile | Action::ExportSchema | Action::ExportAs => export(self, path),
+            Action::ImportSchema => import_schema(self, path),
             _ => Ok(()),
         };
         if let Err(problem) = done {
@@ -594,12 +788,17 @@ pub(crate) fn expand_home(typed: &str) -> Result<PathBuf, String> {
     })
 }
 
-fn import(app: &mut App, path: &Path) -> Result<(), String> {
+fn import_schema(app: &mut App, path: &Path) -> Result<(), String> {
     let text = read_backup(path).map_err(|e| e.to_string())?;
-    import_text(app, text, None)
+    app.add_schema(&text)
 }
 
-fn import_text(app: &mut App, text: String, credentials: Option<Credentials>) -> Result<(), String> {
+fn import(app: &mut App, path: &Path) -> Result<(), String> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    app.import_bytes(&name, read_bytes(path)?)
+}
+
+pub(crate) fn import_text(app: &mut App, text: String, credentials: Option<Credentials>) -> Result<(), String> {
     let now = app.now_ms();
     let session = app.session.as_mut().ok_or("Locked.")?;
     let high = session.header().profile.security_mode == SecurityMode::HighSecurity;
@@ -617,26 +816,16 @@ fn import_text(app: &mut App, text: String, credentials: Option<Credentials>) ->
     }
 }
 
-impl App {
-    /// The text of an export, after making sure the folder still holds the vault that is open: one locked
-    /// again elsewhere would give old vault key settings.
-    pub fn export_text(&mut self, action: Action) -> Result<String, String> {
-        let session = self.session.as_mut().ok_or("Locked.")?;
-        self.dir.reload(session).map_err(|e| e.to_string())?;
-        Ok(match action {
-            Action::ExportProfile => session.profile_file().to_json(),
-            _ => session.export(),
-        })
-    }
-}
-
-fn export(app: &mut App, path: &Path, what: What) -> Result<(), String> {
-    let text = app.export_text(if what == What::Profile { Action::ExportProfile } else { Action::Export })?;
-    write_private(path, text.as_bytes()).map_err(|e| e.to_string())?;
+/// Writes the export under way.
+fn export(app: &mut App, path: &Path) -> Result<(), String> {
+    let bytes = app.export_file()?;
+    write_private(path, &bytes).map_err(|e| e.to_string())?;
     let accounts = app.session.as_ref().map_or(0, |session| session.items().len());
-    app.say(match what {
-        What::Backup => format!("Wrote {accounts} accounts to {}.", path.display()),
-        What::Profile => format!("Wrote your profile to {}.", path.display()),
+    app.say(match app.export {
+        None | Some(Export::Backup) => format!("Wrote {accounts} accounts to {}.", path.display()),
+        Some(Export::Profile) => format!("Wrote your profile to {}.", path.display()),
+        Some(Export::Schema(_)) => format!("Wrote the definition to {}.", path.display()),
+        _ => format!("Wrote {}.", path.display()),
     });
     app.exported();
     Ok(())

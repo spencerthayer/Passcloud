@@ -37,7 +37,7 @@ impl Ui {
         let tmp = tempfile::tempdir().unwrap();
         let copied = Arc::new(Mutex::new(Vec::new()));
         let log = copied.clone();
-        let copy = move |text: &str| {
+        let copy = move |text: &str, _| {
             log.lock().unwrap().push(text.to_owned());
             Ok(())
         };

@@ -17,6 +17,7 @@ crate-type = ["staticlib", "rlib"]
 passcloud-app.workspace = true
 tauri = { version = "2.11", features = [] }
 tauri-plugin-dialog = "2.7"
+tauri-plugin-opener = "2"
 
 [target.'cfg(target_os = "ios")'.dependencies]
 passcloud-core.workspace = true

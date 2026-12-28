@@ -1,18 +1,17 @@
 use std::io::{self, Write};
 
 use clap::ValueEnum;
-use passcloud_app::{MIN_MASTER, clipboard, default_vault, describe, name, now_ms, system_keeper, this_year, vault_at};
+use passcloud_app::{MIN_MASTER, clipboard, default_vault, name, now_ms, system_keeper, this_year, vault_at};
 use passcloud_core::{
-    Credentials, Error, Header, Item, Memory, ProfileFile, RecoverySecret, SecurityMode, Session, SiteConfig,
-    SiteRecipe, Source, VaultStore, read_backup, write_private,
+    Action, Error, Header, Item, Memory, ProfileFile, RecoverySecret, SecurityMode, Session, SiteConfig, Source,
+    VaultStore, read_backup,
 };
-use serde_json::json;
 
 use crate::{
-    Outcome,
-    args::{Args, Command, RecipeArgs, SettingName, Switch},
+    Outcome, actions,
+    args::{Args, Command, Deliver, FolderAction, RecipeArgs, SettingName, Switch, TagAction, TemplateAction},
     master::{Secrets, Typed, confirm},
-    tui,
+    organize, records, refs, transfer, tui,
 };
 
 pub fn run(args: Args) -> Outcome {
@@ -131,10 +130,109 @@ pub fn run(args: Args) -> Outcome {
             // At the terminal it has been shown already.
             if stdin { print(&format!("{}\n", keys.fingerprint())) } else { Ok(()) }
         }
-        Command::Get { site, login, print: to_stdout, recipe } => {
-            get(&unlock(&dir, &secrets)?.0, &site, login.as_deref(), to_stdout, &recipe)
+        Command::Get { site, login, to, field, recipe } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            let Some(field) = field else {
+                return get(&folder, &session, &site, login.as_deref(), &to, &recipe);
+            };
+            if recipe.any() {
+                return Err("A recipe changes the password only. Leave out --field.".into());
+            }
+            let item = match pick(&session, &site, login.as_deref())? {
+                Some(item) => item,
+                None if login.is_none() => records::resolve(&session, &site)?,
+                None => return Err(format!("{site} is not saved.").into()),
+            }
+            .clone();
+            actions::get_field(&dir, &folder, &mut session, item, &field, &to)
         }
-        Command::List { json } => list(&unlock(&dir, &secrets)?.0, json),
+        Command::List { json, template, folder, tag, trashed } => records::list(
+            &unlock(&dir, &secrets)?.0,
+            json,
+            template.as_deref(),
+            folder.as_deref(),
+            tag.as_deref(),
+            trashed,
+        ),
+        Command::Show { record, json } => records::show(&unlock(&dir, &secrets)?.0, &record, json),
+        Command::Add { template, title, values, folder, tags } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            let new = records::New { template: &template, title, values: &values, folder: folder.as_deref(), tags };
+            records::add(&dir, &mut session, new, &secrets)
+        }
+        Command::Edit { record, title, values, unset, folder, no_folder, tags, favorite, archived, yes } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            let change = records::Change {
+                record: &record,
+                title,
+                values: &values,
+                unset,
+                folder: folder.as_deref(),
+                no_folder,
+                tags,
+                favorite,
+                archived,
+                yes,
+            };
+            records::edit(&dir, &mut session, change, &secrets)
+        }
+        Command::Trash { record } => records::trash(&dir, &mut unlock(&dir, &secrets)?.0, &record),
+        Command::Restore { record } => records::restore(&dir, &mut unlock(&dir, &secrets)?.0, &record),
+        Command::Templates { action } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            match action.unwrap_or(TemplateAction::List) {
+                TemplateAction::List => organize::template_list(&session),
+                TemplateAction::Show { template } => organize::template_show(&session, &template),
+                TemplateAction::Export { template } => organize::template_export(&session, &template),
+                TemplateAction::Add { file } => organize::template_add(&dir, &mut session, &file),
+                TemplateAction::Remove { template } => organize::template_remove(&dir, &mut session, &template),
+            }
+        }
+        Command::Search { query, json } => actions::search(&folder, &unlock(&dir, &secrets)?.0, &query.join(" "), json),
+        Command::Otp { record, field, to } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            actions::otp(&dir, &folder, &mut session, &record, field.as_deref(), &to)
+        }
+        Command::Generate(options) => actions::generate(&options),
+        Command::Folder { action } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            match action.unwrap_or(FolderAction::List) {
+                FolderAction::List => organize::folder_list(&session),
+                FolderAction::New { name, parent } => {
+                    organize::folder_new(&dir, &mut session, &name, parent.as_deref())
+                }
+                FolderAction::Rename { folder, name } => organize::folder_rename(&dir, &mut session, &folder, &name),
+                FolderAction::Remove { folder, yes } => {
+                    organize::folder_remove(&dir, &mut session, &folder, yes, stdin)
+                }
+            }
+        }
+        Command::Tag { action } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            match action.unwrap_or(TagAction::List) {
+                TagAction::List => organize::tag_list(&session),
+                TagAction::Add { record, tags } => organize::tag_change(&dir, &mut session, &record, &tags, true),
+                TagAction::Remove { record, tags } => organize::tag_change(&dir, &mut session, &record, &tags, false),
+            }
+        }
+        Command::Health { json } => actions::health(&folder, &unlock(&dir, &secrets)?.0, json),
+        Command::Open { record } => actions::open(&folder, &unlock(&dir, &secrets)?.0, &record),
+        Command::Related { record } => actions::related(&unlock(&dir, &secrets)?.0, &record),
+        Command::Connect { record } => actions::connect(&folder, unlock(&dir, &secrets)?.0, &record),
+        Command::Run { profiles, env, command } => {
+            refs::run(&dir, &folder, unlock(&dir, &secrets)?.0, &profiles, &env, &command)
+        }
+        Command::Inject { template, output, print, yes } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            let template = refs::Template { file: &template, output: output.as_deref(), print, yes, stdin };
+            refs::inject(&dir, &folder, &mut session, template)
+        }
+        #[cfg(unix)]
+        Command::SshAgent { socket, confirm, idle } => {
+            crate::agent::run(unlock(&dir, &secrets)?.0, socket.as_deref(), confirm, idle.0)
+        }
+        #[cfg(not(unix))]
+        Command::SshAgent { .. } => Err("The SSH agent needs a Unix socket, which this system lacks.".into()),
         Command::Save { site, login, title, tags, recipe, yes } => {
             let mut session = unlock(&dir, &secrets)?.0;
             let mut item = match pick(&session, &site, login.as_deref())? {
@@ -171,7 +269,14 @@ pub fn run(args: Args) -> Outcome {
         }
         Command::Remove { site, login, yes } => {
             let mut session = unlock(&dir, &secrets)?.0;
-            let item = pick(&session, &site, login.as_deref())?.ok_or_else(|| format!("{site} is not saved."))?;
+            let item = match pick(&session, &site, login.as_deref())? {
+                Some(item) => item,
+                None if login.is_none() => {
+                    let all = session.items().into_iter().chain(session.trashed()).collect();
+                    records::lookup(&session, &site, all)?.ok_or_else(|| format!("{site} is not saved."))?
+                }
+                None => return Err(format!("{site} is not saved.").into()),
+            };
             let warning = if item.is_kept() { " Its password cannot be made again." } else { "" };
             let (id, name) = (item.id.clone(), name(item));
             confirm(&format!("Delete {name}?{warning}"), yes, stdin)?;
@@ -179,21 +284,22 @@ pub fn run(args: Args) -> Outcome {
             eprintln!("Deleted {name}.");
             Ok(())
         }
-        Command::Import { file } => {
-            let text = read_backup(&file)?;
-            let (mut session, typed) = unlock(&dir, &secrets)?;
-            let credentials = Some(Credentials { master: &typed.master, secret: typed.recovery.as_ref() });
-            eprintln!("{}", describe(&dir.import(&mut session, &text, now_ms(), credentials)?));
-            Ok(())
-        }
-        Command::Export { file, yes } => {
-            let mut session = unlock(&dir, &secrets)?.0;
-            if file.exists() {
-                confirm(&format!("Replace {}?", file.display()), yes, stdin)?;
+        Command::Import { file, format, template, map, keyfile, name } => {
+            // A backup that is not there is told before asking for the password.
+            if file.as_os_str() != "-" {
+                std::fs::metadata(&file).map_err(|e| format!("Could not read {}: {e}", file.display()))?;
             }
-            write_private(&file, session.export().as_bytes())?;
-            eprintln!("Wrote {} accounts to {}.", session.items().len(), file.display());
-            saved_elsewhere(&dir, &mut session)
+            let (mut session, typed) = unlock(&dir, &secrets)?;
+            let incoming = transfer::Incoming { file, format, template, map, keyfile, name };
+            transfer::import(&dir, &mut session, &typed, &secrets, incoming)
+        }
+        Command::Export { file, format, record, yes_plaintext, yes } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            let out = transfer::Outgoing { file: &file, format, record: record.as_deref(), yes_plaintext, yes };
+            if transfer::export(&session, &secrets, out)? {
+                saved_elsewhere(&dir, &mut session)?;
+            }
+            Ok(())
         }
     }
 }
@@ -277,11 +383,25 @@ const NO_SECRET: &str = "Only a High Security vault has a recovery secret.";
 const REMEMBERED: &str = "The vault that was here is gone, and this device kept a copy. Run `passcloud` to bring \
                           it back or to start over.";
 
-fn get(session: &Session, site: &str, login: Option<&str>, to_stdout: bool, options: &RecipeArgs) -> Outcome {
-    let saved = pick(session, site, login)?;
+fn get(
+    folder: &std::path::Path,
+    session: &Session,
+    site: &str,
+    login: Option<&str>,
+    to: &Deliver,
+    options: &RecipeArgs,
+) -> Outcome {
+    let mut saved = pick(session, site, login)?;
+    // A record named by its title or ID rather than a site.
+    if saved.is_none() && login.is_none() && !options.any() {
+        saved = records::lookup(session, site, session.items())?;
+    }
     let (name, secret) = match saved {
         Some(item) if !options.any() => {
-            let value = item.password().ok_or("This account has no password.")?;
+            let value = item.password().ok_or_else(|| {
+                let fields: Vec<String> = item.fields.iter().map(|f| f.id.clone()).collect();
+                format!("{} has no password. Name a field with --field: {}.", item.title, fields.join(", "))
+            })?;
             (name(item), value.resolve(session.root(), this_year())?)
         }
         _ => {
@@ -298,13 +418,10 @@ fn get(session: &Session, site: &str, login: Option<&str>, to_stdout: bool, opti
             (saved.map_or_else(|| recipe.config.site_name(), name), secret)
         }
     };
-    if to_stdout {
-        return print(&format!("{}\n", *secret));
+    if let Some(item) = saved {
+        actions::used(folder, session, item, Some("password"), Action::Copy);
     }
-    clipboard::copy(&secret)
-        .map_err(|e| if e.contains("no clipboard") { "There is no clipboard here. Use --print.".into() } else { e })?;
-    eprintln!("Copied the password for {name}. It clears in {} seconds.", passcloud_app::CLEAR_SECONDS);
-    Ok(())
+    actions::deliver(&secret, to, &format!("the password for {name}"))
 }
 
 /// The one saved account meant by a site and login, or `None`. Several is a question only the user can answer.
@@ -320,49 +437,8 @@ fn pick<'a>(session: &'a Session, site: &str, login: Option<&str>) -> Outcome<Op
     }
 }
 
-fn list(session: &Session, as_json: bool) -> Outcome {
-    let items = session.items();
-    if as_json {
-        let rows: Vec<_> = items
-            .iter()
-            .map(|item| {
-                json!({
-                    "title": item.title,
-                    "site": item.site,
-                    "login": item.login(),
-                    "kept": item.is_kept(),
-                    "recipe": item.recipe(),
-                    "tags": item.tags,
-                    "favorite": item.favorite,
-                })
-            })
-            .collect();
-        return print(&format!("{}\n", serde_json::to_string_pretty(&rows)?));
-    }
-    if items.is_empty() {
-        eprintln!("Nothing saved yet.");
-        return Ok(());
-    }
-    let rows: Vec<[String; 4]> = items
-        .iter()
-        .map(|item| {
-            let made = item.recipe().map_or("kept".into(), SiteRecipe::summary);
-            [item.title.clone(), item.login().to_owned(), made, item.tags.join(", ")]
-        })
-        .collect();
-    let width = |column: usize| rows.iter().map(|row| row[column].chars().count()).max().unwrap_or(0);
-    let widths = [width(0), width(1), width(2)];
-    let mut text = String::new();
-    for [title, login, made, tags] in &rows {
-        let [a, b, c] = widths;
-        text.push_str(format!("{title:a$}  {login:b$}  {made:c$}  {tags}").trim_end());
-        text.push('\n');
-    }
-    print(&text)
-}
-
 /// Writes to standard output. A reader that stops early, like `head`, is not a problem.
-fn print(text: &str) -> Outcome {
+pub fn print(text: &str) -> Outcome {
     match io::stdout().write_all(text.as_bytes()).and_then(|()| io::stdout().flush()) {
         Err(e) if e.kind() != io::ErrorKind::BrokenPipe => Err(e.into()),
         _ => Ok(()),

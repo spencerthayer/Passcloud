@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
-    Argon2Settings, Error, Header, Hlc, Id, Item, ItemKind, Keys, Memory, ProfileFile, RecoverySecret, Result, RootKey,
-    Settings, SiteConfig, SiteRecipe,
+    Argon2Settings, Error, Files, Header, Hlc, Id, Item, ItemKind, Keys, Memory, ProfileFile, RecoverySecret, Result,
+    RootKey, Settings, SiteConfig, SiteRecipe,
     hlc::Clock,
     keys::{derive_kek, secret_for},
     login_name,
@@ -25,8 +25,8 @@ pub struct VaultFile {
 
 /// An unlocked vault. Dropping it locks the vault: the keys and items leave memory.
 ///
-/// It does no reading or writing itself. Files come in through [`Session::unlock`] and [`Session::absorb`],
-/// and changes come out as [`VaultFile`]s.
+/// It writes nothing itself. Files come in through [`Session::unlock`] and [`Session::absorb`], and changes
+/// come out as [`VaultFile`]s. Only attachment content is read on demand, from where the vault is kept.
 pub struct Session {
     pub(crate) keys: Keys,
     pub(crate) data: DataKey,
@@ -37,6 +37,10 @@ pub struct Session {
     pub(crate) clock: Clock,
     /// Accounts that an older copy had replaced, put back since last asked.
     pub(crate) restored: usize,
+    /// Where the vault was opened from, and its mirror: for reading attachments.
+    pub(crate) sources: Vec<Arc<dyn Files>>,
+    /// Attachment files a restore brought that are not written yet, by path.
+    pub(crate) staged: BTreeMap<String, String>,
 }
 
 impl Session {
@@ -75,7 +79,8 @@ impl Session {
         let mut writer = [0; 4];
         getrandom::fill(&mut writer).expect("the system has random numbers");
         let clock = Clock::new(u32::from_be_bytes(writer));
-        Self { keys, data, header, items: BTreeMap::new(), unreadable: Vec::new(), clock, restored: 0 }
+        let (items, staged) = (BTreeMap::new(), BTreeMap::new());
+        Self { keys, data, header, items, unreadable: Vec::new(), clock, restored: 0, sources: Vec::new(), staged }
     }
 
     /// Takes in one item file, merging it with what is already here, and says which version the file holds.
@@ -223,7 +228,7 @@ impl Session {
     ///
     /// Copies made earlier, in backups or a synced folder's history, still hold it.
     pub fn remove(&mut self, id: &Id, now_ms: u64) -> Result<VaultFile> {
-        let mut item = self.get(id).ok_or(Error::NoSuchItem)?.clone();
+        let mut item = self.live(id)?.clone();
         let at = self.clock.tick(now_ms);
         item.updated = at.clone();
         item.purged = Some(at);
@@ -273,6 +278,15 @@ impl Session {
     pub(crate) fn file(&self, id: &Id) -> VaultFile {
         let file = self.data.seal_item(&self.items[id]);
         VaultFile { path: format!("items/{id}.pc"), text: json(&file) }
+    }
+
+    /// Encrypts device-local data about this vault. It is never written into the vault folder.
+    pub fn seal_local(&self, name: &str, plain: &[u8]) -> String {
+        self.data.seal_local(name, plain)
+    }
+
+    pub fn open_local(&self, name: &str, text: &str) -> Option<zeroize::Zeroizing<Vec<u8>>> {
+        self.data.open_local(name, text)
     }
 
     /// Every item file, deleted ones included.

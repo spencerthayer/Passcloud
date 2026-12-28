@@ -14,6 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
+jiff.workspace = true
 passcloud-app.workspace = true
 passcloud-core.workspace = true
 ratatui.workspace = true
@@ -21,6 +22,12 @@ rpassword.workspace = true
 serde_json.workspace = true
 unicode-width.workspace = true
 zeroize.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rsa.workspace = true
+ssh-agent-lib.workspace = true
+ssh-key.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 assert_cmd.workspace = true

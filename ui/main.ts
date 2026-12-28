@@ -12,10 +12,12 @@ import "./style.css";
 type Focus = "prompt" | "list" | "recipe";
 type TextField = "master" | "prompt" | "login" | "filter" | { form: number };
 type Lines = [label: string, value: string][];
-interface PickRow { label: string; side: string }
+interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null }
+interface KeyName { key: string; label: string }
 
 interface Lock {
 	title: string;
+	vault: string | null;
 	hint: string;
 	enter: string;
 	back: boolean;
@@ -26,13 +28,27 @@ interface Lock {
 	hidden: boolean;
 	options: { label: string; detail: string; selected: boolean }[];
 	reveal: string | null;
-	keys: { key: string; label: string }[];
+	keys: KeyName[];
 }
-interface Row { id: string; group: string; title: string; side: string; kind: string; selected: boolean }
-interface Setting { id: string; label: string; value: string; on: boolean | null; live: boolean }
+interface Row { id: string; group: string; title: string; side: string; kind: string; selected: boolean; cells: string[] }
+interface Setting { id: string; label: string; value: string; on: boolean | null; live: boolean; copy: boolean }
+interface Linked { id: string; title: string; side: string }
+/** A field of the open record: crates/passcloud-app/src/present.rs. */
+interface FieldView {
+	id: string; label: string; section: string; lines: string[]; tone: string; block: boolean; swatch: string | null;
+	href: string | null; links: Linked[]; copy: boolean; reveal: boolean | null; problem: string | null; live: boolean;
+}
 interface Item {
-	title: string; favorite: boolean; origin: string; value: string | null; problem: string | null;
-	changes: { old: Lines; new: Lines; note: string } | null; settings: Setting[]; login: string | null;
+	title: string; favorite: boolean; origin: string; about: string; password: boolean; value: string | null; problem: string | null;
+	changes: { old: Lines; new: Lines; note: string } | null; settings: Setting[]; fields: FieldView[]; referrers: Linked[]; actions: Hint[];
+}
+/** A line of a sheet: crates/passcloud-app/src/sheet.rs. */
+interface Control {
+	key: string;
+	kind: "heading" | "note" | "text" | "area" | "number" | "slider" | "toggle" | "radio" | "select" | "check" | "date" | "time" | "month" | "open" | "button" | "readonly";
+	label: string; value: string; hint: string; help: string; options: string[]; on: boolean | null; range: [number, number, number] | null;
+	error: string | null; secret: boolean; filled: boolean; revealed: boolean; required: boolean; remove: boolean; edit: boolean;
+	moves: boolean; generate: boolean; swatch: string | null; rev: number; live: boolean; depth: number;
 }
 interface Hint { key: string; label: string; action: string }
 type Dialog =
@@ -40,9 +56,13 @@ type Dialog =
 	| { kind: "history"; rows: PickRow[]; pick: number; shown: boolean }
 	| { kind: "form"; title: string; note: string; fields: { label: string; hint: string; text: string; hidden: boolean }[]; at: number; problem: string | null }
 	| { kind: "settings"; note: string; rows: { label: string; on: boolean }[]; pick: number }
-	| { kind: "confirm"; title: string; question: string; verb: string; cancel: string };
+	| { kind: "confirm"; title: string; question: string; verb: string; cancel: string }
+	| { kind: "pick"; title: string; note: string; filter: string; rows: PickRow[]; pick: number; keys: KeyName[] }
+	| { kind: "sheet"; title: string; note: string; problem: string | null; controls: Control[]; keys: KeyName[] };
+interface Scope { label: string; actions: Hint[] }
 interface Vault {
-	fingerprint: string; made: number; kept: number; prompt: string; focus: Focus; rows: Row[]; empty: string;
+	fingerprint: string; made: number; kept: number; other: number; prompt: string; focus: Focus; scope: Scope | null;
+	columns: string[]; rows: Row[]; empty: string; deriving: boolean;
 	item: Item | null; hints: Hint[]; status: { text: string; bad: boolean } | null; dialog: Dialog | null;
 }
 export interface Screen { version: string; place: string; touch: boolean; lock: Lock | null; vault: Vault | null }
@@ -55,9 +75,16 @@ export type Did =
 	| { do: "row"; id: string }
 	| { do: "setting"; setting: string; forward: boolean | null }
 	| { do: "focus"; focus: Focus }
-	| { do: "point"; at: number };
+	| { do: "point"; at: number }
+	| { do: "control"; key: string; op: Op }
+	| { do: "field"; id: string; op: "focus" | "copy" | "reveal" | "follow" }
+	| { do: "open"; id: string };
+export type Op = "focus" | "press" | "remove" | "edit" | "reveal" | "generate" | "check"
+	| { text: string } | { set: string } | { step: boolean } | { move: boolean };
 
 export interface Host {
+	/** Set where the page cannot open a link itself, and has the app do it. */
+	opensLinks?: boolean;
 	handle(did: Did): Promise<Screen>;
 	/** The slow part of unlocking, asked for once the screen says it is being done. */
 	derive(): Promise<Screen>;
@@ -77,7 +104,7 @@ function send(did: Did) {
 	queue = queue.then(async () => {
 		try {
 			let screen = await host.handle(did);
-			if (screen.lock?.deriving) {
+			if (screen.lock?.deriving || screen.vault?.deriving) {
 				paint(screen);
 				screen = await host.derive();
 			}
@@ -126,7 +153,7 @@ function replace(old: Element, made: Element) {
 	const typing = document.activeElement;
 	const name = old.contains(typing) && typing?.closest<HTMLElement>("[data-field]")?.dataset.field;
 	const holds = (field: Element | null) => (el: Element) => !!field && el.contains(field);
-	const slot = name && inputs.get(name) === typing ? made.querySelector(`[data-field="${name}"]`) : null;
+	const slot = name && inputs.get(name) === typing ? made.querySelector(`[data-field="${CSS.escape(name)}"]`) : null;
 	const kept = slot && [...old.children].find(holds(typing));
 	const fresh = [...made.children].find(holds(slot));
 	if (!kept || !fresh) return old.replaceChildren(...made.childNodes);
@@ -140,7 +167,7 @@ function replace(old: Element, made: Element) {
 	if (fresh !== slot) replace(kept, fresh);
 }
 
-const DIALOG_NAMES = { commands: "Commands", history: "Earlier passwords", settings: "Settings" };
+const DIALOG_NAMES = { commands: "Commands", history: "Earlier versions", settings: "Settings" };
 const symbols = (key: string) => (/[⌘⇧⌥]/.test(key) ? "mac" : "");
 const HATCH = "╱".repeat(400);
 const rail = (title: string) => h("h2", { class: "rail" }, h("span", {}, title), h("i", { class: "hatch", "aria-hidden": "true" }, HATCH));
@@ -154,25 +181,60 @@ const keysLine = (...keys: [name: string, shown: string, label: string][]) =>
 
 // ── Text fields ─────────────────────────────────────────────────────────────────────────
 
+type TextInput = HTMLInputElement | HTMLTextAreaElement;
+const isText = (el: unknown): el is TextInput =>
+	el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type !== "range");
+
 /** Kept between paints, so that the cursor, the selection and undo survive. */
-const inputs = new Map<string, HTMLInputElement>();
+const inputs = new Map<string, TextInput>();
+
+interface Slot {
+	label: string;
+	hint: string;
+	value: string;
+	hidden: boolean;
+	/** A field of several lines. */
+	area?: boolean;
+	/** `date`, `time` or `month`, for the system's own picker. */
+	type?: string;
+	/** Bumped when the value changed other than by typing. */
+	rev?: number;
+	typed?: (value: string) => void;
+	picked?: () => void;
+}
 
 /** A place for a field. `part` puts the field in it. */
-function text(name: string, field: TextField, label: string, hint: string, value: string, hidden: boolean, picked?: () => void) {
+function slot(name: string, { label, hint, value, hidden, area, type, rev, typed, picked }: Slot) {
 	let input = inputs.get(name);
-	if (!input) {
-		const made = h("input", { type: hidden ? "password" : "text", autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: "go" });
-		const typed = () => { if (field !== "master") send({ do: "text", field, text: made.value }); };
-		made.addEventListener("input", (e) => { if (!(e as InputEvent).isComposing) typed(); });
-		made.addEventListener("compositionend", typed);
-		if (picked) made.addEventListener("focus", () => { if (!painting) picked(); });
+	const tag = area ? "TEXTAREA" : "INPUT";
+	if (!input || input.tagName !== tag) {
+		const attributes = { autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: area ? null : "go" };
+		const made: TextInput = area ? h("textarea", attributes) : h("input", attributes);
+		const send = () => (made as TextInput & { typed?: (value: string) => void }).typed?.(made.value);
+		made.addEventListener("input", (e) => { if (!(e as InputEvent).isComposing) send(); });
+		made.addEventListener("compositionend", send);
+		made.addEventListener("focus", () => { if (!painting) (made as TextInput & { picked?: () => void }).picked?.(); });
 		inputs.set(name, (input = made));
 	}
+	Object.assign(input, { typed, picked });
 	input.placeholder = hint;
 	input.ariaLabel = label;
-	// Secrets are not sent back, so what is in the field stays.
-	if (!hidden && input.value !== value) input.value = value;
+	if (input instanceof HTMLInputElement) input.type = hidden ? "password" : (type ?? "text");
+	else {
+		input.classList.toggle("concealed", hidden);
+		input.rows = Math.min(Math.max(value.split("\n").length, 2), 10);
+	}
+	// A concealed value is not sent back, so what is in the field stays until something else changes it.
+	const changed = rev !== undefined && input.dataset.rev !== String(rev);
+	if (changed) input.dataset.rev = String(rev);
+	if ((changed || !hidden) && input.value !== value) input.value = value;
 	return h("span", { class: "in", "data-field": name });
+}
+
+/** A field of a form, or one that stays on screen. */
+function text(name: string, field: TextField, label: string, hint: string, value: string, hidden: boolean, picked?: () => void) {
+	const typed = field === "master" ? undefined : (text: string) => send({ do: "text", field, text });
+	return slot(name, { label, hint, value, hidden, typed, picked });
 }
 
 function unlock() {
@@ -187,66 +249,76 @@ function unlock() {
 
 let painting = false;
 let dialogName = "";
+let liveControl = "";
 
 function paint({ version, place, touch, lock, vault }: Screen) {
 	painting = true;
 	const before = document.activeElement;
-	const cursor = before instanceof HTMLInputElement ? ([before.selectionStart, before.selectionEnd] as const) : null;
+	const cursor = isText(before) ? ([before.selectionStart, before.selectionEnd] as const) : null;
 
 	document.body.toggleAttribute("data-touch", touch);
 	document.body.toggleAttribute("data-locked", !!lock);
 	document.body.dataset.view = vault?.focus === "recipe" ? "item" : "list";
+	document.body.dataset.layout = vault?.columns.length ? "table" : "list";
 	part("version", version, () => [version]);
-	part("meta", vault && [place, vault.fingerprint, vault.made, vault.kept], () => vault ? [
+	part("meta", vault && [place, vault.fingerprint, vault.made, vault.kept, vault.other], () => vault ? [
 		h("span", {}, place),
 		h("span", {}, h("i", { "aria-hidden": "true" }, "◆ "), h("b", {}, vault.fingerprint)),
-		h("span", {}, `${vault.made} made, ${vault.kept} kept`),
+		h("span", {}, `${vault.made} made, ${vault.kept} kept${vault.other ? `, ${vault.other} other` : ""}`),
 	] : []);
-	part("list", vault && [vault.rows, vault.empty], () => (vault ? list(vault) : []));
+	part("scope", vault?.scope, () => (vault?.scope ? [
+		h("b", {}, vault.scope.label),
+		h("span", { class: "tools" }, ...vault.scope.actions.map(actionButton)),
+	] : []));
+	part("list", vault && [vault.rows, vault.empty, vault.columns], () => (vault ? list(vault) : []));
+	$("list").style.setProperty("--columns", String(vault?.columns.length ?? 0));
 	$("list").querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
 	const selected = vault?.rows.find((row) => row.selected);
 	if (selected) $("list").setAttribute("aria-activedescendant", `row-${selected.id}`);
 	else $("list").removeAttribute("aria-activedescendant");
 	part("item", vault?.item, () => (vault?.item ? item(vault.item) : []));
+	$("item").querySelector("[data-live]")?.scrollIntoView({ block: "nearest" });
 	const hint = innerWidth < 736 ? "Find or type any site" : "Find an account, or type any site";
 	part("prompt", hint, () => [text("prompt", "prompt", "Find an account or type a site", hint, "", false, () => send({ do: "focus", focus: "prompt" }))]);
 	const prompt = inputs.get("prompt")!;
 	if (prompt.value !== (vault?.prompt ?? "")) prompt.value = vault?.prompt ?? "";
-	part("hints", vault?.hints, () => (vault?.hints ?? []).map(({ key, label, action }) => {
-		const button = h("button", { "data-act": action, tabindex: "-1" }, h("kbd", { class: symbols(key) }, key), key && " ", label);
-		button.addEventListener("click", () => send({ do: "act", action }));
-		return button;
-	}));
+	part("hints", vault?.hints, () => (vault?.hints ?? []).map(actionButton));
 	part("status", vault?.status, () => (vault?.status ? [h("b", {}, vault.status.bad ? "ERROR" : "OKAY!"), vault.status.text] : []));
 	$("status").toggleAttribute("data-bad", !!vault?.status?.bad);
 
 	const open = vault?.dialog ?? null;
-	const name = lock ? `lock ${lock.title} ${lock.hint}` : open ? `${open.kind} ${"title" in open ? open.title : ""}` : "";
+	// The security dashboard's title has its score in it, which changes without it being another list.
+	const name = lock ? `lock ${lock.vault} ${lock.title} ${lock.hint}` : open ? `${open.kind} ${"title" in open ? open.title.replace(/\d+/g, "") : ""}` : "";
 	if (name !== dialogName) {
 		// A new dialog starts with empty fields, and secrets do not outlive theirs.
 		for (const [field, input] of inputs) {
-			if (field === "master" || field === "filter" || field.startsWith("form")) {
+			if (field === "master" || field === "filter" || field.startsWith("form") || field.startsWith("control:")) {
 				input.value = "";
 				inputs.delete(field);
 			}
 		}
 		painted.delete("dialog");
 		dialogName = name;
+		liveControl = "";
 	}
 	$("cover").hidden = !name;
+	$("dialog").dataset.kind = open?.kind ?? "lock";
 	$("dialog").ariaLabel = lock?.title ?? (!open ? null : "title" in open ? open.title : DIALOG_NAMES[open.kind]);
 	part("dialog", lock ?? open, () => (lock ? lockScreen(lock) : open ? dialog(open) : []));
 	const picked = $("dialog").querySelector('[aria-selected="true"], [data-live]');
-	picked?.scrollIntoView({ block: "nearest" });
+	// A sheet scrolls to its live line only when that moves, not under a finger that is scrolling.
+	const live = open?.kind === "sheet" ? (open.controls.find((c) => c.live)?.key ?? "") : "";
+	if (open?.kind !== "sheet" || live !== liveControl) picked?.scrollIntoView({ block: "nearest" });
+	liveControl = live;
 	// The dialog keeps the focus while its lines are picked with the keys.
 	if (picked?.id) $("dialog").setAttribute("aria-activedescendant", picked.id);
 	else $("dialog").removeAttribute("aria-activedescendant");
 
 	const target = lock ? (inputs.get("master") ?? $("dialog")) : open ? dialogFocus(open) : vaultFocus(vault);
 	// On a phone, focusing a field opens the keyboard. Only a tap does that, or moving on from one field to the next.
-	const opens = touch && target instanceof HTMLInputElement && !(name && before instanceof HTMLInputElement);
+	const opens = touch && isText(target) && !(name && isText(before));
 	if (target && !opens && document.activeElement !== target) target.focus({ preventScroll: true });
-	if (target === before && target instanceof HTMLInputElement && cursor) target.setSelectionRange(...cursor);
+	if (target === before && isText(target) && cursor && cursor[0] !== null) target.setSelectionRange(...cursor);
 	painting = false;
 	moveCaret();
 }
@@ -258,25 +330,41 @@ function vaultFocus(vault: Vault | null): HTMLElement | undefined {
 	return live?.querySelector("input") ?? live ?? $("item");
 }
 
+function actionButton({ key, label, action }: Hint) {
+	const button = h("button", { "data-act": action, tabindex: "-1" }, h("kbd", { class: symbols(key) }, key), key && " ", label);
+	button.addEventListener("click", () => send({ do: "act", action }));
+	return button;
+}
+
 function dialogFocus(dialog: Dialog): HTMLElement | undefined {
-	if (dialog.kind === "commands") return inputs.get("filter");
+	if (dialog.kind === "commands" || dialog.kind === "pick") return inputs.get("filter");
+	if (dialog.kind === "sheet") {
+		const live = dialog.controls.find((c) => c.live);
+		return (live && inputs.get(`control:${live.key}`)) ?? $("dialog");
+	}
 	return dialog.kind === "form" ? inputs.get(`form${dialog.at}`) : $("dialog");
 }
 
-function list({ rows, empty }: Vault): Child[] {
+function list({ rows, empty, columns }: Vault): Child[] {
 	if (!rows.length) return [h("p", { class: "none" }, empty)];
 	let group: string | undefined;
-	return rows.flatMap((row) => {
-		const el = h("div", { class: "opt", role: "option", id: `row-${row.id}`, "aria-selected": String(row.selected) },
-			h("span", {}, row.title), h("span", { class: `side ${row.kind}` }, row.side));
+	const all = rows.flatMap((row) => {
+		const cells = columns.length
+			? row.cells.map((cell) => h("span", {}, cell))
+			: [h("span", {}, row.title), h("span", { class: `side ${row.kind}` }, row.side)];
+		const el = h("div", { class: columns.length ? "opt cells" : "opt", role: "option", id: `row-${row.id}`, "aria-selected": String(row.selected) }, ...cells);
 		el.addEventListener("click", () => {
 			send({ do: "row", id: row.id });
-			if (matchMedia("(max-width: 46rem)").matches) send({ do: "focus", focus: "recipe" });
+			// Where only one pane is on screen, a tap opens the record.
+			if (columns.length || matchMedia("(max-width: 46rem)").matches) send({ do: "focus", focus: "recipe" });
 		});
-		const head = row.group !== group && h("div", { class: "group", role: "presentation" }, row.group);
+		// What a search finds is ranked, and has no groups.
+		const head = row.group !== group && !!row.group && h("div", { class: "group", role: "presentation" }, row.group);
 		group = row.group;
 		return [head, el];
 	});
+	if (columns.length) all.unshift(h("div", { class: "opt cells head", role: "presentation" }, ...columns.map((label) => h("span", {}, label))));
+	return all;
 }
 
 /** Digits and symbols stand out, so `0` and `O` are easier to tell apart. */
@@ -285,26 +373,77 @@ const characters = (value: string) => [...value].map((c) => {
 	return kind ? h("span", { class: kind }, c) : c;
 });
 
-function item({ title, favorite, origin, value, problem, changes, settings, login }: Item): Child[] {
+function item({ title, favorite, origin, about, password, value, problem, changes, settings, fields, referrers, actions }: Item): Child[] {
 	const lines = (sign: string, kind: string, all: Lines) =>
 		all.map(([label, now]) => h("p", { class: `change ${kind}` }, h("span", {}, sign), h("span", {}, label), h("span", {}, now)));
+	let section = "";
 	return [
 		rail(favorite ? `${title} ★` : title),
 		h("p", { class: "dim" }, origin),
-		h("p", { class: "block" }, ...(problem ? [h("span", { class: "dim" }, problem)]
+		about && h("p", { class: "dim" }, about),
+		password && h("p", { class: "block" }, ...(problem ? [h("span", { class: "dim" }, problem)]
 			: value !== null ? characters(value)
 			: [h("span", { role: "img", "aria-label": "Password, hidden" }, "•".repeat(16))])),
 		...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
 		...settings.map(setting),
-		login !== null && h("div", { class: "f" }, h("span", { class: "k" }, "login"), login || h("span", { class: "dim" }, "none")),
+		fields.length > 0 && settings.length + Number(password) > 0 && h("p", {}, "\u00a0"),
+		...fields.flatMap((field) => {
+			const head = field.section !== section && h("div", { class: "group" }, field.section);
+			section = field.section;
+			return [head, fieldRow(field)];
+		}),
+		referrers.length > 0 && h("div", { class: "group" }, "Referenced by"),
+		...referrers.map((linked) => h("div", { class: "f link" }, recordLink(linked), h("span", { class: "side dim" }, linked.side))),
+		actions.length > 0 && h("p", { class: "keys actions" }, ...actions.map(actionButton)),
 	];
 }
 
-function setting({ id, label, value, on, live }: Setting) {
+function tool(label: string, run: () => void, name?: string) {
+	const button = h("button", { class: "tool", tabindex: "-1", "aria-label": name ?? null }, label);
+	button.addEventListener("click", (e) => {
+		e.stopPropagation();
+		run();
+	});
+	return button;
+}
+
+function recordLink({ id, title }: Linked) {
+	return tool(title, () => send({ do: "open", id }));
+}
+
+function swatch(color: string | null) {
+	if (!color) return false;
+	const el = h("i", { class: "swatch", "aria-hidden": "true" });
+	el.style.background = color;
+	return el;
+}
+
+function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, copy, reveal, problem, live }: FieldView) {
+	const go = (op: "focus" | "copy" | "reveal" | "follow") => send({ do: "field", id, op });
+	const shown = links.length
+		? links.map((linked) => h("div", {}, linked.id ? recordLink(linked) : linked.title, linked.side && h("span", { class: "dim" }, ` ${linked.side}`)))
+		: lines.map((line) => h("div", {}, ...(reveal ? characters(line) : [line || "\u00a0"])));
+	let open: Node | false = false;
+	if (href && host.opensLinks) open = tool("open", () => go("follow"), `Open ${label}`);
+	else if (href) open = h("a", { class: "tool", href, target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-label": `Open ${label}` }, "open");
+	const el = h("div", { class: "f field", "data-live": live, "data-field-id": id },
+		h("span", { class: "k" }, label),
+		h("div", { class: `v ${tone}${block ? " code" : ""}` }, swatch(color), ...shown,
+			problem && h("div", { class: "problem" }, problem)),
+		h("span", { class: "tools" },
+			reveal !== null && tool(reveal ? "hide" : "show", () => go("reveal"), `${reveal ? "Hide" : "Show"} ${label}`),
+			open,
+			copy && tool("copy", () => go("copy"), `Copy ${label}`)));
+	el.addEventListener("click", (e) => { if (!(e.target instanceof HTMLAnchorElement)) go("focus"); });
+	return el;
+}
+
+function setting({ id, label, value, on, live, copy }: Setting) {
 	const go = (forward: boolean | null) => send({ do: "setting", setting: id, forward });
 	const k = h("span", { class: "k" }, label);
 	if (id === "login") {
-		return h("div", { class: "f", "data-live": live }, k, text("login", "login", "Login", "none", value, false, () => go(null)));
+		return h("div", { class: "f", "data-live": live }, k, text("login", "login", "Login", "none", value, false, () => go(null)),
+			copy && h("span", { class: "tools" }, tool("copy", () => send({ do: "field", id: "username", op: "copy" }), "Copy login")));
 	}
 	const role = on === null ? "spinbutton" : "switch";
 	const el = h("div", {
@@ -323,6 +462,123 @@ function setting({ id, label, value, on, live }: Setting) {
 	return el;
 }
 
+// ── Sheets ──────────────────────────────────────────────────────────────────────────────
+
+/** One line of a sheet. */
+function control(c: Control): Node {
+	const op = (op: Op) => send({ do: "control", key: c.key, op });
+	const name = c.label + (c.required ? " *" : "");
+	const tools = h("span", { class: "tools" },
+		c.secret && tool(c.revealed ? "hide" : "show", () => op("reveal"), `${c.revealed ? "Hide" : "Show"} ${c.label}`),
+		c.generate && tool("generate", () => op("generate"), `Generate ${c.label}`),
+		c.moves && tool("↑", () => op({ move: false }), `Move ${c.label} up`),
+		c.moves && tool("↓", () => op({ move: true }), `Move ${c.label} down`),
+		c.edit && tool("edit", () => op("edit"), `Change ${c.label}`),
+		c.remove && tool("×", () => op("remove"), `Remove ${c.label}`));
+	const attributes = (more: Record<string, string | boolean | null> = {}) => ({ "data-control": c.key, "data-live": c.live, ...more });
+	const indent = (el: HTMLElement) => {
+		el.style.setProperty("--depth", String(c.depth));
+		return el;
+	};
+	const notes = [c.error && h("p", { class: "problem", role: "alert" }, c.error), c.live && c.help && h("p", { class: "help dim" }, c.help)];
+	const row = (...shown: Child[]) => indent(h("div", { class: "control" }, ...shown, ...notes));
+
+	if (c.kind === "note") return row(h("p", { class: "dim" }, c.label));
+	if (c.kind === "heading") return row(h("div", attributes({ class: "group" }), h("span", {}, name), tools));
+	if (c.kind === "button") {
+		const button = h("button", attributes({ class: "button", tabindex: "-1" }), c.label);
+		button.addEventListener("click", () => op("press"));
+		return row(button);
+	}
+
+	const k = h("span", { class: "k" }, name);
+	let shown: Child[];
+	let click: (() => void) | undefined;
+	let role: Record<string, string | null> = {};
+	const field = (hint: string, area: boolean, type?: string) => slot(`control:${c.key}`, {
+		label: c.label, hint, value: c.value, hidden: c.secret && !c.revealed, area, type, rev: c.rev,
+		typed: (text) => op({ text }), picked: () => { if (!c.live) op("focus"); },
+	});
+	const concealed = c.secret && !c.revealed && c.filled;
+	const concealedHint = concealed ? "•••••••• type to replace" : c.hint;
+	const value = concealed ? "••••••••" : c.value;
+	switch (c.kind) {
+		case "text":
+		case "number": {
+			const input = field(concealedHint, false);
+			const made = inputs.get(`control:${c.key}`) as HTMLInputElement;
+			made.inputMode = c.kind === "number" ? "decimal" : "text";
+			const list = c.options.length ? `list-${c.key}` : null;
+			if (list) made.setAttribute("list", list);
+			else made.removeAttribute("list");
+			shown = [swatch(c.swatch), input, list && h("datalist", { id: list }, ...c.options.map((value) => h("option", { value })))];
+			break;
+		}
+		case "date":
+		case "time":
+		case "month":
+			// The system's picker takes only what it can read; anything else stays typed text.
+			shown = [field(c.hint, false, !c.value || /^\d{4}-\d{2}(-\d{2})?$|^\d{2}:\d{2}(:\d{2})?$/.test(c.value) ? c.kind : undefined)];
+			break;
+		case "area":
+			shown = [field(concealedHint, true)];
+			break;
+		case "slider": {
+			const [min, max, step] = c.range ?? [0, 100, 1];
+			const range = h("input", { type: "range", min: String(min), max: String(max), step: String(step), "aria-label": c.label, tabindex: "-1" });
+			range.value = c.value || String(min);
+			range.addEventListener("change", () => op({ set: range.value }));
+			shown = [range, h("span", { class: "value" }, value || "none")];
+			break;
+		}
+		case "toggle":
+			role = { role: "switch", "aria-checked": String(c.on), "aria-label": c.label };
+			shown = [h("i", { "aria-hidden": "true" }, c.on ? "●" : "○"), h("span", { class: "value" }, c.value)];
+			click = () => op({ step: true });
+			break;
+		case "radio":
+			role = { role: "radiogroup", "aria-label": c.label };
+			shown = [h("span", { class: "radios" }, ...c.options.map((option) => {
+				const chosen = option === c.value;
+				const button = h("button", { role: "radio", "aria-checked": String(chosen), tabindex: "-1" }, h("i", { "aria-hidden": "true" }, chosen ? "●" : "○"), option);
+				button.addEventListener("click", (e) => { e.stopPropagation(); op({ set: option }); });
+				return button;
+			}))];
+			break;
+		case "select":
+			role = { role: "combobox", "aria-label": c.label, "aria-expanded": "false" };
+			shown = [
+				tool("‹", () => op({ step: false }), `Previous ${c.label}`),
+				h("span", { class: "value" }, value || "none"),
+				tool("›", () => op({ step: true }), `Next ${c.label}`),
+			];
+			click = () => op("press");
+			break;
+		case "check": {
+			const box = h("button", { class: "box", role: "checkbox", "aria-checked": String(c.on), "aria-label": c.hint ? `Done: ${c.label}` : c.label, tabindex: "-1" }, c.on ? "☒" : "☐");
+			box.addEventListener("click", (e) => { e.stopPropagation(); op("check"); });
+			// An entry with words of its own, or a choice to mark.
+			if (c.hint) return row(h("div", attributes({ class: "f" }), k, box, field(concealedHint, false), tools));
+			const el = h("div", attributes({ class: "f choice", tabindex: "-1" }), box, h("span", { class: "value" }, c.label));
+			el.addEventListener("click", () => op("check"));
+			return row(el);
+		}
+		case "open":
+			shown = [h("span", { class: value ? "value" : "value dim" }, value || c.hint || "none"), h("span", { class: "step", "aria-hidden": "true" }, "›")];
+			click = () => op("press");
+			break;
+		default:
+			shown = [h("span", { class: "value dim" }, value)];
+	}
+	const el = h("div", attributes({ class: `f ${c.kind}`, tabindex: "-1", ...role }), k, ...shown, tools);
+	el.addEventListener("click", (e) => {
+		if (isText(e.target)) return;
+		if (click) click();
+		else if (!c.live) op("focus");
+	});
+	return row(el);
+}
+
 /** The lines of the first questions, picked with the pointer, the arrows or their number. */
 function options(question: string, all: Lock["options"]) {
 	return h("div", { class: "picks", role: "listbox", "aria-label": question }, ...all.map(({ label, detail, selected }, at) => {
@@ -333,7 +589,7 @@ function options(question: string, all: Lock["options"]) {
 	}));
 }
 
-function lockScreen({ title, hint, enter, back, note, bad, deriving, field, hidden, options: picks, reveal, keys }: Lock): Child[] {
+function lockScreen({ title, vault, hint, enter, back, note, bad, deriving, field, hidden, options: picks, reveal, keys }: Lock): Child[] {
 	const answer = deriving ? h("p", { class: "line dim", role: "status" }, "Deriving key…")
 		: field ? h("div", { class: "line" }, h("span", { class: "gt", "aria-hidden": "true" }, ">"), text("master", "master", hint, hint, "", hidden))
 		: h("div", { class: "form" }, h("p", {}, hint), options(hint, picks));
@@ -341,7 +597,7 @@ function lockScreen({ title, hint, enter, back, note, bad, deriving, field, hidd
 	if (!field) goes.unshift(["down", "↑/↓", "choose"]);
 	if (back) goes.push(["esc", "esc", "back"]);
 	return [
-		rail(title),
+		rail(vault ? `${title} · ${vault}` : title),
 		reveal && h("p", { class: "secret" }, reveal),
 		answer,
 		note && h("p", { class: bad ? "problem" : "dim", role: bad ? "alert" : null }, note),
@@ -351,12 +607,24 @@ function lockScreen({ title, hint, enter, back, note, bad, deriving, field, hidd
 }
 
 function menu(rows: PickRow[], pick: number, none: string) {
-	return h("div", { class: "menu", role: "listbox" }, ...(rows.length ? rows.map((row, at) => {
-		const el = h("div", { class: "opt", role: "option", "aria-selected": String(at === pick) }, h("span", {}, row.label), h("span", { class: `side ${symbols(row.side)}` }, row.side));
+	let group = "";
+	return h("div", { class: "menu", role: "listbox" }, ...(rows.length ? rows.flatMap((row, at) => {
+		const el = h("div", { class: "opt", role: "option", id: `line-${at}`, "aria-selected": String(at === pick) },
+			h("span", {}, row.on !== null && h("i", { "aria-hidden": "true" }, row.on ? "● " : "○ "), row.label),
+			h("span", { class: `side ${symbols(row.side)}` }, row.side),
+			// A finding of the dashboard can be dismissed without being opened.
+			row.tool !== null && tool(row.tool, () => { send({ do: "point", at }); key("ctrl+d"); }, `${row.tool} ${row.label}`));
+		if (row.on !== null) el.setAttribute("aria-checked", String(row.on));
 		el.addEventListener("click", () => { send({ do: "point", at }); key("enter"); });
-		return el;
+		const head = row.group !== group && row.group && h("div", { class: "group", role: "presentation" }, row.group);
+		group = row.group;
+		return [head, el];
 	}) : [h("p", { class: "none" }, none)]));
 }
+
+/** A key hint of a sheet or list as a button, where the key it names is one. */
+const KEY_NAMES: Record<string, string> = { "↑/↓": "down", "←/→": "right" };
+const shortcut = ({ key, label }: KeyName): [string, string, string] => [KEY_NAMES[key] ?? key, key, label];
 
 function dialog(open: Dialog): Child[] {
 	switch (open.kind) {
@@ -369,9 +637,25 @@ function dialog(open: Dialog): Child[] {
 			];
 		case "history":
 			return [
-				rail("Earlier passwords"),
-				h("div", { class: "form" }, menu(open.rows, open.pick, "The password has not changed.")),
-				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "copy"], ["r", "r", open.shown ? "hide" : "show"], ["esc", "esc", "close"]),
+				rail("Earlier versions"),
+				h("div", { class: "form" }, menu(open.rows, open.pick, "Nothing has changed.")),
+				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "copy password"], ["r", "r", open.shown ? "hide" : "show"], ["s", "s", "restore"], ["esc", "esc", "close"]),
+			];
+		case "pick":
+			return [
+				rail(open.title),
+				open.note && h("p", { class: "note" }, open.note),
+				h("div", { class: "line" }, h("span", { class: "gt", "aria-hidden": "true" }, ">"), text("filter", "filter", `Filter ${open.title}`, "Type to filter", open.filter, false)),
+				menu(open.rows, open.pick, "Nothing matches."),
+				keysLine(...open.keys.map(shortcut)),
+			];
+		case "sheet":
+			return [
+				rail(open.title),
+				open.note && h("p", { class: "dim" }, open.note),
+				h("div", { class: "form sheet" }, ...open.controls.map(control)),
+				open.problem && h("p", { class: "problem", role: "alert" }, open.problem),
+				keysLine(...open.keys.map(shortcut)),
 			];
 		case "settings":
 			return [
@@ -409,27 +693,43 @@ const NAMED: Record<string, string> = {
 /** Fields do their own editing. Only these keys mean something else in one. */
 const FROM_FIELDS: Record<string, true> = {
 	enter: true, esc: true, tab: true, backtab: true, up: true, down: true,
-	"ctrl+p": true, "ctrl+o": true, "ctrl+s": true, "ctrl+g": true, "ctrl+l": true,
+	"ctrl+p": true, "ctrl+o": true, "ctrl+s": true, "ctrl+g": true, "ctrl+l": true, "ctrl+n": true, "ctrl+e": true,
+	"shift+enter": true, "alt+p": true, "alt+u": true, "alt+t": true, "alt+o": true, "alt+f": true, "alt+a": true,
 };
+/** And in a field of a sheet, what removes its line or marks it done. */
+const FROM_SHEET: Record<string, true> = { "ctrl+d": true, "ctrl+k": true };
 /** What else the lock screen's field hands over: the choices listed under it. */
-const FROM_MASTER: Record<string, true> = { "ctrl+e": true, "ctrl+t": true, "ctrl+y": true, "ctrl+d": true, "ctrl+b": true, "ctrl+k": true };
+const FROM_MASTER: Record<string, true> = { "ctrl+e": true, "ctrl+t": true, "ctrl+y": true, "ctrl+d": true, "ctrl+b": true, "ctrl+k": true, "ctrl+o": true };
+
+/** `alt+p` and the other shortcuts for a record. A Mac types symbols with alt, so the key's place is read there. */
+function shortcutName(e: KeyboardEvent) {
+	if (!e.altKey || e.ctrlKey) return null;
+	const letter = (/^[a-z]$/i.test(e.key) ? e.key : e.code.replace(/^Key/, "")).toLowerCase();
+	return FROM_FIELDS[`alt+${letter}`] ? `alt+${letter}` : null;
+}
 
 function pressed(e: KeyboardEvent) {
 	// Shortcuts with the command key belong to the menu bar or the browser.
 	if (e.metaKey || e.isComposing) return;
 	const typed = e.key.length === 1;
-	const name = e.key === "Tab" ? (e.shiftKey ? "backtab" : "tab") : typed && e.ctrlKey ? `ctrl+${e.key}` : typed ? e.key : NAMED[e.key];
+	const name = shortcutName(e) ?? (e.key === "Tab" ? (e.shiftKey ? "backtab" : "tab") : e.key === "Enter" && e.shiftKey ? "shift+enter"
+		: typed && e.ctrlKey ? `ctrl+${e.key}` : typed ? e.key : NAMED[e.key]);
 	// On a Mac, quitting is ⌘Q.
 	if (!name || name === "ctrl+c") return;
-	const field = e.target instanceof HTMLInputElement ? e.target : null;
+	const field = isText(e.target) ? e.target : null;
 	const master = !!field && field === inputs.get("master");
-	const handed = FROM_FIELDS[name] || (master && FROM_MASTER[name]);
+	// A field of several lines keeps its own line breaks and lines.
+	if (field instanceof HTMLTextAreaElement && (name === "enter" || name === "shift+enter" || name === "up" || name === "down")) return;
+	const inSheet = !!field?.closest(".sheet");
+	// The dashboard dismisses the picked finding with ctrl+d.
+	const inPick = name === "ctrl+d" && $("dialog").dataset.kind === "pick";
+	const handed = FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick;
 	if (field && !handed && !(name === "/" && field === inputs.get("prompt") && !field.value)) return;
 	// A browser keeps its own shortcuts, such as reload, where the app has none.
 	if (typed && e.ctrlKey && !handed && !FROM_MASTER[name]) return;
 	e.preventDefault();
 	if (master) {
-		if (name === "enter") return unlock();
+		if (name === "enter" || name === "shift+enter") return unlock();
 		if (name === "esc") field.value = "";
 		else if (!name.startsWith("ctrl+")) return;
 	}
@@ -441,7 +741,8 @@ function pressed(e: KeyboardEvent) {
 const caret = h("span", { class: "caret", "aria-hidden": "true" });
 function moveCaret() {
 	const input = document.activeElement;
-	if (!(input instanceof HTMLInputElement) || !input.parentElement) return caret.remove();
+	// The system's own pickers and fields of several lines keep their own cursor.
+	if (!(input instanceof HTMLInputElement) || !input.parentElement || !/^(text|password)$/.test(input.type)) return caret.remove();
 	const at = input.selectionEnd ?? 0;
 	const under = input.value ? (input.type === "password" ? "" : input.value[at]) : input.placeholder[0];
 	caret.textContent = under ?? "";
@@ -486,8 +787,9 @@ export async function start(to: Host) {
 
 	document.addEventListener("keydown", pressed);
 	// Buttons and rows act without taking the focus, which Rust decides.
-	document.addEventListener("mousedown", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
-	document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
+	const native = (e: Event) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+	document.addEventListener("mousedown", (e) => { if (!native(e)) e.preventDefault(); });
+	document.addEventListener("contextmenu", (e) => { if (!native(e)) e.preventDefault(); });
 	document.querySelector(".prompt")!.addEventListener("click", () => inputs.get("prompt")?.focus());
 	matchMedia("(max-width: 46rem)").addEventListener("change", () => send({ do: "look" }));
 	for (const type of ["selectionchange", "focusin", "focusout", "input", "keyup", "scroll"]) {

@@ -122,8 +122,9 @@ impl App {
         self.lock_options().is_empty()
     }
 
+    /// Whether [`App::derive`] is due: to unlock, or to check the master password again.
     pub fn is_deriving(&self) -> bool {
-        self.lock.deriving
+        self.lock.deriving || self.reauth.is_some()
     }
 
     /// Whether `esc` goes back to an earlier question, for an app to offer it where there is no such key.
@@ -142,6 +143,10 @@ impl App {
 
     /// What else the keys do here: key and label.
     pub fn lock_choices(&self) -> Vec<(&'static str, String)> {
+        if self.lock_step() == Step::Welcome {
+            let next = self.next_vault().map(|_| ("ctrl+o", format!("vault {} · go to the next", self.vault)));
+            return next.into_iter().collect();
+        }
         if self.lock_step() == Step::Record {
             let label = if self.lock.copied {
                 let open = if self.clears_while_open { " while Passcloud stays open" } else { "" };
@@ -155,6 +160,9 @@ impl App {
             return Vec::new();
         }
         let mut all = Vec::new();
+        if self.next_vault().is_some() {
+            all.push(("ctrl+o", format!("vault {} · go to the next", self.vault)));
+        }
         let flow = self.flow();
         let kept = || {
             let secret = |setup: ProfileFile| self.keeper.load(&setup.profile.profile_id);
@@ -185,7 +193,12 @@ impl App {
         let options = self.lock_options().len();
         match key {
             Key::Ctrl('c') => self.quit = !self.no_quit,
-            Key::Enter => self.submit_lock(),
+            Key::Enter | Key::ShiftEnter => self.submit_lock(),
+            Key::Ctrl('o') if offers("ctrl+o") => {
+                if let Some(next) = self.next_vault() {
+                    self.switch_vault(&next);
+                }
+            }
             Key::Esc => {
                 let back = self.lock.step == Step::Master && self.flow() == Flow::New;
                 self.lock = Lock::default();
@@ -200,7 +213,7 @@ impl App {
             }
             Key::Ctrl('k') if offers("ctrl+k") => {
                 if let Some(secret) = self.new_secret() {
-                    match (self.copy)(&secret) {
+                    match (self.copy)(&secret, CLEAR_SECONDS) {
                         Ok(()) => (self.lock.copied, self.lock.problem) = (true, None),
                         Err(e) => self.lock.problem = Some(e),
                     }
@@ -336,14 +349,22 @@ impl App {
                 // A damaged vault file must not leave the secret behind.
                 let header = self.setup().ok().or_else(|| self.dir.remembered_header().map(|header| header.setup()));
                 let profile = header.map(|setup| setup.profile.profile_id);
+                let alone = self.next_vault().is_none();
                 match self.dir.discard() {
                     Ok(()) => {
                         match profile {
                             Some(profile) => self.keeper.forget(&profile),
-                            // Too damaged to say which was this vault's.
-                            None => self.keeper.forget_all(),
+                            // Too damaged to say which was this vault's. With others here, none can go.
+                            None if alone => self.keeper.forget_all(),
+                            None => {}
                         }
+                        self.device.forget(&self.vault);
                         self.lock = Lock::default();
+                        self.refresh_vaults();
+                        let gone = self.vault.clone();
+                        if let Some(next) = self.known.iter().find(|name| **name != gone).cloned() {
+                            self.switch_vault(&next);
+                        }
                     }
                     Err(e) => self.fail(e.to_string()),
                 }
@@ -386,6 +407,12 @@ impl App {
 
     /// The slow part of unlocking.
     pub fn derive(&mut self) {
+        if let Some(reauth) = self.reauth.take() {
+            self.verify(reauth);
+            // Time spent here is not time away.
+            self.last_key_ms = 0;
+            return;
+        }
         self.lock.deriving = false;
         // Anything written from here on is read again.
         self.read_at = Default::default();
@@ -476,6 +503,9 @@ impl App {
         let healed = session.take_restored() > 0;
         self.lock = Lock::default();
         self.session = Some(session);
+        self.load_usage();
+        self.device.remember(&self.vault);
+        self.refresh_vaults();
         self.focus = crate::Focus::Prompt;
         if let Some(site) = &self.start_search {
             self.prompt = Input::new(site);
