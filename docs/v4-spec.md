@@ -299,9 +299,25 @@ The name is also the command people type, so short names have an edge, and the c
 | **5. Mobile and autofill** | Tauri on Android; Google Drive sync; iOS and Android autofill; Firefox and Safari extensions | Autofill on a real device; memory measured |
 | **Brand rollout** | Name, mark, icons, store and package listings | Gate: name chosen, and look distinct from Charm. Before the first public v4 release |
 
-## Wider requirements, not yet planned into phases
+## Wider requirements
 
-`docs/requirements/data-architecture.md` (field types, record templates, schema builder, relations, autofill, health, sync, import) and `docs/requirements/quick-access.md` (command palette, ranking, search syntax, default actions) are part of the product. The draft plans for them are in `.agents/plans/2026-12-07_data-model.md`. §5 covers only a small part.
+`docs/requirements/data-architecture.md` and `docs/requirements/quick-access.md` are part of the product. Built as of 2026-12-28: the data model and schema builder, record templates, organization and layouts, search and ranking, the quick-access window, one-time codes, attachments, the security dashboard, import and export, multiple vaults, folder and git sync, sharing of chosen fields, browser autofill, the CLI, SSH agent, MCP server and `pass` adapter. §5 and the phases above are the older, smaller plan.
+
+Not built:
+
+| Item | Why |
+|---|---|
+| Passkeys; AutoFill in iOS, Android and other apps | Needs the platforms' credential provider programs and signing; there is no Android app |
+| Recipient sharing, emergency access, inheritance, link sharing | Needs public-key cryptography or a server: a design decision first |
+| Hosted or self-hosted sync server, WebDAV, S3 | Only folder and git transports exist |
+| Plugins and extensions (§15), workspaces, per-view display templates | Not designed |
+| Breach checks | Needs a network service: a privacy decision first |
+| Auto-typing action sequences | Needs macOS Accessibility permission; sequences are stored only |
+| Biometric unlock, lock with the OS session, screen-capture protection | Not designed |
+| Camera, scanner, drawing, signature, OCR and media capture | These field types hold uploaded files or text |
+| Credential Exchange import; encrypted JSON and template package export | Not written |
+| Field-by-field sync conflicts | The newer edit wins and the older one goes to history |
+| Performance targets (quick-access §26) | Not measured |
 
 ## 12. Open questions
 

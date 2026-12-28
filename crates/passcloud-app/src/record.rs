@@ -222,7 +222,7 @@ impl RecordDraft {
     }
 
     pub(crate) fn restricted(&self, key: &str) -> bool {
-        self.field_of(key).is_some_and(|(def, _)| def.sensitivity() >= passcloud_core::Sensitivity::Restricted)
+        self.field_of(key).is_some_and(|(def, _)| def.highest() >= passcloud_core::Sensitivity::Restricted)
     }
 
     fn get<'a>(map: &'a Map<String, Value>, field: &str, path: &str) -> Option<&'a Value> {

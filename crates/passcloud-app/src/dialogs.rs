@@ -128,6 +128,7 @@ const COMMANDS: &[(Action, &str, &str)] = &[
     (Action::OpenSite, "Open website", "alt+o"),
     (Action::SelectField, "Copy one field", "alt+f"),
     (Action::OpenRecord, "Open the full record", "shift+enter"),
+    (Action::Links, "Open a link or save a file", ""),
     (Action::Reveal, "Show or hide password", "ctrl+o"),
     (Action::Save, "Save recipe", "ctrl+s"),
     (Action::Undo, "Undo recipe change", "u"),

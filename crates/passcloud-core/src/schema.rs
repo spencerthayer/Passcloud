@@ -374,6 +374,12 @@ impl FieldDef {
         self.sensitivity.unwrap_or_default().max(self.field_type().sensitivity)
     }
 
+    /// The most guarded of the field and the parts inside it. Opening the field shows them all, so this is
+    /// what asking for the master password again goes by.
+    pub fn highest(&self) -> Sensitivity {
+        self.fields.iter().map(FieldDef::highest).fold(self.sensitivity(), Sensitivity::max)
+    }
+
     pub fn is_secret(&self) -> bool {
         self.sensitivity().is_secret() || self.fields.iter().any(FieldDef::is_secret)
     }

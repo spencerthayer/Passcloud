@@ -572,3 +572,14 @@ fn limits_hold() {
     let result = import(Format::Kdbx, &database, &Options { password: Some("p"), ..Options::default() });
     assert!(matches!(result, Err(ImportError::TooLarge(_))), "{result:?}");
 }
+
+/// A value the source hid stays hidden, whatever its name suggests.
+#[test]
+fn a_hidden_bitwarden_field_named_notes_is_not_a_note() {
+    let file = br#"{"encrypted":false,"items":[{"type":1,"name":"a","login":{"username":"u"},
+        "fields":[{"name":"Notes","value":"hunter2","type":1}]}]}"#;
+    let got = import(Format::Bitwarden, file, &Options::default()).unwrap();
+    let item = &got.items[0];
+    assert!(item.value("notes").is_none() && item.tags.is_empty());
+    assert!(item.custom.iter().any(|def| def.is_secret()));
+}

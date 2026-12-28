@@ -259,6 +259,13 @@ impl Session {
         item.fields.clear();
         item.history.clear();
         item.extra.clear();
+        item.custom.clear();
+        item.aliases.clear();
+        item.folder = None;
+        item.view = None;
+        item.definition = None;
+        item.schema.clear();
+        (item.favorite, item.pinned, item.archived, item.trashed) = (false, false, false, None);
         self.merge_in(item);
         Ok(self.file(id))
     }
@@ -330,4 +337,25 @@ pub(crate) fn json(value: &impl serde::Serialize) -> String {
     let mut text = serde_json::to_string(value).expect("valid JSON");
     text.push('\n');
     text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{FieldDef, Keys, Memory, SecurityMode};
+
+    #[test]
+    fn deleting_for_good_keeps_nothing_of_a_record() {
+        let setup = ProfileFile::new(SecurityMode::Standard, Memory::Mib64);
+        let keys = Keys::from_bytes(setup.profile.profile_id.clone(), [7; 64], [7; 32]);
+        let mut session = Session::create_with(keys, &setup).unwrap();
+        let mut item = Item::record("login", "private title");
+        item.custom = vec![FieldDef::new("x", "private label", "short-text")];
+        item.aliases = vec!["private alias".into()];
+        let id = item.id.clone();
+        session.put(item, 1).unwrap();
+        session.remove(&id, 2).unwrap();
+        let left = serde_json::to_string(&session.items[&id]).unwrap();
+        assert!(!left.contains("private"), "{left}");
+    }
 }

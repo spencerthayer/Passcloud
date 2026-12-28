@@ -19,7 +19,7 @@ const MAX_TEXT: usize = 1024 * 1024;
 const MAX_NAME: usize = 256;
 const MAX_FOLDER_DEPTH: usize = 32;
 const MAX_ATTACHMENT: usize = 8 * 1024 * 1024;
-const MAX_ATTACHED: usize = 48 * 1024 * 1024;
+pub(super) const MAX_ATTACHED: usize = 48 * 1024 * 1024;
 
 /// `(template or any, names a source uses, field)`. A field's own ID and label need no entry.
 #[rustfmt::skip]
@@ -163,6 +163,17 @@ impl Record {
             }
         }
         self.hidden(label, value);
+    }
+
+    /// A value the source kept hidden. It goes to a field that keeps it so, or to a secret one of its own,
+    /// whatever its name suggests.
+    pub fn put_secret(&mut self, names: &[&str], value: &str) {
+        if names.iter().any(|name| self.target(name).is_some_and(|def| def.is_secret())) {
+            self.put_named(names, value);
+        } else {
+            let label = names.iter().rev().find(|n| !n.is_empty()).copied().unwrap_or("Value");
+            self.hidden(label, value);
+        }
     }
 
     /// Whether the value fits the field and was taken.

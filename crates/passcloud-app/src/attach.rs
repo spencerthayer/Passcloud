@@ -128,7 +128,7 @@ impl App {
         let (Some(found), Some(session), Some(item)) = (found, &self.session, self.item()) else {
             return self.complain("There is no file here.");
         };
-        let restricted = session.defs(item).iter().any(|d| d.id == field && d.sensitivity() >= Sensitivity::Restricted);
+        let restricted = session.defs(item).iter().any(|d| d.id == field && d.highest() >= Sensitivity::Restricted);
         let id = item.id.clone();
         self.used(&id, Some(field), passcloud_core::Action::Export);
         self.save_attachment(found, restricted);

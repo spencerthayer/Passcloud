@@ -195,7 +195,7 @@ impl Session {
     }
 
     fn shared_def(&self, item: &Item, def: &FieldDef) -> Option<FieldDef> {
-        let open = |def: &FieldDef| def.exportable != Some(false) && def.sensitivity() < Sensitivity::OperationOnly;
+        let open = |def: &FieldDef| def.exportable != Some(false) && def.highest() < Sensitivity::OperationOnly;
         if def.hidden || !open(def) {
             return None;
         }

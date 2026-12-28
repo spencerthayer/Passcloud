@@ -305,7 +305,7 @@ impl App {
                 // A counter moves on when its code is used, and the page may not have asked for one.
                 continue;
             }
-            if def.sensitivity() >= Sensitivity::Restricted && !self.is_verified() {
+            if def.highest() >= Sensitivity::Restricted && !self.is_verified() {
                 return Values::Verify;
             }
             match shape::shape(&def) {

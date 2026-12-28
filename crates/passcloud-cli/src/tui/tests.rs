@@ -1,8 +1,9 @@
 use std::sync::{Arc, Mutex};
 
-use passcloud_app::{App, Focus, MemoryKeeper, Setting, Step};
+use passcloud_app::{App, Dialog, Focus, Folders, Key, MemoryKeeper, Setting, Step};
 use passcloud_core::{
-    Item, Keys, Memory, ProfileFile, Secret, SecurityMode, Session, Settings, SiteConfig, VaultStore,
+    FieldDef, FieldValue, Item, Keys, Memory, ProfileFile, Secret, SecurityMode, Session, Settings, SiteConfig,
+    VaultStore,
 };
 use ratatui::{Terminal, backend::TestBackend};
 use tempfile::TempDir;
@@ -321,12 +322,21 @@ fn screens_at_every_size() {
     }
     ui.press("git<tab><tab>");
     insta::assert_snapshot!("item_60x24", ui.screen(60, 24));
-    // Every size there is, just to know that none of them crashes.
-    for width in 1..130 {
-        for height in [1, 5, 12, 19, 20, 30, 50] {
-            ui.screen(width, height);
+    // Every size there is, just to know that none of them crashes, with each kind of dialog on top.
+    let sizes = |ui: &Ui| {
+        for width in (1..48).chain([60, 80, 100, 130, 220]) {
+            for height in [1, 5, 12, 13, 19, 20, 30, 50] {
+                ui.screen(width, height);
+            }
         }
+    };
+    sizes(&ui);
+    for command in ["settings", "earlier", "security dashboard", "share fields", "keep", "large type", "qr code"] {
+        ui.press("<esc><esc><esc>git").command(command);
+        sizes(&ui);
     }
+    ui.press("<esc><esc><esc>git<ctrl+e>");
+    sizes(&ui);
 }
 
 #[test]
@@ -513,10 +523,13 @@ fn a_secret_can_be_kept_and_changed() {
     ui.press("<enter>");
     assert_eq!(ui.copied(), "1234");
 
-    // An empty secret leaves the kept one alone.
-    ui.command("details").press(" code<enter>home<enter><enter><enter>").press("<enter>");
+    // The secret is not in the editor to be seen, and leaving it alone keeps it. Up from the title goes round
+    // to the tags.
+    ui.press("<ctrl+e>");
+    assert!(!ui.sees("1234"));
+    ui.press(" code<up><up><up><up><up><up>home<ctrl+s><enter>");
     assert_eq!(ui.copied(), "1234");
-    ui.command("details").press("<enter><enter><enter>5678<enter>").press("<enter>");
+    ui.press("<ctrl+e><down><down>5678<ctrl+s><enter>");
     assert_eq!(ui.copied(), "5678");
     let saved = ui.on_disk();
     let item = saved.find("Alarm code", None)[0];
@@ -526,7 +539,7 @@ fn a_secret_can_be_kept_and_changed() {
 #[test]
 fn renaming_keeps_the_password() {
     let mut ui = Ui::new();
-    ui.press("git").command("details").press(" at work<enter><enter>");
+    ui.press("git<ctrl+e> at work<ctrl+s>");
     assert_eq!(ui.status(), "Saved GitHub at work.");
     ui.press("<enter>");
     assert_eq!(ui.copied(), VECTOR);
@@ -543,14 +556,20 @@ fn a_site_can_have_two_logins() {
 }
 
 #[test]
-fn deleting_asks_first() {
+fn deleting_goes_to_the_trash_and_deleting_for_good_asks() {
     let mut ui = Ui::new();
     ui.press("wi-fi").command("delete");
+    assert_eq!(ui.status(), "Moved Home Wi-Fi to the trash.");
+    assert_eq!((ui.on_disk().items().len(), ui.on_disk().trashed().len()), (3, 1));
+
+    ui.press("<esc>").command("folders").press("trash<enter>");
+    assert!(ui.sees("Trash  ") && ui.sees("Home Wi-Fi"));
+    ui.command("delete forever");
     assert!(ui.sees("cannot be made again"));
     ui.press("<esc>");
-    assert_eq!(ui.on_disk().items().len(), 4);
-    ui.command("delete").press("<enter>");
-    assert_eq!(ui.on_disk().items().len(), 3);
+    assert_eq!(ui.on_disk().trashed().len(), 1);
+    ui.command("delete forever").press("<enter>");
+    assert_eq!((ui.on_disk().trashed().len(), ui.status()), (0, "Deleted it for good."));
 }
 
 #[test]
@@ -569,14 +588,243 @@ fn backups_go_out_and_come_in() {
     ui.press("<enter>");
     assert!(ui.status().starts_with("Wrote 4 accounts"));
 
-    ui.press("wi-fi").command("delete").press("<enter>").command("import");
-    ui.press("/no/such/file<enter>");
-    assert!(ui.sees("Could not read "));
-    ui.press("<ctrl+u>");
-    ui.app.paste(&format!("'{path}'"));
+    // Another device with the same profile takes them in.
+    let mut other = Ui::locked();
+    other.create();
+    other.app.unlock(key());
+    other.command("import a file").press("/no/such/file<enter>");
+    assert!(other.sees("Could not read "));
+    other.press("<ctrl+u>");
+    other.app.paste(&format!("'{path}'"));
+    other.press("<enter>");
+    assert_eq!(other.status(), "Added 4, updated 0, 0 already up to date.");
+    assert_eq!(other.on_disk().items().len(), 4);
+}
+
+// ── Records of every kind ───────────────────────────────────────────────────────────────
+
+#[test]
+fn a_server_is_made_from_its_template_and_read() {
+    let mut ui = Ui::new();
+    ui.press("<ctrl+n>server<enter>");
+    assert!(ui.sees("New server") && ui.sees("Hostname *"));
+    ui.press("<down>db.example.com<down><enter>10.0.0.5<ctrl+s>");
+    assert_eq!(ui.status(), "Saved db.example.com.");
+    assert!(ui.sees("Hostname    db.example.com") && ui.sees("10.0.0.5"));
     ui.press("<enter>");
-    assert_eq!(ui.status(), "Added 1, updated 0, 3 already up to date.");
-    assert_eq!(ui.on_disk().items().len(), 4);
+    assert_eq!(ui.copied(), "db.example.com");
+}
+
+#[test]
+fn a_one_time_code_is_hidden_until_asked_for_and_copied_with_alt_t() {
+    let mut ui = Ui::new();
+    // The sixth line down of a login is its one-time password.
+    ui.press("git<ctrl+e><down><down><down><down><down><down>");
+    ui.press("JBSWY3DPEHPK3PXP<ctrl+s>");
+    assert_eq!(ui.status(), "Saved GitHub.");
+    ui.press("<alt+t>");
+    let code = ui.copied();
+    assert!(code.len() == 6 && code.bytes().all(|b| b.is_ascii_digit()), "{code}");
+    // Down past the recipe to the field.
+    ui.press("<tab><tab>").press(&"<down>".repeat(10));
+    let grouped = format!("{} {}", &code[..3], &code[3..]);
+    assert!(ui.sees("••• •••") && !ui.sees(&grouped) && !ui.sees("JBSWY3DPEHPK3PXP"));
+    ui.press("<ctrl+o>");
+    assert!(ui.sees(&grouped));
+}
+
+#[test]
+fn alt_keys_shift_enter_and_pasted_lines_reach_the_app() {
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers as M};
+    let key = |code, held| super::key(KeyEvent::new(code, held)).unwrap();
+    assert_eq!(key(KeyCode::Char('p'), M::ALT), Key::Alt('p'));
+    // AltGr, as Windows reports it, types a character.
+    assert_eq!(key(KeyCode::Char('@'), M::ALT | M::CONTROL), Key::Char('@'));
+    assert_eq!(key(KeyCode::Enter, M::SHIFT), Key::ShiftEnter);
+    assert_eq!(key(KeyCode::Enter, M::ALT), Key::ShiftEnter);
+    assert_eq!(key(KeyCode::Enter, M::NONE), Key::Enter);
+    assert_eq!(key(KeyCode::Tab, M::SHIFT), Key::BackTab);
+
+    let mut ui = Ui::new();
+    ui.press("git<alt+p>");
+    assert_eq!(ui.copied(), VECTOR);
+    ui.press("<alt+u>");
+    assert_eq!(ui.copied(), "spencer");
+    ui.press("<shift+enter>");
+    assert!(ui.app.focus == Focus::Recipe);
+
+    // Terminals send the line breaks of a paste as returns.
+    // The third line of a secure note is its content, which takes several lines.
+    ui.press("<esc><esc><ctrl+n>secure note<enter><down><down>");
+    super::paste(&mut ui.app, "one\rtwo\r\nthree".to_owned());
+    ui.press("<ctrl+s>");
+    let saved = ui.on_disk();
+    let item = saved.items().into_iter().find(|item| item.schema == "secure-note").unwrap();
+    let text = serde_json::to_string(item).unwrap();
+    assert!(text.contains(r"one\ntwo\nthree"), "{text}");
+}
+
+#[test]
+fn opening_a_website_asks_the_host() {
+    let mut ui = Ui::new();
+    ui.press("git<alt+o>");
+    let mut asked = String::new();
+    super::host(&mut ui.app, |address| {
+        asked = address.to_owned();
+        Ok(())
+    });
+    assert_eq!((asked.as_str(), ui.status()), ("https://github.com", "Opening https://github.com"));
+    ui.press("<alt+o>");
+    super::host(&mut ui.app, |_| Err(std::io::Error::other("no browser")));
+    assert_eq!(ui.status(), "Could not open https://github.com: no browser");
+}
+
+#[test]
+fn a_value_is_looked_at_in_large_type_and_as_a_whole_code() {
+    let mut ui = Ui::new();
+    ui.press("git").command("large type");
+    assert!(ui.sees("sym  UP   sym  num"), "{}", ui.screen(120, 40));
+    ui.press("<esc>").command("qr code");
+    let drawn = passcloud_app::Code::qr(VECTOR).unwrap().lines();
+    for (width, height) in [(80, 24), (120, 40)] {
+        let screen = ui.screen(width, height);
+        assert!(drawn.iter().all(|line| screen.contains(line)), "{screen}");
+    }
+    // Part of a code cannot be scanned, so none of it is drawn where it does not fit.
+    let small = ui.screen(40, 12);
+    assert!(!small.contains(&drawn[2]) && small.contains("needs a window"), "{small}");
+    ui.press("<esc>").command("barcode");
+    let screen = ui.screen(80, 24);
+    assert!(screen.contains("needs a window"), "{screen}");
+    assert!(ui.screen(130, 30).contains('▌'));
+}
+
+#[test]
+fn records_link_and_files_attach_by_path() {
+    let mut ui = Ui::new();
+    let file = ui.tmp.path().join("scan.txt");
+    std::fs::write(&file, "hello").unwrap();
+    ui.press("<ctrl+n>server<enter><down>web.example.com<ctrl+s>");
+    ui.command("add a field").press("files<enter>Scan<ctrl+s><down><enter>");
+    ui.app.paste(file.to_str().unwrap());
+    ui.press("<enter><ctrl+s>");
+    // The administrator credentials of a server are another record.
+    ui.press("<ctrl+e>").press(&"<down>".repeat(9)).press("<enter>github<enter><esc><ctrl+s>");
+    assert!(ui.sees("→ GitHub") && ui.sees("▤ scan.txt"), "{}", ui.screen(120, 40));
+
+    ui.command("open a link").press("files<enter><ctrl+u>");
+    let copy = ui.tmp.path().join("copy.txt");
+    ui.app.paste(copy.to_str().unwrap());
+    ui.press("<enter>");
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "hello");
+
+    // To what it links to, and back from what links to it.
+    ui.command("open a link").press("<enter>");
+    assert!(ui.sees("Referenced by") && ui.sees("← web.example.com"));
+    ui.command("open a link").press("<enter>");
+    assert_eq!(ui.app.item().unwrap().title, "web.example.com");
+}
+
+/// Sets a field of the collection `kind` on a saved record.
+fn give(ui: &mut Ui, title: &str, field: &str, kind: &str, value: impl serde::Serialize) {
+    let session = ui.app.session.as_ref().unwrap();
+    let mut item = session.items().into_iter().find(|item| item.title == title).unwrap().clone();
+    item.custom.push(FieldDef::new(field, field, kind));
+    item.set_value(field, Some(FieldValue::stored(serde_json::to_value(value).unwrap())));
+    assert!(ui.app.store(item));
+}
+
+#[test]
+fn every_layout_of_a_view_is_drawn() {
+    let mut ui = Ui::new();
+    give(&mut ui, "GitHub", "expires", "expiration-date", "2026-03-10");
+    give(&mut ui, "Netflix", "place", "coordinates", serde_json::json!({"latitude": "45.5", "longitude": "-122.6"}));
+    ui.command("save search as").press("Everything<ctrl+s>");
+    let mut shows = |layout: usize, texts: &[&str]| {
+        ui.command("edit this view").press("<down><down>").press(&"<right>".repeat(layout)).press("<ctrl+s>");
+        // Wait out the status, which covers the hints.
+        ui.app.tick(ui.app.now_ms() + 10_000, 2026);
+        for (width, height) in [(80, 24), (160, 45)] {
+            let screen = ui.screen(width, height);
+            for text in texts {
+                assert!(screen.contains(text), "{text}:\n{screen}");
+            }
+        }
+        // Back to the list, to start from for the next one.
+        ui.command("edit this view").press("<down><down>").press(&"<left>".repeat(layout)).press("<ctrl+s>");
+    };
+    shows(1, &["Title", "Updated", "GitHub"]);
+    shows(2, &["▌", "│ GitHub", "Username: spencer"]);
+    shows(3, &["No sign-in method 4", "───"]);
+    shows(4, &["March 2026", " Mo  Tu  We", "10 · expires"]);
+    shows(5, &["▾ No folder", "└─"]);
+    shows(6, &["● GitHub", "created"]);
+    shows(7, &["4 records with no links not shown."]);
+    shows(8, &["Coordinates only", "place: 45.5, -122.6"]);
+}
+
+#[test]
+fn the_dashboard_scores_and_dismisses() {
+    let mut ui = Ui::new();
+    ui.command("security dashboard");
+    assert!(ui.sees("Security score") && ui.sees("Weak passwords (1)") && !ui.sees("Dismissed (1)"));
+    // Past the policy line to the first finding.
+    ui.press("<down><ctrl+d>");
+    assert!(ui.sees("Dismissed (1)") && !ui.sees("Weak passwords (1)"), "{}", ui.screen(120, 40));
+}
+
+#[test]
+fn a_share_is_opened_with_its_passphrase_by_someone_else() {
+    let mut ui = Ui::new();
+    ui.press("git").command("share fields").press("<down><down> <down> <ctrl+s><ctrl+u>");
+    let file = ui.tmp.path().join("for-you.share");
+    ui.app.paste(file.to_str().unwrap());
+    ui.press("<enter>");
+    let Some(Dialog::Confirm(confirm)) = &ui.app.dialog else { panic!("{}", ui.screen(120, 40)) };
+    let passphrase = confirm.question.lines().next().unwrap().to_owned();
+    // Every word of it, on the narrowest screen too.
+    let narrow: String = ui.screen(40, 30).chars().filter(|c| c.is_ascii_lowercase() || *c == '-').collect();
+    assert!(narrow.contains(&passphrase), "{narrow}");
+    ui.press("<esc>");
+
+    let mut other = Ui::locked();
+    other.create();
+    other.app.unlock(key());
+    other.command("import a file");
+    other.app.paste(file.to_str().unwrap());
+    other.press("<enter>");
+    other.app.paste(&passphrase);
+    assert!(!other.sees(&passphrase));
+    other.press("<enter><enter>");
+    let saved = other.on_disk();
+    assert_eq!(saved.items().len(), 1, "{}", other.screen(120, 40));
+}
+
+#[test]
+fn another_vault_is_made_and_left_from_its_lock_screen() {
+    let mut ui = Ui::new();
+    let dirs = ui.tmp.path();
+    let device = Folders::in_dirs(dirs.join("personal"), dirs.join("data"), dirs.join("state"));
+    ui.app.set_device(Box::new(device));
+    ui.command("vaults").press("new vault<enter>work<ctrl+s>");
+    assert!(ui.app.session.is_none() && ui.sees("I'm new to Passcloud") && ui.sees("vault work · go to the next"));
+    ui.press("<ctrl+o>");
+    assert!(ui.app.session.is_some() && ui.sees("GitHub"));
+}
+
+#[test]
+fn a_renamed_vault_file_is_offered_for_repair() {
+    let mut ui = Ui::new();
+    let folder = ui.tmp.path().join("personal");
+    ui.press("<ctrl+l>");
+    std::fs::rename(folder.join("vault.json"), folder.join("vault (1).json")).unwrap();
+    ui.press("<esc>");
+    assert!(ui.sees("Unlock to put it back") && !ui.sees("I'm new to Passcloud"), "{}", ui.screen(120, 40));
+    ui.press("wrong<enter>");
+    assert!(ui.app.session.is_none() && !folder.join("vault.json").exists());
+    ui.press(&format!("{MASTER}<enter>"));
+    assert!(ui.app.session.is_some() && folder.join("vault.json").exists(), "{:?}", ui.app.lock.problem);
+    assert!(!folder.join("vault (1).json").exists() && ui.sees("GitHub"));
 }
 
 // ── The rest ────────────────────────────────────────────────────────────────────────────

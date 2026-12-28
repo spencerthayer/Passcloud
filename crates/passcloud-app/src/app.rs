@@ -223,6 +223,8 @@ pub enum Action {
     /// Chooses what Enter does with the open record.
     SelectDefault,
     OpenRecord,
+    /// Lists what the open record leads to: linked records, files and addresses.
+    Links,
     /// The security dashboard.
     Dashboard,
     Policy,
@@ -964,6 +966,7 @@ impl App {
             A::OpenSite => self.site_address().is_some(),
             A::SelectField | A::Actions | A::SelectDefault => item.is_some(),
             A::OpenRecord => self.selected.is_some(),
+            A::Links => item.is_some() && self.has_links(),
             A::Vaults => self.device.many(),
             A::EditFolder | A::DeleteFolder => matches!(self.scope, Scope::Folder(_)),
             A::EditView | A::DeleteView => self.view.is_some(),
@@ -1009,6 +1012,7 @@ impl App {
             Action::Actions => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Actions))),
             Action::SelectDefault => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Default))),
             Action::OpenRecord => self.enter_record(),
+            Action::Links => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Links))),
             Action::Dashboard => self.open_dashboard(),
             Action::Policy => self.open_policy(),
             Action::Vaults => {

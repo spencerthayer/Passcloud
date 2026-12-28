@@ -17,6 +17,8 @@
 //! - [`App::wants_file`] and [`App::wants_open`] ask the host for a file panel or to open an address.
 //!
 //! A concealed value is in none of these unless the user asked to see it.
+//!
+//! The terminal app paints the same [`Screen`], reading its fields instead of its JSON.
 
 use std::borrow::Cow;
 
@@ -121,6 +123,9 @@ pub fn lock_note(app: &App) -> Option<(&str, bool)> {
         }
         (Flow::New, _) => "Every password comes from this one, and nobody can reset it. Use five or more random words.",
         (Flow::Restore, Step::Master) => "Type the master password this file was made with.",
+        (Flow::Open, Step::Master) if app.header_copy().is_some() => {
+            "vault.json is missing or damaged, but a copy a sync service made is here. Unlock to put it back."
+        }
         _ => return None,
     };
     Some((note, false))
@@ -153,37 +158,37 @@ pub fn changes(app: &App) -> Option<Changes> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Screen {
-    version: &'static str,
-    place: String,
-    touch: bool,
+    pub version: &'static str,
+    pub place: String,
+    pub touch: bool,
     /// This is the quick-access palette rather than the window.
-    palette: bool,
-    lock: Option<LockScreen>,
-    vault: Option<VaultScreen>,
+    pub palette: bool,
+    pub lock: Option<LockScreen>,
+    pub vault: Option<VaultScreen>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct LockScreen {
-    title: &'static str,
+pub struct LockScreen {
+    pub title: &'static str,
     /// Which vault, once there is more than one.
-    vault: Option<String>,
-    hint: &'static str,
-    enter: &'static str,
+    pub vault: Option<String>,
+    pub hint: &'static str,
+    pub enter: &'static str,
     /// Whether there is an earlier question to go back to.
-    back: bool,
-    note: Option<String>,
-    bad: bool,
-    deriving: bool,
+    pub back: bool,
+    pub note: Option<String>,
+    pub bad: bool,
+    pub deriving: bool,
     /// Whether there is a field to type in.
-    field: bool,
+    pub field: bool,
     /// Whether the field hides what is typed.
-    hidden: bool,
+    pub hidden: bool,
     /// Lines to pick from, on the first questions.
-    options: Vec<LockOption>,
+    pub options: Vec<LockOption>,
     /// A new recovery secret, to write down.
-    reveal: Option<String>,
-    keys: Vec<LockKey>,
+    pub reveal: Option<String>,
+    pub keys: Vec<LockKey>,
 }
 
 impl Drop for LockScreen {
@@ -193,140 +198,140 @@ impl Drop for LockScreen {
 }
 
 #[derive(Serialize)]
-struct LockOption {
-    label: &'static str,
-    detail: &'static str,
-    selected: bool,
+pub struct LockOption {
+    pub label: &'static str,
+    pub detail: &'static str,
+    pub selected: bool,
 }
 
 #[derive(Serialize)]
-struct LockKey {
-    key: &'static str,
-    label: String,
+pub struct LockKey {
+    pub key: &'static str,
+    pub label: String,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct VaultScreen {
-    fingerprint: String,
-    made: usize,
-    kept: usize,
+pub struct VaultScreen {
+    pub fingerprint: String,
+    pub made: usize,
+    pub kept: usize,
     /// Records of other collections.
-    other: usize,
-    prompt: String,
-    focus: Focus,
+    pub other: usize,
+    pub prompt: String,
+    pub focus: Focus,
     /// What the list is narrowed to, other than by the search.
-    scope: Option<ScopeScreen>,
+    pub scope: Option<ScopeScreen>,
     /// The headings of a table. None for a list.
-    columns: Vec<String>,
+    pub columns: Vec<String>,
     /// What goes around the rows of a gallery, a board, a calendar and the other layouts.
-    layout: Option<Layout>,
-    rows: Vec<RowScreen>,
-    empty: &'static str,
+    pub layout: Option<Layout>,
+    pub rows: Vec<RowScreen>,
+    pub empty: &'static str,
     /// Set while the master password is being checked again.
-    deriving: bool,
-    item: Option<ItemScreen>,
-    hints: Vec<Hint>,
-    status: Option<StatusScreen>,
-    dialog: Option<DialogScreen>,
+    pub deriving: bool,
+    pub item: Option<ItemScreen>,
+    pub hints: Vec<Hint>,
+    pub status: Option<StatusScreen>,
+    pub dialog: Option<DialogScreen>,
     /// The first keys of the changed shortcuts, for a page to hand over from its fields.
-    shortcuts: Vec<String>,
+    pub shortcuts: Vec<String>,
     /// A shortcut of several keys is half typed, so every key is its next one.
-    pending: bool,
+    pub pending: bool,
 }
 
 #[derive(Serialize)]
-struct ScopeScreen {
-    label: String,
-    actions: Vec<Hint>,
+pub struct ScopeScreen {
+    pub label: String,
+    pub actions: Vec<Hint>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct RowScreen {
-    id: String,
-    group: String,
-    title: String,
-    side: String,
+pub struct RowScreen {
+    pub id: String,
+    pub group: String,
+    pub title: String,
+    pub side: String,
     /// `login`, `kept`, `edited` or `record`.
-    kind: &'static str,
-    selected: bool,
+    pub kind: &'static str,
+    pub selected: bool,
     /// One for each column of a table.
-    cells: Vec<String>,
+    pub cells: Vec<String>,
     #[serde(flatten)]
-    card: Card,
+    pub card: Card,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ItemScreen {
-    title: String,
-    favorite: bool,
-    origin: String,
+pub struct ItemScreen {
+    pub title: String,
+    pub favorite: bool,
+    pub origin: String,
     /// The collection, folder and tags, for a saved record.
-    about: String,
+    pub about: String,
     /// Its tags that have a color.
-    tags: Vec<TagScreen>,
+    pub tags: Vec<TagScreen>,
     /// Whether there is a password block.
-    password: bool,
+    pub password: bool,
     /// The password while it is shown.
-    value: Option<String>,
+    pub value: Option<String>,
     /// Why there is no password.
-    problem: Option<String>,
-    changes: Option<ChangesScreen>,
-    settings: Vec<SettingScreen>,
-    fields: Vec<FieldView>,
+    pub problem: Option<String>,
+    pub changes: Option<ChangesScreen>,
+    pub settings: Vec<SettingScreen>,
+    pub fields: Vec<FieldView>,
     /// The records that point at this one.
-    referrers: Vec<Linked>,
+    pub referrers: Vec<Linked>,
     /// What can be done with it.
-    actions: Vec<Hint>,
+    pub actions: Vec<Hint>,
 }
 
 #[derive(Serialize)]
-struct TagScreen {
-    name: String,
-    color: &'static str,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ChangesScreen {
-    old: Vec<(&'static str, String)>,
-    new: Vec<(&'static str, String)>,
-    note: &'static str,
+pub struct TagScreen {
+    pub name: String,
+    pub color: &'static str,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SettingScreen {
-    id: Setting,
-    label: &'static str,
-    value: String,
+pub struct ChangesScreen {
+    pub old: Vec<(&'static str, String)>,
+    pub new: Vec<(&'static str, String)>,
+    pub note: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingScreen {
+    pub id: Setting,
+    pub label: &'static str,
+    pub value: String,
     /// For settings that are on or off.
-    on: Option<bool>,
-    live: bool,
+    pub on: Option<bool>,
+    pub live: bool,
     /// Whether it can be copied.
-    copy: bool,
+    pub copy: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Hint {
-    key: Cow<'static, str>,
-    label: Cow<'static, str>,
-    action: Action,
+pub struct Hint {
+    pub key: Cow<'static, str>,
+    pub label: Cow<'static, str>,
+    pub action: Action,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct StatusScreen {
-    text: String,
-    bad: bool,
+pub struct StatusScreen {
+    pub text: String,
+    pub bad: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
-enum DialogScreen {
+pub enum DialogScreen {
     Settings {
         note: &'static str,
         rows: Vec<SwitchRow>,
@@ -381,42 +386,42 @@ enum DialogScreen {
 }
 
 #[derive(Serialize)]
-struct Character {
-    text: String,
+pub struct Character {
+    pub text: String,
     /// What it is: `digit`, `upper case`, `symbol` and so on.
-    kind: &'static str,
+    pub kind: &'static str,
 }
 
 #[derive(Serialize)]
-struct SwitchRow {
-    label: &'static str,
-    on: bool,
+pub struct SwitchRow {
+    pub label: &'static str,
+    pub on: bool,
     /// For a line that leads somewhere instead: what it is set to now.
-    value: Option<String>,
+    pub value: Option<String>,
 }
 
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
-struct PickRow {
-    label: String,
-    side: String,
-    group: String,
-    on: Option<bool>,
+pub struct PickRow {
+    pub label: String,
+    pub side: String,
+    pub group: String,
+    pub on: Option<bool>,
     /// What `ctrl+d` does to the line, for a button on it.
-    tool: Option<&'static str>,
+    pub tool: Option<&'static str>,
     /// `add` or `del`, for a line of a comparison.
-    tone: &'static str,
-    color: Option<&'static str>,
+    pub tone: &'static str,
+    pub color: Option<&'static str>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct FieldScreen {
-    label: &'static str,
-    hint: &'static str,
+pub struct FieldScreen {
+    pub label: &'static str,
+    pub hint: &'static str,
     /// Empty for a secret. What the user types stays in the field, and nothing sends it back.
-    text: String,
-    hidden: bool,
+    pub text: String,
+    pub hidden: bool,
 }
 
 fn key_hints(all: Vec<(&'static str, &'static str)>) -> Vec<LockKey> {

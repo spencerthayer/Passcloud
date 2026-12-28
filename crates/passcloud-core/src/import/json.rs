@@ -152,7 +152,12 @@ pub(super) fn bitwarden(out: &mut Builder, bytes: &[u8]) -> Result<()> {
             r.rest("", &key);
         }
         for field in list(item.remove("fields")) {
-            r.json(field["name"].as_str().unwrap_or("Field"), &field["value"]);
+            let name = field["name"].as_str().unwrap_or("Field");
+            match field["value"].as_str() {
+                // Bitwarden's hidden kind.
+                Some(value) if field["type"] == 1 => r.put_secret(&[name], value),
+                _ => r.json(name, &field["value"]),
+            }
         }
         let history = list(item.remove("passwordHistory"));
         r.old_passwords(&history.iter().filter_map(|h| h["password"].as_str()).collect::<Vec<_>>());
@@ -234,7 +239,10 @@ pub(super) fn proton(out: &mut Builder, bytes: &[u8]) -> Result<()> {
                 let value = &field["data"];
                 match value["totpUri"].as_str() {
                     Some(uri) => r.put_named(&["totp", label], uri),
-                    None => r.json(label, &value["content"]),
+                    None => match value["content"].as_str() {
+                        Some(content) if field["type"] == "hidden" => r.put_secret(&[label], content),
+                        _ => r.json(label, &value["content"]),
+                    },
                 }
             }
             r.rest("", &data);
@@ -318,7 +326,9 @@ pub(super) fn enpass(out: &mut Builder, bytes: &[u8]) -> Result<()> {
                 _ => "",
             };
             let first_of_kind = !target.is_empty() && !r.has(target);
-            if first_of_kind || target == "websites" {
+            if field["sensitive"].as_u64() == Some(1) {
+                r.put_secret(&[if first_of_kind { target } else { "" }, label], value);
+            } else if first_of_kind || target == "websites" {
                 r.put_named(&[target, label], value);
             } else {
                 r.put(label, value);
@@ -364,6 +374,10 @@ fn flatten(prefix: &str, value: &Value, into: &mut Vec<(String, String)>) -> Res
         Value::Bool(_) | Value::Number(_) => into.push((prefix.to_owned(), value.to_string())),
         Value::Object(all) => {
             for (key, value) in all {
+                // Each child gets a copy of the joined name.
+                if prefix.len() + key.len() > 1024 {
+                    return Err(ImportError::TooLarge("a field name"));
+                }
                 let key = if prefix.is_empty() { key.clone() } else { format!("{prefix}.{key}") };
                 flatten(&key, value, into)?;
             }

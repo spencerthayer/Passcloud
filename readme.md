@@ -174,6 +174,10 @@ cargo install --locked --path crates/passcloud-cli
 
 Run `passcloud` alone for the full-screen app. Type to find an account, or type any site to make its password, then press Enter to copy it. `ctrl+p` lists everything else. It locks itself after five minutes without use.
 
+It does what the other apps do, drawn in text. Files are attached, imported and exported by path (dropping a file on most terminals types its path), QR codes are drawn in block characters and need a window large enough to hold them, and pictures are saved rather than shown. The `alt+` shortcuts need the terminal to send Alt (on a Mac, set Option to act as Meta), and `shift+enter` needs a terminal that can tell it from Enter; `alt+enter` does the same.
+
+The command line can also give [AI agents](docs/integrations.md) the use of a secret without showing it to them (`passcloud mcp`), keep the [steps that sign in somewhere](docs/integrations.md#action-sequences), and read and import [`pass` stores](docs/integrations.md#pass-stores).
+
 Or use one command at a time:
 
 ```sh

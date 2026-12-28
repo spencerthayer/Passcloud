@@ -112,7 +112,8 @@ impl Folders {
 
 impl Device for Folders {
     fn vaults(&self) -> Vec<String> {
-        let holds = |folder: &Path| folder.join("vault.json").exists();
+        // A renamed vault.json still counts: unlocking offers to put it back.
+        let holds = |folder: &Path| folder.join("vault.json").exists() || crate::sync::missing_header(folder).is_some();
         let home = self.home_name();
         let mut others: Vec<String> = fs::read_dir(self.data.join("vaults"))
             .into_iter()

@@ -14,6 +14,8 @@ fn start(dir: &std::path::Path, args: &[&str]) -> Result<PtySession, rexpect::er
     command.arg("--vault-dir").arg(dir.join("vault")).args(args).env("TERM", "xterm-256color").env_remove("NO_COLOR");
     // Never the real keychain or the real user data.
     command.env("PASSCLOUD_NO_KEYCHAIN", "1").env("PASSCLOUD_STATE_DIR", dir.join("state"));
+    // The app lists the other vaults of the user's data folder, on the lock screen too.
+    command.env("HOME", dir).env("XDG_DATA_HOME", dir.join("data"));
     spawn_command(command, Some(10_000))
 }
 

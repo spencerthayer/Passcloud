@@ -724,6 +724,14 @@ fn private_dir(path: &Path) -> std::io::Result<()> {
     builder.create(path)
 }
 
+/// Whether a path belongs to the vault, however its name is capitalised: those are only ever written after
+/// being opened and merged.
+fn is_vaults(path: &str) -> bool {
+    let path = path.to_ascii_lowercase();
+    let top = path.split('/').next().unwrap_or_default();
+    path == HEADER || top == "items" || top == "attachments"
+}
+
 /// `git`, unable to run programs that come with a repository or a shared folder.
 fn git(prompt: bool) -> Command {
     let mut command = Command::new("git");
@@ -742,6 +750,8 @@ fn git(prompt: bool) -> Command {
         command.env_remove(name);
     }
     command.env("GIT_TERMINAL_PROMPT", if prompt { "1" } else { "0" });
+    // Paths come from the repository: a file named `*` must mean only itself.
+    command.env("GIT_LITERAL_PATHSPECS", "1");
     // Commits name no one and nothing.
     for role in ["AUTHOR", "COMMITTER"] {
         command.env(format!("GIT_{role}_NAME"), "Passcloud");
@@ -1024,7 +1034,7 @@ impl<'a> Git<'a> {
                 if !good {
                     files.write(path, &self.blob(&theirs, path)?)?;
                 }
-            } else if item_of(path).is_none() && path != HEADER && !ours.contains(path) {
+            } else if !is_vaults(path) && !ours.contains(path) {
                 // Something else kept in the repository, such as a README.
                 if *status == b'D' {
                     self.run(&["rm", "-q", "-f", "--ignore-unmatch", "--", path])?;

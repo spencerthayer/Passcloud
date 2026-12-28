@@ -226,3 +226,10 @@ fn folders_that_hold_each_other_do_not_loop() {
     let path: Vec<&str> = s.folder_path(&a).iter().map(|f| f.title.as_str()).collect();
     assert_eq!(path, ["b", "a"]);
 }
+
+#[test]
+fn a_secret_part_guards_the_field_that_holds_it() {
+    let mut group = FieldDef::new("keys", "Keys", "field-group");
+    group.fields = vec![FieldDef::new("k", "Key", "ssh-private-key")];
+    assert!(group.is_secret() && group.highest() >= passcloud_core::Sensitivity::Restricted);
+}

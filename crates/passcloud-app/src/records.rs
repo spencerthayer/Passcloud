@@ -98,7 +98,7 @@ impl App {
                 if !has_value(item, &def) && problem.is_none() {
                     return None;
                 }
-                let restricted = def.sensitivity() >= Sensitivity::Restricted;
+                let restricted = def.highest() >= Sensitivity::Restricted;
                 let revealed = self.revealed.contains(&def.id) || all_shown && !restricted;
                 let mut view = field_view(&ctx, &def, revealed);
                 if matches!(shape::shape(&def), Shape::Files { .. }) {
@@ -220,7 +220,7 @@ impl App {
             let label = def.label;
             return self.complain(format!("{label} can't be copied."));
         }
-        if def.sensitivity() >= Sensitivity::Restricted && !self.is_verified() {
+        if def.highest() >= Sensitivity::Restricted && !self.is_verified() {
             return self.ask_again(Pending::Copy(id.to_owned()));
         }
         let ctx = Ctx { session, item, today: self.today(), now_ms: self.now_ms(), this_year: self.this_year };
@@ -272,7 +272,7 @@ impl App {
         if self.revealed.remove(id) {
             return;
         }
-        if def.sensitivity() >= Sensitivity::Restricted && !self.is_verified() {
+        if def.highest() >= Sensitivity::Restricted && !self.is_verified() {
             return self.ask_again(Pending::Reveal(id.to_owned()));
         }
         self.revealed.insert(id.to_owned());

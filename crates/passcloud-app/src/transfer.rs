@@ -87,7 +87,7 @@ impl App {
     fn gives_away(&self, what: &Export) -> bool {
         let Some(session) = &self.session else { return false };
         let restricted = |item: &Item| {
-            let held = |def: &FieldDef| def.sensitivity() >= Sensitivity::Restricted && has_value(item, def);
+            let held = |def: &FieldDef| def.highest() >= Sensitivity::Restricted && has_value(item, def);
             session.defs(item).iter().any(held)
         };
         match what {

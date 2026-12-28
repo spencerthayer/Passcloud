@@ -103,7 +103,7 @@ impl App {
             return Ok(("Password".into(), password.map_err(|e| e.to_string())?));
         };
         let def = self.definition(id).ok_or("That field is gone.")?;
-        if def.sensitivity() >= Sensitivity::OperationOnly || look != Look::Large && !def.copyable() {
+        if def.highest() >= Sensitivity::OperationOnly || look != Look::Large && !def.copyable() {
             return Err(format!("{} can't be shown.", def.label));
         }
         let (Some(session), Some(item)) = (&self.session, self.item()) else { return Err("Locked.".into()) };
@@ -140,10 +140,8 @@ impl App {
     }
 
     pub(crate) fn look_at(&mut self, look: Look, field: Option<String>) {
-        let restricted = field
-            .as_deref()
-            .and_then(|id| self.definition(id))
-            .is_some_and(|d| d.sensitivity() >= Sensitivity::Restricted);
+        let restricted =
+            field.as_deref().and_then(|id| self.definition(id)).is_some_and(|d| d.highest() >= Sensitivity::Restricted);
         if restricted && !self.is_verified() {
             return self.ask_again(Pending::Look(look, field));
         }
@@ -206,7 +204,7 @@ impl App {
             }
             let def = defs.iter().find(|d| d.id == field.id);
             let label = def.map_or(field.id.as_str(), |d| d.label.as_str());
-            let restricted = def.is_some_and(|d| d.sensitivity() >= Sensitivity::Restricted);
+            let restricted = def.is_some_and(|d| d.highest() >= Sensitivity::Restricted);
             let hidden = def.is_none_or(|d| concealed(d) || d.is_secret());
             let text = |value: &Option<FieldValue>| -> Zeroizing<String> {
                 Zeroizing::new(match value {

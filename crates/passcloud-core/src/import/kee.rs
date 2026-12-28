@@ -1,5 +1,7 @@
 //! KeePass: KDBX 4 databases through the `keepass` crate, and KeePass 2 XML exports.
 
+use std::rc::Rc;
+
 use std::io::Read;
 
 use base64::{Engine, prelude::BASE64_STANDARD};
@@ -7,7 +9,7 @@ use keepass::{Database, DatabaseKey, db::GroupRef};
 use quick_xml::{Reader, events::Event};
 use zeroize::Zeroizing;
 
-use super::record::Record;
+use super::record::{MAX_ATTACHED, Record};
 use super::{Builder, ImportError, Options, Result, invalid};
 
 const MAX_DEPTH: usize = 64;
@@ -22,7 +24,8 @@ const MAX_MEMORY: u64 = 1024 * 1024 * 1024;
 struct Entry {
     strings: Vec<(String, Zeroizing<String>)>,
     tags: String,
-    files: Vec<(String, Vec<u8>)>,
+    /// Shared, so that naming one file many times does not copy it.
+    files: Vec<(String, Rc<[u8]>)>,
     expires: String,
     old_passwords: Vec<Zeroizing<String>>,
 }
@@ -203,9 +206,19 @@ fn group(
         let mut taken = Entry {
             strings: e.fields.iter().map(|(k, v)| (k.clone(), Zeroizing::new(v.get().clone()))).collect(),
             tags: e.tags.join(","),
-            files: e.attachments_named().map(|(name, a)| (name.to_owned(), a.data.get().clone())).collect(),
+            files: Vec::new(),
             ..Entry::default()
         };
+        let mut held = 0;
+        for (name, attachment) in e.attachments_named() {
+            let bytes = attachment.data.get();
+            held += bytes.len();
+            if held > MAX_ATTACHED {
+                out.warn("Some attachments are too large to keep in a record and were not imported.");
+                break;
+            }
+            taken.files.push((name.to_owned(), bytes.as_slice().into()));
+        }
         if e.times.expires == Some(true) {
             taken.expires = e.times.expiry.date().to_string();
         }
@@ -313,7 +326,7 @@ fn tree(bytes: &[u8]) -> Result<Node> {
 
 struct Xml<'a> {
     /// `(ID, contents)` of the files entries point at.
-    binaries: Vec<(&'a str, Vec<u8>)>,
+    binaries: Vec<(&'a str, Rc<[u8]>)>,
     recycle: &'a str,
 }
 
@@ -343,7 +356,7 @@ pub(super) fn xml(out: &mut Builder, bytes: &[u8]) -> Result<()> {
             if unpacked > super::MAX_UNPACKED {
                 return Err(ImportError::TooLarge("too much data inside"));
             }
-            xml.binaries.push((node.attribute("ID"), bytes));
+            xml.binaries.push((node.attribute("ID"), bytes.into()));
         }
     }
     let top = file.child("Root").and_then(|r| r.child("Group")).ok_or_else(|| invalid("The XML has no groups."))?;

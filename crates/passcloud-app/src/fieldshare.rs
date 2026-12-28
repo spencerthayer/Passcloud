@@ -161,7 +161,7 @@ impl ShareDraft {
         let asks = plan.chosen.iter().any(|choice| {
             session.get(&choice.record).is_some_and(|item| {
                 let defs = session.shareable(item);
-                defs.iter().any(|d| d.sensitivity() >= Sensitivity::Restricted && choice.fields.contains(&d.id))
+                defs.iter().any(|d| d.highest() >= Sensitivity::Restricted && choice.fields.contains(&d.id))
             })
         });
         if asks {

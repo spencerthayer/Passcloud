@@ -435,7 +435,7 @@ fn show_derived(ctx: &Ctx, def: &FieldDef, value: &Value, view: &mut FieldView) 
 
 /// A meter for a password. Said even while it is hidden, but not for one that asks again to be seen.
 fn measure(ctx: &Ctx, def: &FieldDef, password: &str, revealed: bool, view: &mut FieldView) {
-    if def.display() != Display::Strength || def.sensitivity() >= Sensitivity::Restricted && !revealed {
+    if def.display() != Display::Strength || def.highest() >= Sensitivity::Restricted && !revealed {
         return;
     }
     let meter = Meter::of(password, ctx.session.policy().min_password_bits);

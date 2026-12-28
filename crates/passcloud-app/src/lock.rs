@@ -4,11 +4,11 @@
 use std::{cell::OnceCell, mem, path::Path};
 
 use passcloud_core::{
-    Error, Keys, Memory, ProfileFile, RecoverySecret, SecurityMode, Session, Settings, Source, read_backup,
+    Error, Header, Keys, Memory, ProfileFile, RecoverySecret, SecurityMode, Session, Settings, Source, read_backup,
 };
 use zeroize::Zeroizing;
 
-use crate::{Action, App, CLEAR_SECONDS, dialogs::Dialog, input::Input, key::Key};
+use crate::{Action, App, CLEAR_SECONDS, dialogs::Dialog, input::Input, key::Key, sync};
 
 /// A new master password is at least this long. There is no other rule to get wrong.
 pub const MIN_MASTER: usize = 12;
@@ -44,6 +44,8 @@ pub struct Lock {
     /// Whether this device kept a recovery secret for the vault, asked once per screen: the system's secret
     /// store is not to be read on every repaint.
     has_kept: OnceCell<bool>,
+    /// The copy `vault.json` can be put back from, when it is missing or damaged. Looked for once per screen.
+    copy: OnceCell<Option<Header>>,
 }
 
 /// What the lock screen is asking for.
@@ -85,13 +87,20 @@ impl App {
     pub fn flow(&self) -> Flow {
         if self.lock.restore.is_some() || self.lock.step == Step::File {
             Flow::Restore
-        } else if self.dir.exists() {
+        } else if self.dir.exists() || self.header_copy().is_some() {
             Flow::Open
         } else if self.dir.remembered() {
             Flow::Recover
         } else {
             Flow::New
         }
+    }
+
+    /// The header a sync service kept under another name, when `vault.json` itself is missing or damaged.
+    /// Unlocking puts it back.
+    pub(crate) fn header_copy(&self) -> Option<&Header> {
+        let find = || sync::missing_header(Path::new(&self.dir.location()));
+        self.lock.copy.get_or_init(find).as_ref()
     }
 
     /// The first two questions are only for someone with no vault here.
@@ -269,9 +278,12 @@ impl App {
     fn setup(&self) -> Result<ProfileFile, Error> {
         Ok(match &self.lock.restore {
             Some(text) => Source::parse(text)?.setup(),
-            None => match self.dir.header()? {
-                Some(header) => header.setup(),
-                None => self.dir.remembered_header().ok_or(Error::NoVault)?.setup(),
+            None => match self.header_copy() {
+                Some(copy) => copy.setup(),
+                None => match self.dir.header()? {
+                    Some(header) => header.setup(),
+                    None => self.dir.remembered_header().ok_or(Error::NoVault)?.setup(),
+                },
             },
         })
     }
@@ -439,6 +451,12 @@ impl App {
             (Some(text), ..) => self.restore_now(&text, master, secret),
             (None, true, _) => self.make_vault(master, secret),
             (None, false, flow) => {
+                if flow == Flow::Open && self.header_copy().is_some() {
+                    let folder = self.dir.location();
+                    if let Err(e) = sync::repair_header(Path::new(&folder), master, secret.as_ref()) {
+                        return self.fail(format!("Could not put vault.json back: {e}"));
+                    }
+                }
                 let keys = self.setup().and_then(|setup| Keys::derive(master, secret.as_ref(), &setup));
                 match keys {
                     Ok(keys) if flow == Flow::Recover => match self.dir.recover(keys) {

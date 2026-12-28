@@ -102,6 +102,42 @@ impl Theme {
         Style::new().fg(self.ink).bg(ground)
     }
 
+    /// The color a tag has, by its name.
+    pub fn tag(&self, name: &str) -> Color {
+        let rgb = match name {
+            "red" => 0xe5484d,
+            "orange" => 0xf76b15,
+            "yellow" => 0xe2b203,
+            "green" => 0x30a46c,
+            "blue" => 0x3e9bff,
+            "violet" => 0x8b75ff,
+            "pink" => 0xe93d9c,
+            _ => 0x8f8d9c,
+        };
+        color(rgb, self.depth)
+    }
+
+    /// The color a `#rrggbb` or `#rgb` value names.
+    pub fn swatch(&self, value: &str) -> Option<Color> {
+        let hex = value.trim().strip_prefix('#').filter(|hex| hex.is_ascii())?;
+        let rgb = match hex.len() {
+            3 => hex.chars().try_fold(0, |rgb, c| Some((rgb << 8) | (c.to_digit(16)? * 17)))?,
+            6 | 8 => u32::from_str_radix(&hex[..6], 16).ok()?,
+            _ => return None,
+        };
+        Some(color(rgb, self.depth))
+    }
+
+    /// For a QR code or barcode, whose light modules are the filled ones: a camera wants them light on dark,
+    /// whatever the theme. Without color it is what the terminal's own colors make it.
+    pub fn code(&self) -> Style {
+        match self.depth {
+            Depth::Full => Style::new().fg(Color::Rgb(255, 255, 255)).bg(Color::Rgb(0, 0, 0)),
+            Depth::Indexed => Style::new().fg(Color::Indexed(231)).bg(Color::Indexed(16)),
+            Depth::None => Style::new(),
+        }
+    }
+
     /// Pink to violet, for the wordmark.
     pub fn logo(&self, at: usize, of: usize) -> Color {
         self.blend(self.ends[0], self.ends[1], at, of)

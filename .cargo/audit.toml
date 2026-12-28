@@ -1,0 +1,13 @@
+# Advisories accepted on 2026-12-28 because no stable release fixes them. Recheck when ssh-key 0.7 is used
+# by a stable ssh-agent-lib, and when tauri-plugin-opener moves to zbus 6.
+[advisories]
+ignore = [
+	# rsa 0.9, timing (Marvin). Only `passcloud ssh-agent` signs with it, on an owner-only local socket.
+	"RUSTSEC-2023-0071",
+	# crypto-bigint 0.5, timing, under the SSH agent's NIST-curve keys. Same exposure as above.
+	"RUSTSEC-2026-0387",
+	# curve25519-dalek 4.1, AVX-512 backend only, which this version builds on nightly alone. We use stable.
+	"RUSTSEC-2026-0620",
+	# zbus 5 under the link opener, Linux desktop only: a local peer can stop D-Bus replies.
+	"RUSTSEC-2026-0724",
+]

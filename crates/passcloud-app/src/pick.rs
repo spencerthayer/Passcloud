@@ -13,6 +13,7 @@ use crate::{
     keymap,
     layout::TAG_COLORS,
     organize::{FolderDraft, Scope, folder_tree},
+    present::Linked,
     sharing::Job,
     sheet::{Body, Control, Sheet},
     show::{Look, kind_of},
@@ -24,6 +25,8 @@ use crate::{
 pub(crate) enum Purpose {
     NewRecord,
     CloneTemplate,
+    /// What the open record leads to.
+    Links,
     /// A new field of the sheet underneath.
     FieldType,
     /// Another type for the field form underneath.
@@ -117,6 +120,12 @@ enum Does {
     Value(String),
     Folder(Option<Id>),
     Record(Id),
+    /// Goes to a record.
+    Open(Id),
+    /// Saves a copy of a file of a field.
+    SaveFile(String, String),
+    /// Follows the address of a field.
+    Follow(String),
     Scope(Scope),
     Search(&'static str),
     Act(Action),
@@ -228,6 +237,7 @@ impl Pick {
     pub fn title(&self, app: &App) -> String {
         match &self.purpose {
             Purpose::NewRecord => "New record".into(),
+            Purpose::Links => "Open or save".into(),
             Purpose::CloneTemplate => "Copy a template".into(),
             Purpose::FieldType | Purpose::SheetType { .. } => "Field type".into(),
             Purpose::Choice { title, .. } => title.clone(),
@@ -294,6 +304,7 @@ impl Pick {
     fn all(&self, app: &App) -> Vec<PickLine> {
         let Some(session) = &app.session else { return Vec::new() };
         match &self.purpose {
+            Purpose::Links => links(app),
             Purpose::NewRecord => {
                 let mut all: Vec<PickLine> =
                     builtin("login").iter().map(|s| line(&s.name, "", "Common", Does::Schema(s.id.clone()))).collect();
@@ -694,6 +705,9 @@ impl Pick {
         }
         app.dialog = app.below.pop();
         match (self.purpose, chosen.does) {
+            (_, Does::Open(id)) => app.show_record(&id),
+            (_, Does::SaveFile(field, file)) => app.save_file(&field, Some(&file)),
+            (_, Does::Follow(field)) => app.follow(&field),
             (Purpose::Choice { key, .. }, Does::Value(value)) | (Purpose::SheetType { key }, Does::Value(value)) => {
                 sheet_picked(app, &key, &value);
             }
@@ -780,6 +794,41 @@ impl Pick {
             (Purpose::Collection(id), Does::OfCollection(what)) => of_collection(app, &id, what),
             _ => {}
         }
+    }
+}
+
+/// The records a record links to and that link to it, its files and its addresses. A concealed one is only
+/// listed once it is on show.
+fn links(app: &App) -> Vec<PickLine> {
+    let (mut all, mut files, mut addresses) = (Vec::new(), Vec::new(), Vec::new());
+    let open = |linked: &Linked, side: &str, group: &str| {
+        let id = linked.id.parse().ok()?;
+        Some(line(&linked.title, side, group, Does::Open(id)))
+    };
+    for field in app.fields() {
+        all.extend(field.links.iter().filter_map(|linked| open(linked, &field.label, "Linked records")));
+        files.extend(field.files.iter().filter(|file| !file.missing).map(|file| {
+            let does = Does::SaveFile(field.id.clone(), file.id.clone());
+            line(&file.about, &field.label, "Files, to save a copy", does)
+        }));
+        if let Some(href) = field.href {
+            addresses.push(line(href, &field.label, "Addresses", Does::Follow(field.id)));
+        }
+    }
+    all.extend(app.referrers().iter().filter_map(|linked| open(linked, &linked.side, "Referenced by")));
+    all.append(&mut files);
+    all.append(&mut addresses);
+    all
+}
+
+impl App {
+    /// Whether [`Action::Links`] would list anything.
+    pub(crate) fn has_links(&self) -> bool {
+        !self.referrers().is_empty()
+            || self
+                .fields()
+                .iter()
+                .any(|f| !f.links.is_empty() || f.href.is_some() || f.files.iter().any(|file| !file.missing))
     }
 }
 

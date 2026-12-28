@@ -482,3 +482,31 @@ fn a_changed_vault_json_is_taken_only_with_the_master_password() {
     assert!(sync::repair_header(&c.folder, MASTER, None).unwrap());
     open_with_master(&c.folder);
 }
+
+/// Someone who can write to the repository cannot reach vault files through a name git reads as a pattern,
+/// or one a case-blind disk takes for a vault file.
+#[test]
+fn files_added_to_the_repository_cannot_replace_the_vault() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut a, b, id) = pair(tmp.path(), |a| a.add("Bank", 0));
+    a.sync();
+    let header = std::fs::read(a.folder.join("vault.json")).unwrap();
+    let item = std::fs::read(a.item_file(&id)).unwrap();
+
+    std::fs::write(b.folder.join("*"), "evil").unwrap();
+    std::fs::write(b.folder.join("Vault.JSON.bak"), "note").unwrap();
+    git(&b.folder, &["add", "-f", "--", ":(literal)*", "Vault.JSON.bak"]);
+    git(&b.folder, &["commit", "-q", "-m", "plant"]);
+    git(&b.folder, &["push", "-q", "origin", "HEAD"]);
+    a.sync();
+    assert_eq!(std::fs::read(a.folder.join("vault.json")).unwrap(), header);
+    assert_eq!(std::fs::read(a.item_file(&id)).unwrap(), item);
+
+    git(&b.folder, &["rm", "-q", "--", ":(literal)*"]);
+    git(&b.folder, &["commit", "-q", "-m", "unplant"]);
+    git(&b.folder, &["push", "-q", "origin", "HEAD"]);
+    a.sync();
+    assert_eq!(std::fs::read(a.folder.join("vault.json")).unwrap(), header);
+    assert_eq!(std::fs::read(a.item_file(&id)).unwrap(), item);
+    assert_eq!(a.titles(), ["Bank"]);
+}
