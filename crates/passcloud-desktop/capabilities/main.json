@@ -1,6 +1,6 @@
 {
   "identifier": "main",
   "description": "The window may only hear that something changed. Everything else goes through the app's own two commands.",
-  "windows": ["main"],
+  "windows": ["main", "palette"],
   "permissions": ["core:event:allow-listen"]
 }

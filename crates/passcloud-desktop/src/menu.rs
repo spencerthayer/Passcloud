@@ -9,6 +9,7 @@ use tauri::{
 use crate::{CHANGED, act, locked};
 
 const FIND: &str = "find";
+const PALETTE: &str = "palette";
 
 /// The label, the shortcut for the menu, and how that shortcut is written on screen.
 const ITEMS: &[(Action, &str, &str, &str)] = &[
@@ -43,6 +44,8 @@ const ITEMS: &[(Action, &str, &str, &str)] = &[
     (Action::ExportAs, "Export As…", "", ""),
     (Action::Dashboard, "Security Dashboard…", "", ""),
     (Action::Vaults, "Vaults…", "", ""),
+    (Action::Sync, "Sync…", "", ""),
+    (Action::Shortcuts, "Keyboard Shortcuts…", "", ""),
     (Action::Actions, "Actions…", "", ""),
     (Action::Commands, "Commands…", "Cmd+K", "⌘K"),
     (Action::Hints, "More or Fewer Key Hints", "", ""),
@@ -76,6 +79,7 @@ pub fn build(handle: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let line = || System::separator(handle);
     let about = AboutMetadata { license: Some(env!("CARGO_PKG_LICENSE").into()), ..AboutMetadata::default() };
     let find = MenuItem::with_id(handle, FIND, "Find or Make a Password", true, Some("Cmd+F"))?;
+    let palette = MenuItem::with_id(handle, PALETTE, "Quick Access", true, None::<&str>)?;
     Menu::with_items(
         handle,
         &[
@@ -109,6 +113,7 @@ pub fn build(handle: &AppHandle) -> tauri::Result<Menu<Wry>> {
                     &item(Action::Export)?,
                     &item(Action::ExportProfile)?,
                     &item(Action::ExportAs)?,
+                    &item(Action::Sync)?,
                     &line()?,
                     &System::close_window(handle, None)?,
                 ],
@@ -179,6 +184,8 @@ pub fn build(handle: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 true,
                 &[
                     &item(Action::Commands)?,
+                    &palette,
+                    &item(Action::Shortcuts)?,
                     &item(Action::Hints)?,
                     &item(Action::Dashboard)?,
                     &item(Action::Vaults)?,
@@ -197,7 +204,9 @@ pub fn build(handle: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 pub fn chosen(handle: &AppHandle, id: &str) {
-    if id == FIND {
+    if id == PALETTE {
+        crate::palette::summon(handle);
+    } else if id == FIND {
         {
             let mut app = locked(handle);
             app.active();

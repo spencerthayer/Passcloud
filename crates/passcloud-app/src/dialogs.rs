@@ -11,10 +11,11 @@ use crate::{
     describe,
     input::Input,
     key::Key,
-    name,
+    keymap, name,
     organize::date_of,
     pick::Pick,
     records::{Pending, Reauth},
+    sharing::Job,
     sheet::Sheet,
     transfer::{Export, read_bytes},
 };
@@ -58,6 +59,15 @@ enum FormDoes {
     /// Writes the export under way to a typed path.
     Export,
     KdbxPassword,
+    /// A typed path of a file to attach.
+    Attach,
+    /// The new shortcut of an action.
+    Shortcut(Action),
+    QuickAccess,
+    Connect,
+    Clone,
+    /// The master password, for keys another device changed, before the sync goes on.
+    SyncMaster(Option<Job>),
 }
 
 pub struct Confirm {
@@ -152,6 +162,8 @@ const COMMANDS: &[(Action, &str, &str)] = &[
     (Action::Hints, "More or fewer key hints", "ctrl+g"),
     (Action::Fill, "Fill into the page", ""),
     (Action::Settings, "Settings", ""),
+    (Action::Shortcuts, "Keyboard shortcuts", ""),
+    (Action::Sync, "Sync", ""),
     (Action::Lock, "Lock", "ctrl+l"),
     (Action::Quit, "Quit", "ctrl+c"),
 ];
@@ -225,6 +237,36 @@ pub fn toggles(app: &App) -> Vec<Toggle> {
     all
 }
 
+/// A line of the settings that leads somewhere rather than turning on or off: its label and what it is now.
+pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
+    let mut all = Vec::new();
+    // Where the app paints the settings itself; the terminal has these as commands.
+    if app.file_panels {
+        if app.palette_available {
+            all.push(("Quick access from any app", keymap::pretty(&app.shortcut)));
+        }
+        // A finger has no keys.
+        if !app.touch {
+            all.push(("Keyboard shortcuts", String::new()));
+        }
+        if crate::sync::folder_support().is_ok() {
+            all.push(("Sync", String::new()));
+        }
+    }
+    all
+}
+
+/// Opens what a line of [`setting_links`] leads to, over the settings.
+fn follow_setting(app: &mut App, at: usize) {
+    let Some((label, _)) = setting_links(app).into_iter().nth(at) else { return };
+    app.below.push(Dialog::Settings { pick: toggles(app).len() + at });
+    match label {
+        "Quick access from any app" => app.dialog = Some(Dialog::quick_access(&app.shortcut)),
+        "Sync" => app.open_sync(),
+        _ => app.act(Action::Shortcuts),
+    }
+}
+
 /// Turns one setting of [`toggles`] over, and saves.
 fn toggle(app: &mut App, at: usize) {
     let now = app.now_ms();
@@ -283,7 +325,7 @@ impl Dialog {
     pub fn fill_elsewhere(page: &str, account: &str) -> Self {
         Self::Confirm(Confirm {
             title: "Different site",
-            question: format!("This page is {page}. Fill in the password for {account} anyway?"),
+            question: format!("This page is {page}. Fill it with {account} anyway?"),
             verb: "fill",
             cancel: "cancel",
             does: ConfirmDoes::Fill,
@@ -361,6 +403,43 @@ impl Dialog {
     /// Where to write an export, in an app without file panels.
     pub(crate) fn export_to(path: &str) -> Self {
         Self::form("Export", "Keep it where only you can read it.", vec![field("file", "", path)], FormDoes::Export)
+    }
+
+    pub(crate) fn attach() -> Self {
+        let path = field("file", "~/Downloads/scan.pdf", "");
+        Self::form("Attach a file", "Encrypted into the vault. At most 32 MiB.", vec![path], FormDoes::Attach)
+    }
+
+    pub(crate) fn shortcut(action: Action, keys: &str) -> Self {
+        let note = "Keys such as alt+p, or several in turn such as ctrl+k p. Empty puts the usual one back.";
+        Self::form("Shortcut", note, vec![field("keys", "alt+p", keys)], FormDoes::Shortcut(action))
+    }
+
+    pub(crate) fn quick_access(now: &str) -> Self {
+        let note = "Summons the palette from any program. Such as Alt+Shift+Space. Empty turns it off.";
+        let typed = field("keys", "Alt+Shift+Space", now);
+        Self::form("Quick access", note, vec![typed], FormDoes::QuickAccess)
+    }
+
+    pub(crate) fn connect() -> Self {
+        let note = "An empty repository, or one that holds this vault. git signs in with its own credentials.";
+        let fields = vec![field("url", "git@host:me/vault.git", ""), field("branch", "main", "main")];
+        Self::form("Connect a repository", note, fields, FormDoes::Connect)
+    }
+
+    pub(crate) fn clone_vault() -> Self {
+        let note = "A new vault on this device from a repository that holds one. It keeps its master password.";
+        let fields = vec![field("url", "git@host:me/vault.git", ""), field("name", "work", "")];
+        Self::form("Vault from a repository", note, fields, FormDoes::Clone)
+    }
+
+    pub(crate) fn sync_master(job: Job, needs_secret: bool) -> Self {
+        let mut fields = vec![FormField { label: "master", hint: "", input: Input::default(), hidden: true }];
+        if needs_secret {
+            fields.push(secret("recovery secret"));
+        }
+        let note = "The vault's keys were changed on another device. Type the master password to take the change.";
+        Self::form("Sync", note, fields, FormDoes::SyncMaster(Some(job)))
     }
 
     pub(crate) fn kdbx_password() -> Self {
@@ -483,9 +562,14 @@ impl Dialog {
         let turn = |at: usize, count: usize| (at as isize + by).rem_euclid(count.max(1) as isize) as usize;
         match &mut self {
             Self::Settings { pick } => {
-                let count = toggles(app).len();
-                if matches!(key, Key::Enter | Key::Left | Key::Right | Key::Char(' ')) {
-                    toggle(app, (*pick).min(count.saturating_sub(1)));
+                let switches = toggles(app).len();
+                let count = switches + setting_links(app).len();
+                if key == Key::Enter && *pick >= switches {
+                    return follow_setting(app, *pick - switches);
+                } else if matches!(key, Key::Enter | Key::Left | Key::Right | Key::Char(' ')) {
+                    if *pick < switches {
+                        toggle(app, *pick);
+                    }
                 } else if by != 0 {
                     *pick = turn(*pick, count);
                 }
@@ -635,6 +719,47 @@ impl Form {
                 app.below.clear();
                 import(app, &path)
             }
+            FormDoes::Attach => {
+                let path = expand_home(text(0))?;
+                app.attach_path(&path)
+            }
+            FormDoes::Shortcut(action) => app.set_shortcut(Some(*action), text(0)),
+            FormDoes::QuickAccess => app.set_quick_access(text(0)),
+            FormDoes::Connect => {
+                let (url, branch) = (text(0).to_owned(), text(1));
+                if url.is_empty() {
+                    return Err("Type the address of the repository.".into());
+                }
+                let branch = if branch.is_empty() { "main" } else { branch }.to_owned();
+                app.below.clear();
+                app.job = Some((Job::Connect { url, branch }, None));
+                app.say("Syncing…");
+                Ok(())
+            }
+            FormDoes::Clone => {
+                let (url, vault) = (text(0).to_owned(), text(1).to_owned());
+                if url.is_empty() {
+                    return Err("Type the address of the repository.".into());
+                }
+                let taken: Vec<String> = app.vault_names().into_iter().map(str::to_owned).collect();
+                crate::vaults::check_name(&vault, &taken)?;
+                app.below.clear();
+                app.job = Some((Job::Clone { url, vault }, None));
+                app.say("Cloning…");
+                Ok(())
+            }
+            FormDoes::SyncMaster(job) => {
+                let password = Zeroizing::new(self.fields[0].input.text().to_owned());
+                let secret = match self.fields.get(1) {
+                    Some(field) => Some(RecoverySecret::parse(field.input.text()).map_err(|e| e.to_string())?),
+                    None => None,
+                };
+                if let Some(job) = job.take() {
+                    app.job = Some((job, Some((password, secret))));
+                    app.say("Syncing…");
+                }
+                Ok(())
+            }
             FormDoes::KdbxPassword => {
                 let password = self.fields[0].input.text();
                 if password.chars().count() < 8 {
@@ -742,6 +867,11 @@ impl App {
                 }
             }
             Action::ImportKeyfile => self.use_keyfile(name, bytes),
+            Action::Attach if self.session.is_some() => {
+                if let Err(problem) = self.attach(name, &mut bytes.as_slice(), bytes.len() as u64) {
+                    self.complain(problem);
+                }
+            }
             _ => {}
         }
     }
@@ -764,6 +894,7 @@ impl App {
             }),
             Action::Export | Action::ExportProfile | Action::ExportSchema | Action::ExportAs => export(self, path),
             Action::ImportSchema => import_schema(self, path),
+            Action::Attach => self.attach_path(path),
             _ => Ok(()),
         };
         if let Err(problem) = done {

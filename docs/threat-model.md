@@ -49,7 +49,7 @@ Grover's algorithm roughly halves the exponent of a search, at best, and running
 
 ### Malicious storage or synchronization provider
 
-Applies to a vault folder kept in iCloud Drive, Dropbox or Syncthing with `--vault-dir`, and to backups stored anywhere. Passcloud has no sync of its own yet.
+Applies to a vault folder kept in iCloud Drive, Dropbox, Google Drive or Syncthing with `--vault-dir`, to a git repository it [syncs](sync.md) with, and to backups stored anywhere.
 
 | It can | What happens |
 |---|---|
@@ -61,6 +61,8 @@ Applies to a vault folder kept in iCloud Drive, Dropbox or Syncthing with `--vau
 | Delete files | The Mac, iPhone and terminal apps write them back from the device's mirror. Elsewhere data is lost. Keep backups |
 | Put back an older, genuine file, or folder | A device that has seen the newer one writes it back and says so. The older version goes into the account's history |
 | Put back an older `vault.json` | A device that has seen a later `revision` uses that one |
+| Offer a changed `vault.json` as a conflict copy or a commit | Taken only if it opens with the master password; one for another vault is refused |
+| Hold back newer changes | Nothing shows that another device's edit, deletion or rekey has not arrived |
 
 **Older copies.** AES-GCM authenticates contents, not freshness. Freshness comes from a mirror of the encrypted files that the Mac, iPhone and terminal apps keep outside the vault folder (cryptography §7.5). It cannot help:
 
@@ -69,6 +71,25 @@ Applies to a vault folder kept in iCloud Drive, Dropbox or Syncthing with `--vau
 - the web app and extension, whose vault and any mirror would share one storage.
 
 To go back on purpose, import a backup: restoring the folder is healed over.
+
+### Git repository
+
+What the host, and anyone with access to it, sees: the profile, the number of items and attachments, their sizes, which files each commit changes, and when. Commit messages and authors are fixed, and file names are random.
+
+Someone with write access can also:
+
+| It can | What happens |
+|---|---|
+| Force-push older history | As replay above: devices with the newer state keep it and push it again; a fresh clone gets the old one |
+| Delete files | A device that has them keeps and re-adds them |
+| Commit a file that does not open, or another vault | Sync stops without changing the vault |
+| Commit symlinks, hooks or attributes meant to run or redirect something | Symlinks are checked out as plain files, hooks and `ext::` addresses are disabled, and nothing in a commit can configure a program |
+
+Not covered: whoever can write to the **local** `.git` folder can make git run programs as you. A repository inside a shared or synced folder gives that to everyone who can write there.
+
+### A shared (team) vault
+
+Everyone with its master password is fully trusted: they can read, change and delete everything, nothing records who did, and removing their access to the repository does not take back their copy or the data key.
 
 ### Historical ciphertext
 
@@ -126,11 +147,11 @@ About 26 bits from the generation root, shown after unlock so that a mistyped pa
 
 ## Requirements for synchronization backends
 
-Git, folder and cloud sync are not implemented. None ships until:
+Folder and git sync meet these. Any further backend has to.
 
 1. Items merge by the existing rules on the device; ciphertext is never merged as text.
-2. Every device keeps the mirror described above; a browser needs one that the synced storage cannot reach. The documentation says what a new device, which has none, cannot detect.
-3. Tombstones are kept until every known device has seen them, so a stale device cannot bring back a deleted account. Removing them early is an explicit choice.
+2. Every device keeps the mirror described above; a browser needs one that the synced storage cannot reach. The documentation says what a new device, which has none, cannot detect. (The web app has no sync.)
+3. Tombstones are kept until every known device has seen them, so a stale device cannot bring back a deleted account. Removing them early is an explicit choice. (They are never removed.)
 4. A changed `vault.json` is accepted only after unlocking with it, and the user is told.
 5. Commit messages, file names and authors reveal no site names.
 6. The user is told that history keeps old ciphertext.

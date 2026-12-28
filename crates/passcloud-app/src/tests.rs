@@ -8,7 +8,7 @@ use std::{
 use passcloud_core::{Id, Item, Keys, Memory, ProfileFile, SecurityMode, Session, VaultStore};
 use serde_json::{Value, json};
 
-use crate::{Action, App, Control, Dialog, Did, Flow, Focus, Folders, Key, Kind, Nowhere, Op, Scope, TextField};
+use crate::{Action, App, Control, Dialog, Did, Flow, Focus, Folders, Key, Kind, Leave, Nowhere, Op, Scope, TextField};
 
 const NOW: u64 = 1_800_000_000_000;
 
@@ -757,7 +757,14 @@ fn enter_and_the_shortcuts_act_on_a_record_and_enter_can_be_changed() {
     ui.app.start_search = Some("github.com".into());
     ui.search("github");
     ui.press("enter");
-    assert_eq!(ui.app.wants_fill.take().as_deref().map(String::as_str), Some("correct-kept-password"));
+    let fill: Value = serde_json::from_str(&ui.app.wants_fill.take().unwrap()).unwrap();
+    assert_eq!(fill["origin"], "https://github.com");
+    let values = &fill["values"];
+    assert_eq!(
+        (values["username"].as_str(), values["current-password"].as_str()),
+        (Some("spencer"), Some("correct-kept-password"))
+    );
+    assert_eq!(values["one-time-code"].as_str().map(str::len), Some(6));
 }
 
 #[test]
@@ -998,4 +1005,334 @@ fn vaults_are_made_switched_searched_together_and_locked_together() {
     assert!(ui.app.session.is_none());
     ui.press("ctrl+o");
     assert!(ui.app.session.is_none(), "every vault was locked");
+}
+
+fn png() -> Vec<u8> {
+    let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+    bytes.extend([7; 64]);
+    bytes
+}
+
+/// The control of the open sheet that shows the file in a slot.
+fn file_value(ui: &Ui, key: &str) -> String {
+    ui.control(key).value
+}
+
+#[test]
+fn files_are_attached_shown_saved_replaced_and_removed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.app.file_panels = true;
+    ui.press("ctrl+n").pick("secure note");
+    ui.fill("title", "Scans");
+    ui.go("attach/f/attachments").press("enter");
+    assert_eq!(ui.app.wants_file.take(), Some(Action::Attach));
+    ui.app.use_bytes(Action::Attach, "C:\\scans\\photo.png", png());
+    assert_eq!(file_value(&ui, "f/attachments/0"), "photo.png · image/png · 72 B");
+    ui.press("ctrl+s");
+    assert!(ui.app.dialog.is_none(), "{}", ui.status());
+
+    // The record shows it, with a picture, and no way to copy it as text.
+    let field = &ui.json()["vault"]["item"]["fields"][0];
+    assert_eq!((field["copy"].as_bool(), field["files"][0]["image"].as_bool()), (Some(false), Some(true)));
+    let id = field["files"][0]["id"].as_str().unwrap().to_owned();
+    assert!(ui.app.preview(&id).unwrap().starts_with("data:image/png;base64,iVBORw0KGgo"));
+    assert!(ui.app.preview("aaaaaaaaaaaaaaaaaaaaaaaaaa").is_none());
+
+    // A copy comes out as it went in.
+    ui.app.apply(Did::SaveFile { field: "attachments".into(), file: id.clone() });
+    assert_eq!(ui.app.wants_file.take(), Some(Action::ExportAs));
+    assert_eq!(ui.app.export_name(), "photo.png");
+    assert_eq!(*ui.app.export_file().unwrap(), png());
+
+    // Another content is the next revision of the same attachment.
+    let series = |ui: &Ui| ui.value("Scans", "attachments")[0]["series"].clone();
+    let before = series(&ui);
+    ui.press("ctrl+e").go("f/attachments/0").press("ctrl+e");
+    assert_eq!(ui.app.wants_file.take(), Some(Action::Attach));
+    ui.app.use_bytes(Action::Attach, "notes.txt", b"hello".to_vec());
+    assert_eq!(file_value(&ui, "f/attachments/0"), "notes.txt · text/plain · 5 B");
+    ui.press("ctrl+s");
+    assert_eq!(series(&ui), before);
+
+    // Too large is said at once, and adds nothing.
+    ui.press("ctrl+e").go("attach/f/attachments").press("enter");
+    ui.app.use_bytes(Action::Attach, "big.bin", vec![0; (32 << 20) + 1]);
+    assert!(ui.status().contains("32 MB"), "{}", ui.status());
+    assert!(!ui.controls().iter().any(|c| c.key == "f/attachments/1"));
+
+    ui.go("f/attachments/0").press("ctrl+d ctrl+s");
+    assert!(ui.value("Scans", "attachments").is_null());
+}
+
+#[test]
+fn a_missing_file_is_said_and_abandoned_content_is_swept() {
+    let tmp = tempfile::tempdir().unwrap();
+    let chunks = || std::fs::read_dir(tmp.path().join("attachments")).map_or(0, Iterator::count);
+    let mut ui = ui(tmp.path());
+    ui.press("ctrl+n").pick("secure note");
+    ui.fill("title", "Scans");
+    // Without file panels, a path is typed.
+    let source = tmp.path().join("source.pdf");
+    std::fs::write(&source, b"%PDF-1.7").unwrap();
+    ui.go("attach/f/attachments").press("enter").typed(source.to_str().unwrap()).press("enter");
+    assert_eq!(file_value(&ui, "f/attachments/0"), "source.pdf · application/pdf · 8 B");
+    ui.press("ctrl+s");
+    // A second one is attached and then abandoned.
+    ui.press("ctrl+e").go("attach/f/attachments").press("enter").typed(source.to_str().unwrap()).press("enter");
+    ui.press("esc enter");
+    assert_eq!(chunks(), 2);
+
+    let later = |ui: &mut Ui| {
+        ui.app.lock_now();
+        ui.app.tick(NOW + 8 * 86_400_000, 2027);
+        ui.app.unlock(keys());
+        ui.app.dialog = None;
+    };
+    later(&mut ui);
+    assert_eq!(chunks(), 1, "only what a record holds is left");
+
+    for entry in std::fs::read_dir(tmp.path().join("attachments")).unwrap() {
+        std::fs::remove_file(entry.unwrap().path()).unwrap();
+    }
+    later(&mut ui);
+    ui.search("scans");
+    let file = &ui.json()["vault"]["item"]["fields"][0]["files"][0];
+    assert_eq!((file["missing"].as_bool(), file["image"].as_bool()), (Some(true), Some(false)));
+}
+
+/// A login with a website, saved.
+fn site(ui: &mut Ui, title: &str, url: &str) {
+    ui.keep(title, "spencer", &format!("{title}-password-long"));
+    ui.app.act(Action::Edit);
+    ui.go("add/f/websites").press("enter").typed(url).press("ctrl+s");
+}
+
+#[test]
+fn the_palette_finds_runs_and_puts_back_what_the_window_showed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    site(&mut ui, "Slack", "https://slack.com");
+    site(&mut ui, "Atlas", "https://atlas.test");
+    ui.search("atlas");
+    ui.press("enter");
+    ui.search("atl");
+
+    // What is in front ranks first, over what was used.
+    ui.app.open_palette(Some("Slack".into()));
+    assert_eq!(ui.titles()[0], "Slack");
+    let screen = ui.json();
+    assert_eq!((screen["palette"].as_bool(), screen["vault"]["item"].is_null()), (Some(true), true));
+    assert_eq!(screen["vault"]["hints"][0]["key"], "enter");
+    ui.press("tab");
+    assert!(matches!(ui.app.dialog, Some(Dialog::Pick(_))), "tab lists the actions");
+    ui.press("esc");
+    assert!(ui.app.in_palette() && ui.app.dialog.is_none());
+    ui.typed("atlas").press("enter");
+    assert_eq!(ui.copied(), "Atlas-password-long");
+    assert!(!ui.app.in_palette());
+    assert_eq!(ui.app.take_leave(), Some(Leave::Hide));
+    assert_eq!(ui.app.prompt.text(), "atl", "the window is as it was");
+
+    // Opening the record takes the window.
+    ui.app.open_palette(None);
+    ui.typed("slack").press("shift+enter");
+    assert_eq!((ui.app.take_leave(), ui.app.in_palette(), ui.app.focus), (Some(Leave::Show), false, Focus::Recipe));
+    assert_eq!(ui.app.item().unwrap().title, "Slack");
+
+    // A record made in the palette stays in it, ready for enter.
+    ui.press("esc esc");
+    ui.app.open_palette(None);
+    ui.press("ctrl+n");
+    ui.fill("title", "Made here").fill("f/password", "quick-made-password").press("ctrl+s");
+    assert!(ui.app.in_palette() && ui.app.dialog.is_none(), "{}", ui.status());
+    ui.press("enter");
+    assert_eq!(ui.copied(), "quick-made-password");
+    assert_eq!(ui.app.take_leave(), Some(Leave::Hide));
+
+    // While something is being edited in the window, the palette leaves it alone.
+    ui.search("slack");
+    ui.press("ctrl+e").fill("f/username", "half typed");
+    ui.app.open_palette(None);
+    assert!(ui.app.dialog.is_none());
+    ui.typed("atlas").press("alt+u");
+    assert_eq!(ui.copied(), "spencer");
+    assert_eq!(ui.control("f/username").value, "half typed");
+
+    // Locked, it asks to unlock, then searches; esc puts it away.
+    ui.app.dialog = None;
+    ui.app.lock_now();
+    assert!(ui.app.palette_can_open());
+    ui.app.open_palette(None);
+    assert_eq!((ui.json()["palette"].as_bool(), ui.json()["lock"]["title"].as_str()), (Some(true), Some("Unlock")));
+    ui.app.unlock(keys());
+    assert!(ui.app.in_palette() && ui.app.dialog.is_none());
+    ui.press("esc");
+    assert_eq!(ui.app.take_leave(), Some(Leave::Hide));
+    ui.app.lock_now();
+    ui.app.open_palette(None);
+    ui.press("esc");
+    assert_eq!(ui.app.take_leave(), Some(Leave::Hide));
+}
+
+/// The page a browser extension has in front.
+fn on_page(ui: &mut Ui, address: &str) {
+    ui.app.dialog = None;
+    ui.app.can_fill = true;
+    ui.app.page = Some(address.into());
+    ui.app.start_search = Some(passcloud_core::site_name(address, true));
+    ui.search(&passcloud_core::site_name(address, true));
+}
+
+fn filled(ui: &mut Ui) -> Value {
+    let fill = ui.app.wants_fill.take().unwrap_or_else(|| panic!("nothing to fill: {}", ui.status()));
+    serde_json::from_str::<Value>(&fill).unwrap()["values"].clone()
+}
+
+#[test]
+fn websites_are_matched_by_their_mode() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    site(&mut ui, "Shop", "https://example.co.uk/account");
+
+    // The usual rule is the host name, so another host of the domain asks first.
+    on_page(&mut ui, "https://pay.example.co.uk/checkout");
+    assert!(!ui.titles().contains(&"Shop".to_owned()), "{:?}", ui.titles());
+    ui.search("shop");
+    ui.app.act(Action::Fill);
+    assert!(ui.app.wants_fill.is_none() && ui.shows("This page is pay.example.co.uk."));
+    ui.press("esc");
+
+    ui.press("ctrl+e").go("match/websites/0").press("enter").pick("any subdomain").press("ctrl+s");
+    assert_eq!(ui.find("Shop").extra["autofillMatch"]["https://example.co.uk/account"], "domain");
+    on_page(&mut ui, "https://pay.example.co.uk/checkout");
+    assert_eq!(ui.app.item().map(|i| i.title.as_str()), Some("Shop"), "found by its rule, and picked");
+    ui.press("enter");
+    assert_eq!(filled(&mut ui)["username"], "spencer");
+
+    ui.search("shop");
+    ui.press("ctrl+e").go("match/websites/0").press("enter").pick("never").press("ctrl+s");
+    on_page(&mut ui, "https://example.co.uk/account");
+    ui.search("shop");
+    ui.app.act(Action::Fill);
+    assert!(ui.app.wants_fill.is_none() && ui.app.dialog.is_none() && ui.status().contains("never"));
+}
+
+#[test]
+fn cards_and_identities_fill_by_their_roles() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.press("ctrl+n").pick("identity");
+    ui.fill("f/given-name", "Ada").fill("f/family-name", "Lovelace");
+    ui.go("add/f/addresses")
+        .press("enter")
+        .fill("f/addresses/0/street", "1 Main St")
+        .fill("f/addresses/0/city", "Bend");
+    ui.fill("f/addresses/0/postalCode", "97701").press("ctrl+s");
+    on_page(&mut ui, "https://shop.test/checkout");
+    ui.search("ada");
+    ui.app.act(Action::Fill);
+    assert!(ui.shows("This page is shop.test."), "a record with no website always asks");
+    ui.press("enter");
+    let values = filled(&mut ui);
+    assert_eq!(values["name"], "Ada Lovelace");
+    assert_eq!(
+        (values["street-address"].as_str(), values["address-level2"].as_str()),
+        (Some("1 Main St"), Some("Bend"))
+    );
+    assert_eq!(values["postal-code"], "97701");
+
+    ui.app.page = None;
+    ui.app.start_search = None;
+    ui.search("");
+    ui.press("ctrl+n").pick("credit card");
+    ui.fill("title", "Visa").fill("f/cardholder", "Ada Lovelace").fill("f/number", "4111111111111111");
+    ui.fill("f/expiration", "2029-04").press("ctrl+s");
+    on_page(&mut ui, "https://shop.test/checkout");
+    ui.search("visa");
+    ui.app.act(Action::Fill);
+    ui.press("enter");
+    let values = filled(&mut ui);
+    assert_eq!(values["cc-number"], "4111111111111111");
+    assert_eq!((values["cc-exp"].as_str(), values["cc-exp-year"].as_str()), (Some("04/29"), Some("2029")));
+
+    // The security code asks for the master password before it goes anywhere.
+    ui.app.dialog = None;
+    ui.press("ctrl+e").fill("f/verification-code", "737").press("ctrl+s");
+    ui.app.act(Action::Fill);
+    ui.press("enter");
+    assert!(ui.app.wants_fill.is_none() && ui.shows("Unlock again"));
+}
+
+#[test]
+fn shortcuts_are_changed_to_sequences_and_kept_on_the_device() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = device_ui(tmp.path());
+    ui.keep("GitHub", "spencer", "correct-kept-password");
+    ui.command("keyboard").pick("copy username");
+    ui.press("ctrl+u").typed("ctrl+k u").press("enter");
+    ui.press("esc");
+    assert!(ui.app.dialog.is_none(), "{}", ui.json()["vault"]["dialog"]);
+
+    ui.search("github");
+    let before = ui.copied.lock().unwrap().len();
+    ui.press("alt+u");
+    assert_eq!(ui.copied.lock().unwrap().len(), before);
+    ui.press("ctrl+k");
+    assert_eq!(ui.json()["vault"]["pending"], true);
+    ui.press("u");
+    assert_eq!(ui.copied(), "spencer");
+    assert_eq!(ui.json()["vault"]["shortcuts"], json!(["ctrl+k"]));
+    assert_eq!(ui.app.prompt.text(), "github", "the second key is not typed");
+
+    let mut again = device_ui(tmp.path());
+    again.search("github");
+    again.press("ctrl+k u");
+    assert_eq!(again.copied(), "spencer");
+}
+
+#[test]
+fn quick_access_is_set_from_the_settings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = device_ui(tmp.path());
+    (ui.app.file_panels, ui.app.palette_available) = (true, true);
+    ui.app.act(Action::Settings);
+    let rows = ui.json()["vault"]["dialog"]["rows"].clone();
+    let at = rows.as_array().unwrap().iter().position(|r| r["label"] == "Quick access from any app").unwrap();
+    ui.app.apply(Did::Point { at });
+    ui.press("enter ctrl+u").typed("k").press("enter");
+    assert!(ui.shows("Hold ctrl, alt or cmd as well."));
+    ui.press("ctrl+u").typed("cmd+shift+k").press("enter");
+    assert!(ui.app.wants_shortcut && ui.app.shortcut == "Cmd+Shift+K");
+    assert_eq!(ui.json()["vault"]["dialog"]["kind"], "settings");
+    assert_eq!(device_ui(tmp.path()).app.shortcut, "Cmd+Shift+K");
+}
+
+#[test]
+fn the_sync_list_merges_the_folder_and_says_what_it_did() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(&tmp.path().join("vault"));
+    ui.command("sync");
+    assert!(ui.shows("The vault is in"), "{}", ui.json()["vault"]["dialog"]);
+    assert!(ui.shows("Connect a git repository…"));
+    ui.pick("merge what");
+    assert!(ui.app.is_deriving() && ui.json()["vault"]["deriving"] == true);
+    ui.app.derive();
+    assert_eq!(ui.json()["vault"]["dialog"]["title"], "Synced");
+    assert!(ui.shows("Nothing new for this device."));
+}
+
+#[test]
+fn a_custom_field_is_filled_into_the_form_field_it_names() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    site(&mut ui, "Bank", "https://bank.test");
+    ui.press("ctrl+e").go("custom/add").press("enter").pick("short text");
+    ui.fill("label", "Customer number");
+    ui.go("autofill").press("enter").pick("a field by its name");
+    ui.fill("autofill/name", "customerNo").press("ctrl+s");
+    ui.fill("f/customer-number", "99-1234").press("ctrl+s");
+    on_page(&mut ui, "https://bank.test/login");
+    ui.press("enter");
+    assert_eq!(filled(&mut ui)["custom:customerNo"], "99-1234");
 }

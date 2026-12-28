@@ -8,8 +8,11 @@ use crate::{
     dialogs::{Confirm, Dialog},
     input::Input,
     key::Key,
+    keymap,
     organize::{FolderDraft, Scope, folder_tree},
+    sharing::Job,
     sheet::{Body, Control, Sheet},
+    sync::Direction,
     transfer::Export,
     vaults::VaultDraft,
 };
@@ -58,6 +61,16 @@ pub(crate) enum Purpose {
     Export,
     /// The security dashboard.
     Health(Box<Report>),
+    /// The shortcuts, to change one.
+    Shortcuts,
+    Sync {
+        note: String,
+        /// The vault is a folder, so what a sync service delivers can be merged.
+        folder: bool,
+        git: bool,
+        repository: bool,
+        can_clone: bool,
+    },
 }
 
 pub struct Pick {
@@ -103,6 +116,13 @@ enum Does {
     NewVault,
     Export(Export),
     Finding(Finding, bool),
+    Shortcut(Action),
+    QuickAccess,
+    ResetShortcuts,
+    Job(Direction),
+    Settle,
+    Connect,
+    Clone,
 }
 
 #[derive(Clone, Copy)]
@@ -201,12 +221,19 @@ impl Pick {
             Purpose::Vaults => "Vaults".into(),
             Purpose::Export => "Export".into(),
             Purpose::Health(report) => format!("Security score {} of 100", report.score),
+            Purpose::Shortcuts => "Keyboard shortcuts".into(),
+            Purpose::Sync { .. } => "Sync".into(),
         }
     }
 
     /// What is said above the list: about the picked line, or else about the whole.
     pub fn note(&self, app: &App) -> String {
-        let Purpose::Health(report) = &self.purpose else { return String::new() };
+        let report = match &self.purpose {
+            Purpose::Health(report) => report,
+            Purpose::Sync { note, .. } => return note.clone(),
+            Purpose::Shortcuts => return "Pick one to change its keys.".into(),
+            _ => return String::new(),
+        };
         let picked = self.lines(app).into_iter().nth(self.pick).map(|line| line.note);
         picked.filter(|note| !note.is_empty()).unwrap_or_else(|| {
             let found = report.findings.len();
@@ -419,6 +446,43 @@ impl Pick {
                 all
             }
             Purpose::Health(report) => findings(app, report),
+            Purpose::Shortcuts => {
+                let mut all = Vec::new();
+                if app.palette_available {
+                    let keys = keymap::pretty(&app.shortcut);
+                    all.push(line("Quick access from any app", keys, "", Does::QuickAccess));
+                }
+                all.extend(keymap::BINDINGS.iter().map(|&(action, label, _)| {
+                    let keys = app.keymap.keys(action).map(keymap::written).unwrap_or_default();
+                    line(label, keys, "In Passcloud", Does::Shortcut(action))
+                }));
+                all.push(line("Put all shortcuts back", "", "In Passcloud", Does::ResetShortcuts));
+                all
+            }
+            &Purpose::Sync { folder, git, repository, can_clone, .. } => {
+                let mut all = Vec::new();
+                if repository {
+                    all.push(line("Sync now", "take in, then send", "", Does::Job(Direction::Both)));
+                    all.push(line("Only take in changes", "pull", "", Does::Job(Direction::Pull)));
+                    all.push(line("Only send changes", "push", "", Does::Job(Direction::Push)));
+                }
+                if folder {
+                    all.push(line("Merge what a sync service left", "folder", "", Does::Settle));
+                }
+                if git {
+                    let label = if repository { "Change the repository…" } else { "Connect a git repository…" };
+                    all.push(line(label, "git", "", Does::Connect));
+                }
+                if can_clone {
+                    all.push(line("New vault from a git repository…", "git", "", Does::Clone));
+                }
+                // Where there is no folder, a backup is how records move.
+                if !folder {
+                    all.push(line("Export a backup", ".passcloud", "", Does::Act(Action::Export)));
+                    all.push(line("Import a backup", ".passcloud", "", Does::Act(Action::Import)));
+                }
+                all
+            }
         }
     }
 
@@ -554,6 +618,25 @@ impl Pick {
             (_, Does::NewVault) => app.open_sheet(Body::Vault(VaultDraft::default())),
             (_, Does::Export(what)) => app.begin_export(what),
             (_, Does::Finding(finding, _)) => app.open_finding(&finding.record, finding.field.as_deref()),
+            (_, Does::Shortcut(action)) => {
+                let keys = app.keymap.keys(action).map(keymap::written).unwrap_or_default();
+                app.below.extend(app.dialog.take());
+                app.below.push(Dialog::Pick(Pick::new(Purpose::Shortcuts)));
+                app.dialog = Some(Dialog::shortcut(action, &keys));
+            }
+            (_, Does::QuickAccess) => {
+                app.below.extend(app.dialog.take());
+                app.below.push(Dialog::Pick(Pick::new(Purpose::Shortcuts)));
+                app.dialog = Some(Dialog::quick_access(&app.shortcut));
+            }
+            (_, Does::ResetShortcuts) => match app.set_shortcut(None, "") {
+                Ok(()) => app.say("The shortcuts are the usual ones again."),
+                Err(problem) => app.complain(problem),
+            },
+            (_, Does::Job(direction)) => app.queue(Job::Sync(direction)),
+            (_, Does::Settle) => app.queue(Job::Settle),
+            (_, Does::Connect) => app.dialog = Some(Dialog::connect()),
+            (_, Does::Clone) => app.dialog = Some(Dialog::clone_vault()),
             (_, Does::View(id)) => app.open_view(&id),
             (Purpose::Collections, Does::Collection(id)) => {
                 app.dialog = Some(Dialog::Pick(Pick::new(Purpose::Collection(id))));

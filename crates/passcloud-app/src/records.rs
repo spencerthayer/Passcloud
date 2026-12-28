@@ -2,8 +2,8 @@
 //! and bringing back an earlier version.
 
 use passcloud_core::{
-    Action as Verb, Display, Factor, FieldDef, FieldValue, Id, Item, RecoverySecret, SecurityMode, Sensitivity, holds,
-    site_name,
+    Action as Verb, Attachment, Display, Factor, FieldDef, FieldValue, Id, Item, RecoverySecret, SecurityMode,
+    Sensitivity, holds, site_name,
 };
 use serde_json::Value;
 use zeroize::Zeroizing;
@@ -26,6 +26,8 @@ pub(crate) enum Pending {
     /// Reveals a control of the sheet on screen.
     Sheet(String),
     Export(Export),
+    /// Filling the page with something restricted.
+    Fill,
 }
 
 pub(crate) struct Reauth {
@@ -93,6 +95,15 @@ impl App {
                 let restricted = def.sensitivity() >= Sensitivity::Restricted;
                 let revealed = self.revealed.contains(&def.id) || all_shown && !restricted;
                 let mut view = field_view(&ctx, &def, revealed);
+                if matches!(shape::shape(&def), Shape::Files { .. }) {
+                    let files = stored(item, &def.id).map(Attachment::all_in).unwrap_or_default();
+                    view.copy = false;
+                    if !files.is_empty() && view.reveal != Some(false) {
+                        view.files = files.iter().map(|file| self.file_view(file)).collect();
+                        view.lines = view.files.iter().map(|file| file.about.clone()).collect();
+                        (view.href, view.swatch, view.block, view.tone) = (None, None, false, "");
+                    }
+                }
                 view.section = section;
                 view.problem = problem
                     .map(|p| p.message.strip_prefix(&format!("{}: ", def.label)).unwrap_or(&p.message).to_owned());
@@ -165,6 +176,7 @@ impl App {
                 other => self.dialog = other,
             },
             Pending::Export(what) => self.deliver(what),
+            Pending::Fill => self.fill(),
         }
     }
 
@@ -177,6 +189,7 @@ impl App {
             .into_iter()
             .map(|(_, def)| def)
             .filter(|def| def.copyable() && !def.hidden && def.formula.is_none() && has_value(item, def))
+            .filter(|def| !matches!(shape::shape(def), Shape::Files { .. }))
             .collect();
         let first = usable.iter().find(|def| def.is_secret()).or_else(|| usable.first()).map(|def| def.id.clone());
         match first {
@@ -187,6 +200,10 @@ impl App {
 
     pub fn copy_field(&mut self, id: &str) {
         let (Some(def), Some(session), Some(item)) = (self.field(id), &self.session, self.item()) else { return };
+        // A file is saved, not copied.
+        if matches!(shape::shape(&def), Shape::Files { .. }) {
+            return self.save_file(id, None);
+        }
         if !def.copyable() {
             let label = def.label;
             return self.complain(format!("{label} can't be copied."));
@@ -257,6 +274,7 @@ impl App {
         let Some(view) = self.fields().into_iter().find(|f| f.id == id) else { return };
         if let Some(href) = view.href.filter(|href| safe_href(href)) {
             self.wants_open = Some(href);
+            self.retrieved = true;
             if let Some(record) = self.item().map(|item| item.id.clone()) {
                 self.used(&record, Some(id), Verb::OpenUrl);
             }

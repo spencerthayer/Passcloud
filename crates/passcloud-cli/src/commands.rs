@@ -9,9 +9,12 @@ use passcloud_core::{
 
 use crate::{
     Outcome, actions,
-    args::{Args, Command, Deliver, FolderAction, RecipeArgs, SettingName, Switch, TagAction, TemplateAction},
+    args::{
+        Args, Command, Deliver, FolderAction, RecipeArgs, SettingName, Switch, SyncAction, TagAction, TemplateAction,
+    },
+    attach,
     master::{Secrets, Typed, confirm},
-    organize, records, refs, transfer, tui,
+    organize, records, refs, sync, transfer, tui,
 };
 
 pub fn run(args: Args) -> Outcome {
@@ -119,6 +122,13 @@ pub fn run(args: Args) -> Outcome {
             eprintln!("Locked the vault again with {} MiB. Your passwords are the same.", memory.mib());
             Ok(())
         }
+        Command::Attach { action } => {
+            let mut session = unlock(&dir, &secrets)?.0;
+            attach::run(&dir, &mut session, action, stdin)
+        }
+        Command::Sync { action: Some(SyncAction::Status) } => sync::status(&folder),
+        Command::Sync { action: Some(SyncAction::Clone { url }) } => sync::clone(&folder, &url, &secrets),
+        Command::Sync { action } => sync::run(&dir, &folder, unlock(&dir, &secrets)?, &secrets, action),
         Command::Fingerprint => {
             let setup = header(&dir)?.setup();
             let master = secrets.master(false, 0)?;
@@ -337,7 +347,13 @@ fn keep(session: &Session, typed: Option<&RecoverySecret>) {
 
 /// Opens the vault, asking for what it needs, and says what the user should know about it.
 fn unlock(dir: &VaultStore, secrets: &Secrets) -> Outcome<(Session, Typed)> {
-    let setup = header(dir)?.setup();
+    let location = dir.location();
+    let folder = std::path::Path::new(&location);
+    // A sync service can rename vault.json, or leave it cut short, and keep a good copy beside it.
+    let (setup, broken) = match header(dir) {
+        Ok(header) => (header.setup(), false),
+        Err(e) => (passcloud_app::sync::missing_header(folder).ok_or(e)?.setup(), true),
+    };
     let mode = setup.profile.security_mode;
     let master = secrets.master(false, 0)?;
     let kept = kept(secrets, &setup);
@@ -347,6 +363,9 @@ fn unlock(dir: &VaultStore, secrets: &Secrets) -> Outcome<(Session, Typed)> {
         None => secrets.recovery(mode)?,
     };
     let mut typed = Typed { master, recovery };
+    if broken && passcloud_app::sync::repair_header(folder, &typed.master, typed.recovery.as_ref())? {
+        eprintln!("Put vault.json back from a copy a sync service made.");
+    }
     let mut session = match dir.open(typed.keys(secrets, &setup)?) {
         Err(Error::WrongMaster) if used_kept => {
             eprintln!(

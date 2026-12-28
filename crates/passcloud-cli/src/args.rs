@@ -292,6 +292,16 @@ pub enum Command {
         #[arg(long)]
         yes: bool,
     },
+    /// Attach files to records, and get them back
+    Attach {
+        #[command(subcommand)]
+        action: AttachAction,
+    },
+    /// Merge a sync service's conflict copies, and sync a git repository
+    Sync {
+        #[command(subcommand)]
+        action: Option<SyncAction>,
+    },
     /// Show the two words that identify your master password
     Fingerprint,
     #[command(name = passcloud_app::clipboard::HELPER, hide = true)]
@@ -337,6 +347,72 @@ pub enum TemplateAction {
     Add { file: PathBuf },
     /// Put one of your own in the trash. Its records stay
     Remove { template: String },
+}
+
+#[derive(Subcommand)]
+pub enum AttachAction {
+    /// Encrypt a file into the vault and put it on a record
+    Add {
+        record: String,
+        file: PathBuf,
+        /// Which field, when the record has several for files
+        #[arg(long)]
+        field: Option<String>,
+        /// The name to keep it under, instead of the file's own
+        #[arg(long)]
+        name: Option<String>,
+        /// Such as application/pdf, when the name does not tell
+        #[arg(long = "type", value_name = "TYPE")]
+        media_type: Option<String>,
+    },
+    /// List the files of a record, or every attached file
+    List {
+        record: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Write a record's file out, decrypted
+    Get {
+        record: String,
+        /// The file's name or ID, when there are several
+        file: Option<String>,
+        /// The file or folder to write. Without it, the file's name here
+        #[arg(long, short, conflicts_with = "print", value_name = "PATH")]
+        output: Option<PathBuf>,
+        /// Write the content to standard output
+        #[arg(long)]
+        print: bool,
+        /// Replace the file if it exists
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Take a file off a record. The record's history keeps it
+    Remove {
+        record: String,
+        file: Option<String>,
+        /// Don't ask first
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum SyncAction {
+    /// Make the vault folder a git repository that syncs with a repository of yours
+    Init {
+        /// An address git understands: SSH, HTTPS without a password, or a folder
+        url: String,
+        #[arg(long, default_value = "main")]
+        branch: String,
+    },
+    /// Make the vault folder from a repository that holds a vault
+    Clone { url: String },
+    /// Take in the repository's changes without sending
+    Pull,
+    /// Send this device's changes, if it has all of the repository's
+    Push,
+    /// Show the repository and what is not yet synced
+    Status,
 }
 
 #[derive(Subcommand)]

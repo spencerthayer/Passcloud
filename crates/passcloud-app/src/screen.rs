@@ -23,7 +23,7 @@ use zeroize::Zeroize;
 
 use crate::{
     Action, App, Choice, Dialog, FieldView, Flow, Focus, Linked, Scope, Setting, Side, Step,
-    dialogs::{SETTINGS_NOTE, commands, history, toggles},
+    dialogs::{SETTINGS_NOTE, commands, history, setting_links, toggles},
     organize::folder_label,
     sheet::Control,
 };
@@ -151,6 +151,8 @@ pub struct Screen {
     version: &'static str,
     place: String,
     touch: bool,
+    /// This is the quick-access palette rather than the window.
+    palette: bool,
     lock: Option<LockScreen>,
     vault: Option<VaultScreen>,
 }
@@ -220,6 +222,10 @@ struct VaultScreen {
     hints: Vec<Hint>,
     status: Option<StatusScreen>,
     dialog: Option<DialogScreen>,
+    /// The first keys of the changed shortcuts, for a page to hand over from its fields.
+    shortcuts: Vec<String>,
+    /// A shortcut of several keys is half typed, so every key is its next one.
+    pending: bool,
 }
 
 #[derive(Serialize)]
@@ -289,7 +295,7 @@ struct SettingScreen {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Hint {
-    key: &'static str,
+    key: Cow<'static, str>,
     label: Cow<'static, str>,
     action: Action,
 }
@@ -317,6 +323,8 @@ enum DialogScreen {
 struct SwitchRow {
     label: &'static str,
     on: bool,
+    /// For a line that leads somewhere instead: what it is set to now.
+    value: Option<String>,
 }
 
 #[derive(Serialize, Default)]
@@ -359,6 +367,7 @@ impl App {
             version: concat!("v", env!("CARGO_PKG_VERSION")),
             place: if self.known.len() > 1 { self.vault.clone() } else { self.place.clone() },
             touch: self.touch,
+            palette: self.in_palette(),
             lock: self.session.is_none().then(|| self.lock_screen()),
             vault: self.vault_screen(keys),
         }
@@ -429,17 +438,28 @@ impl App {
             rows,
             empty: empty_list(self),
             deriving: self.is_deriving(),
-            item: self.item_screen(keys),
+            // A palette shows no record, so nothing of one is sent to it.
+            item: (!self.in_palette()).then(|| self.item_screen(keys)).flatten(),
             hints: self.hints(keys),
             status: self.status().map(|status| StatusScreen { text: status.text.clone(), bad: status.bad }),
             dialog: self.dialog.as_ref().map(|dialog| self.dialog_screen(dialog, keys)),
+            shortcuts: if self.touch { Vec::new() } else { self.keymap.changed_firsts() },
+            pending: !self.pending.is_empty(),
         })
+    }
+
+    /// The key of an action: the user's, where it was changed.
+    fn key_label(&self, keys: fn(Action) -> &'static str, action: Action) -> Cow<'static, str> {
+        match self.keymap.changed(action).filter(|_| !self.touch) {
+            Some(changed) => changed.into(),
+            None => keys(action).into(),
+        }
     }
 
     fn buttons(&self, keys: fn(Action) -> &'static str, all: &[(Action, &'static str)]) -> Vec<Hint> {
         all.iter()
             .filter(|(action, _)| self.can(*action))
-            .map(|&(action, label)| Hint { key: keys(action), label: label.into(), action })
+            .map(|&(action, label)| Hint { key: self.key_label(keys, action), label: label.into(), action })
             .collect()
     }
 
@@ -540,6 +560,9 @@ impl App {
     }
 
     fn hints(&self, keys: fn(Action) -> &'static str) -> Vec<Hint> {
+        if self.in_palette() {
+            return self.palette_hints(keys);
+        }
         let mut all = Vec::new();
         if self.focus == Focus::Recipe {
             all.push((Action::Back, "back"));
@@ -563,13 +586,13 @@ impl App {
             !(choice.action == passcloud_core::Action::Copy && password && self.password().is_some())
         });
         let enter = |action| action == Action::Copy && other.is_none() && self.focus != Focus::Recipe && !self.touch;
-        let key = |action| if enter(action) { "enter" } else { keys(action) };
+        let key = |action| if enter(action) { Cow::Borrowed("enter") } else { self.key_label(keys, action) };
         let mut hints: Vec<Hint> =
             all.into_iter().map(|(action, label)| Hint { key: key(action), label: label.into(), action }).collect();
         if let Some(choice) = other {
             let label = self.action_label(&choice);
             let label = if label == "Fill into the page" { "fill".into() } else { label.to_lowercase().into() };
-            let key = if self.touch { "" } else { "enter" };
+            let key = if self.touch { "" } else { "enter" }.into();
             // The command that does the same would be a second button for it.
             let same = App::action_shortcut(&choice);
             hints.retain(|hint| Some(hint.action) != same && !(label == "fill" && hint.action == Action::Fill));
@@ -578,11 +601,41 @@ impl App {
         hints
     }
 
+    /// What the keys of the palette do (quick access 21.1).
+    fn palette_hints(&self, keys: fn(Action) -> &'static str) -> Vec<Hint> {
+        let enter = match self.enter_action() {
+            Some(choice) => self.action_label(&choice).to_lowercase(),
+            None => "copy password".into(),
+        };
+        let hint = |key: &'static str, label: String, action| Hint { key: key.into(), label: label.into(), action };
+        let mut all = Vec::new();
+        if self.selected.is_some() {
+            all.push(hint("enter", enter, Action::Default));
+        }
+        if self.can(Action::Actions) {
+            all.push(hint("tab", "actions".into(), Action::Actions));
+            let key = self.key_label(keys, Action::OpenRecord);
+            all.push(Hint { key, label: "open".into(), action: Action::OpenRecord });
+        }
+        let key = self.key_label(keys, Action::New);
+        all.push(Hint { key, label: "new".into(), action: Action::New });
+        all.push(hint("esc", "close".into(), Action::Back));
+        all
+    }
+
     fn dialog_screen(&self, dialog: &Dialog, keys: fn(Action) -> &'static str) -> DialogScreen {
         match dialog {
             Dialog::Settings { pick } => DialogScreen::Settings {
                 note: SETTINGS_NOTE,
-                rows: toggles(self).into_iter().map(|t| SwitchRow { label: t.label, on: t.on }).collect(),
+                rows: toggles(self)
+                    .into_iter()
+                    .map(|t| SwitchRow { label: t.label, on: t.on, value: None })
+                    .chain(setting_links(self).into_iter().map(|(label, value)| SwitchRow {
+                        label,
+                        on: false,
+                        value: Some(value),
+                    }))
+                    .collect(),
                 pick: *pick,
             },
             Dialog::Commands { filter, pick } => DialogScreen::Commands {
@@ -591,7 +644,7 @@ impl App {
                     .into_iter()
                     .map(|(action, label, _)| PickRow {
                         label: label.into(),
-                        side: keys(action).into(),
+                        side: self.key_label(keys, action).into(),
                         ..PickRow::default()
                     })
                     .collect(),
@@ -644,7 +697,11 @@ impl App {
                     .map(|line| {
                         let side = line.shortcut.map_or(line.side, |action| {
                             // Enter is the key of the first action, whatever the menu calls it.
-                            if action == Action::Default && !self.touch { "enter".into() } else { keys(action).into() }
+                            if action == Action::Default && !self.touch {
+                                "enter".into()
+                            } else {
+                                self.key_label(keys, action).into()
+                            }
                         });
                         PickRow { label: line.label, side, group: line.group, on: line.on, tool: line.tool }
                     })

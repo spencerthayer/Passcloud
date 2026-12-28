@@ -23,7 +23,7 @@ pub(crate) struct Parked {
 const LONGEST_NAME: usize = 32;
 
 /// A name is also a folder's name, so it holds nothing a path would read.
-fn check_name(name: &str, taken: &[String]) -> Result<(), String> {
+pub(crate) fn check_name(name: &str, taken: &[String]) -> Result<(), String> {
     if name.is_empty() {
         return Err("Give the vault a name.".into());
     }
@@ -48,6 +48,7 @@ impl App {
         self.vault = last.or_else(|| known.first().cloned()).unwrap_or_default();
         self.dir = device.store(&self.vault);
         (self.known, self.device) = (known, device);
+        self.load_preferences();
     }
 
     /// The name of the vault on screen.

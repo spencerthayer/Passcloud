@@ -2,7 +2,7 @@
 //! warning.
 
 use passcloud_core::{
-    FieldDef, Id, Item, Sensitivity, Source, builtin, builtins,
+    Attachment, FieldDef, Id, Item, Sensitivity, Source, builtin, builtins,
     export::{Export as Plain, emergency_kit},
     export_schema,
     import::{self, Format, ImportError, Imported, Mapping},
@@ -35,6 +35,8 @@ pub(crate) enum Export {
     OtpUris,
     /// The variables of one record.
     Env(Id),
+    /// A copy of an attached file, and whether it asks for the master password first.
+    Attachment(Box<Attachment>, bool),
 }
 
 /// A file no import reads is bigger.
@@ -64,6 +66,7 @@ impl App {
                 self.act(Action::ExportSchema);
             }
             Export::Kdbx(_) => self.dialog = Some(Dialog::kdbx_password()),
+            Export::Attachment(..) => self.confirmed_export(what),
             _ => self.dialog = Some(Dialog::in_the_clear(what)),
         }
     }
@@ -86,6 +89,7 @@ impl App {
         };
         match what {
             Export::Kit => self.kept_secret().is_some(),
+            Export::Attachment(_, restricted) => *restricted,
             Export::Env(id) => session.get(id).is_some_and(restricted),
             Export::Json | Export::Csv | Export::Kdbx(_) | Export::OtpUris => {
                 session.items().into_iter().any(restricted)
@@ -101,6 +105,8 @@ impl App {
             self.wants_file = Some(Action::ExportAs);
         } else {
             let name = format!("~/{}", self.export_name());
+            // Over what is open, such as the record editor.
+            self.below.extend(self.dialog.take());
             self.dialog = Some(Dialog::export_to(&name));
         }
     }
@@ -123,6 +129,7 @@ impl App {
             Export::SshConfig => "ssh-config".into(),
             Export::OtpUris => "passcloud-otp.txt".into(),
             Export::Env(_) => "passcloud.env".into(),
+            Export::Attachment(file, _) => file.file_name(),
         }
     }
 
@@ -139,6 +146,7 @@ impl App {
             Export::Backup => text(session.export()),
             Export::Profile => text(session.profile_file().to_json()),
             Export::Schema(id) => text(export_schema(session.schema(id).ok_or("That collection is gone.")?)),
+            Export::Attachment(file, _) => (session.read_attachment(file).map_err(|e| e.to_string())?, Vec::new()),
             Export::Kit => {
                 let kit =
                     emergency_kit(&session.profile_file(), &session.fingerprint(), recovery.as_ref(), &date_of(now));

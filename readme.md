@@ -57,6 +57,38 @@ Passcloud remembers each site's settings (login, type, length, counter, options)
 
 To set up another device, choose *I already use Passcloud* on its first screen and give it a backup or your recovery profile. After that, **Export backup** and **Import backup** move changes between them. A backup is encrypted, so it can live in iCloud Drive, Dropbox or on a USB stick, but someone who has it can try passwords against it.
 
+## Records, not just passwords
+
+Besides site passwords, a vault keeps records: logins, cards, identities, servers, licences, passports, medical notes and more, from about a hundred built-in **templates**. A template is only the starting shape of a record. You can add fields to one record, or build your own collection with your own fields, and share its definition without sharing any record. Records can link to each other, sit in folders, carry tags, and be pinned, archived or put in the trash. Earlier versions are kept.
+
+### Search
+
+Type to find. Search looks at titles, other names, websites, tags, field names and values that are not secret; it never reads a secret value. A word after a name asks for one thing, such as `github otp`, and filters narrow it, such as `type:server`, `tag:work`, `expires:30d`, `has:attachment` or `risk:>=4`. A search can be saved as a list or table view.
+
+### Security dashboard
+
+*commands → Security dashboard* lists what needs attention, worst first: weak, reused and old passwords, missing two-factor codes, things that expire, duplicates, broken links and more. You can dismiss a finding, and set the thresholds under *Security policy*. It works on your device only.
+
+### Import and export
+
+*commands → Import* reads files from 1Password, LastPass, Bitwarden, KeePass, Apple, Chrome, Firefox, Dashlane, Proton Pass, Enpass, `pass`, other CSV and JSON files, SSH keys and certificates, and shows what it found before saving anything. *Export a backup* writes everything, encrypted. *Export as…* writes a KeePass file, JSON, CSV, an SSH config and others, after warning you when the file is not encrypted.
+
+### Attachments
+
+File fields take files from your computer's file panel, the browser or the iPhone's file picker. Each file is encrypted on its own, at most 32 MB, 256 MB in all. You can save a copy out, replace a file or remove it. Pictures are shown in the record, and a file whose content is not on this device is said to be missing. Backups include attachments. In the web app and extension the vault lives in the browser's storage, which holds only a few megabytes, so keep large files elsewhere.
+
+### Quick access
+
+On the Mac, `⌥⇧Space` in any program opens a small window on top of it while Passcloud is running. Type, move with the arrows, and press Enter to do what that record is for (usually copy its password), or Tab to see everything else. It goes away when done, and Esc closes it. It asks you to unlock if the vault is locked, ranks records that belong to the program in front first, and `⌘N` makes a new login right there. Change or turn off the key under *Settings → Quick access from any app*. The other shortcuts (copy username, copy code, open the website and so on) can be changed under *Settings → Keyboard shortcuts*, to several keys in turn if you like, such as `ctrl+k p`. Both are kept on this device. The palette also builds for Windows and Linux, where it does not know which program is in front.
+
+### Several vaults
+
+*commands → Vaults* makes another vault with its own master password. Unlocked vaults are searched together, and one Lock closes them all.
+
+### Keeping devices in step
+
+*commands → Sync* merges what iCloud Drive, Dropbox or Syncthing left in a vault folder, and can sync a vault through a git repository on a computer. The web app, extension and iPhone cannot sync; use an encrypted backup. See [docs/sync.md](docs/sync.md).
+
 ## Settings
 
 *commands → Settings*, or `passcloud settings`:
@@ -100,7 +132,7 @@ Everything under [Command Line](#command-line) about bringing your saved sites o
 
 ## iPhone App
 
-The same app again, laid out for a finger. It finds, makes, copies, shows and changes passwords, and keeps secrets. It can't fill passwords into Safari or other apps yet, so you copy and paste.
+The same app again, laid out for a finger. It finds, makes, copies, shows and changes passwords and records, keeps secrets and takes attachments. It can't fill passwords into Safari or other apps yet, so you copy and paste, and it has no quick-access window.
 
 There is no download yet. You build it with Xcode, [Rust](https://rustup.rs), Node and [XcodeGen](https://github.com/yonaskolb/XcodeGen), for iOS 17.5 or later:
 
@@ -154,13 +186,17 @@ passcloud fingerprint
 
 **Keep a secret.** For a password someone else chose, such as a Wi-Fi password, use *Keep a secret* in any of the apps. Unlike the others it can't be made again from your master password, so export a backup.
 
-**Where things are.** The vault is a folder with `vault.json` and one encrypted file per account, named at random: `~/Library/Application Support/passcloud/default` on macOS, `~/.local/share/passcloud/default` on Linux, and `%APPDATA%\passcloud\data\default` on Windows. `--vault-dir` picks another folder. A second, encrypted copy is kept in the system's local data folder (`PASSCLOUD_STATE_DIR` moves it), so that a sync tool putting back old files loses nothing.
+**Where things are.** The vault is a folder with `vault.json` and one encrypted file per account, named at random: `~/Library/Application Support/passcloud/default` on macOS, `~/.local/share/passcloud/default` on Linux, and `%APPDATA%\passcloud\data\default` on Windows. `--vault-dir` picks another folder, such as one a sync service keeps; [`passcloud sync`](docs/sync.md) also syncs a vault through git. A second, encrypted copy is kept in the system's local data folder (`PASSCLOUD_STATE_DIR` moves it), so that a sync tool putting back old files loses nothing.
 
 **Clipboard.** A copied password is cleared after 30 seconds, even if you have closed Passcloud, unless you copied something else since. Clipboard history is asked to skip it. Without a clipboard, for example over SSH, use `--print`.
 
 ## Browser Extension
 
-The extension opens Passcloud in a popup, searches for the current tab's site, and can fill the password into the page's password field. It requests only `activeTab` and `scripting`: it can read a tab and fill a field only when you click the toolbar button, and it never runs on pages in the background.
+The extension opens Passcloud in a popup, searches for the current tab's site, and fills the page when you ask (press Enter on a login, card or identity, or *commands → Fill into the page*). It knows a field by what it is for: username, current and new password, one-time code, name, address, telephone, birth date and card details. A field of your own can name the form field it goes into. If you have a new password version that isn't saved yet, a change-password form gets the old one and the new one.
+
+Each website of a record says where it may be filled: that host only (the usual), any subdomain, that origin, that exact address, under that path, or never. On a page that doesn't match, Passcloud asks before filling, and a record saved with `https` is not filled into an `http` page without asking. Card security codes ask for your master password first.
+
+It requests only `activeTab` and `scripting`: it can read a tab and fill a field only when you click the toolbar button, and it never runs on pages in the background.
 
 ```sh
 npm run build:ext

@@ -6,6 +6,8 @@
 
 mod actions;
 mod app;
+mod attach;
+mod autofill;
 mod builder;
 #[cfg(not(any(target_os = "ios", target_arch = "wasm32")))]
 pub mod clipboard;
@@ -17,8 +19,10 @@ mod health;
 mod input;
 mod keeper;
 mod key;
+mod keymap;
 mod lock;
 mod organize;
+mod palette;
 mod pick;
 #[cfg(not(target_arch = "wasm32"))]
 mod places;
@@ -29,7 +33,9 @@ mod records;
 mod screen;
 mod search;
 mod shape;
+mod sharing;
 mod sheet;
+pub mod sync;
 #[cfg(test)]
 mod tests;
 mod transfer;
@@ -41,6 +47,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use passcloud_core::{ImportReport, Item};
 
 pub use app::{Action, App, Choice, Focus, Row, Side, Status};
+pub use attach::{FileView, media_type};
 pub use device::Device;
 pub use dialogs::{
     Confirm, Dialog, Form, FormField, Past, SETTINGS_NOTE, Toggle, commands, history, key_name, toggles,
@@ -51,8 +58,10 @@ pub use input::Input;
 pub use keeper::system as system_keeper;
 pub use keeper::{Keeper, Memory as MemoryKeeper, Nowhere};
 pub use key::Key;
+pub use keymap::QUICK_ACCESS;
 pub use lock::{Flow, Lock, MIN_MASTER, Step};
 pub use organize::Scope;
+pub use palette::Leave;
 pub use pick::{Pick, PickLine};
 #[cfg(not(target_arch = "wasm32"))]
 pub use places::{Folders, default_vault, load_usage, record_use, vault_at};

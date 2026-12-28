@@ -72,7 +72,8 @@ impl Passcloud {
         app.can_discard = true;
         app.clears_while_open = true;
         app.can_fill = can_fill;
-        app.start_search = page.map(|address| site_name(&address, true));
+        app.start_search = page.as_deref().map(|address| site_name(address, true));
+        app.page = page;
         app.place = "this browser".into();
         Passcloud { app, copied, seconds: 0 }
     }
@@ -124,13 +125,24 @@ impl Passcloud {
         self.app.wants_open.take()
     }
 
-    /// A password to fill into the page in front.
+    /// What to fill into the page in front, as JSON: `{origin, values}`, by autofill role.
     #[wasm_bindgen(js_name = takeFill)]
     pub fn take_fill(&mut self) -> Option<String> {
-        self.app.wants_fill.take().map(|secret| secret.to_string())
+        self.app.wants_fill.take().map(|values| values.to_string())
     }
 
-    /// The action that needs a file: `restore`, `import`, `importKeyfile` or `importSchema` to open one, any
+    /// An image file on show, as a `data:` address.
+    pub fn preview(&self, id: &str) -> Option<String> {
+        self.app.preview(id)
+    }
+
+    /// Whether the file being chosen is for a field of pictures.
+    #[wasm_bindgen(js_name = choosingImage)]
+    pub fn choosing_image(&mut self) -> bool {
+        self.app.choosing_image()
+    }
+
+    /// The action that needs a file: `restore`, `import`, `importKeyfile`, `importSchema` or `attach` to open one, any
     /// other to download one.
     #[wasm_bindgen(js_name = takeFile)]
     pub fn take_file(&mut self) -> Option<String> {
@@ -145,7 +157,7 @@ impl Passcloud {
         Ok(())
     }
 
-    /// Takes in the bytes of a file to import, or its key file.
+    /// Takes in the bytes of a file to import, its key file, or a file to attach.
     #[wasm_bindgen(js_name = useBytes)]
     pub fn use_bytes(&mut self, name: &str, file: &str, bytes: Vec<u8>) -> Result<(), JsError> {
         self.app.use_bytes(action(name)?, file, bytes);

@@ -11,12 +11,13 @@ const LOCK = "passcloud.v4";
 /** The core takes no larger file, and a larger one need not be read to know it. */
 const MAX_FILE = 64 * 1024 * 1024;
 /** What the app asks to be given a file for. Anything else it asks about is a file to download. */
-const OPENS = ["restore", "import", "importKeyfile", "importSchema"];
+const OPENS = ["restore", "import", "importKeyfile", "importSchema", "attach"];
 
 /** What the browser extension's popup adds: the page in front. */
 export interface Front {
 	address: string;
-	fill(password: string): Promise<void>;
+	/** What to put into the page, as the JSON of `Fill` in `ext/fill.ts`. */
+	fill(values: string): Promise<void>;
 }
 
 export async function browserHost(front?: Front): Promise<Host> {
@@ -96,11 +97,12 @@ export async function browserHost(front?: Front): Promise<Host> {
 		input.type = "file";
 		// Other programs' exports and key files can be called anything.
 		if (action === "restore" || action === "importSchema") input.accept = ".passcloud,.json,application/json";
+		if (action === "attach" && app.choosingImage()) input.accept = "image/*";
 		input.addEventListener("change", async () => {
 			const file = input.files?.[0];
 			if (!file) return;
 			if (file.size > MAX_FILE) return complain("The file is larger than 64 MiB.");
-			if (action === "import" || action === "importKeyfile") {
+			if (action === "import" || action === "importKeyfile" || action === "attach") {
 				const bytes = new Uint8Array(await file.arrayBuffer());
 				await inside(() => app.useBytes(action, file.name, bytes));
 				bytes.fill(0);
@@ -127,8 +129,8 @@ export async function browserHost(front?: Front): Promise<Host> {
 	function answer(): Screen {
 		const secret = app.takeCopy();
 		if (secret !== undefined) void copy(secret, app.copySeconds());
-		const password = app.takeFill();
-		if (password !== undefined) void front?.fill(password).catch((e: Error) => complain(e.message));
+		const values = app.takeFill();
+		if (values !== undefined) void front?.fill(values).catch((e: Error) => complain(e.message));
 		const address = app.takeOpen();
 		if (address !== undefined) window.open(address, "_blank", "noopener,noreferrer");
 		const action = app.takeFile();
@@ -162,6 +164,7 @@ export async function browserHost(front?: Front): Promise<Host> {
 				return answer();
 			});
 		},
+		preview: (id) => inside(() => app.preview(id) ?? null),
 		onChanged(listener) {
 			changed = listener;
 			// Skipped while another tab is in the app; the next one is half a second away.

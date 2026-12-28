@@ -99,7 +99,7 @@ impl Folders {
         self.home.file_name().map_or_else(|| DEFAULT.into(), |name| name.to_string_lossy().into_owned())
     }
 
-    fn folder(&self, vault: &str) -> PathBuf {
+    fn path(&self, vault: &str) -> PathBuf {
         if vault == self.home_name() {
             self.home.clone()
         } else if vault == DEFAULT {
@@ -128,17 +128,21 @@ impl Device for Folders {
         all
     }
 
+    fn folder(&self, vault: &str) -> Option<PathBuf> {
+        Some(self.path(vault))
+    }
+
     fn store(&self, vault: &str) -> VaultStore {
-        mirrored(&self.folder(vault), self.state.as_deref())
+        mirrored(&self.path(vault), self.state.as_deref())
     }
 
     fn read(&self, vault: &str, name: &str) -> Option<String> {
-        local(self.state.as_deref()?, &self.folder(vault)).read(name).ok().flatten()
+        local(self.state.as_deref()?, &self.path(vault)).read(name).ok().flatten()
     }
 
     fn write(&self, vault: &str, name: &str, text: &str) -> Result<(), String> {
         let state = self.state.as_deref().ok_or("There is nowhere to keep it on this device.")?;
-        local(state, &self.folder(vault)).write(name, text).map_err(|e| e.to_string())
+        local(state, &self.path(vault)).write(name, text).map_err(|e| e.to_string())
     }
 
     // Only for the default folder: one named on the command line is the one to open.
@@ -153,9 +157,18 @@ impl Device for Folders {
         }
     }
 
+    fn preference(&self, name: &str) -> Option<String> {
+        Folder(self.state.clone()?).read(name).ok().flatten()
+    }
+
+    fn set_preference(&self, name: &str, text: &str) -> Result<(), String> {
+        let state = self.state.clone().ok_or("There is nowhere to keep it on this device.")?;
+        Folder(state).write(name, text).map_err(|e| e.to_string())
+    }
+
     fn forget(&self, vault: &str) {
         if let Some(state) = &self.state {
-            let _ = fs::remove_dir_all(local(state, &self.folder(vault)).0);
+            let _ = fs::remove_dir_all(local(state, &self.path(vault)).0);
         }
     }
 }

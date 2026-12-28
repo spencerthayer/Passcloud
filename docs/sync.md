@@ -1,0 +1,108 @@
+# Sync
+
+A vault is a folder of encrypted files. Two ways keep it on several devices. Pick one per vault.
+
+| | Folder a sync service keeps | Git |
+|---|---|---|
+| Works with | iCloud Drive, Dropbox, Google Drive, Syncthing | GitHub and other hosts, a server over SSH, a bare repository on a disk |
+| Who moves the files | The service | `passcloud sync`, with the `git` installed on the computer |
+| Mac, Windows, Linux | Yes | Yes |
+| iPhone, iPad | No: the app keeps its vault in its own storage | No |
+| Web app, browser extension | No: the vault is in the browser | No |
+
+Where there is no sync, export an encrypted backup and import it on the other device.
+
+**Do not put a git vault inside a synced folder.** Sync services copy `.git` file by file and break it. Also, whoever can write to that folder can change git's settings, which can run programs on your computer.
+
+## A synced folder
+
+Put the vault folder in the service's folder and point Passcloud at it:
+
+```bash
+passcloud --vault-dir ~/Dropbox/passcloud init
+passcloud --vault-dir ~/Dropbox/passcloud sync
+```
+
+On another computer, wait for the service to deliver the folder, then use the same `--vault-dir`. The Mac app takes `--vault-dir` too.
+
+`sync` handles what the service leaves behind:
+
+- **Conflict copies** (`x 2.pc`, `x (conflicted copy).pc`, `x (1).pc`, `x.sync-conflict-….pc`, and the same for `vault.json` and attachment files) are merged into the vault and removed. A copy that does not open is left where it is.
+- **Files still downloading** are left alone and listed. Run `sync` again when the service has finished. A file that does not open is never written over.
+- **A renamed or cut `vault.json`** is put back from a copy that opens with your master password.
+
+Keep the folder available offline in the service's settings, so that files are really on the computer.
+
+## Git
+
+Make an empty **private** repository. Then, on the first computer:
+
+```bash
+passcloud sync init git@github.com:you/vault.git
+```
+
+On every other computer:
+
+```bash
+passcloud sync clone git@github.com:you/vault.git
+passcloud list
+```
+
+The clone opens with the vault's master password (and recovery secret, for High Security). Clone before making a vault there: `passcloud init` makes a different vault, and a repository holding another vault is refused.
+
+Day to day:
+
+| Command | Does |
+|---|---|
+| `passcloud sync` | Commits this device's changes, takes in the repository's, pushes |
+| `passcloud sync pull` | Takes changes in without sending |
+| `passcloud sync push` | Sends, if the repository has nothing new |
+| `passcloud sync status` | What is not committed, to send, or to take in. No network, no password |
+
+Nothing syncs by itself: run `passcloud sync`, or in an app open the commands and choose **Sync**, which offers to connect a repository, sync, pull, push, merge a sync service's copies, or make a new vault from a repository. Apps never ask git for a password, so set up an SSH agent or a credential helper first.
+
+**Credentials are git's own.** Use an SSH key, or git's credential helper (`gh auth setup-git` for GitHub). Passcloud stores no password or token, and refuses an HTTPS address that contains one.
+
+**What the repository holds:** `vault.json`, `items/*.pc`, `attachments/*.pc` and a `.gitignore` that keeps everything else out. Commits are named "Passcloud sync", by "Passcloud". Git never merges a vault file: Passcloud merges them, then commits the result. If a file in the repository does not open, nothing is changed and you are told.
+
+**History keeps everything.** Deleting a record, rekeying, or removing a file does not remove it from earlier commits, clones or the host's backups. All of it opens with the same master password. Removing a vault from a device leaves the `.git` folder behind: delete the folder to remove the history from that device.
+
+## How changes are merged
+
+Each record is one file and merges on its own.
+
+- Two edits of one record: the **newer one wins**, and the older one goes into the record's history. History keeps the title and fields, the last 20 versions. Tags, folder and favorite of the older edit are not kept. `sync` names the records this happened to.
+- Deleted for good on one device, edited on another: whichever happened later wins. A record moved to the trash behaves like any edit.
+- Edits of different records never clash.
+- Settings merge choice by choice.
+- Attached files never change once written, so they are copied as they are. One removed on a device stays removed unless a record still refers to it.
+- After `passcloud rekey` on one device, the others take the new `vault.json` only if it opens with your master password. Apps then ask you to unlock again.
+
+"Newer" is decided by the devices' clocks.
+
+## Sharing with a team
+
+A shared vault is a **separate vault** with its own master password, in its own repository or folder. Never share your personal vault or its password.
+
+```bash
+passcloud --vault-dir ~/vaults/team init
+passcloud --vault-dir ~/vaults/team sync init git@github.com:org/team-vault.git
+```
+
+Teammates run `sync clone` into a folder of their own and get the master password from you over a safe channel.
+
+- Everyone with the password can read and change everything. There are no roles, and commits do not say who made a change.
+- Passwords made from this vault's profile differ from those of your personal vault, even for the same site and login.
+- Removing someone from the repository does not take away what they already have. Make a new vault and change the passwords.
+
+## What this does not protect against
+
+Someone who can write to the repository or the synced folder cannot read or forge records, but can:
+
+- **Replay.** Put back an older state. A device that has seen the newer one keeps it; a new device, such as a fresh clone, cannot tell, and gets old passwords, deleted records and old key settings.
+- **Withhold.** Stop newer changes from arriving. Nothing shows that another device's edit, deletion or rekey is missing.
+- **Delete.** Devices that have the files keep them and send them again; a new device never gets them.
+- **Block sync** with a file that does not open.
+- **See** how many items there are, their sizes, which ones change and when, and guess the master password offline.
+
+Keep backups made with `passcloud export`. See the [threat model](threat-model.md).

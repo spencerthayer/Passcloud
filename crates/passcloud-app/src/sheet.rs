@@ -47,6 +47,8 @@ pub enum Kind {
     Open,
     Button,
     Readonly,
+    /// An attached file: pressing it saves a copy, `edit` chooses another in its place.
+    File,
 }
 
 /// One line of a sheet.
@@ -81,6 +83,8 @@ pub struct Control {
     pub swatch: Option<String>,
     /// Bumped when the value changed other than by typing, so that a field drops what was typed.
     pub rev: u32,
+    /// An image file to show, by its ID.
+    pub preview: Option<String>,
     pub live: bool,
     /// How far it is indented.
     pub depth: u8,
@@ -229,6 +233,7 @@ impl Sheet {
             if control.secret && !control.revealed {
                 control.value.zeroize();
                 control.swatch = None;
+                control.preview = None;
                 // For a choice, whether it is on is the value. An entry with words of its own only says it is done.
                 if control.kind != Kind::Check || control.hint.is_empty() {
                     control.on = None;
@@ -351,7 +356,9 @@ impl Sheet {
             if control.key.starts_with("add/") || control.key.starts_with("gen/") {
                 let all = self.body.controls(app);
                 let at = all.iter().position(|c| c.key == control.key).unwrap_or(all.len());
-                let new = all[..at].iter().rev().find(|c| c.selectable()).map(|c| c.key.clone());
+                // How a new website is matched comes after the website itself.
+                let added = |c: &&Control| c.selectable() && !c.key.starts_with("match/");
+                let new = all[..at].iter().rev().find(added).map(|c| c.key.clone());
                 if let Some(new) = new {
                     self.focus(app, &new);
                 }
@@ -363,7 +370,7 @@ impl Sheet {
     /// Enter and clicks on a control.
     fn activate(&mut self, app: &mut App, control: &Control) -> Next {
         match control.kind {
-            Kind::Button | Kind::Open => return self.press(app, control),
+            Kind::Button | Kind::Open | Kind::File => return self.press(app, control),
             Kind::Select => return Next::over(Dialog::choice(control)),
             Kind::Toggle | Kind::Radio => self.step(app, control, true),
             Kind::Check => self.check(app, &control.key),
@@ -436,6 +443,15 @@ impl Sheet {
     /// Fills in what was picked from a list opened over the sheet.
     pub(crate) fn picked(&mut self, app: &mut App, key: &str, value: &str) {
         self.set(app, key, value);
+    }
+
+    /// After a file was attached: goes to it.
+    pub(crate) fn attached(&mut self, app: &App, key: &str) {
+        self.changed(key);
+        for control in self.body.controls(app) {
+            *self.revs.entry(control.key).or_default() += 1;
+        }
+        self.focus(app, key);
     }
 
     /// After a change from a sheet or list opened over this one.
@@ -637,6 +653,7 @@ impl Sheet {
             match c.kind {
                 Kind::Button | Kind::Open | Kind::Select => all.push(("enter", "open")),
                 Kind::Area => all.push(("enter", "new line")),
+                Kind::File => all.extend([("enter", "save a copy"), ("ctrl+e", "replace")]),
                 Kind::Toggle | Kind::Radio | Kind::Slider => all.push(("←/→", "change")),
                 Kind::Check => all.push(("ctrl+k", "done or not")),
                 _ => {}
@@ -647,7 +664,7 @@ impl Sheet {
             if c.generate {
                 all.push(("ctrl+g", "generate"));
             }
-            if c.edit {
+            if c.edit && c.kind != Kind::File {
                 all.push(("ctrl+e", "change field"));
             }
             if c.moves && !c.types() {

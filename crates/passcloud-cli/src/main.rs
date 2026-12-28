@@ -4,11 +4,13 @@ mod actions;
 #[cfg(unix)]
 mod agent;
 mod args;
+mod attach;
 mod commands;
 mod master;
 mod organize;
 mod records;
 mod refs;
+mod sync;
 mod transfer;
 mod tui;
 

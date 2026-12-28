@@ -280,6 +280,19 @@ impl Session {
         )
     }
 
+    /// Every content a record or its history refers to, by its ID.
+    pub fn attachment_contents(&self) -> BTreeMap<Id, Attachment> {
+        contents(self.items.values())
+    }
+
+    /// Whether `text` is the attachment file of chunk `index` of this content.
+    pub fn check_chunk(&self, attachment: &Attachment, index: u32, text: &str) -> bool {
+        let total = chunk_count(attachment.size);
+        index < total
+            && serde_json::from_str::<ChunkFile>(text)
+                .is_ok_and(|file| self.data.open_chunk(&attachment.id, index, total, &file).is_some())
+    }
+
     /// Current attachments whose content is not there, or does not check out.
     pub fn missing_attachments(&self) -> Vec<Attached> {
         let mut all = self.attachments();

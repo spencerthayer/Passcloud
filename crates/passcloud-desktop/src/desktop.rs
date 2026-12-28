@@ -2,12 +2,12 @@
 
 use std::{env, error::Error, path::PathBuf};
 
-use passcloud_app::{Action, App, clipboard};
+use passcloud_app::{Action, App, Leave, clipboard};
 use tauri::{AppHandle, Emitter, Manager, Theme, WebviewWindow, Window, WindowEvent, Wry, window::Color};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
-pub use crate::menu::shortcut;
-use crate::{CHANGED, act, locked, main_window, menu};
+use crate::{CHANGED, MAIN, act, locked, main_window, menu, palette};
+pub use crate::{menu::shortcut, palette::watch};
 
 pub fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args_os().skip(1);
@@ -22,18 +22,39 @@ pub fn main() -> Result<(), Box<dyn Error>> {
 
 pub fn configure(builder: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
     builder
+        .plugin(palette::plugin())
+        .manage(palette::Before::default())
         .menu(menu::build)
         .on_menu_event(|handle, event| menu::chosen(handle, event.id().as_ref()))
         .on_window_event(window_event)
 }
 
 pub fn opened(window: &WebviewWindow) -> tauri::Result<()> {
-    window.set_background_color(Some(ground(window.theme()?)))
+    let ground = ground(window.theme()?);
+    window.set_background_color(Some(ground))?;
+    let handle = window.app_handle();
+    palette::build(handle, ground)?;
+    let shortcut = locked(handle).shortcut.clone();
+    watch(handle, &shortcut);
+    Ok(())
+}
+
+pub fn leave(handle: &AppHandle, how: Leave) {
+    match how {
+        Leave::Hide => palette::hide(handle, true),
+        Leave::Show => palette::show_main(handle),
+    }
 }
 
 fn window_event(window: &Window, event: &WindowEvent) {
     match event {
-        // Closing the only window quits, and asks first if something is not saved.
+        // Clicking elsewhere puts the palette away, unless something in it is half typed.
+        WindowEvent::Focused(false) if window.label() == palette::LABEL => palette::blurred(window.app_handle()),
+        WindowEvent::CloseRequested { api, .. } if window.label() != MAIN => {
+            api.prevent_close();
+            palette::dismiss(window.app_handle(), true);
+        }
+        // Closing the window quits, and asks first if something is not saved.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             act(window.app_handle(), Action::Quit);
@@ -65,6 +86,9 @@ pub fn ask_for_file(handle: &AppHandle, action: Action) {
     if matches!(action, Action::Restore | Action::ImportSchema) {
         panel = panel.add_filter("Passcloud file", &["passcloud", "json"]);
     }
+    if action == Action::Attach && locked(handle).choosing_image() {
+        panel = panel.add_filter("Images", &["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "tif", "tiff", "svg"]);
+    }
     if let Some(window) = main_window(handle) {
         panel = panel.set_parent(&window);
     }
@@ -78,7 +102,9 @@ pub fn ask_for_file(handle: &AppHandle, action: Action) {
         }
     };
     match action {
-        Action::Import | Action::ImportKeyfile | Action::Restore | Action::ImportSchema => panel.pick_file(done),
+        Action::Import | Action::ImportKeyfile | Action::Restore | Action::ImportSchema | Action::Attach => {
+            panel.pick_file(done);
+        }
         _ => panel.set_file_name(locked(handle).export_name()).save_file(done),
     }
 }

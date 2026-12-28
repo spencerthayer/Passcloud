@@ -49,6 +49,11 @@ pub enum Did {
     Open {
         id: String,
     },
+    /// Saves a copy of one file of a field of the open record.
+    SaveFile {
+        field: String,
+        file: String,
+    },
 }
 
 #[derive(Deserialize)]
@@ -64,7 +69,8 @@ pub enum FieldOp {
 impl App {
     pub fn apply(&mut self, did: Did) {
         // A window also asks when something else changed, which must not put off the idle lock.
-        if !matches!(did, Did::Look) {
+        let looked = matches!(did, Did::Look);
+        if !looked {
             self.active();
         }
         match did {
@@ -123,6 +129,15 @@ impl App {
                     self.show_record(&id);
                 }
             }
+            Did::SaveFile { field, file } => {
+                let shown = self.fields().iter().any(|f| f.id == field && f.files.iter().any(|x| x.id == file));
+                if shown && self.dialog.is_none() {
+                    self.save_file(&field, Some(&file));
+                }
+            }
+        }
+        if !looked {
+            self.settle_palette();
         }
     }
 }

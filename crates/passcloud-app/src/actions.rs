@@ -1,6 +1,6 @@
 //! What can be done with the open record: what enter does, the shortcuts, and the menu that lists the rest.
 
-use passcloud_core::{Action as Verb, Display, FieldDef, Filter, Item, Query, RecordAction, is_site_like};
+use passcloud_core::{Action as Verb, Attachment, Display, FieldDef, Filter, Item, Query, RecordAction, is_site_like};
 use serde_json::Value;
 
 use crate::{
@@ -118,6 +118,7 @@ impl App {
 
     fn open_address(&mut self, address: String, field: Option<&str>) {
         self.wants_open = Some(address);
+        self.retrieved = true;
         if let Some(id) = self.item().map(|item| item.id.clone()) {
             self.used(&id, field, Verb::OpenUrl);
         }
@@ -138,14 +139,19 @@ impl App {
             let session = self.session.as_ref();
             session.is_some_and(|s| s.defs(item).iter().any(|def| def.id == id && has_value(item, def)))
         };
+        let files = |id: &str| stored(item, id).map(Attachment::all_in).unwrap_or_default();
         match choice.action {
-            Verb::Autofill => self.can_fill && item.password().is_some(),
+            Verb::Autofill => self.can_fill && self.fillable(),
             Verb::Copy | Verb::Reveal | Verb::CopyCode | Verb::Inspect => field.is_some_and(holds),
             Verb::Regenerate => field == Some("password") && item.recipe().is_some(),
             Verb::OpenUrl => field.is_some_and(|id| self.field_address(id).is_some()),
             Verb::Open => true,
-            Verb::Export => field.is_none() && item.schema == "environment-configuration",
-            Verb::Authenticate | Verb::Connect | Verb::Inject | Verb::DisplayQr | Verb::Preview => false,
+            Verb::Export => match field {
+                Some(id) => !files(id).is_empty(),
+                None => item.schema == "environment-configuration",
+            },
+            Verb::Preview => field.is_some_and(|id| files(id).iter().any(crate::attach::is_image)),
+            Verb::Authenticate | Verb::Connect | Verb::Inject | Verb::DisplayQr => false,
         }
     }
 
@@ -225,7 +231,16 @@ impl App {
                 self.enter_record();
                 self.used(&id, None, Verb::Open);
             }
-            (Verb::Export, _) => self.begin_export(crate::transfer::Export::Env(id)),
+            (Verb::Export, Some(field)) => self.save_file(field, None),
+            (Verb::Export, None) => self.begin_export(crate::transfer::Export::Env(id)),
+            (Verb::Preview, Some(line)) => {
+                self.enter_record();
+                self.line = Some(line.to_owned());
+                // Shown already, unless it is concealed.
+                if self.fields().iter().any(|f| f.id == line && f.reveal == Some(false)) {
+                    self.reveal_field(line);
+                }
+            }
             _ => {}
         }
     }
@@ -249,12 +264,13 @@ impl App {
             Verb::OpenUrl => "Open website".into(),
             Verb::Open => "Open the record".into(),
             Verb::Inspect => format!("Inspect {}", label()),
-            Verb::Export => "Export as a .env file".into(),
+            Verb::Export if choice.field.is_none() => "Export as a .env file".into(),
+            Verb::Export => format!("Save {}", label()),
             Verb::Authenticate => "Authenticate".into(),
             Verb::Connect => "Connect".into(),
             Verb::Inject => "Inject".into(),
             Verb::DisplayQr => "Show QR code".into(),
-            Verb::Preview => "Preview".into(),
+            Verb::Preview => format!("Preview {}", label()),
         }
     }
 

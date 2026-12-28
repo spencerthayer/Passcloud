@@ -65,6 +65,34 @@ const CONCEALMENT: [(&str, Option<Sensitivity>); 5] = [
     ("asks the master password", Some(Sensitivity::Restricted)),
 ];
 
+/// What filling a form takes a field for (data architecture 11), besides what its type says.
+const ROLES: [&str; 21] = [
+    "username",
+    "email",
+    "current-password",
+    "new-password",
+    "one-time-code",
+    "given-name",
+    "family-name",
+    "organization",
+    "street-address",
+    "address-level1",
+    "address-level2",
+    "postal-code",
+    "country",
+    "tel",
+    "bday",
+    "cc-name",
+    "cc-number",
+    "cc-exp",
+    "cc-csc",
+    "name",
+    "security-answer",
+];
+const AS_ITS_TYPE: &str = "as its type says";
+const NEVER_FILLED: &str = "never filled";
+const BY_NAME: &str = "a field by its name";
+
 const ALWAYS: &str = "always";
 const AS_WRITTEN: &str = "as written";
 const WHEN: [&str; 5] = [ALWAYS, "is", "is not", "is filled", "is empty"];
@@ -145,6 +173,7 @@ pub(crate) struct FieldDraft {
     required: bool,
     repeated: bool,
     sensitivity: Option<Sensitivity>,
+    autofill: Option<String>,
     section: String,
     choices: String,
     targets: Vec<String>,
@@ -186,6 +215,7 @@ impl FieldDraft {
             required: def.required,
             repeated: def.repeated,
             sensitivity: def.sensitivity,
+            autofill: def.autofill.clone(),
             section: def.section.clone(),
             choices: def.options.choices.join("\n"),
             targets: def.relation.as_ref().map(|r| r.schemas.clone()).unwrap_or_default(),
@@ -253,6 +283,26 @@ impl FieldDraft {
         all.push(select("sensitivity", "Concealment", concealment, CONCEALMENT.iter().map(|c| c.0.into()).collect()));
         if !formula && !matches!(storage, Storage::List | Storage::Reference) {
             all.push(toggle("repeated", "Several values", self.repeated));
+        }
+        if !formula && storage != Storage::Reference && !matches!(shape::shape(&def), Shape::Files { .. }) {
+            let (role, bound) = match self.autofill.as_deref() {
+                None => (AS_ITS_TYPE, None),
+                Some("off") => (NEVER_FILLED, None),
+                Some(role) => match role.strip_prefix("custom:") {
+                    Some(name) => (BY_NAME, Some(name)),
+                    None => (role, None),
+                },
+            };
+            let options = [AS_ITS_TYPE, NEVER_FILLED].into_iter().chain(ROLES).chain([BY_NAME]);
+            let mut c = select("autofill", "Autofill as", role, options.map(str::to_owned).collect());
+            c.help = "What a web form's field must ask for to take this.".into();
+            all.push(c);
+            if let Some(name) = bound {
+                let mut c = Control::new("autofill/name", Kind::Text, "Form field").value(name);
+                c.hint = "the name or id on the page".into();
+                c.depth = 1;
+                all.push(c);
+            }
         }
         if let Some(around) = &self.around
             && !around.sections.is_empty()
@@ -346,6 +396,15 @@ impl FieldDraft {
                     self.sensitivity = *sensitivity;
                 }
             }
+            "autofill" => {
+                self.autofill = match value {
+                    AS_ITS_TYPE => None,
+                    NEVER_FILLED => Some("off".into()),
+                    BY_NAME => Some("custom:".into()),
+                    role => Some(role.into()),
+                }
+            }
+            "autofill/name" => self.autofill = Some(format!("custom:{value}")),
             "section" => {
                 let sections = self.around.as_ref().map(|a| a.sections.as_slice()).unwrap_or_default();
                 self.section = sections.iter().find(|s| s.label == value).map(|s| s.id.clone()).unwrap_or_default();
@@ -430,6 +489,8 @@ impl FieldDraft {
         def.required = self.required && storage != Storage::Computed;
         def.repeated = self.repeated && !matches!(storage, Storage::List | Storage::Reference | Storage::Computed);
         def.sensitivity = self.sensitivity;
+        // A field bound to no name is bound to nothing.
+        def.autofill = self.autofill.clone().filter(|role| role != "custom:");
         def.section.clone_from(&self.section);
         def.help = self.help.trim().into();
         if chooses(&def) {

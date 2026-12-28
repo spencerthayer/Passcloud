@@ -2,14 +2,17 @@
 //! shows the same lines.
 
 use passcloud_core::{
-    Algorithm, Display, Factor, FieldDef, FieldValue, Item, Otp, Sensitivity, Session, Storage, check_value, day,
-    decode_secret,
+    Algorithm, Attachment, Display, Factor, FieldDef, FieldValue, Item, Otp, Sensitivity, Session, Storage,
+    check_value, day, decode_secret,
 };
 use serde::Serialize;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
-use crate::shape::{self, Shape};
+use crate::{
+    attach::{FileView, about},
+    shape::{self, Shape},
+};
 
 /// Always the same length, so a hidden value does not show how long it is.
 pub const MASK: &str = "••••••••";
@@ -39,6 +42,8 @@ pub struct FieldView {
     pub problem: Option<String>,
     /// The line the keys act on.
     pub live: bool,
+    /// Attached files, when on show.
+    pub files: Vec<FileView>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -299,7 +304,11 @@ fn show_parts(parts: &[FieldDef], value: &Value, all_hidden: bool, revealed: boo
             if hidden {
                 view.reveal = Some(revealed);
             }
-            let shown = if hidden && !revealed { MASK.to_owned() } else { plain(held) };
+            let shown = match Attachment::from_value(held) {
+                _ if hidden && !revealed => MASK.to_owned(),
+                Some(file) => about(&file),
+                None => plain(held),
+            };
             view.lines.push(format!("{}: {shown}", part.label));
         }
     }
@@ -501,6 +510,9 @@ pub(crate) fn copy_value(ctx: &Ctx, def: &FieldDef) -> Result<Zeroizing<String>,
             Some(Err(e)) => Err(e.to_string()),
             _ => Err(empty()),
         };
+    }
+    if matches!(shape::shape(def), Shape::Files { .. }) {
+        return Err("Save a copy of the file instead.".into());
     }
     let value = match item.value(&def.id) {
         None => return Err(empty()),

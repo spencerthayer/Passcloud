@@ -27,6 +27,7 @@ const OTHERS: &str = "passcloud.v4.vault/";
 /// What only this browser holds about a vault, such as its usage history.
 const LOCAL: &str = "passcloud.v4.local/";
 const CURRENT: &str = "passcloud.v4.current";
+const PREFERENCE: &str = "passcloud.v4.preference/";
 /// Counts the writes, so that another tab sees that there was one.
 const WRITES: &str = "passcloud.v4.writes";
 const SECRET: &str = "passcloud.v4.secret/";
@@ -92,6 +93,14 @@ impl Device for Browser {
     fn remember(&self, vault: &str) {
         // The first vault is where the page starts anyway.
         let _ = if vault == DEFAULT { remove_item(CURRENT) } else { set_item(CURRENT, vault) };
+    }
+
+    fn preference(&self, name: &str) -> Option<String> {
+        get(&format!("{PREFERENCE}{name}")).ok().flatten()
+    }
+
+    fn set_preference(&self, name: &str, text: &str) -> std::result::Result<(), String> {
+        set_item(&format!("{PREFERENCE}{name}"), text).map_err(|e| unwritable(e).to_string())
     }
 
     fn forget(&self, vault: &str) {

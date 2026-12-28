@@ -40,7 +40,7 @@ impl App {
             today: self.today(),
             vault,
             site: self.start_search.as_deref(),
-            app: None,
+            app: self.front_app(),
             directory: self.directory.as_deref(),
             project: None,
         }
@@ -60,6 +60,22 @@ impl App {
             _ => Cow::Borrowed(&typed),
         };
         let mut hits = session.search(&within, &self.context(vault), usage);
+        // Records for the page in front are found by their website rules, whatever its host is called.
+        if let Some(page) = self.page_url().filter(|_| self.start_search.as_deref() == Some(typed.trim())) {
+            let found: Vec<Hit> = session
+                .items()
+                .into_iter()
+                .filter(|item| !item.archived && !hits.iter().any(|hit| hit.item == item.id))
+                .filter(|item| self.for_page(item, &page))
+                .map(|item| Hit {
+                    item: item.id.clone(),
+                    score: 0.0,
+                    action: passcloud_core::Action::Autofill,
+                    field: None,
+                })
+                .collect();
+            hits.splice(0..0, found);
+        }
         if let Scope::Folder(folder) = scope
             && !elsewhere(&Query::parse(&typed))
         {

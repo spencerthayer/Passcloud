@@ -42,6 +42,10 @@ pub enum Shape {
     Parts(Vec<FieldDef>),
     /// A repeatable group of parts.
     Entries(Vec<FieldDef>),
+    /// Attached files: one, or a list of them.
+    Files {
+        many: bool,
+    },
     /// Shown and kept, but not editable here, and why.
     Kept(&'static str),
 }
@@ -203,7 +207,7 @@ pub fn shape(def: &FieldDef) -> Shape {
     if matches!(interface, Interface::Upload | Interface::Camera | Interface::Drawing)
         && matches!(storage, Storage::Object | Storage::List)
     {
-        return Shape::Kept("This version can't attach files.");
+        return Shape::Files { many: def.repeated || storage == Storage::List };
     }
     if interface == Interface::Passkey {
         return Shape::Kept("Passkeys are registered with their site. This version can't do that.");
@@ -347,7 +351,9 @@ pub fn to_draft(shape: &Shape, value: &Value) -> Value {
     };
     match shape {
         Shape::Computed => Value::Null,
-        Shape::Kept(_) => value.clone(),
+        // Several files are a list, also where one was kept on its own.
+        Shape::Files { many: true } if value.is_object() => Value::Array(vec![value.clone()]),
+        Shape::Kept(_) | Shape::Files { .. } => value.clone(),
         Shape::Links { .. } => list().into(),
         Shape::Flag => value.as_bool().unwrap_or(false).into(),
         Shape::Tristate => match value {
@@ -413,7 +419,8 @@ pub fn from_draft(shape: &Shape, def: &FieldDef, draft: &Value) -> Value {
     };
     match shape {
         Shape::Computed => Value::Null,
-        Shape::Kept(_) => draft.clone(),
+        Shape::Files { .. } if draft.as_array().is_some_and(Vec::is_empty) => Value::Null,
+        Shape::Kept(_) | Shape::Files { .. } => draft.clone(),
         Shape::Links { many } => match entries() {
             [] => Value::Null,
             [one] if !many => one.clone(),

@@ -124,7 +124,7 @@ impl App {
 
     /// Whether [`App::derive`] is due: to unlock, or to check the master password again.
     pub fn is_deriving(&self) -> bool {
-        self.lock.deriving || self.reauth.is_some()
+        self.lock.deriving || self.reauth.is_some() || self.job.is_some()
     }
 
     /// Whether `esc` goes back to an earlier question, for an app to offer it where there is no such key.
@@ -405,8 +405,19 @@ impl App {
         self.lock = Lock { step, high, memory, ask_every_time, restore, type_secret, problem, ..Lock::default() };
     }
 
-    /// The slow part of unlocking.
+    /// The slow part of unlocking, and of anything else the screen says is being done.
     pub fn derive(&mut self) {
+        self.derive_now();
+        self.settle_palette();
+    }
+
+    fn derive_now(&mut self) {
+        if let Some((job, master)) = self.job.take() {
+            self.run_job(job, master);
+            // Time spent here is not time away.
+            self.last_key_ms = 0;
+            return;
+        }
         if let Some(reauth) = self.reauth.take() {
             self.verify(reauth);
             // Time spent here is not time away.
@@ -527,6 +538,12 @@ impl App {
             self.dialog = Some(Dialog::healed());
         } else if !settings.profile_saved {
             self.dialog = Some(Dialog::save_profile());
+        }
+        self.sweep_files();
+        self.settle_folder();
+        // A palette that was unlocked shows its search; what the window would say waits for the window.
+        if self.palette.is_some() {
+            self.set_aside();
         }
     }
 }

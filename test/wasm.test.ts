@@ -123,7 +123,10 @@ describe("a vault in the browser's storage", { timeout: 30_000 }, () => {
 
 		const reloaded = unlock();
 		send(reloaded, { do: "act", action: "settings" });
-		expect(screen(reloaded).vault!.dialog).toMatchObject({ kind: "settings", rows: [{ on: false }, { on: true }] });
+		expect(screen(reloaded).vault!.dialog).toMatchObject({
+			kind: "settings",
+			rows: [{ on: false }, { on: true }, { label: "Keyboard shortcuts" }],
+		});
 	});
 
 	test("reminds about the profile until the file has been downloaded", () => {
@@ -191,5 +194,38 @@ describe("a vault in the browser's storage", { timeout: 30_000 }, () => {
 		enter(locked, "delete");
 		expect(screen(locked).lock!.title).toBe("Welcome");
 		expect([...storage.entries.keys()]).toEqual(["passcloud.v4.writes"]);
+	});
+});
+
+describe("what the page does for the app", { timeout: 30_000 }, () => {
+	test("keeps an attached picture, shows it and gives it back", () => {
+		const app = create();
+		send(app, { do: "act", action: "new" });
+		send(app, { do: "text", field: "filter", text: "secure note" });
+		key(app, "enter");
+		send(app, { do: "control", key: "attach/f/attachments", op: "press" });
+		expect(app.takeFile()).toBe("attach");
+		const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 1, 2, 3]);
+		app.useBytes("attach", "scan.png", picture);
+		send(app, { do: "control", key: "save", op: "press" });
+		const [file] = screen(app).vault!.item!.fields.find((f) => f.id === "attachments")!.files;
+		expect(file).toMatchObject({ about: "scan.png · image/png · 11 B", image: true, missing: false });
+		expect(app.preview(file!.id)).toBe(`data:image/png;base64,${Buffer.from(picture).toString("base64")}`);
+		send(app, { do: "saveFile", field: "attachments", file: file!.id });
+		expect(app.takeFile()).toBe("exportAs");
+		expect(app.exportName()).toBe("scan.png");
+		expect(app.exportFile()).toEqual(picture);
+	});
+
+	test("fills only the page it looked at, by role", () => {
+		create();
+		const app = new Passcloud(false, true, "https://github.com/login");
+		app.tick(NOW, 2026);
+		enter(app, MASTER);
+		key(app, "esc", "ctrl+s");
+		send(app, { do: "act", action: "fill" });
+		const fill = JSON.parse(app.takeFill()!) as { origin: string; values: Record<string, string> };
+		expect(fill.origin).toBe("https://github.com");
+		expect(Object.keys(fill.values)).toEqual(["current-password"]);
 	});
 });

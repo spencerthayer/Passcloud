@@ -19,6 +19,14 @@ tauri = { version = "2.11", features = [] }
 tauri-plugin-dialog = "2.7"
 tauri-plugin-opener = "2"
 
+# The key that summons the quick-access palette from any program.
+[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+
+# Which application is in front when it does, to rank what belongs to it.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSRunningApplication", "NSWorkspace"] }
+
 [target.'cfg(target_os = "ios")'.dependencies]
 passcloud-core.workspace = true
 block2 = "0.6"

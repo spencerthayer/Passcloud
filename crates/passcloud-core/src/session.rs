@@ -106,12 +106,32 @@ impl Session {
         }
     }
 
-    /// Merges an item file of a second copy. One this vault cannot open is ignored.
-    pub(crate) fn absorb_copy(&mut self, id: Id, text: &str) {
-        let opened = serde_json::from_str::<ItemFile>(text).ok().and_then(|file| self.data.open_item(&id, &file).ok());
+    /// Merges an item file of a second copy. One this vault cannot open is ignored, and says so with `false`:
+    /// it does not count as [`Session::unreadable`].
+    pub fn absorb_copy(&mut self, id: Id, text: &str) -> bool {
+        let opened = self.open_item_file(&id, text).ok();
+        let held = opened.is_some();
         if let Some(item) = opened {
             self.merge_in(item);
         }
+        held
+    }
+
+    /// What an item file holds, without taking it in.
+    pub fn open_item_file(&self, id: &Id, text: &str) -> Result<Item> {
+        serde_json::from_str::<ItemFile>(text)
+            .map_err(|_| Error::DamagedItem(id.clone()))
+            .and_then(|file| self.data.open_item(id, &file))
+    }
+
+    /// An item as it is held, deleted ones included.
+    pub fn held(&self, id: &Id) -> Option<&Item> {
+        self.items.get(id)
+    }
+
+    /// The file of an item as it is held, to write to the vault.
+    pub fn item_file(&self, id: &Id) -> Option<VaultFile> {
+        self.items.contains_key(id).then(|| self.file(id))
     }
 
     /// How many accounts were put back over an older copy since this was last asked.

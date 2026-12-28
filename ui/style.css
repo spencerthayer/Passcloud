@@ -303,3 +303,29 @@ kbd { font: inherit; color: var(--ink-2); }
 [data-touch] #status { padding-block: 0.5lh; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+
+/* Attached files */
+.file + .file { margin-block-start: 1lh; }
+.file .about { display: flex; justify-content: space-between; gap: 2ch; }
+.preview { display: block; max-width: 100%; max-height: 12lh; margin-block: 0.5lh; border: 1px solid var(--iron); }
+.preview:not([src]) { visibility: hidden; height: 1lh; }
+.control > .preview { margin-inline-start: 19ch; max-width: calc(100% - 20ch); }
+.f.file .value { overflow-wrap: anywhere; }
+[data-touch] .file .about { align-items: center; }
+/* Sentences on lines of their own, such as what a sync did. */
+#dialog[data-kind="confirm"] p.form { white-space: pre-line; overflow-wrap: anywhere; }
+#dialog[data-kind="pick"] .note { overflow-wrap: anywhere; }
+
+/* The quick-access palette: the search on top, what it finds under it, nothing else. */
+body[data-away] > * { visibility: hidden; }
+body[data-palette] { border: 1px solid var(--violet); }
+body[data-palette] :is(header, .meta, #item) { display: none; }
+body[data-palette] .term { grid-template-rows: auto minmax(0, 1fr) auto; padding: 1lh 2ch 0.5lh; }
+body[data-palette] .prompt { order: -1; }
+body[data-palette] main { grid-template-columns: minmax(0, 1fr); }
+body[data-palette] .records { display: flex; }
+body[data-palette] #hints [data-act="back"] { display: inline; }
+body[data-palette] #dialog:not([data-kind="confirm"]) { width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; }
+@media (max-width: 46rem) {
+	.control > .preview { margin-inline-start: 1ch; max-width: calc(100% - 2ch); }
+}

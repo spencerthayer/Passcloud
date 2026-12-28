@@ -14,7 +14,7 @@ use objc2_ui_kit::{
     UIActivityViewController, UIApplicationDidBecomeActiveNotification, UIApplicationWillResignActiveNotification,
     UIPasteboard, UIPasteboardOptionExpirationDate, UIPasteboardOptionLocalOnly, UIView, UIViewController,
 };
-use passcloud_app::{Action, App, now_ms, this_year};
+use passcloud_app::{Action, App, Leave, now_ms, this_year};
 use passcloud_core::write_private;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry, webview::PlatformWebview};
 use tauri_plugin_dialog::DialogExt;
@@ -113,13 +113,24 @@ pub fn available(_: &App) {}
 
 pub fn enable(_: &AppHandle, _: &()) {}
 
+/// A phone has no palette, and no keys to watch for.
+pub fn watch(_: &AppHandle, _: &str) {}
+
+pub fn leave(_: &AppHandle, _: Leave) {}
+
 pub fn ask_for_file(handle: &AppHandle, action: Action) {
-    if !matches!(action, Action::Import | Action::ImportKeyfile | Action::Restore | Action::ImportSchema) {
+    use Action as A;
+    if !matches!(action, A::Import | A::ImportKeyfile | A::Restore | A::ImportSchema | A::Attach) {
         return share_file(handle);
     }
     let app = handle.clone();
-    // Any file, because iOS does not know what a .passcloud file is and would gray it out.
-    handle.dialog().file().pick_file(move |file| {
+    let mut panel = handle.dialog().file();
+    // Asking for pictures alone opens the photo library.
+    if action == A::Attach && locked(handle).choosing_image() {
+        panel = panel.add_filter("Images", &["image/*"]);
+    }
+    // Else any file, because iOS does not know what a .passcloud file is and would gray it out.
+    panel.pick_file(move |file| {
         if let Some(path) = file.and_then(|file| file.into_path().ok()) {
             locked(&app).use_file(action, &path);
             // This is a copy that iOS made for us.

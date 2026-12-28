@@ -7,6 +7,8 @@
 pub mod desktop;
 #[cfg(desktop)]
 mod menu;
+#[cfg(desktop)]
+mod palette;
 #[cfg(target_os = "ios")]
 mod phone;
 
@@ -20,7 +22,7 @@ use std::{
 
 #[cfg(desktop)]
 use passcloud_app::Action;
-use passcloud_app::{App, Did, Folders, Screen, now_ms, system_keeper, this_year, vault_at};
+use passcloud_app::{App, Did, Folders, Leave, Screen, now_ms, system_keeper, this_year, vault_at};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_opener::OpenerExt;
 
@@ -40,13 +42,14 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
     app.set_device(Box::new(Folders::new(folder)));
     app.file_panels = true;
     app.touch = cfg!(mobile);
+    app.palette_available = cfg!(desktop);
     app.tick(now_ms(), this_year());
 
     system::configure(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Shared(Mutex::new(app)))
-        .invoke_handler(tauri::generate_handler![handle, derive])
+        .invoke_handler(tauri::generate_handler![handle, derive, preview])
         .setup(|tauri| {
             system::opened(&main_window(tauri.handle()).ok_or("The window is missing.")?)?;
             let handle = tauri.handle().clone();
@@ -64,8 +67,10 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
     Ok(())
 }
 
+const MAIN: &str = "main";
+
 fn main_window(handle: &AppHandle) -> Option<WebviewWindow> {
-    handle.get_webview_window("main")
+    handle.get_webview_window(MAIN)
 }
 
 fn locked(handle: &AppHandle) -> MutexGuard<'_, App> {
@@ -73,9 +78,32 @@ fn locked(handle: &AppHandle) -> MutexGuard<'_, App> {
 }
 
 #[tauri::command]
-fn handle(app: AppHandle, did: Did) -> Screen {
+fn handle(app: AppHandle, window: WebviewWindow, did: Did) -> Screen {
+    // A phone has the one window and no palette.
+    #[cfg(mobile)]
+    let _ = window;
+    // Using the window puts the palette away, unless something in the palette is half typed.
+    #[cfg(desktop)]
+    if window.label() == MAIN && !matches!(did, Did::Look) {
+        let (open, holds) = {
+            let shared = locked(&app);
+            (shared.in_palette(), shared.palette_holds())
+        };
+        if holds {
+            return settle(&app);
+        }
+        if open {
+            palette::dismiss(&app, false);
+        }
+    }
     locked(&app).apply(did);
     settle(&app)
+}
+
+/// The picture of an image file on show.
+#[tauri::command]
+fn preview(app: AppHandle, id: String) -> Option<String> {
+    locked(&app).preview(&id)
 }
 
 /// The slow part of unlocking, away from the main thread so that the window keeps painting.
@@ -90,18 +118,28 @@ fn derive(app: AppHandle) -> Screen {
     settle(&app)
 }
 
-/// Does what the app asked for: quit, open a link, show a file panel, or gray out menu items.
+/// Does what the app asked for: quit, open a link, show a file panel, put the palette away, or gray out menu
+/// items.
 fn settle(handle: &AppHandle) -> Screen {
-    let (screen, quit, wants_file, wants_open, can) = {
+    let (screen, quit, wants_file, wants_open, leave, shortcut, can) = {
         let mut app = locked(handle);
         let wants = (app.wants_file.take(), app.wants_open.take());
-        (app.screen(system::shortcut), app.quit, wants.0, wants.1, system::available(&app))
+        let shortcut = std::mem::take(&mut app.wants_shortcut).then(|| app.shortcut.clone());
+        let leave: Option<Leave> = app.take_leave();
+        (app.screen(system::shortcut), app.quit, wants.0, wants.1, leave, shortcut, system::available(&app))
     };
     // These wait for the main thread, which may itself be waiting for the app, so it has to be free by now.
     if quit {
         handle.exit(0);
     }
     system::enable(handle, &can);
+    if let Some(shortcut) = shortcut {
+        system::watch(handle, &shortcut);
+    }
+    // Before a link is opened, so that the browser ends up in front.
+    if let Some(leave) = leave {
+        system::leave(handle, leave);
+    }
     // The app gives only web, mail and telephone addresses.
     if let Some(address) = wants_open
         && let Err(e) = handle.opener().open_url(address, None::<&str>)
@@ -115,7 +153,7 @@ fn settle(handle: &AppHandle) -> Screen {
     screen
 }
 
-/// Runs an action that did not come from the window.
+/// Runs an action that did not come from a window's page.
 #[cfg(desktop)]
 fn act(handle: &AppHandle, action: Action) {
     locked(handle).run(action);

@@ -34,9 +34,11 @@ interface Row { id: string; group: string; title: string; side: string; kind: st
 interface Setting { id: string; label: string; value: string; on: boolean | null; live: boolean; copy: boolean }
 interface Linked { id: string; title: string; side: string }
 /** A field of the open record: crates/passcloud-app/src/present.rs. */
+interface FileView { id: string; about: string; missing: boolean; image: boolean }
 interface FieldView {
 	id: string; label: string; section: string; lines: string[]; tone: string; block: boolean; swatch: string | null;
 	href: string | null; links: Linked[]; copy: boolean; reveal: boolean | null; problem: string | null; live: boolean;
+	files: FileView[];
 }
 interface Item {
 	title: string; favorite: boolean; origin: string; about: string; password: boolean; value: string | null; problem: string | null;
@@ -45,17 +47,17 @@ interface Item {
 /** A line of a sheet: crates/passcloud-app/src/sheet.rs. */
 interface Control {
 	key: string;
-	kind: "heading" | "note" | "text" | "area" | "number" | "slider" | "toggle" | "radio" | "select" | "check" | "date" | "time" | "month" | "open" | "button" | "readonly";
+	kind: "heading" | "note" | "text" | "area" | "number" | "slider" | "toggle" | "radio" | "select" | "check" | "date" | "time" | "month" | "open" | "button" | "readonly" | "file";
 	label: string; value: string; hint: string; help: string; options: string[]; on: boolean | null; range: [number, number, number] | null;
 	error: string | null; secret: boolean; filled: boolean; revealed: boolean; required: boolean; remove: boolean; edit: boolean;
-	moves: boolean; generate: boolean; swatch: string | null; rev: number; live: boolean; depth: number;
+	moves: boolean; generate: boolean; swatch: string | null; preview: string | null; rev: number; live: boolean; depth: number;
 }
 interface Hint { key: string; label: string; action: string }
 type Dialog =
 	| { kind: "commands"; filter: string; rows: PickRow[]; pick: number }
 	| { kind: "history"; rows: PickRow[]; pick: number; shown: boolean }
 	| { kind: "form"; title: string; note: string; fields: { label: string; hint: string; text: string; hidden: boolean }[]; at: number; problem: string | null }
-	| { kind: "settings"; note: string; rows: { label: string; on: boolean }[]; pick: number }
+	| { kind: "settings"; note: string; rows: { label: string; on: boolean; value: string | null }[]; pick: number }
 	| { kind: "confirm"; title: string; question: string; verb: string; cancel: string }
 	| { kind: "pick"; title: string; note: string; filter: string; rows: PickRow[]; pick: number; keys: KeyName[] }
 	| { kind: "sheet"; title: string; note: string; problem: string | null; controls: Control[]; keys: KeyName[] };
@@ -64,8 +66,10 @@ interface Vault {
 	fingerprint: string; made: number; kept: number; other: number; prompt: string; focus: Focus; scope: Scope | null;
 	columns: string[]; rows: Row[]; empty: string; deriving: boolean;
 	item: Item | null; hints: Hint[]; status: { text: string; bad: boolean } | null; dialog: Dialog | null;
+	/** The first keys of shortcuts the user changed, and whether one of several keys is half typed. */
+	shortcuts: string[]; pending: boolean;
 }
-export interface Screen { version: string; place: string; touch: boolean; lock: Lock | null; vault: Vault | null }
+export interface Screen { version: string; place: string; touch: boolean; palette: boolean; lock: Lock | null; vault: Vault | null }
 
 export type Did =
 	| { do: "look" }
@@ -78,7 +82,8 @@ export type Did =
 	| { do: "point"; at: number }
 	| { do: "control"; key: string; op: Op }
 	| { do: "field"; id: string; op: "focus" | "copy" | "reveal" | "follow" }
-	| { do: "open"; id: string };
+	| { do: "open"; id: string }
+	| { do: "saveFile"; field: string; file: string };
 export type Op = "focus" | "press" | "remove" | "edit" | "reveal" | "generate" | "check"
 	| { text: string } | { set: string } | { step: boolean } | { move: boolean };
 
@@ -90,6 +95,10 @@ export interface Host {
 	derive(): Promise<Screen>;
 	/** Calls `changed` whenever the screen may differ although nothing was done in it. */
 	onChanged(changed: () => void): unknown;
+	/** An image file on show, as a `data:` address. */
+	preview(id: string): Promise<string | null>;
+	/** Set in the quick-access palette's own window. */
+	palette?: boolean;
 }
 
 // ── Talking to Rust ─────────────────────────────────────────────────────────────────────
@@ -105,10 +114,10 @@ function send(did: Did) {
 		try {
 			let screen = await host.handle(did);
 			if (screen.lock?.deriving || screen.vault?.deriving) {
-				paint(screen);
+				show(screen);
 				screen = await host.derive();
 			}
-			if (waiting === 1) paint(screen);
+			if (waiting === 1) show(screen);
 		} catch (e) {
 			console.error(e);
 		} finally {
@@ -118,6 +127,12 @@ function send(did: Did) {
 }
 
 const key = (name: string) => send({ do: "key", key: name });
+
+/** The palette's window paints only the palette, and the full window leaves it alone. */
+function show(screen: Screen) {
+	if (host.palette) document.body.toggleAttribute("data-away", !screen.palette);
+	if (screen.palette === !!host.palette) paint(screen);
+}
 
 // ── Building elements ───────────────────────────────────────────────────────────────────
 
@@ -248,6 +263,8 @@ function unlock() {
 // ── Painting ────────────────────────────────────────────────────────────────────────────
 
 let painting = false;
+let bound = new Set<string>();
+let pending = false;
 let dialogName = "";
 let liveControl = "";
 
@@ -257,7 +274,12 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 	const cursor = isText(before) ? ([before.selectionStart, before.selectionEnd] as const) : null;
 
 	document.body.toggleAttribute("data-touch", touch);
+	bound = new Set(vault?.shortcuts);
+	pending = !!vault?.pending;
+	// Pictures of one vault do not outlive it.
+	if (lock) pictures.clear();
 	document.body.toggleAttribute("data-locked", !!lock);
+	document.body.toggleAttribute("data-palette", !!host.palette);
 	document.body.dataset.view = vault?.focus === "recipe" ? "item" : "list";
 	document.body.dataset.layout = vault?.columns.length ? "table" : "list";
 	part("version", version, () => [version]);
@@ -355,6 +377,8 @@ function list({ rows, empty, columns }: Vault): Child[] {
 		const el = h("div", { class: columns.length ? "opt cells" : "opt", role: "option", id: `row-${row.id}`, "aria-selected": String(row.selected) }, ...cells);
 		el.addEventListener("click", () => {
 			send({ do: "row", id: row.id });
+			// The palette is for running: a click does what enter does.
+			if (host.palette) return key("enter");
 			// Where only one pane is on screen, a tap opens the record.
 			if (columns.length || matchMedia("(max-width: 46rem)").matches) send({ do: "focus", focus: "recipe" });
 		});
@@ -418,9 +442,32 @@ function swatch(color: string | null) {
 	return el;
 }
 
-function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, copy, reveal, problem, live }: FieldView) {
+/** Kept by content, which never changes under one ID. */
+const pictures = new Map<string, string>();
+
+function picture(id: string, about: string) {
+	const img = h("img", { class: "preview", alt: about, "data-preview": id });
+	const known = pictures.get(id);
+	if (known) img.src = known;
+	else void host.preview(id).then((address) => {
+		if (!address) return;
+		pictures.set(id, address);
+		for (const el of document.querySelectorAll<HTMLImageElement>(`img[data-preview="${CSS.escape(id)}"]`)) el.src = address;
+	});
+	return img;
+}
+
+function file(field: string, { id, about, missing, image }: FileView) {
+	return h("div", { class: "file" },
+		h("div", { class: "about" }, h("span", {}, about),
+			!missing && tool("save", () => send({ do: "saveFile", field, file: id }), `Save a copy of ${about}`)),
+		missing && h("div", { class: "problem", role: "alert" }, "This file is not on this device."),
+		image && picture(id, about));
+}
+
+function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, copy, reveal, problem, live, files }: FieldView) {
 	const go = (op: "focus" | "copy" | "reveal" | "follow") => send({ do: "field", id, op });
-	const shown = links.length
+	const shown = files.length ? files.map((one) => file(id, one)) : links.length
 		? links.map((linked) => h("div", {}, linked.id ? recordLink(linked) : linked.title, linked.side && h("span", { class: "dim" }, ` ${linked.side}`)))
 		: lines.map((line) => h("div", {}, ...(reveal ? characters(line) : [line || "\u00a0"])));
 	let open: Node | false = false;
@@ -470,10 +517,11 @@ function control(c: Control): Node {
 	const name = c.label + (c.required ? " *" : "");
 	const tools = h("span", { class: "tools" },
 		c.secret && tool(c.revealed ? "hide" : "show", () => op("reveal"), `${c.revealed ? "Hide" : "Show"} ${c.label}`),
+		c.kind === "file" && tool("save", () => op("press"), `Save a copy of ${c.label}`),
 		c.generate && tool("generate", () => op("generate"), `Generate ${c.label}`),
 		c.moves && tool("↑", () => op({ move: false }), `Move ${c.label} up`),
 		c.moves && tool("↓", () => op({ move: true }), `Move ${c.label} down`),
-		c.edit && tool("edit", () => op("edit"), `Change ${c.label}`),
+		c.edit && tool(c.kind === "file" ? "replace" : "edit", () => op("edit"), c.kind === "file" ? `Replace ${c.label}` : `Change ${c.label}`),
 		c.remove && tool("×", () => op("remove"), `Remove ${c.label}`));
 	const attributes = (more: Record<string, string | boolean | null> = {}) => ({ "data-control": c.key, "data-live": c.live, ...more });
 	const indent = (el: HTMLElement) => {
@@ -567,6 +615,9 @@ function control(c: Control): Node {
 			shown = [h("span", { class: value ? "value" : "value dim" }, value || c.hint || "none"), h("span", { class: "step", "aria-hidden": "true" }, "›")];
 			click = () => op("press");
 			break;
+		case "file":
+			shown = [h("span", { class: "value" }, value)];
+			break;
 		default:
 			shown = [h("span", { class: "value dim" }, value)];
 	}
@@ -576,7 +627,7 @@ function control(c: Control): Node {
 		if (click) click();
 		else if (!c.live) op("focus");
 	});
-	return row(el);
+	return c.preview ? row(el, picture(c.preview, c.value)) : row(el);
 }
 
 /** The lines of the first questions, picked with the pointer, the arrows or their number. */
@@ -660,9 +711,10 @@ function dialog(open: Dialog): Child[] {
 		case "settings":
 			return [
 				rail("Settings"),
-				h("div", { class: "form menu", role: "group", "aria-label": "Settings" }, ...open.rows.map(({ label, on }, at) => {
-					const el = h("div", { class: "opt switch", role: "switch", id: `setting-${at}`, "aria-checked": String(on), "data-live": at === open.pick },
-						h("i", { "aria-hidden": "true" }, on ? "●" : "○"), h("span", {}, label), h("span", { class: "side", "aria-hidden": "true" }, on ? "on" : "off"));
+				h("div", { class: "form menu", role: "group", "aria-label": "Settings" }, ...open.rows.map(({ label, on, value }, at) => {
+					const link = value !== null;
+					const el = h("div", { class: "opt switch", role: link ? "button" : "switch", id: `setting-${at}`, "aria-checked": link ? null : String(on), "data-live": at === open.pick },
+						h("i", { "aria-hidden": "true" }, link ? "›" : on ? "●" : "○"), h("span", {}, label), h("span", { class: "side", "aria-hidden": link ? null : "true" }, link ? value : on ? "on" : "off"));
 					el.addEventListener("click", () => { send({ do: "point", at }); key("enter"); });
 					return el;
 				})),
@@ -705,7 +757,7 @@ const FROM_MASTER: Record<string, true> = { "ctrl+e": true, "ctrl+t": true, "ctr
 function shortcutName(e: KeyboardEvent) {
 	if (!e.altKey || e.ctrlKey) return null;
 	const letter = (/^[a-z]$/i.test(e.key) ? e.key : e.code.replace(/^Key/, "")).toLowerCase();
-	return FROM_FIELDS[`alt+${letter}`] ? `alt+${letter}` : null;
+	return FROM_FIELDS[`alt+${letter}`] || bound.has(`alt+${letter}`) || pending ? `alt+${letter}` : null;
 }
 
 function pressed(e: KeyboardEvent) {
@@ -723,7 +775,9 @@ function pressed(e: KeyboardEvent) {
 	const inSheet = !!field?.closest(".sheet");
 	// The dashboard dismisses the picked finding with ctrl+d.
 	const inPick = name === "ctrl+d" && $("dialog").dataset.kind === "pick";
-	const handed = FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick;
+	// A changed shortcut, or the next key of one that is half typed.
+	const shortcut = !master && (bound.has(name) || pending);
+	const handed = FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick || shortcut;
 	if (field && !handed && !(name === "/" && field === inputs.get("prompt") && !field.value)) return;
 	// A browser keeps its own shortcuts, such as reload, where the app has none.
 	if (typed && e.ctrlKey && !handed && !FROM_MASTER[name]) return;

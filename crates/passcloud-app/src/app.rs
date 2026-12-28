@@ -1,4 +1,7 @@
-use std::collections::{BTreeSet, HashMap};
+use std::{
+    cell::RefCell,
+    collections::{BTreeSet, HashMap},
+};
 
 use passcloud_core::{
     Filter, GenerateError, Id, Item, Query, Schema, Session, SiteConfig, SiteRecipe, Stamp, UsageLog, VaultStore,
@@ -16,12 +19,15 @@ use crate::{
     input::Input,
     keeper::Keeper,
     key::Key,
+    keymap::{self, Keymap, QUICK_ACCESS, Typed},
     lock::Lock,
     organize::{Scope, ViewDraft},
+    palette::{Leave, Palette},
     pick::{Pick, Purpose},
     recipe::Setting,
     records::Reauth,
     search::{Found, Words},
+    sharing::{Job, Master},
     sheet::Body,
     transfer::Export,
     vaults::Parked,
@@ -109,6 +115,26 @@ pub struct App {
     pub wants_fill: Option<Zeroizing<String>>,
     /// What to search for once unlocked, such as the address of the page in front.
     pub start_search: Option<String>,
+    /// The whole address of the page in front, for filling it.
+    pub page: Option<String>,
+    /// Whether files are missing, by content, as far as they have been looked at.
+    pub(crate) missing: RefCell<HashMap<Id, bool>>,
+    /// Set while the quick-access palette is up.
+    pub(crate) palette: Option<Palette>,
+    /// Something was fetched, so a palette is done.
+    pub(crate) retrieved: bool,
+    pub(crate) leave: Option<Leave>,
+    pub(crate) keymap: Keymap,
+    /// The start of a shortcut of several keys.
+    pub(crate) pending: Vec<Key>,
+    /// The key that summons the palette from any program, empty for none.
+    pub shortcut: String,
+    /// Set by an app that can watch for it.
+    pub palette_available: bool,
+    /// `shortcut` changed. The host takes it and watches for the new one.
+    pub wants_shortcut: bool,
+    /// Sync work to run once the screen says it is busy.
+    pub(crate) job: Option<(Job, Option<Master>)>,
     /// What the header calls the place the vault is in.
     pub place: String,
     status: Option<Status>,
@@ -218,8 +244,13 @@ pub enum Action {
     /// Asks the host for the key file of the file being imported.
     ImportKeyfile,
     Settings,
-    /// Puts the password into the page in front.
+    /// Puts the open record into the page in front.
     Fill,
+    /// Asks the host for a file to attach.
+    Attach,
+    /// Changes shortcuts.
+    Shortcuts,
+    Sync,
     Focus,
     Commands,
     Back,
@@ -250,6 +281,17 @@ impl App {
             can_fill: false,
             wants_fill: None,
             start_search: None,
+            page: None,
+            missing: RefCell::default(),
+            palette: None,
+            retrieved: false,
+            leave: None,
+            keymap: Keymap::default(),
+            pending: Vec::new(),
+            shortcut: QUICK_ACCESS.into(),
+            palette_available: false,
+            wants_shortcut: false,
+            job: None,
             lock: Lock::default(),
             session: None,
             prompt: Input::default(),
@@ -326,7 +368,10 @@ impl App {
             self.complain(e.to_string());
             return true;
         }
-        if session.take_restored() > 0 {
+        let restored = session.take_restored() > 0;
+        self.forget_files();
+        self.settle_folder();
+        if restored {
             self.dialog = Some(Dialog::healed());
         }
         let Some(session) = &self.session else { return true };
@@ -397,6 +442,11 @@ impl App {
         self.wants_file = None;
         self.wants_fill = None;
         self.status = None;
+        self.missing.get_mut().clear();
+        self.pending.clear();
+        self.job = None;
+        self.retrieved = false;
+        self.forget_aside();
         self.prompt.clear();
         self.login.clear();
         self.lock = Lock::default();
@@ -410,7 +460,7 @@ impl App {
     }
 
     /// Whether a sheet holds changes that closing it would lose.
-    fn editing(&self) -> bool {
+    pub(crate) fn editing(&self) -> bool {
         self.dialog.iter().chain(&self.below).any(|d| matches!(d, Dialog::Sheet(sheet) if sheet.dirty))
     }
 
@@ -432,6 +482,7 @@ impl App {
         }
         self.close_dialogs();
         self.act(action);
+        self.settle_palette();
     }
 
     fn ask_to_leave(&mut self, action: Action) {
@@ -452,7 +503,8 @@ impl App {
         let Some(session) = &self.session else { return Vec::new() };
         let query = Query::parse(self.prompt.text());
         let view = self.current_view().map(|(_, view)| view);
-        let ranked = !query.words.is_empty() && view.is_none();
+        // A palette is for finding: the likeliest first, whatever has been typed.
+        let ranked = (self.palette.is_some() || !query.words.is_empty()) && view.is_none();
         let by = view.map_or("tag", |view| view.group.as_str());
         let mut found: Vec<(Found, &Item)> =
             self.found(&query).into_iter().filter_map(|f| f.item().map(|item| (f, item))).collect();
@@ -469,7 +521,8 @@ impl App {
             }
         }
         // Nothing asked for in particular, in a list too long to take in at once.
-        let browsing = view.is_none() && self.scope == Scope::All && query.words.is_empty() && query.filters.is_empty();
+        let browsing =
+            !ranked && view.is_none() && self.scope == Scope::All && query.words.is_empty() && query.filters.is_empty();
         let mut recent: Vec<(&Id, f64)> = if browsing && found.len() > LONG_LIST {
             let used = self.usage.scores(self.now_ms);
             found
@@ -595,6 +648,12 @@ impl App {
         let site = site_name(&text, keep_www);
         let found = self.found(&query);
         let any = !found.is_empty();
+        // The address of the page in front picks only a record that is for it. One that merely resembles it,
+        // as a lookalike site's would, has to be chosen by hand.
+        let on_page = self.start_search.as_deref().is_some_and(|page| page.trim() == text);
+        let for_page = self.page_url().filter(|_| on_page).and_then(|page| {
+            found.iter().filter_map(Found::item).find(|item| self.for_page(item, &page)).map(|item| item.id.clone())
+        });
         // The open vault's first.
         let mut found: Vec<(bool, &Item)> =
             found.iter().filter_map(|f| Some((f.vault != self.vault, f.item()?))).collect();
@@ -617,11 +676,8 @@ impl App {
         let rows = self.rows();
         let first = rows.first().map(|row| row.choice.clone());
         let still_there = |choice: &Choice| *choice != Choice::New && rows.iter().any(|row| row.choice == *choice);
-        // The address of the page in front picks only its own account. One that merely resembles it, as a
-        // lookalike site's would, has to be chosen by hand.
-        let on_page = self.start_search.as_deref().is_some_and(|page| page.trim() == text);
         let choice = if on_page {
-            exact.map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New))
+            exact.or(for_page).map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New))
         } else if !query.words.is_empty() || plain && !text.is_empty() {
             exact.or(close).map(Choice::Saved).or(self.fresh.is_some().then_some(Choice::New)).or(first)
         } else {
@@ -769,6 +825,7 @@ impl App {
     pub(crate) fn copy_for(&mut self, secret: &str, what: &str, seconds: u64) -> bool {
         match (self.copy)(secret, seconds) {
             Ok(()) => {
+                self.retrieved = true;
                 let open = if self.clears_while_open { " while Passcloud stays open" } else { "" };
                 self.say(format!("Copied {what}. It clears in {seconds} seconds{open}."));
                 true
@@ -813,7 +870,7 @@ impl App {
 
     pub fn can(&self, action: Action) -> bool {
         use Action as A;
-        if self.touch && matches!(action, A::Quit | A::Hints | A::Focus) {
+        if self.touch && matches!(action, A::Quit | A::Hints | A::Focus | A::Shortcuts) {
             return false;
         }
         if self.no_quit && action == A::Quit {
@@ -826,9 +883,9 @@ impl App {
         let saved = item.is_some_and(|item| item.trashed.is_none());
         let trashed = item.is_some_and(|item| item.trashed.is_some());
         match action {
-            A::Restore | A::ImportKeyfile => false,
+            A::Restore | A::ImportKeyfile | A::Attach => false,
             A::Copy | A::Reveal => self.selected.is_some(),
-            A::Fill => self.can_fill && self.password().is_some(),
+            A::Fill => self.can_fill && self.selected.is_some() && self.fillable(),
             A::NewVersion => !trashed && self.recipe().is_some(),
             A::Save => self.draft().is_some() || self.selected == Some(Choice::New),
             A::Undo | A::CopyOld => self.draft().is_some(),
@@ -860,6 +917,14 @@ impl App {
     pub fn act(&mut self, action: Action) {
         if !self.can(action) {
             return;
+        }
+        if self.palette.is_some() {
+            match action {
+                Action::New => return self.new_record("login"),
+                // Editing takes the window, unless something is being edited there already.
+                Action::Edit | Action::AddField if !self.leave_palette(Leave::Show) => return,
+                _ => {}
+            }
         }
         match action {
             Action::Copy => match (&self.line, self.password()) {
@@ -893,19 +958,7 @@ impl App {
                 Some(line) if self.focus == Focus::Recipe => self.reveal_field(&line.clone()),
                 _ => self.shown ^= true,
             },
-            Action::Fill => {
-                let page = self.start_search.as_deref().map(normalize_site).unwrap_or_default();
-                // What the password is for: the site it is made from, or the one a kept secret is filed under.
-                let meant = self
-                    .recipe()
-                    .map(|recipe| recipe.config.site.clone())
-                    .or_else(|| self.item().and_then(|item| item.site.clone()));
-                if meant.is_some_and(|site| normalize_site(&site) == page) {
-                    self.fill();
-                } else {
-                    self.dialog = Some(Dialog::fill_elsewhere(&page, &self.title()));
-                }
-            }
+            Action::Fill => self.request_fill(),
             Action::Settings => self.dialog = Some(Dialog::settings()),
             Action::NewVersion => self.step(Setting::Version, true),
             Action::Save => self.save(),
@@ -1026,7 +1079,9 @@ impl App {
             Action::Import => self.dialog = Some(Dialog::import()),
             Action::ImportSchema => self.dialog = Some(Dialog::import_schema()),
             Action::ExportSchema => self.dialog = Some(Dialog::export_schema()),
-            Action::Restore | Action::ImportKeyfile => {}
+            Action::Shortcuts => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::Shortcuts))),
+            Action::Sync => self.open_sync(),
+            Action::Restore | Action::ImportKeyfile | Action::Attach => {}
         }
     }
 
@@ -1066,20 +1121,6 @@ impl App {
         }
     }
 
-    /// Hands the password on screen to the host to put into the page.
-    pub(crate) fn fill(&mut self) {
-        match self.password() {
-            Some(Ok(secret)) => {
-                self.wants_fill = Some(secret);
-                if let Some(Choice::Saved(id)) = self.selected.clone() {
-                    self.used(&id, Some("password"), passcloud_core::Action::Autofill);
-                }
-            }
-            Some(Err(e)) => self.complain(e.to_string()),
-            None => {}
-        }
-    }
-
     pub fn unsaved(&self) -> usize {
         self.drafts.len()
     }
@@ -1087,11 +1128,19 @@ impl App {
     // ── Keys ────────────────────────────────────────────────────────────────────────────
 
     pub fn key(&mut self, key: Key) {
+        self.press_key(key);
+        self.settle_palette();
+    }
+
+    fn press_key(&mut self, key: Key) {
         self.active();
         if self.session.is_none() {
-            return self.lock_key(key);
+            if !self.palette_key(key) {
+                self.lock_key(key);
+            }
+            return;
         }
-        if key == Key::Ctrl('c') {
+        if key == Key::Ctrl('c') && self.palette.is_none() {
             // A second ctrl+c means it.
             if matches!(self.dialog, Some(Dialog::Confirm(_))) {
                 self.lock_now();
@@ -1109,23 +1158,29 @@ impl App {
             let key = if key == Key::ShiftEnter { Key::Enter } else { key };
             return dialog.key(self, key);
         }
+        if self.palette_key(key) {
+            return;
+        }
         self.status = None;
+        if !self.pending.is_empty() || matches!(key, Key::Ctrl(_) | Key::Alt(_) | Key::ShiftEnter) {
+            self.pending.push(key);
+            match self.keymap.find(&self.pending) {
+                Typed::Run(action) => {
+                    self.pending.clear();
+                    return self.shortcut_key(action);
+                }
+                Typed::Begun => return self.say(format!("{} …", keymap::written(&self.pending))),
+                Typed::Nothing => {
+                    let begun = self.pending.len() > 1;
+                    self.pending.clear();
+                    if begun {
+                        return self.complain("That is not a shortcut.");
+                    }
+                }
+            }
+        }
         match key {
-            Key::Alt('p') => return self.copy_password(),
-            Key::Alt('u') => return self.copy_username(),
-            Key::Alt('t') => return self.copy_code(),
-            Key::Alt('o') => return self.open_site(),
-            Key::Alt('f') => return self.act(Action::SelectField),
-            Key::Alt('a') => return self.act(Action::Actions),
-            Key::Alt(_) => return,
-            Key::ShiftEnter => return self.act(Action::OpenRecord),
-            Key::Ctrl('p') => return self.act(Action::Commands),
-            Key::Ctrl('o') => return self.act(Action::Reveal),
-            Key::Ctrl('s') => return self.act(Action::Save),
-            Key::Ctrl('g') => return self.act(Action::Hints),
-            Key::Ctrl('l') => return self.act(Action::Lock),
-            Key::Ctrl('n') => return self.act(Action::New),
-            Key::Ctrl('e') => return self.act(Action::Edit),
+            Key::Alt(_) | Key::ShiftEnter => return,
             Key::Ctrl(_) => return self.type_key(key),
             Key::Esc => return self.act(Action::Back),
             Key::Tab => return self.act(Action::Focus),
@@ -1181,6 +1236,43 @@ impl App {
             (Focus::List, Key::Right) => self.act(Action::Focus),
             _ => self.type_key(key),
         }
+    }
+
+    /// Runs what a shortcut names. The copy keys say what is missing rather than do nothing.
+    fn shortcut_key(&mut self, action: Action) {
+        match action {
+            Action::CopyPassword => self.copy_password(),
+            Action::CopyUsername => self.copy_username(),
+            Action::CopyCode => self.copy_code(),
+            Action::OpenSite => self.open_site(),
+            action => self.act(action),
+        }
+    }
+
+    /// Reads this device's shortcuts.
+    pub(crate) fn load_preferences(&mut self) {
+        if let Some(saved) = self.device.preference("shortcuts") {
+            self.keymap = Keymap::load(&saved);
+        }
+        if let Some(saved) = self.device.preference("quick-access") {
+            self.shortcut = saved;
+        }
+    }
+
+    /// Changes a shortcut, or all of them back with no action, and keeps that on this device.
+    pub(crate) fn set_shortcut(&mut self, action: Option<Action>, typed: &str) -> Result<(), String> {
+        match action {
+            Some(action) => self.keymap.set(action, typed)?,
+            None => self.keymap.reset(),
+        }
+        self.device.set_preference("shortcuts", &self.keymap.save())
+    }
+
+    /// Changes the key that summons the palette. The host then watches for it.
+    pub(crate) fn set_quick_access(&mut self, typed: &str) -> Result<(), String> {
+        self.shortcut = keymap::accelerator(typed)?;
+        self.wants_shortcut = true;
+        self.device.set_preference("quick-access", &self.shortcut)
     }
 
     /// Whether letters go into a text field.

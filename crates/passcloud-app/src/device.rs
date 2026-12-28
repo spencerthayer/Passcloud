@@ -20,6 +20,10 @@ pub trait Device: Send {
     fn store(&self, vault: &str) -> VaultStore;
     fn read(&self, vault: &str, name: &str) -> Option<String>;
     fn write(&self, vault: &str, name: &str, text: &str) -> Result<(), String>;
+    /// The folder of a vault, where vaults are folders.
+    fn folder(&self, _vault: &str) -> Option<std::path::PathBuf> {
+        None
+    }
     /// The vault used last, to open on it again.
     fn remembered(&self) -> Option<String> {
         None
@@ -27,6 +31,9 @@ pub trait Device: Send {
     fn remember(&self, _vault: &str) {}
     /// Drops everything this device holds about a vault that is deleted.
     fn forget(&self, vault: &str);
+    /// A choice about this device rather than a vault, such as its shortcuts. It holds no secret.
+    fn preference(&self, name: &str) -> Option<String>;
+    fn set_preference(&self, name: &str, text: &str) -> Result<(), String>;
 }
 
 /// One vault, and device data that lasts only as long as the program.
@@ -70,6 +77,15 @@ impl Device for Alone {
 
     fn forget(&self, vault: &str) {
         self.kept().retain(|(of, _), _| of != vault);
+    }
+
+    fn preference(&self, name: &str) -> Option<String> {
+        // No vault is called nothing.
+        self.read("", name)
+    }
+
+    fn set_preference(&self, name: &str, text: &str) -> Result<(), String> {
+        self.write("", name, text)
     }
 }
 

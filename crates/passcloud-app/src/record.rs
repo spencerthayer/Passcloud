@@ -3,14 +3,15 @@
 use std::collections::BTreeMap;
 
 use passcloud_core::{
-    Condition, Display, FieldDef, FieldValue, Id, Interface, Item, Link, Problem, Schema, SiteConfig, holds, site_name,
-    uuid,
+    Attachment, Condition, Display, FieldDef, FieldValue, Id, Interface, Item, Link, Problem, Schema, SiteConfig,
+    holds, site_name, uuid,
 };
 use serde_json::{Map, Value, json};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::{
     App, Choice,
+    autofill::{Match, sites_in},
     builder::FieldDraft,
     dialogs::Dialog,
     generator::{GeneratorDraft, Sort},
@@ -38,6 +39,10 @@ pub(crate) struct RecordDraft {
     pinned: bool,
     /// The password is made from the master password, and the recipe is changed elsewhere.
     derived: bool,
+    /// The control that asked for a file to attach.
+    pub(crate) picking: Option<String>,
+    /// How each website of a field is matched for filling, by field ID, in the order of its entries.
+    matches: BTreeMap<String, Vec<Match>>,
 }
 
 impl Drop for RecordDraft {
@@ -48,7 +53,7 @@ impl Drop for RecordDraft {
     }
 }
 
-fn wipe(value: &mut Value) {
+pub(crate) fn wipe(value: &mut Value) {
     match value {
         Value::String(text) => text.zeroize(),
         Value::Array(all) => all.iter_mut().for_each(wipe),
@@ -102,6 +107,11 @@ fn blank(shape: &Shape) -> Value {
     }
 }
 
+/// Whether the entries of a field are websites that filling matches against.
+fn matches_sites(def: &FieldDef, shape: &Shape) -> bool {
+    matches!(def.kind.as_str(), "url" | "uri" | "domain") && matches!(shape, Shape::Items(_))
+}
+
 struct Build<'a> {
     app: &'a App,
     out: Vec<Control>,
@@ -134,7 +144,12 @@ impl RecordDraft {
         let custom = item.custom.clone();
         let derived = item.recipe().is_some();
         let mut values = Map::new();
+        let mut matches = BTreeMap::new();
         for def in schema.fields.iter().chain(&custom) {
+            if matches_sites(def, &shape::shape(def)) {
+                let sites = stored(&item, &def.id).map(sites_in).unwrap_or_default();
+                matches.insert(def.id.clone(), sites.into_iter().map(|site| Match::of(&item, site)).collect());
+            }
             let value = match item.value(&def.id) {
                 Some(FieldValue::Stored { value }) => value.reveal().clone(),
                 Some(FieldValue::Reference { to }) => to.iter().map(|l| Value::from(l.item.as_str())).collect(),
@@ -155,6 +170,8 @@ impl RecordDraft {
             schema,
             new,
             derived,
+            picking: None,
+            matches,
             item,
         }
     }
@@ -193,7 +210,7 @@ impl RecordDraft {
     }
 
     /// The definition of the value a path ends at.
-    fn def_at(&self, key: &str) -> Option<FieldDef> {
+    pub(crate) fn def_at(&self, key: &str) -> Option<FieldDef> {
         let (def, path) = self.field_of(key)?;
         match (shape::shape(&def), path.rsplit('/').next()) {
             (Shape::Parts(parts) | Shape::Entries(parts), Some(last)) if !path.is_empty() => {
@@ -246,7 +263,21 @@ impl RecordDraft {
         held.as_str().map(str::to_owned)
     }
 
+    /// Every value as typed.
+    pub(crate) fn values(&self) -> impl Iterator<Item = &Value> {
+        self.values.values()
+    }
+
     pub(crate) fn set(&mut self, key: &str, value: &str) {
+        if let Some((field, at)) = key.strip_prefix("match/").and_then(|path| path.rsplit_once('/')) {
+            if let (Some(all), Ok(at), Some(mode)) =
+                (self.matches.get_mut(field), at.parse::<usize>(), Match::labelled(value))
+            {
+                all.resize(all.len().max(at + 1), Match::default());
+                all[at] = mode;
+            }
+            return;
+        }
         match key {
             "title" => self.title = value.to_owned(),
             "tags" => self.tags = value.to_owned(),
@@ -320,6 +351,12 @@ impl RecordDraft {
             return;
         }
         let Some((def, path)) = self.field_of(key) else { return };
+        if let Some(all) = self.matches.get_mut(&def.id)
+            && let Ok(at) = path.parse::<usize>()
+            && at < all.len()
+        {
+            all.remove(at);
+        }
         // The name and the value of a pair go together.
         let path = path.strip_suffix("/name").or_else(|| path.strip_suffix("/value")).unwrap_or(path);
         if path.is_empty() {
@@ -334,6 +371,37 @@ impl RecordDraft {
         {
             wipe(&mut all.remove(at));
         }
+    }
+
+    /// Puts an attached file where it was asked for, and says which control shows it.
+    pub(crate) fn put_file(&mut self, file: Attachment) -> String {
+        let Some(key) = self.picking.take() else { return String::new() };
+        let add = key.strip_prefix("attach/");
+        let path = add.unwrap_or(&key);
+        let Some((def, rest)) = self.field_of(path).map(|(def, rest)| (def, rest.to_owned())) else {
+            return String::new();
+        };
+        let many =
+            matches!(shape::shape(&self.def_at(path).unwrap_or_else(|| def.clone())), Shape::Files { many: true });
+        let Some(slot) = self.slot(&def.id, &rest) else { return String::new() };
+        if add.is_some() && many {
+            let mut all = match slot.take() {
+                Value::Array(all) => all,
+                Value::Null => Vec::new(),
+                one => vec![one],
+            };
+            all.push(file.value());
+            let at = all.len() - 1;
+            *slot = all.into();
+            return format!("{path}/{at}");
+        }
+        // Another content for the same attachment is its next revision.
+        let file = match Attachment::from_value(slot) {
+            Some(old) => file.revising(&old),
+            None => file,
+        };
+        *slot = file.value();
+        path.to_owned()
     }
 
     /// What a control holds as typed.
@@ -394,6 +462,16 @@ impl RecordDraft {
             }
             _ => {}
         }
+        if key.starts_with("attach/") {
+            self.picking = Some(key.to_owned());
+            app.choose_file();
+            return Next::Stay;
+        }
+        if let Some(file) = self.file_at(key) {
+            let restricted = self.restricted(key);
+            app.save_attachment(file, restricted);
+            return Next::Stay;
+        }
         if key.starts_with("gen/") {
             return generator(app, key.to_owned(), Sort::Codes);
         }
@@ -429,7 +507,22 @@ impl RecordDraft {
         Next::Stay
     }
 
+    /// The attached file a control shows.
+    fn file_at(&self, key: &str) -> Option<Attachment> {
+        let (def, path) = self.field_of(key)?;
+        if !matches!(shape::shape(&self.def_at(key)?), Shape::Files { .. }) {
+            return None;
+        }
+        Self::get(&self.values, &def.id, path).and_then(Attachment::from_value)
+    }
+
     pub(crate) fn edit(&mut self, app: &mut App, key: &str) -> Next {
+        // Another file in place of this one.
+        if self.file_at(key).is_some() {
+            self.picking = Some(key.to_owned());
+            app.choose_file();
+            return Next::Stay;
+        }
         let Some(def) = key.strip_prefix("custom/").and_then(|id| self.custom.iter().find(|d| d.id == id)) else {
             return Next::Stay;
         };
@@ -491,6 +584,43 @@ impl RecordDraft {
                 let mut c = base(Kind::Readonly, worked.unwrap_or_default());
                 c.help = "Worked out from other fields.".into();
                 build.out.push(c);
+            }
+            Shape::Files { many } => {
+                let files = Attachment::all_in(value);
+                if *many {
+                    let mut heading = Control::new(key.clone(), Kind::Heading, label.clone());
+                    (heading.depth, heading.required) = (depth, def.required);
+                    heading.help = def.help.clone();
+                    build.out.push(heading);
+                }
+                for (at, file) in files.iter().enumerate() {
+                    let view = build.app.file_view(file);
+                    let mut c = if *many {
+                        let mut c = Control::new(format!("{key}/{at}"), Kind::File, (at + 1).to_string());
+                        c.depth = depth + 1;
+                        c.secret = secret;
+                        c
+                    } else {
+                        base(Kind::File, String::new())
+                    };
+                    c.value = if view.missing { format!("{} · missing", view.about) } else { view.about };
+                    c.preview = view.image.then_some(view.id);
+                    (c.remove, c.edit) = (true, true);
+                    build.out.push(c);
+                }
+                if files.is_empty() && !value.is_null() && value.as_array().is_none_or(|all| !all.is_empty()) {
+                    let mut c = base(Kind::Readonly, "kept".into());
+                    c.help = "Set by another program.".into();
+                    c.remove = true;
+                    build.out.push(c);
+                } else if *many || files.is_empty() {
+                    let what = if files.is_empty() { "Attach a file" } else { "Attach another file" };
+                    let what = if *many { what.to_owned() } else { format!("{what}: {label}") };
+                    let mut add = Control::new(format!("attach/{key}"), Kind::Button, what);
+                    add.depth = if *many { depth + 1 } else { depth };
+                    add.required = def.required && files.is_empty() && !*many;
+                    build.out.push(add);
+                }
             }
             Shape::Kept(why) => {
                 let held = if value.is_null() { String::new() } else { "kept".into() };
@@ -594,8 +724,17 @@ impl RecordDraft {
                 heading.help = def.help.clone();
                 build.out.push(heading);
                 let entries: &[Value] = value.as_array().map(Vec::as_slice).unwrap_or_default();
+                let matches = self.matches.get(&def.id).filter(|_| depth == 0);
                 for (at, entry) in entries.iter().enumerate() {
                     self.entry_controls(build, def, shape, &format!("{key}/{at}"), at, entry, depth + 1, secret);
+                    if let Some(matches) = matches {
+                        let mode = matches.get(at).copied().unwrap_or_default();
+                        let mut c = Control::new(format!("match/{}/{at}", def.id), Kind::Select, "fill on");
+                        c.value = mode.label().into();
+                        c.options = Match::ALL.iter().map(|m| m.label().to_owned()).collect();
+                        c.depth = depth + 2;
+                        build.out.push(c);
+                    }
                 }
                 let what = match shape {
                     Shape::Pairs { .. } => "Add a pair".to_owned(),
@@ -863,6 +1002,19 @@ impl RecordDraft {
             };
             item.set_value(&def.id, value);
         }
+        let mut chosen = Vec::new();
+        for (field, modes) in &self.matches {
+            let entries = self.values.get(field).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+            for (at, entry) in entries.iter().enumerate() {
+                let mode = modes.get(at).copied().unwrap_or_default();
+                if let Some(site) = entry.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                    chosen.push((site, mode));
+                }
+            }
+        }
+        if !self.matches.is_empty() {
+            Match::keep(&mut item, &chosen);
+        }
         if self.new || self.tags != self.item.tags.join(", ") {
             item.tags = split_list(&self.tags).into_iter().map(|t| t.trim_start_matches('#').to_owned()).collect();
         }
@@ -944,7 +1096,9 @@ impl RecordDraft {
         if !self.derived {
             app.drafts.remove(&id);
         }
-        if self.new {
+        if self.new && app.in_palette() {
+            app.pick_in_palette(&id);
+        } else if self.new {
             app.show_record(&id);
         } else if app.selected != Some(Choice::Saved(id.clone())) {
             app.select(Some(Choice::Saved(id)));
