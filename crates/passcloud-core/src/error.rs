@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::Id;
+use crate::{FormulaError, GenerateError, Id};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -33,6 +33,10 @@ pub enum Error {
     DamagedItem(Id),
     NoSuchItem,
     Io(String),
+    Generate(GenerateError),
+    Formula(FormulaError),
+    /// A computed field would have shown a secret.
+    SecretInFormula,
 }
 
 impl fmt::Display for Error {
@@ -67,8 +71,23 @@ impl fmt::Display for Error {
             Self::DamagedItem(id) => return write!(f, "The file {id}.pc is damaged or from a newer version."),
             Self::NoSuchItem => "That account is no longer in the vault.",
             Self::Io(message) => message,
+            Self::Generate(e) => return e.fmt(f),
+            Self::Formula(e) => return e.fmt(f),
+            Self::SecretInFormula => "A computed field cannot use a secret one.",
         })
     }
 }
 
 impl std::error::Error for Error {}
+
+impl From<GenerateError> for Error {
+    fn from(e: GenerateError) -> Self {
+        Self::Generate(e)
+    }
+}
+
+impl From<FormulaError> for Error {
+    fn from(e: FormulaError) -> Self {
+        Self::Formula(e)
+    }
+}

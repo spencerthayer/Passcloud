@@ -389,7 +389,7 @@ fn an_archive_restores_everything() {
     assert_eq!((report.added, report.updated, report.unchanged), (1, 0, 1));
     assert_eq!(titles(&b), ["Newer", "Wi-Fi"]);
     let kept = b.find("Wi-Fi", None)[0].password().unwrap();
-    assert!(matches!(kept, FieldValue::Stored { text, secret: true } if text.reveal() == "hunter2"));
+    assert!(matches!(kept, FieldValue::Stored { value } if value.as_str() == Some("hunter2")));
 
     assert_eq!(Session::restore(Source::parse(&backup).unwrap(), keys(8)).err(), Some(Error::WrongMaster));
     assert_eq!(b.import("[]", NOW, None).err(), Some(Error::NotABackup));

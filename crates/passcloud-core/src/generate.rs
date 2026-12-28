@@ -133,10 +133,16 @@ pub enum GenerateError {
     BadCounter,
     NoLength,
     NoCharacters,
-    TooShort { classes: usize },
-    TooFewCharacters { available: usize },
+    TooShort {
+        classes: usize,
+    },
+    TooFewCharacters {
+        available: usize,
+    },
     BadYear,
     OtherProfile,
+    /// The value is another record's.
+    Reference,
 }
 
 impl fmt::Display for GenerateError {
@@ -146,6 +152,7 @@ impl fmt::Display for GenerateError {
             Self::BadCounter => f.write_str("Counter must be a whole number ≥ 1."),
             Self::NoLength => f.write_str("Pick a length."),
             Self::BadYear => f.write_str("Year must be between 1 and 9999."),
+            Self::Reference => f.write_str("This value belongs to another record."),
             Self::OtherProfile => f.write_str("This password was made with another derivation profile."),
             Self::NoCharacters => f.write_str("Enable at least one character set."),
             Self::TooShort { classes } => {

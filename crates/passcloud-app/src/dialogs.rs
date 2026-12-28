@@ -447,7 +447,7 @@ impl Form {
                     item.set_login(self.text(2));
                     let new = self.fields[3].input.text();
                     if !new.is_empty() {
-                        item.set_password(FieldValue::Stored { text: Secret::new(new), secret: true });
+                        item.set_password(FieldValue::stored(new));
                     }
                 }
                 Self::store(app, item)

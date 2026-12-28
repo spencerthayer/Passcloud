@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Argon2Settings, Error, Header, Hlc, Id, Item, Keys, Memory, ProfileFile, RecoverySecret, Result, RootKey, Settings,
-    SiteConfig, SiteRecipe, Template,
+    Argon2Settings, Error, Header, Hlc, Id, Item, ItemKind, Keys, Memory, ProfileFile, RecoverySecret, Result, RootKey,
+    Settings, SiteConfig, SiteRecipe,
     hlc::Clock,
     keys::{derive_kek, secret_for},
     login_name,
@@ -34,7 +34,7 @@ pub struct Session {
     /// Including deleted ones, which have to win over older copies elsewhere.
     pub(crate) items: BTreeMap<Id, Item>,
     unreadable: Vec<Id>,
-    clock: Clock,
+    pub(crate) clock: Clock,
     /// Accounts that an older copy had replaced, put back since last asked.
     pub(crate) restored: usize,
 }
@@ -167,14 +167,17 @@ impl Session {
 
     /// Every account not deleted, by title.
     pub fn items(&self) -> Vec<&Item> {
-        let mut items: Vec<_> =
-            self.items.values().filter(|item| !item.deleted && item.template != Template::Settings).collect();
+        let mut items: Vec<_> = self
+            .items
+            .values()
+            .filter(|item| !item.deleted && item.kind == ItemKind::Record && item.trashed.is_none())
+            .collect();
         items.sort_by_cached_key(|item| (item.title.to_lowercase(), item.login().to_lowercase(), item.id.clone()));
         items
     }
 
     pub fn get(&self, id: &Id) -> Option<&Item> {
-        self.items.get(id).filter(|item| !item.deleted && item.template != Template::Settings)
+        self.items.get(id).filter(|item| !item.deleted && item.kind == ItemKind::Record)
     }
 
     /// Items for a site, or titled like it: "github.com", a URL, or "Home Wi-Fi".

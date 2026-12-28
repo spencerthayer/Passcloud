@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Error, Header, Id, Item, Keys, ProfileFile, RecoverySecret, Result, Session, Template, VaultFile,
+    Error, Header, Id, Item, ItemKind, Keys, ProfileFile, RecoverySecret, Result, Session, VaultFile,
     keys::secret_for,
     seal::{DataKey, ItemFile, VERSION},
     session::json,
@@ -157,7 +157,7 @@ impl Session {
         for item in items {
             let id = item.id.clone();
             // Settings merge like an account, but are not one to report.
-            if item.template == Template::Settings {
+            if item.kind == ItemKind::Settings {
                 let known = self.items.get(&id).cloned();
                 self.merge_in(item);
                 if known.as_ref() != self.items.get(&id) {

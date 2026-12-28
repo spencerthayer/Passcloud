@@ -5,7 +5,8 @@ use serde_json::{Map, Value};
 use zeroize::Zeroizing;
 
 use crate::{
-    GenerateError, Hlc, PassType, RootKey, Settings, SiteConfig, encode::base32, generate, login_name, site_name,
+    FieldDef, GenerateError, Hlc, PassType, RootKey, Schema, Settings, SiteConfig, encode::base32, generate,
+    login_name, site_name,
 };
 
 /// 128 random bits as 26 lowercase base32 characters. Also a file name, so parsing accepts nothing else.
@@ -78,12 +79,80 @@ impl fmt::Debug for Secret {
     }
 }
 
-/// One account or secret. `extra` keeps what a newer version wrote, so saving here does not lose it.
+/// A value as it was typed or imported: text, a number, a flag, a list or named parts. Wiped when dropped
+/// and never printed.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Data(Value);
+
+impl Data {
+    pub fn new(value: impl Into<Value>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn reveal(&self) -> &Value {
+        &self.0
+    }
+
+    /// The text of a text value.
+    pub fn as_str(&self) -> Option<&str> {
+        self.0.as_str()
+    }
+
+    /// As it would be copied: text as it is, anything else as JSON.
+    pub fn text(&self) -> Zeroizing<String> {
+        Zeroizing::new(match &self.0 {
+            Value::String(text) => text.clone(),
+            Value::Null => String::new(),
+            other => other.to_string(),
+        })
+    }
+
+    pub fn is_blank(&self) -> bool {
+        match &self.0 {
+            Value::Null => true,
+            Value::String(text) => text.is_empty(),
+            Value::Array(all) => all.is_empty(),
+            Value::Object(all) => all.is_empty(),
+            _ => false,
+        }
+    }
+}
+
+fn wipe(value: &mut Value) {
+    match value {
+        Value::String(text) => zeroize::Zeroize::zeroize(text),
+        Value::Array(all) => all.iter_mut().for_each(wipe),
+        Value::Object(all) => all.values_mut().for_each(wipe),
+        _ => {}
+    }
+}
+
+impl Drop for Data {
+    fn drop(&mut self) {
+        wipe(&mut self.0);
+    }
+}
+
+impl fmt::Debug for Data {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[hidden]")
+    }
+}
+
+/// A record of any schema, or one of the things that organise records: see [`ItemKind`]. `extra` keeps what a newer version wrote, so saving here does not lose it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     pub id: Id,
-    pub template: Template,
+    #[serde(default, skip_serializing_if = "ItemKind::is_record")]
+    pub kind: ItemKind,
+    /// A record's [`Schema`] ID, built in or the user's own.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub schema: String,
+    /// Fields this record has beyond its schema.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom: Vec<FieldDef>,
     pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site: Option<String>,
@@ -92,6 +161,27 @@ pub struct Item {
     pub tags: Vec<String>,
     #[serde(default)]
     pub favorite: bool,
+    /// Kept at the top of lists.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
+    /// Kept but left out of everyday lists and search.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
+    /// When it was put in the trash. It can be taken out until it is deleted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trashed: Option<Hlc>,
+    /// The folder item it is in. A folder's parent, for a folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<Id>,
+    /// Other names to find it by.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
+    /// The schema a [`ItemKind::Schema`] item defines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub definition: Option<Box<Schema>>,
+    /// The filter and layout of a [`ItemKind::View`] item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<View>,
     pub fields: Vec<Field>,
     pub created: Hlc,
     pub updated: Hlc,
@@ -103,19 +193,48 @@ pub struct Item {
     /// When the item was last deleted. Versions from before then are gone for good.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub purged: Option<Hlc>,
-    /// Only the one [`Template::Settings`] item has them.
+    /// Only the one [`ItemKind::Settings`] item has them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<Settings>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// What an item is. All are encrypted, merged and synced the same way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Template {
-    Login,
-    /// Not an account: the user's choices, kept as an item so that they merge and sync like one.
+pub enum ItemKind {
+    #[default]
+    Record,
+    /// The user's choices.
     Settings,
+    /// A collection the user defined.
+    Schema,
+    Folder,
+    /// A saved search with a layout.
+    View,
+}
+
+impl ItemKind {
+    fn is_record(&self) -> bool {
+        *self == Self::Record
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct View {
+    /// In the search language.
+    pub query: String,
+    /// `list`, `table`, `gallery`, `calendar`, and so on. A layout this version lacks is shown as a list.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub layout: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub columns: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sort: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -127,34 +246,43 @@ pub struct Revision {
     pub extra: Map<String, Value>,
 }
 
+/// One value of a record. What it means is in the field definition with the same ID.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Field {
     pub id: String,
-    pub label: String,
-    pub kind: FieldKind,
     pub value: FieldValue,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum FieldKind {
-    Username,
-    Password,
+impl Field {
+    pub fn new(id: impl Into<String>, value: FieldValue) -> Self {
+        Self { id: id.into(), value, extra: Map::new() }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum FieldValue {
-    /// `secret` marks a kept secret: it cannot be made again, so it needs a backup.
-    Stored {
-        text: Secret,
-        secret: bool,
-    },
-    Derived {
-        recipe: Recipe,
-    },
+    /// Kept as given. A secret kept this way cannot be made again, so it needs a backup.
+    Stored { value: Data },
+    /// Made from the master password, never kept.
+    Derived { recipe: Recipe },
+    /// Records of this vault, or one of their fields. Nothing reaches into another vault.
+    Reference { to: Vec<Link> },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
+    pub item: Id,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+}
+
+impl FieldValue {
+    pub fn stored(value: impl Into<Value>) -> Self {
+        Self::Stored { value: Data::new(value) }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -206,31 +334,26 @@ impl SiteRecipe {
 }
 
 impl Item {
-    fn blank(title: String, site: Option<String>, login: &str, password: FieldValue) -> Self {
-        let field = |id: &str, label: &str, kind, value| Field {
-            id: id.into(),
-            label: label.into(),
-            kind,
-            value,
-            extra: Map::new(),
-        };
+    /// An empty item of a kind, not yet saved.
+    pub fn of_kind(kind: ItemKind, title: impl Into<String>) -> Self {
         let never: Hlc = "0:0:0".parse().expect("a valid time");
         Self {
             id: Id::random(),
-            template: Template::Login,
-            title,
-            site,
+            kind,
+            schema: String::new(),
+            custom: Vec::new(),
+            title: title.into(),
+            site: None,
             tags: Vec::new(),
             favorite: false,
-            fields: vec![
-                field(
-                    "username",
-                    "Login",
-                    FieldKind::Username,
-                    FieldValue::Stored { text: Secret::new(login), secret: false },
-                ),
-                field("password", "Password", FieldKind::Password, password),
-            ],
+            pinned: false,
+            archived: false,
+            trashed: None,
+            folder: None,
+            aliases: Vec::new(),
+            definition: None,
+            view: None,
+            fields: Vec::new(),
             created: never.clone(),
             updated: never,
             history: Vec::new(),
@@ -241,6 +364,18 @@ impl Item {
         }
     }
 
+    /// An empty record of a schema.
+    pub fn record(schema: impl Into<String>, title: impl Into<String>) -> Self {
+        Self { schema: schema.into(), ..Self::of_kind(ItemKind::Record, title) }
+    }
+
+    fn login_record(title: String, site: Option<String>, login: &str, password: FieldValue) -> Self {
+        let mut item = Self::record("login", title);
+        item.site = site;
+        item.fields = vec![Field::new("username", FieldValue::stored(login)), Field::new("password", password)];
+        item
+    }
+
     /// The one item that holds the settings has this ID in every vault, so that two devices' settings merge.
     pub fn settings_id() -> Id {
         Id("settingsaaaaaaaaaaaaaaaaaa".into())
@@ -248,35 +383,36 @@ impl Item {
 
     /// Dated before any edit, so that settings carried by a profile file yield to those a backup holds.
     pub(crate) fn holding(settings: Settings) -> Self {
-        let never: Hlc = "0:0:0".parse().expect("a valid time");
-        Self {
-            id: Self::settings_id(),
-            template: Template::Settings,
-            title: String::new(),
-            site: None,
-            tags: Vec::new(),
-            favorite: false,
-            fields: Vec::new(),
-            created: never.clone(),
-            updated: never,
-            history: Vec::new(),
-            deleted: false,
-            purged: None,
-            settings: Some(settings),
-            extra: Map::new(),
-        }
+        let mut item = Self::of_kind(ItemKind::Settings, "");
+        item.id = Self::settings_id();
+        item.settings = Some(settings);
+        item
     }
 
     /// An account whose password is made from a recipe. Titled after the site.
     pub fn derived(recipe: SiteRecipe) -> Self {
         let site = site_name(&recipe.config.site, recipe.config.keep_www);
         let login = recipe.config.login.clone();
-        Self::blank(site.clone(), Some(site), &login, FieldValue::Derived { recipe: Recipe::Site(recipe) })
+        Self::login_record(site.clone(), Some(site), &login, FieldValue::Derived { recipe: Recipe::Site(recipe) })
     }
 
     /// An account whose password was given by someone else and has to be kept.
     pub fn kept(title: impl Into<String>, login: &str, secret: Secret) -> Self {
-        Self::blank(title.into(), None, login, FieldValue::Stored { text: secret, secret: true })
+        Self::login_record(title.into(), None, login, FieldValue::stored(secret.reveal()))
+    }
+
+    pub fn value(&self, field: &str) -> Option<&FieldValue> {
+        self.fields.iter().find(|f| f.id == field).map(|f| &f.value)
+    }
+
+    /// Adds, replaces or, with `None`, removes a value.
+    pub fn set_value(&mut self, field: &str, value: Option<FieldValue>) {
+        match (self.fields.iter().position(|f| f.id == field), value) {
+            (Some(at), Some(value)) => self.fields[at].value = value,
+            (Some(at), None) => drop(self.fields.remove(at)),
+            (None, Some(value)) => self.fields.push(Field::new(field, value)),
+            (None, None) => {}
+        }
     }
 
     pub fn password(&self) -> Option<&FieldValue> {
@@ -292,13 +428,10 @@ impl Item {
     }
 
     pub fn login(&self) -> &str {
-        self.fields
-            .iter()
-            .find_map(|f| match &f.value {
-                FieldValue::Stored { text, .. } if f.kind == FieldKind::Username => Some(text.reveal()),
-                _ => None,
-            })
-            .unwrap_or_default()
+        match self.value("username") {
+            Some(FieldValue::Stored { value }) => value.as_str().unwrap_or_default(),
+            _ => "",
+        }
     }
 
     /// The login, as this account's recipe reads it: two spellings that make one password are equal.
@@ -314,17 +447,11 @@ impl Item {
     }
 
     pub fn set_login(&mut self, login: &str) {
-        self.set(FieldKind::Username, FieldValue::Stored { text: Secret::new(login), secret: false });
+        self.set_value("username", Some(FieldValue::stored(login)));
     }
 
     pub fn set_password(&mut self, value: FieldValue) {
-        self.set(FieldKind::Password, value);
-    }
-
-    fn set(&mut self, kind: FieldKind, value: FieldValue) {
-        if let Some(field) = self.fields.iter_mut().find(|f| f.kind == kind) {
-            field.value = value;
-        }
+        self.set_value("password", Some(value));
     }
 }
 
@@ -341,20 +468,22 @@ impl Revision {
 impl FieldValue {
     pub fn resolve(&self, root: &RootKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
         match self {
-            Self::Stored { text, .. } => Ok(Zeroizing::new(text.reveal().to_owned())),
+            Self::Stored { value } => Ok(value.text()),
             Self::Derived { recipe: Recipe::Site(recipe) } => recipe.resolve(root, this_year),
+            // Followed by the session, which holds the record it points at.
+            Self::Reference { .. } => Err(GenerateError::Reference),
         }
     }
 }
 
 fn password_in(fields: &[Field]) -> Option<&FieldValue> {
-    fields.iter().find(|f| f.kind == FieldKind::Password).map(|f| &f.value)
+    fields.iter().find(|f| f.id == "password").map(|f| &f.value)
 }
 
 fn recipe_in(fields: &[Field]) -> Option<&SiteRecipe> {
     match password_in(fields)? {
         FieldValue::Derived { recipe: Recipe::Site(recipe) } => Some(recipe),
-        FieldValue::Stored { .. } => None,
+        _ => None,
     }
 }
 

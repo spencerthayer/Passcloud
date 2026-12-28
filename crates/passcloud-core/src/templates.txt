@@ -1,0 +1,822 @@
+// The built-in templates (requirements section 4). Read by templates.rs.
+//
+//   = Group
+//   @ schema-id | Name | icon | title template | bare        `bare`: no `notes` field is added
+//   [Section]                                               for the fields below; `[]` ends it
+//   field-id | Label | field-type | attributes...
+//   . field-id | Label | field-type | attributes...         a part of the field above
+//
+// Attributes: `!` required, `*` several values, `secret` concealed, `=A,B` choices,
+// `>schema,schema` what a reference may point at (`>` alone: anything),
+// `?field=value` shown when, `!field=value` required when.
+
+= Authentication and access
+
+@ login | Login | log-in | {websites}
+username | Username | username
+password | Password | password
+websites | Websites | url | *
+sign-in | Sign-in method | sign-in-method | =Password,Passkey,SSO,OAuth,SAML,Hardware key
+sso-provider | SSO provider | sso-provider | ?sign-in=SSO
+totp | One-time password | totp-secret
+passkeys | Passkeys | passkey | *
+[Recovery]
+recovery-codes | Recovery codes | recovery-code-set
+security-questions | Security questions | security-question | *
+
+@ password | Password | key-round | {service}
+password | Password | password | !
+service | Service | short-text
+purpose | Purpose | short-text
+rotation-date | Rotation date | date
+
+@ passkey | Passkey | fingerprint | {relying-party}
+relying-party | Relying party | domain | !
+credential-id | Credential ID | identifier
+user-handle | User handle | identifier
+key | Key material | passkey
+created | Created | date
+
+@ two-factor-authentication | Two-factor authentication | shield-check | {issuer} ({account})
+account | Account | short-text
+issuer | Issuer | short-text
+type | Type | single-choice | =TOTP,HOTP
+secret | Secret | totp-secret | ?type=TOTP
+hotp-secret | Secret | hotp-secret | ?type=HOTP
+uri | Setup URI | otp-provisioning-uri
+algorithm | Algorithm | single-choice | =SHA1,SHA256,SHA512
+digits | Digits | integer
+period | Period (seconds) | integer | ?type=TOTP
+counter | Counter | integer | ?type=HOTP
+
+@ security-key | Security key | usb | {manufacturer} {model}
+manufacturer | Manufacturer | short-text
+model | Model | short-text
+device-id | Device identifier | identifier
+registrations | Registration records | hardware-security-key | *
+pin | PIN | pin
+registered-with | Registered with | record-reference | * | >login,sso-account,cloud-account
+
+@ recovery-credentials | Recovery credentials | life-buoy | {account}
+account | Account | short-text
+account-record | Account record | record-reference | >login
+recovery-codes | Recovery codes | recovery-code-set
+instructions | Recovery instructions | long-text
+
+@ sso-account | SSO account | users | {provider} ({account})
+provider | Provider | sso-provider
+account | Account | username
+tenant | Tenant | short-text
+login-url | Login URL | url
+identity | Identity | record-reference | >identity,digital-identity
+
+@ application-password | Application password | app-window | {application} ({account})
+application | Application | short-text
+account | Account | username
+password | Credential | application-password | !
+account-record | Account record | record-reference | >login,email-account
+scopes | Scope | tags
+expiration | Expiration | expiration-date
+
+@ api-credential | API credential | key | {service}
+service | Service | short-text | !
+endpoint | Endpoint | url
+key | API key | api-key
+secret | API secret | api-secret
+scopes | Scopes | tags
+expiration | Expiration | expiration-date
+
+@ oauth-application | OAuth application | blocks | {name}
+name | Name | short-text
+client-id | Client ID | oauth-client-id
+client-secret | Client secret | oauth-client-secret
+redirect-uris | Redirect URIs | uri | *
+scopes | Scopes | tags
+token-endpoint | Token endpoint | url
+
+@ access-token | Access token | ticket | {issuer}
+token | Token | bearer-token | !
+issuer | Issuer | short-text
+audience | Audience | short-text
+scopes | Scopes | tags
+issued | Issued | date-and-time
+expiration | Expiration | expiration-date
+
+@ physical-access | Physical access | door-open | {location}
+location | Location | short-text
+code | Access code | pin
+instructions | Access instructions | long-text
+expiration | Expiration | expiration-date
+
+@ digital-access-pass | Digital access pass | qr-code | {issuer}
+issuer | Issuer | short-text
+identifier | Identifier | identifier
+qr | QR code | qr-code | secret
+valid-from | Valid from | date
+valid-until | Valid until | expiration-date
+
+= Infrastructure and software development
+
+@ server | Server | server | {hostname} ({environment})
+hostname | Hostname | hostname | !
+ipv4 | IPv4 addresses | ipv4-address | *
+ipv6 | IPv6 addresses | ipv6-address | *
+os | Operating system | short-text
+environment | Environment | single-choice | =Development,Staging,Production
+[Access]
+ssh-keys | SSH keys | record-reference | * | >ssh-key
+ssh-connections | SSH connections | record-reference | * | >ssh-connection
+admin-credentials | Administrator credentials | record-reference | * | >login,password
+
+@ database | Database | database | {database} on {hostname}
+engine | Engine | single-choice | =PostgreSQL,MySQL,MariaDB,SQLite,SQL Server,Oracle,MongoDB,Redis,Other
+hostname | Hostname | hostname
+port | Port | port
+database | Database | short-text
+username | Username | username
+password | Password | password
+credential | Shared credential | record-reference | >login,password
+connection-string | Connection string | connection-string | secret
+tls | TLS | single-choice | =Disabled,Preferred,Required,Verify CA,Verify full
+ca-certificate | CA certificate | x509-certificate | ?tls=Verify CA
+server | Server | record-reference | >server
+
+@ ssh-key | SSH key | key-square | {comment}
+comment | Comment | short-text
+private-key | Private key | ssh-private-key
+public-key | Public key | ssh-public-key
+fingerprint | Fingerprint | ssh-key-fingerprint
+algorithm | Algorithm | single-choice | =Ed25519,RSA,ECDSA,Ed25519-SK,ECDSA-SK,DSA
+passphrase | Passphrase | passphrase
+
+@ ssh-connection | SSH connection | terminal | {username}@{host}
+host | Host | hostname | !
+username | Username | username
+port | Port | port
+key | Key | record-reference | >ssh-key
+jump-host | Jump host | record-reference | >ssh-connection,server
+server | Server | record-reference | >server
+
+@ ssl-tls-certificate | SSL/TLS certificate | shield | {domains}
+certificate | Certificate | x509-certificate
+private-key | Private key | pem | secret
+passphrase | Passphrase | passphrase
+chain | Chain | certificate-chain
+issuer | Issuer | short-text
+domains | Domains | domain | *
+expiration | Expiration | expiration-date
+servers | Installed on | record-reference | * | >server,hosting-account
+
+@ gpg-pgp-key | GPG/PGP key | lock-keyhole | {identity}
+public-key | Public key | pgp-public-key
+private-key | Private key | pgp-private-key
+passphrase | Passphrase | passphrase
+fingerprint | Fingerprint | fingerprint
+identity | Identity | short-text
+expiration | Expiration | expiration-date
+
+@ cloud-account | Cloud account | cloud | {provider} {account-id}
+provider | Provider | single-choice | =AWS,Azure,Google Cloud,DigitalOcean,Cloudflare,Oracle Cloud,Other
+account-id | Account ID | identifier
+credentials | Credentials | record-reference | * | >login,api-credential
+console-url | Console URL | url
+resources | Associated resources | record-reference | * | >
+
+@ iam-service-account | IAM service account | user-cog | {principal}
+principal | Principal | cloud-resource-identifier
+key-id | Key ID | api-key
+secret | Secret key | api-secret
+key-file | Key file | configuration-file | secret
+permissions | Permissions | long-text
+scopes | Scopes | tags
+expiration | Expiration | expiration-date
+cloud-account | Cloud account | record-reference | >cloud-account
+
+@ vpn | VPN | network | {provider}
+provider | Provider | short-text
+endpoint | Endpoint | network-endpoint
+profile | Profile | vpn-configuration
+username | Username | username
+secret | Secret | password
+certificates | Certificates | x509-certificate | *
+
+@ wireless-network | Wireless network | wifi | {ssid}
+ssid | SSID | wi-fi-ssid | !
+security | Security protocol | wi-fi-authentication | =WPA3,WPA2,WPA2-Enterprise,WPA,WEP,Open
+username | Username | username | ?security=WPA2-Enterprise
+password | Password | wi-fi-credential
+router | Router | record-reference | >router
+
+@ router | Router | router | {name}
+name | Name | short-text
+management-url | Management URL | url
+username | Username | username
+password | Password | password
+ip | IP address | ipv4-address
+mac | MAC address | mac-address
+firmware | Firmware | short-text
+networks | Networks | record-reference | * | >wireless-network
+
+@ dns-configuration | DNS configuration | globe | {domain}
+domain | Domain | domain | !
+provider | Provider | short-text
+nameservers | Nameservers | hostname | *
+records | Records | dns-record | *
+credentials | Credentials | record-reference | * | >login,api-credential
+
+@ domain-registration | Domain registration | at-sign | {domain}
+domain | Domain | domain | !
+registrar | Registrar | short-text
+account | Account | record-reference | >login
+renewal | Renewal date | renewal-date
+transfer-code | Transfer code | activation-code | secret
+
+@ hosting-account | Hosting account | hard-drive | {provider} {project}
+provider | Provider | short-text
+project | Project | short-text
+account | Account | username
+credentials | Credentials | record-reference | * | >login,api-credential,ssh-key
+endpoints | Endpoints | url | *
+
+@ git-repository | Git repository | git-branch | {repository}
+repository | Repository URL | git-repository | !
+account | Account | record-reference | >login
+deploy-keys | Deploy keys | record-reference | * | >ssh-key
+access-tokens | Access tokens | record-reference | * | >access-token,api-credential
+
+@ container-registry | Container registry | container | {registry}
+registry | Registry URL | url
+account | Account | username
+password | Credential | password
+credential | Shared credential | record-reference | >login,access-token
+namespace | Namespace | short-text
+
+@ ci-cd-configuration | CI/CD configuration | workflow | {project} on {platform}
+platform | Platform | short-text
+project | Project | short-text
+credentials | Credentials | record-reference | * | >login,api-credential,access-token,ssh-key
+secrets | Deployment secrets | environment-variable-set | secret
+
+@ environment-configuration | Environment configuration | variable | {environment}
+environment | Environment | short-text
+variables | Variables | environment-variable-set
+pairs | Key-value pairs | key-value-pairs
+secrets | Secret references | record-reference | * | >password,api-credential,access-token
+
+@ software-license | Software license | badge-check | {product} {version}
+product | Product | short-text | !
+version | Version | short-text
+license-key | License key | license-key
+seats | Seats | integer
+purchaser | Purchaser | short-text
+expiration | Expiration | expiration-date
+
+@ hardware-license | Hardware license | cpu | {device}
+device | Device | short-text
+identifier | Identifier | identifier
+activation-key | Activation key | activation-code
+manufacturer | Manufacturer | short-text
+
+@ backup-configuration | Backup configuration | archive-restore | {destination}
+destination | Destination | uri
+credentials | Credentials | record-reference | * | >login,api-credential,ssh-key
+encryption-key | Encryption key | symmetric-encryption-key
+retention | Retention | short-text
+
+@ encryption-key | Encryption key | key-round | {name}
+name | Name | short-text
+algorithm | Algorithm | short-text
+key | Key | symmetric-encryption-key
+fingerprint | Fingerprint | fingerprint
+usage | Usage | short-text
+[Lifecycle]
+status | Status | status | =Active,Retired,Revoked,Compromised
+created | Created | date
+rotation-interval | Rotation interval | rotation-interval
+expiration | Expiration | expiration-date
+
+@ webhook | Webhook | webhook | {endpoint}
+endpoint | Endpoint | url | !
+signing-secret | Signing secret | api-secret
+events | Event types | tags
+authentication | Authentication | http-authentication
+headers | Headers | http-headers
+
+@ infrastructure-asset | Infrastructure asset | box | {manufacturer} {model}
+manufacturer | Manufacturer | short-text
+model | Model | short-text
+serial-number | Serial number | identifier
+location | Location | short-text
+credentials | Related credentials | record-reference | * | >login,password,ssh-key
+
+= Financial and commercial
+
+@ credit-card | Credit card | credit-card | {issuer} {cardholder}
+cardholder | Cardholder | cardholder-name
+number | Number | credit-card-number
+expiration | Expiration | card-expiration
+verification-code | Verification code | card-verification-code
+pin | PIN | pin
+issuer | Issuer | card-issuer
+
+@ debit-card | Debit card | credit-card | {cardholder}
+cardholder | Cardholder | cardholder-name
+number | Number | debit-card-number
+expiration | Expiration | card-expiration
+verification-code | Verification code | card-verification-code
+pin | PIN | pin
+account | Account | record-reference | >bank-account
+
+@ bank-account | Bank account | landmark | {institution} {account-type}
+institution | Institution | financial-institution
+account-type | Account type | single-choice | =Checking,Savings,Business,Money market,Other
+account-number | Account number | bank-account-number
+routing-number | Routing number | routing-number
+sort-code | Sort code | sort-code
+iban | IBAN | iban
+swift | SWIFT/BIC | swift-bic
+login | Online banking | record-reference | >login
+
+@ investment-account | Investment account | trending-up | {institution}
+institution | Institution | financial-institution
+account-number | Account number | bank-account-number
+beneficiaries | Beneficiaries | record-reference | * | >contact,identity
+login | Login | record-reference | >login
+
+@ retirement-account | Retirement account | piggy-bank | {provider}
+provider | Provider | financial-institution
+account-id | Account identifier | bank-account-number
+beneficiaries | Beneficiaries | record-reference | * | >contact,identity
+
+@ cryptocurrency-wallet | Cryptocurrency wallet | bitcoin | {network}
+network | Network | short-text
+addresses | Addresses | wallet-address | *
+private-keys | Private keys | cryptocurrency-private-key | *
+recovery-phrase | Recovery phrase | mnemonic-recovery-phrase
+derivation-paths | Derivation paths | derivation-path | *
+extended-public-key | Extended public key | extended-public-key
+extended-private-key | Extended private key | extended-private-key
+
+@ cryptocurrency-exchange | Cryptocurrency exchange | arrow-left-right | {exchange}
+exchange | Exchange | short-text
+account | Account | username
+password | Password | password
+login | Login | record-reference | >login
+api-credentials | API credentials | record-reference | * | >api-credential
+
+@ insurance-policy | Insurance policy | umbrella | {provider} {policy-number}
+provider | Provider | short-text
+policy-number | Policy number | identifier
+coverage | Coverage | long-text
+premium | Premium | recurring-cost
+start | Start date | date
+renewal | Renewal date | renewal-date
+documents | Documents | multiple-files
+
+@ tax-record | Tax record | file-text | {jurisdiction} {year}
+jurisdiction | Jurisdiction | short-text
+year | Year | year
+identifier | Identifier | tax-identifier
+documents | Documents | multiple-files
+
+@ invoice | Invoice | receipt-text | {vendor} {reference}
+vendor | Vendor | short-text
+vendor-record | Vendor record | record-reference | >vendor,organization
+amount | Amount | currency-amount
+date | Date | date
+due-date | Due date | date
+reference | Reference | identifier
+attachments | Attachments | multiple-files
+
+@ receipt | Receipt | receipt | {merchant} {purchase-date}
+merchant | Merchant | short-text
+purchase-date | Purchase date | date
+amount | Amount | currency-amount
+warranty | Warranty | record-reference | >warranty
+attachments | Attachments | multiple-files
+
+@ subscription | Subscription | repeat | {provider}
+provider | Provider | short-text | !
+cost | Cost | currency-amount
+interval | Billing interval | single-choice | =Weekly,Monthly,Quarterly,Yearly
+renewal | Renewal date | renewal-date
+account | Account | record-reference | >login
+
+@ gift-card | Gift card | gift | {merchant}
+merchant | Merchant | short-text
+number | Card number | identifier | secret
+pin | PIN | pin
+balance | Balance | currency-amount
+expiry | Expiry | expiration-date
+
+@ reward-program | Reward program | award | {program}
+program | Program | short-text
+membership-number | Membership number | membership-number
+pin | PIN | pin
+points | Points | integer
+login | Login | record-reference | >login
+
+@ financial-agreement | Financial agreement | handshake | {reference}
+parties | Parties | short-text | *
+reference | Reference | identifier
+start | Start date | date
+end | End date | expiration-date
+amount | Amount | currency-amount
+document | Document | document
+
+= Identity and personal documents
+
+@ identity | Identity | user | {given-name} {family-name}
+[Name]
+prefix | Prefix | name-prefix
+given-name | Given name | given-name
+middle-name | Middle name | middle-name
+family-name | Family name | family-name
+suffix | Suffix | name-suffix
+preferred-name | Preferred name | preferred-name
+[Contact]
+telephones | Telephone numbers | telephone-number | *
+emails | Email addresses | email-address | *
+addresses | Addresses | address | *
+[Details]
+birth-date | Birth date | birth-date
+nationality | Nationality | nationality
+
+@ contact | Contact | contact | {name}
+name | Name | full-name | !
+organization | Organization | record-reference | >organization
+emails | Email addresses | email-address | *
+telephones | Telephone numbers | telephone-number | *
+addresses | Addresses | address | *
+relationship | Relationship | short-text
+
+@ passport | Passport | book-user | {name} passport
+name | Name | full-name
+number | Number | passport-number
+nationality | Nationality | nationality
+issuer | Issuer | short-text
+birth-date | Birth date | birth-date
+issued | Issued | date
+expiration | Expiration | expiration-date
+image | Document image | document-scan
+
+@ driver-license | Driver license | car | {name} driver license
+name | Name | full-name
+number | Identifier | driver-license-number
+jurisdiction | Jurisdiction | state-or-province
+country | Country | country
+class | Class | short-text
+issued | Issued | date
+expiration | Expiration | expiration-date
+image | Document image | document-scan
+
+@ national-identity-card | National identity card | id-card | {name}
+name | Name | full-name
+number | Identifier | government-identifier
+authority | Issuing authority | short-text
+issued | Issued | date
+expiration | Expiration | expiration-date
+image | Document image | document-scan
+
+@ social-security-record | Social Security record | hash | {name}
+name | Name | full-name
+number | Identifier | social-security-number
+document | Document | document-scan
+
+@ tax-identifier | Tax identifier | percent | {name} ({jurisdiction})
+name | Name | full-name
+number | Identifier | tax-identifier
+jurisdiction | Jurisdiction | short-text
+
+@ birth-certificate | Birth certificate | baby | {name}
+name | Name | full-name
+birth-date | Birth date | birth-date
+registration-number | Registration number | government-identifier
+authority | Authority | short-text
+document | Document | document-scan
+
+@ marriage-certificate | Marriage certificate | heart | {parties}
+parties | Parties | full-name | *
+date | Date | date
+jurisdiction | Jurisdiction | short-text
+document | Document | document-scan
+
+@ immigration-document | Immigration document | stamp | {document-type} {country}
+document-type | Document type | short-text
+identifier | Identifier | government-identifier
+country | Country | country
+issued | Issued | date
+expiration | Expiration | expiration-date
+attachments | Attachments | multiple-files
+
+@ visa | Visa | plane | {country} {visa-type}
+country | Country | country
+visa-type | Visa type | short-text
+number | Identifier | government-identifier
+valid-from | Valid from | date
+valid-until | Valid until | expiration-date
+conditions | Conditions | long-text
+passport | Passport | record-reference | >passport
+
+@ membership | Membership | users | {organization}
+organization | Organization | short-text
+name | Member name | full-name
+member-id | Member ID | membership-number
+pin | PIN | pin
+expiration | Expiration | expiration-date
+
+@ professional-license | Professional license | briefcase-business | {profession}
+profession | Profession | short-text
+authority | Issuing authority | short-text
+number | License number | government-identifier
+expiration | Expiration | expiration-date
+
+@ outdoor-license | Outdoor license | trees | {jurisdiction} {activity}
+jurisdiction | Jurisdiction | short-text
+activity | Activity | short-text
+number | License number | government-identifier
+restrictions | Restrictions | long-text
+quotas | Quotas | key-value-pairs
+valid-from | Valid from | date
+valid-until | Valid until | expiration-date
+
+@ educational-record | Educational record | graduation-cap | {qualification}, {institution}
+institution | Institution | short-text
+qualification | Qualification | short-text
+start | Start date | date
+end | End date | date
+documents | Documents | multiple-files
+
+@ employment-record | Employment record | briefcase | {employer}
+employer | Employer | short-text
+employee-number | Employee number | employee-number
+contacts | Contacts | record-reference | * | >contact
+start | Start date | date
+end | End date | date
+documents | Documents | multiple-files
+
+@ emergency-contact | Emergency contact | siren | {relationship}: {identity}
+identity | Identity | record-reference | >identity,contact
+relationship | Relationship | short-text
+telephones | Telephone numbers | telephone-number | *
+emails | Email addresses | email-address | *
+
+@ digital-identity | Digital identity | scan-face | {provider}
+provider | Provider | short-text
+identifier | Identifier | identifier
+documents | Verification documents | multiple-files
+
+= Medical and household
+
+@ medical-record | Medical record | stethoscope | {reason} {date}
+provider | Provider | short-text
+date | Date | date
+reason | Reason | short-text
+attachments | Attachments | multiple-files
+
+@ health-insurance | Health insurance | heart-pulse | {provider}
+provider | Provider | short-text
+policy-number | Policy | identifier
+member-id | Member ID | membership-number
+group-number | Group number | identifier
+contacts | Contacts | telephone-number | *
+
+@ prescription | Prescription | pill | {medication}
+medication | Medication | short-text | !
+dosage | Dosage | short-text
+provider | Provider | short-text
+pharmacy | Pharmacy | short-text
+prescribed | Prescribed | date
+refill | Refill date | renewal-date
+expiration | Expiration | expiration-date
+
+@ vaccination-record | Vaccination record | syringe | {vaccine} {date}
+vaccine | Vaccine | short-text | !
+date | Date | date
+provider | Provider | short-text
+certificate | Certificate | document
+
+@ medical-device | Medical device | activity | {manufacturer} {model}
+manufacturer | Manufacturer | short-text
+model | Model | short-text
+serial-number | Serial number | identifier
+documentation | Documentation | multiple-files
+
+@ pet-record | Pet record | paw-print | {name}
+name | Name | short-text | !
+species | Species | short-text
+microchip-id | Microchip ID | identifier
+veterinarian | Veterinarian | record-reference | >contact,organization
+medical-records | Medical records | record-reference | * | >medical-record,vaccination-record
+photo | Photograph | photograph
+
+@ property | Property | house | {address}
+address | Address | address
+ownership | Ownership records | multiple-files
+contacts | Contacts | record-reference | * | >contact,organization
+access | Access records | record-reference | * | >physical-access,safe-or-lock,home-security
+
+@ vehicle | Vehicle | car-front | {manufacturer} {model}
+manufacturer | Manufacturer | short-text
+model | Model | short-text
+vin | VIN | identifier
+registration | Registration | identifier
+insurance | Insurance | record-reference | >insurance-policy
+documents | Documents | multiple-files
+
+@ appliance | Appliance | washing-machine | {manufacturer} {model}
+manufacturer | Manufacturer | short-text
+model | Model | short-text
+serial-number | Serial number | identifier
+purchase-date | Purchase date | date
+warranty | Warranty | record-reference | >warranty
+
+@ warranty | Warranty | shield-check | {product}
+product | Product | short-text
+provider | Provider | short-text
+coverage | Coverage | long-text
+purchase-date | Purchase date | date
+expiration | Expiration | expiration-date
+documents | Documents | multiple-files
+
+@ home-security | Home security | alarm-smoke | {system}
+system | System | short-text
+management-url | Management URL | url
+username | Username | username
+password | Password | password
+codes | Codes | pin | *
+emergency-contacts | Emergency contacts | record-reference | * | >emergency-contact,contact
+
+@ utility-account | Utility account | plug | {provider}
+provider | Provider | short-text
+account-number | Account number | identifier
+service-address | Service address | address
+login | Login | record-reference | >login
+
+@ travel-reservation | Travel reservation | luggage | {provider} {booking-reference}
+provider | Provider | short-text
+booking-reference | Booking reference | identifier
+dates | Dates | date-range
+travelers | Travelers | record-reference | * | >identity,contact
+documents | Documents | multiple-files
+
+@ safe-or-lock | Safe or lock | vault | {location}
+location | Location | short-text
+combination | Combination | pin
+instructions | Instructions | long-text
+
+@ estate-planning | Estate planning | scroll | {document-name}
+document-name | Document name | short-text
+document | Document | document
+parties | Parties | record-reference | * | >identity,contact,organization
+contacts | Relevant contacts | record-reference | * | >contact
+instructions | Instructions | long-text
+
+= General-purpose information
+
+@ secure-note | Secure note | sticky-note | {title} | bare
+title | Title | short-text
+content | Content | markdown
+attachments | Attachments | multiple-files
+
+@ document | Document | file | {title}
+title | Title | short-text
+file | File | file
+description | Description | long-text
+created | Created | date
+expiration | Expiration | expiration-date
+
+@ organization | Organization | building-2 | {name}
+name | Name | short-text | !
+website | Website | url
+contacts | Contacts | record-reference | * | >contact
+related | Related records | record-reference | * | >
+
+@ project | Project | folder-kanban | {name}
+name | Name | short-text | !
+status | Status | status | =Planned,Active,On hold,Completed,Cancelled
+start | Start date | date
+end | End date | date
+infrastructure | Infrastructure | record-reference | * | >server,database,cloud-account,hosting-account,git-repository,infrastructure-asset
+
+@ asset | Asset | package | {name}
+name | Name | short-text | !
+category | Category | category
+serial-number | Serial number | identifier
+value | Value | currency-amount
+location | Location | short-text
+
+@ inventory | Inventory | boxes | {item}
+item | Item | short-text | !
+quantity | Quantity | integer
+location | Location | short-text
+purchase-date | Purchase date | date
+price | Price | currency-amount
+supplier | Supplier | record-reference | >vendor,organization
+
+@ bookmark | Bookmark | bookmark | {title}
+url | URL | url | !
+title | Title | short-text
+description | Description | long-text
+tags | Tags | tags
+
+@ checklist | Checklist | list-checks | {title}
+title | Title | short-text
+tasks | Tasks | checklist
+
+@ journal-entry | Journal entry | notebook-pen | {date}
+date | Date | date
+content | Content | markdown
+attachments | Attachments | multiple-files
+
+@ knowledge-entry | Knowledge entry | library | {title}
+title | Title | short-text
+content | Content | rich-text
+references | References | record-reference | * | >
+tags | Tags | tags
+
+@ configuration | Configuration | sliders-horizontal | {name}
+name | Name | short-text | !
+values | Values | key-value-pairs
+files | Files | configuration-file | *
+
+@ custom | Custom record | square-dashed | | bare
+
+= Compatibility
+
+@ email-account | Email account | mail | {address}
+address | Email address | email-address | !
+username | Username | email-username
+password | Password | password
+webmail | Webmail URL | url
+totp | One-time password | totp-secret
+[Mail servers]
+servers | Mail servers | repeater
+. protocol | Protocol | single-choice | =IMAP,POP3,SMTP,JMAP,Exchange
+. hostname | Hostname | hostname
+. port | Port | port
+. tls | TLS | single-choice | =None,STARTTLS,TLS
+. username | Username | username
+. password | Password | password
+. credential | Shared credential | record-reference | >login,password,application-password
+
+@ instant-messaging-account | Instant messaging account | message-circle | {service} {username}
+service | Service | short-text
+username | Username | username
+password | Password | password
+telephone | Telephone number | telephone-number
+server | Server | hostname
+totp | One-time password | totp-secret
+
+@ standalone-address | Standalone address | map-pin | {address}
+recipient | Recipient | full-name
+address | Address | address
+
+@ form-fill-profile | Form-fill profile | text-cursor-input | {profile-name}
+profile-name | Profile name | short-text
+[Name]
+given-name | Given name | given-name
+middle-name | Middle name | middle-name
+family-name | Family name | family-name
+[Contact]
+email | Email address | email-address
+telephone | Telephone number | telephone-number
+[Address]
+organization | Organization | short-text
+street | Street address | street-address
+city | City | city
+state | State or province | state-or-province
+postal-code | Postal code | postal-code
+country | Country | country
+[]
+birth-date | Birth date | birth-date
+payment-card | Payment card | record-reference | >credit-card,debit-card
+
+@ telephone-account | Telephone account | phone | {provider} {telephone}
+provider | Provider | short-text
+telephone | Telephone number | telephone-number
+account-number | Account number | identifier
+account-pin | Account PIN | pin
+sim-pin | SIM PIN | pin
+puk | PUK | pin
+login | Online account | record-reference | >login
+
+@ remote-desktop-connection | Remote desktop connection | monitor | {username}@{host}
+protocol | Protocol | protocol | =RDP,VNC,Other
+host | Host | hostname | !
+port | Port | port
+domain | Windows domain | short-text | ?protocol=RDP
+username | Username | username
+password | Password | password
+gateway | Gateway | hostname
+server | Server | record-reference | >server
+
+@ vendor | Vendor | store | {name}
+name | Name | short-text | !
+website | Website | url
+account-number | Customer number | identifier
+email | Email address | email-address
+telephone | Telephone number | telephone-number
+address | Address | address
+contacts | Contacts | record-reference | * | >contact
+login | Login | record-reference | >login
