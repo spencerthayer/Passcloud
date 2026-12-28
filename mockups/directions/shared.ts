@@ -1,7 +1,5 @@
-// Shared by the three design previews. Values come from the real v3 generator with a public demo key.
-import { DEFAULT_CONFIG, GenerateError, LENGTHS, TYPES, generate, type PassType, type SiteConfig } from "../../src/core/generate";
-import { fingerprint } from "../../src/core/fingerprint";
-import { normalizeLogin, normalizeSite } from "../../src/core/site";
+// Shared by the three design previews. Values are stand-ins, not real passwords.
+import { DEFAULT_CONFIG, GenerateError, LENGTHS, TYPES, fingerprint, generate, normalizeLogin, normalizeSite, type PassType, type SiteConfig } from "../demo-core";
 
 export { LENGTHS, TYPES, normalizeSite, type PassType, type SiteConfig };
 

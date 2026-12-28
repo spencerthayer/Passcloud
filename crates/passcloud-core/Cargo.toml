@@ -12,11 +12,11 @@ publish.workspace = true
 aes-gcm.workspace = true
 argon2.workspace = true
 base64.workspace = true
+cshake.workspace = true
 getrandom.workspace = true
-hmac.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
+sha3.workspace = true
 unicode-normalization.workspace = true
 url.workspace = true
 zeroize.workspace = true
@@ -25,6 +25,9 @@ zeroize.workspace = true
 getrandom = { workspace = true, features = ["wasm_js"] }
 
 [dev-dependencies]
+argon2.workspace = true
+cshake.workspace = true
+proptest.workspace = true
 tempfile.workspace = true
 
 [lints]

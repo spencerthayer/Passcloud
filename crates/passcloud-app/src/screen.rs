@@ -1,11 +1,12 @@
 //! The wording both apps share, and the whole screen as data for an app that paints with HTML.
 
-use passcloud_core::{Item, V3Recipe, normalize_site};
+use passcloud_core::{Item, SiteRecipe};
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroize;
 
 use crate::{
-    Action, App, Choice, Dialog, Focus, Setting, Side,
-    dialogs::{commands, history},
+    Action, App, Choice, Dialog, Flow, Focus, Setting, Side, Step,
+    dialogs::{SETTINGS_NOTE, commands, history, toggles},
 };
 
 /// A text field on screen that the user can type in.
@@ -30,7 +31,7 @@ pub struct Changes {
 pub fn origin(item: &Item) -> String {
     match item.recipe() {
         None => "Kept in the vault, encrypted. Back it up.".into(),
-        Some(recipe) => format!("Made for {}, never stored.", normalize_site(&recipe.config.site)),
+        Some(recipe) => format!("Made for {}, never stored.", recipe.config.site_name()),
     }
 }
 
@@ -43,18 +44,55 @@ pub fn empty_list(app: &App) -> &'static str {
 }
 
 pub fn lock_title(app: &App) -> &'static str {
-    if app.is_new_vault() { "New vault" } else { "Unlock" }
+    match (app.lock_step(), app.flow()) {
+        (Step::Welcome, _) => "Welcome",
+        (Step::Discard, _) => "Delete this vault",
+        (_, Flow::Open) => "Unlock",
+        (_, Flow::New) => "New vault",
+        (_, Flow::Restore) => "Restore",
+        (_, Flow::Recover) => "Your vault is missing",
+    }
+}
+
+/// What the lock screen's field asks for.
+pub fn lock_hint(app: &App) -> &'static str {
+    match app.lock_step() {
+        Step::Welcome => "Have you used Passcloud before?",
+        Step::Security => "Choose how it is protected",
+        Step::Discard => "Type delete to confirm",
+        Step::File => "Path to a profile file or a backup",
+        Step::Master => "Master password",
+        Step::Again => "Type it again",
+        Step::Record => "Type or paste it back",
+        Step::Secret => "Recovery secret",
+    }
 }
 
 /// What the lock screen says, and whether it is a problem.
 pub fn lock_note(app: &App) -> Option<(&str, bool)> {
-    match &app.lock.problem {
-        Some(problem) => Some((problem, true)),
-        None if app.is_new_vault() => {
-            Some(("Every password comes from this one, and nobody can reset it. Use five or more random words.", false))
-        }
-        None => None,
+    if let Some(problem) = &app.lock.problem {
+        return Some((problem, true));
     }
+    let note = match (app.flow(), app.lock_step()) {
+        (_, Step::Welcome) => {
+            "If you use Passcloud on another device, restore from it: a new vault would make different passwords."
+        }
+        (_, Step::Security) => return None,
+        (_, Step::Discard) => {
+            "Without its recovery profile or a backup, this vault's passwords can never be made again."
+        }
+        (Flow::Recover, Step::Master) => {
+            "This device kept a copy of a vault that is no longer here. Type its master password to bring it back."
+        }
+        (_, Step::Record) => {
+            "Write this down and keep it apart from your backups. Without it, or your master \
+             password, every password is lost. It is not shown again."
+        }
+        (Flow::New, _) => "Every password comes from this one, and nobody can reset it. Use five or more random words.",
+        (Flow::Restore, Step::Master) => "Type the master password this file was made with.",
+        _ => return None,
+    };
+    Some((note, false))
 }
 
 /// `None` if the open account has no unsaved change. The passwords are only in it while they are shown.
@@ -63,9 +101,9 @@ pub fn changes(app: &App) -> Option<Changes> {
     let (before, after) = (Setting::of(saved), Setting::of(draft));
     let year = app.this_year;
     let changed = |s: &Setting| before.contains(s) != after.contains(s) || s.show(saved, year) != s.show(draft, year);
-    let make = |recipe: &V3Recipe| app.make(recipe).and_then(Result::ok);
+    let make = |recipe: &SiteRecipe| app.make(recipe).and_then(Result::ok);
     let (was, will) = (make(saved), make(draft));
-    let lines = |settings: &[Setting], recipe: &V3Recipe, secret: Option<&str>| {
+    let lines = |settings: &[Setting], recipe: &SiteRecipe, secret: Option<&str>| {
         let shown = settings.iter().filter(|s| changed(s)).map(|s| (s.label(), s.show(recipe, year)));
         shown.chain(secret.filter(|_| app.shown).map(|secret| ("password", secret.to_owned()))).collect()
     };
@@ -85,7 +123,7 @@ pub fn changes(app: &App) -> Option<Changes> {
 #[serde(rename_all = "camelCase")]
 pub struct Screen {
     version: &'static str,
-    folder: String,
+    place: String,
     touch: bool,
     lock: Option<LockScreen>,
     vault: Option<VaultScreen>,
@@ -97,9 +135,39 @@ struct LockScreen {
     title: &'static str,
     hint: &'static str,
     enter: &'static str,
+    /// Whether there is an earlier question to go back to.
+    back: bool,
     note: Option<String>,
     bad: bool,
     deriving: bool,
+    /// Whether there is a field to type in.
+    field: bool,
+    /// Whether the field hides what is typed.
+    hidden: bool,
+    /// Lines to pick from, on the first questions.
+    options: Vec<LockOption>,
+    /// A new recovery secret, to write down.
+    reveal: Option<String>,
+    keys: Vec<LockKey>,
+}
+
+impl Drop for LockScreen {
+    fn drop(&mut self) {
+        self.reveal.zeroize();
+    }
+}
+
+#[derive(Serialize)]
+struct LockOption {
+    label: &'static str,
+    detail: &'static str,
+    selected: bool,
+}
+
+#[derive(Serialize)]
+struct LockKey {
+    key: &'static str,
+    label: String,
 }
 
 #[derive(Serialize)]
@@ -183,10 +251,17 @@ struct StatusScreen {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 enum DialogScreen {
+    Settings { note: &'static str, rows: Vec<SwitchRow>, pick: usize },
     Commands { filter: String, rows: Vec<PickRow>, pick: usize },
     History { rows: Vec<PickRow>, pick: usize, shown: bool },
     Form { title: &'static str, note: &'static str, fields: Vec<FieldScreen>, at: usize, problem: Option<String> },
-    Confirm { title: &'static str, question: String, verb: &'static str },
+    Confirm { title: &'static str, question: String, verb: &'static str, cancel: &'static str },
+}
+
+#[derive(Serialize)]
+struct SwitchRow {
+    label: &'static str,
+    on: bool,
 }
 
 #[derive(Serialize)]
@@ -219,7 +294,7 @@ impl App {
     pub fn screen(&self, keys: fn(Action) -> &'static str) -> Screen {
         Screen {
             version: concat!("v", env!("CARGO_PKG_VERSION")),
-            folder: self.dir.path().file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(),
+            place: self.place.clone(),
             touch: self.touch,
             lock: self.session.is_none().then(|| self.lock_screen()),
             vault: self.vault_screen(keys),
@@ -230,11 +305,26 @@ impl App {
         let note = lock_note(self);
         LockScreen {
             title: lock_title(self),
-            hint: if self.asks_again() { "Type it again" } else { "Master password" },
-            enter: if self.is_new_vault() { "continue" } else { "unlock" },
+            hint: lock_hint(self),
+            enter: match (self.lock_step(), self.flow()) {
+                (Step::Discard, _) => "delete",
+                (_, Flow::Open) => "unlock",
+                _ => "continue",
+            },
+            back: self.lock_goes_back(),
             bad: note.is_some_and(|(_, bad)| bad),
             note: note.map(|(text, _)| text.to_owned()),
             deriving: self.is_deriving(),
+            field: self.lock_types(),
+            hidden: !matches!(self.lock_step(), Step::File | Step::Record | Step::Discard),
+            options: self
+                .lock_options()
+                .iter()
+                .enumerate()
+                .map(|(at, &(label, detail))| LockOption { label, detail, selected: at == self.lock.pick })
+                .collect(),
+            reveal: self.new_secret().map(|secret| secret.to_string()),
+            keys: self.lock_choices().into_iter().map(|(key, label)| LockKey { key, label }).collect(),
         }
     }
 
@@ -270,9 +360,7 @@ impl App {
         let selected = self.selected.as_ref()?;
         let (title, origin) = match (selected, self.item()) {
             (_, Some(item)) => (item.title.clone(), origin(item)),
-            (Choice::New, _) => {
-                (normalize_site(&self.fresh.as_ref()?.config.site), "Made just now, not saved.".to_owned())
-            }
+            (Choice::New, _) => (self.fresh.as_ref()?.config.site_name(), "Made just now, not saved.".to_owned()),
             _ => return None,
         };
         let password = self.password();
@@ -310,7 +398,8 @@ impl App {
         if self.focus == Focus::Recipe {
             all.push((Action::Back, "back"));
         }
-        all.extend([(Action::Copy, "copy"), (Action::Reveal, if self.shown { "hide" } else { "show" })]);
+        all.extend([(Action::Fill, "fill"), (Action::Copy, "copy")]);
+        all.push((Action::Reveal, if self.shown { "hide" } else { "show" }));
         all.extend([(Action::Save, "save"), (Action::CopyOld, "copy old"), (Action::Undo, "undo")]);
         if self.all_hints {
             all.extend([(Action::NewVersion, "new version"), (Action::Focus, "change focus"), (Action::Lock, "lock")]);
@@ -324,6 +413,11 @@ impl App {
 
     fn dialog_screen(&self, dialog: &Dialog, keys: fn(Action) -> &'static str) -> DialogScreen {
         match dialog {
+            Dialog::Settings { pick } => DialogScreen::Settings {
+                note: SETTINGS_NOTE,
+                rows: toggles(self).into_iter().map(|t| SwitchRow { label: t.label, on: t.on }).collect(),
+                pick: *pick,
+            },
             Dialog::Commands { filter, pick } => DialogScreen::Commands {
                 filter: filter.text().to_owned(),
                 rows: commands(self, filter.text())
@@ -363,30 +457,47 @@ impl App {
                 at: form.at,
                 problem: form.problem.clone(),
             },
-            Dialog::Confirm(confirm) => {
-                DialogScreen::Confirm { title: confirm.title, question: confirm.question.clone(), verb: confirm.verb }
-            }
+            Dialog::Confirm(confirm) => DialogScreen::Confirm {
+                title: confirm.title,
+                question: confirm.question.clone(),
+                verb: confirm.verb,
+                cancel: confirm.cancel,
+            },
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use passcloud_core::{MasterKey, Secret, SiteConfig, V3Recipe, VaultDir};
+    use passcloud_core::{
+        Id, Keys, Memory, ProfileFile, RecoverySecret, Secret, SecurityMode, Session, SiteConfig, VaultStore,
+    };
 
     use super::*;
-    use crate::Key;
+    use crate::{Flow, Keeper, Key, MemoryKeeper, Nowhere};
 
     const NOW: u64 = 1_766_500_000_000;
 
-    fn key() -> MasterKey {
-        MasterKey::from_bytes([7; 32])
+    fn setup() -> ProfileFile {
+        let mut setup = ProfileFile::new(SecurityMode::Standard, Memory::Mib64);
+        setup.profile.profile_id = "a".repeat(26).parse::<Id>().unwrap();
+        setup
     }
 
+    /// Unlocked, with keys given rather than derived. The first one makes the vault.
     fn app(dir: &std::path::Path) -> App {
-        let mut app = App::new(VaultDir::new(dir), Box::new(|_| Ok(())));
+        let setup = setup();
+        let keys = || Keys::from_bytes(setup.profile.profile_id.clone(), [7; 64], [7; 32]);
+        let dir = VaultStore::folder(dir);
+        if !dir.exists() {
+            dir.create(&mut Session::create_with(keys(), &setup).unwrap()).unwrap();
+        }
+        let mut app = App::new(dir, Box::new(|_| Ok(())), Box::new(Nowhere));
         app.tick(NOW, 2026);
-        app.unlock(key());
+        app.unlock(keys());
+        // Past the reminder to save a recovery profile.
+        app.exported();
+        app.dialog = None;
         app
     }
 
@@ -425,9 +536,9 @@ mod tests {
     #[test]
     fn two_open_apps_see_each_other() {
         let tmp = tempfile::tempdir().unwrap();
-        // Both start before there is a vault, so one of them has to join the other's.
         let (mut a, mut b) = (app(tmp.path()), app(tmp.path()));
-        a.store(Item::derived(V3Recipe::new(SiteConfig::new("github.com", "spencer"))));
+        let item = Item::derived(a.session.as_ref().unwrap().recipe(SiteConfig::new("github.com", "spencer")));
+        a.store(item);
         assert!(b.tick(NOW + 500, 2026));
         assert_eq!(b.rows().iter().map(|row| row.title.as_str()).collect::<Vec<_>>(), ["github.com"]);
 
@@ -459,6 +570,209 @@ mod tests {
         }
         app.key(Key::Ctrl('c'));
         assert!(!app.quit);
+    }
+
+    /// An app with no vault, keeping secrets in `keeper`.
+    fn fresh(dir: &std::path::Path, keeper: &MemoryKeeper) -> App {
+        let mut app = App::new(VaultStore::folder(dir), Box::new(|_| Ok(())), Box::new(keeper.clone()));
+        app.tick(NOW, 2026);
+        app
+    }
+
+    fn enter(app: &mut App, text: &str) {
+        app.type_text(TextField::Master, text);
+        app.key(Key::Enter);
+        if app.is_deriving() {
+            app.derive();
+            app.tick(NOW, 2026);
+        }
+    }
+
+    const MASTER: &str = "correct horse battery staple";
+
+    /// A new High Security vault asks what it must, keeps the secret, and reminds about the profile until
+    /// one is saved. The next unlock asks only for the master password.
+    #[test]
+    fn onboarding_keeps_the_recovery_secret_and_asks_for_it_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let keeper = MemoryKeeper::default();
+        let mut app = fresh(&tmp.path().join("vault"), &keeper);
+        assert!(app.lock_step() == Step::Welcome && json(&app).contains("I already use Passcloud"));
+        press(&mut app, &["1", "down", "enter"]);
+        assert!(app.lock_step() == Step::Master && app.lock.high);
+
+        enter(&mut app, "too short");
+        assert!(app.lock.problem.as_deref().unwrap().contains("at least 12"));
+        enter(&mut app, MASTER);
+        enter(&mut app, MASTER);
+        let secret = app.new_secret().unwrap();
+        press(&mut app, &["ctrl+k"]);
+        assert!(app.lock_step() == Step::Record && json(&app).contains("copied, clears in 30 seconds"));
+        enter(&mut app, &secret);
+        assert!(app.session.is_some());
+        assert!(json(&app).contains("Save your recovery profile"));
+        press(&mut app, &["esc"]);
+        app.lock_now();
+
+        // Kept, so unlocking is the master password alone, and the reminder is still due.
+        enter(&mut app, MASTER);
+        assert!(app.session.is_some() && json(&app).contains("Save your recovery profile"));
+        press(&mut app, &["enter"]);
+        let file = tmp.path().join("profile.json");
+        app.type_text(TextField::Form(0), file.to_str().unwrap());
+        press(&mut app, &["enter"]);
+        assert!(file.exists());
+        assert!(!std::fs::read_to_string(&file).unwrap().contains(secret.as_str()));
+        app.lock_now();
+        enter(&mut app, MASTER);
+        assert!(app.dialog.is_none());
+
+        // Asking every time forgets it at once.
+        app.act(Action::Settings);
+        press(&mut app, &["down", "down", "enter", "esc"]);
+        app.lock_now();
+        enter(&mut app, MASTER);
+        assert!(app.lock_step() == Step::Secret);
+        enter(&mut app, &secret);
+        app.lock_now();
+        enter(&mut app, MASTER);
+        assert!(app.lock_step() == Step::Secret, "nothing was kept again");
+    }
+
+    /// Someone with Passcloud elsewhere restores from their profile and gets the same passwords.
+    #[test]
+    fn restoring_gives_the_same_passwords_and_settings() {
+        let tmp = tempfile::tempdir().unwrap();
+        let keeper = MemoryKeeper::default();
+        let mut first = fresh(&tmp.path().join("one"), &keeper);
+        press(&mut first, &["enter", "enter"]);
+        enter(&mut first, MASTER);
+        enter(&mut first, MASTER);
+        press(&mut first, &["esc"]);
+        first.act(Action::Settings);
+        press(&mut first, &["enter", "esc"]);
+        first.type_text(TextField::Prompt, "github.com");
+        first.pick_setting(Setting::Login, None);
+        first.type_text(TextField::Login, "Spencer");
+        let password = first.password().unwrap().unwrap();
+        let profile = first.export_text(Action::ExportProfile).unwrap();
+
+        let mut second = fresh(&tmp.path().join("two"), &keeper);
+        second.file_panels = true;
+        press(&mut second, &["2"]);
+        assert_eq!(second.wants_file, Some(Action::Restore));
+        second.use_text(Action::Restore, profile);
+        enter(&mut second, MASTER);
+        enter(&mut second, MASTER);
+        assert!(second.session.is_some() && second.dialog.is_none(), "they have the file already");
+        second.type_text(TextField::Prompt, "github.com");
+        second.pick_setting(Setting::Login, None);
+        second.type_text(TextField::Login, "Spencer");
+        assert_eq!(second.password().unwrap().unwrap(), password);
+        assert!(!second.session.as_ref().unwrap().settings().login_ignores_case);
+    }
+
+    #[test]
+    fn a_browser_can_start_over_and_nothing_else_can() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut app = app(tmp.path());
+        app.lock_now();
+        press(&mut app, &["ctrl+d"]);
+        assert!(app.lock_step() == Step::Master);
+        app.can_discard = true;
+        press(&mut app, &["ctrl+d"]);
+        enter(&mut app, "no");
+        assert!(app.dir.exists());
+        press(&mut app, &["ctrl+d"]);
+        enter(&mut app, "delete");
+        assert!(!app.dir.exists() && app.lock_step() == Step::Welcome);
+    }
+
+    /// Fill puts a password only into its own site's page without asking.
+    #[test]
+    fn a_lookalike_page_gets_no_password_unasked() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut first = app(tmp.path());
+        first.type_text(TextField::Prompt, "github.com");
+        press(&mut first, &["ctrl+s"]);
+
+        let open = |page: &str| {
+            let mut app = app(tmp.path());
+            app.lock_now();
+            (app.can_fill, app.start_search) = (true, Some(page.to_owned()));
+            let setup = setup();
+            app.unlock(Keys::from_bytes(setup.profile.profile_id.clone(), [7; 64], [7; 32]));
+            app.dialog = None;
+            app
+        };
+        let mut own = open("https://www.github.com/login");
+        own.act(Action::Fill);
+        assert!(own.wants_fill.is_some() && own.dialog.is_none());
+
+        let mut other = open("https://github.co/login");
+        assert_eq!(other.selected, Some(Choice::New), "the lookalike picks no saved account");
+        let saved = other.rows().iter().find(|row| row.choice != Choice::New).unwrap().choice.clone();
+        other.select(Some(saved));
+        other.act(Action::Fill);
+        assert!(other.wants_fill.is_none() && json(&other).contains("This page is github.co."));
+        press(&mut other, &["esc"]);
+        assert!(other.wants_fill.is_none());
+        other.act(Action::Fill);
+        press(&mut other, &["enter"]);
+        assert!(other.wants_fill.is_some());
+    }
+
+    /// A secret kept for the wrong vault can always be typed over, and deleting a vault leaves none behind.
+    #[test]
+    fn a_kept_secret_can_be_overridden_and_is_deleted_with_its_vault() {
+        let tmp = tempfile::tempdir().unwrap();
+        let keeper = MemoryKeeper::default();
+        let store =
+            || VaultStore::folder(tmp.path().join("vault")).mirrored(passcloud_core::Folder(tmp.path().join("seen")));
+        let open = || {
+            let mut app = App::new(store(), Box::new(|_| Ok(())), Box::new(keeper.clone()));
+            app.tick(NOW, 2026);
+            app
+        };
+        let mut app = open();
+        press(&mut app, &["enter", "2"]);
+        enter(&mut app, MASTER);
+        enter(&mut app, MASTER);
+        let secret = app.new_secret().unwrap();
+        enter(&mut app, &secret);
+        let profile = app.session.as_ref().unwrap().header().profile.profile_id.clone();
+        app.lock_now();
+        keeper.save(&profile, &RecoverySecret::generate()).unwrap();
+
+        std::fs::remove_dir_all(tmp.path().join("vault")).unwrap();
+        let mut app = open();
+        assert!(app.flow() == Flow::Recover);
+        enter(&mut app, MASTER);
+        assert!(app.session.is_none() && app.lock.problem.is_some());
+        press(&mut app, &["ctrl+t"]);
+        enter(&mut app, MASTER);
+        enter(&mut app, &secret);
+        assert!(app.session.is_some(), "{:?}", app.lock.problem);
+        assert_eq!(keeper.load(&profile).unwrap().reveal(), secret);
+
+        app.lock_now();
+        app.can_discard = true;
+        std::fs::write(tmp.path().join("vault/vault.json"), "damaged").unwrap();
+        press(&mut app, &["ctrl+d"]);
+        enter(&mut app, "delete");
+        assert!(!app.dir.exists() && keeper.load(&profile).is_none());
+
+        // A browser keeps no mirror to ask which vault a damaged one was.
+        let alone = VaultStore::folder(tmp.path().join("alone"));
+        std::fs::create_dir_all(tmp.path().join("alone")).unwrap();
+        std::fs::write(tmp.path().join("alone/vault.json"), "damaged").unwrap();
+        keeper.save(&profile, &RecoverySecret::generate()).unwrap();
+        let mut app = App::new(alone, Box::new(|_| Ok(())), Box::new(keeper.clone()));
+        app.can_discard = true;
+        app.tick(NOW, 2026);
+        press(&mut app, &["ctrl+d"]);
+        enter(&mut app, "delete");
+        assert!(!app.dir.exists() && keeper.load(&profile).is_none());
     }
 
     #[test]

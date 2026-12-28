@@ -1,5 +1,2 @@
-/* Hallmark · checked: 2026-12-03 · genre: modern-minimal · popup width for the shared app screen
- * built: Hallmark · theme: Rim · shape: app screen · redesign: full · v2.0.0 */
-html, body { overflow-x: clip; }
-
-body { width: 380px; }
+/* A popup is as large as its page asks to be. The rest is ui/style.css. */
+html { width: 400px; height: 600px; }

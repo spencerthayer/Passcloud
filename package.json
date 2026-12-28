@@ -1,15 +1,16 @@
 {
   "name": "passcloud",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "description": "Stateless password generator. Passwords are derived, never stored.",
   "license": "GPL-3.0-only",
   "repository": "https://github.com/spencerthayer/Passcloud",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:ext": "vite build --config vite.ext.config.ts",
+    "dev": "npm run build:wasm && vite",
+    "build:wasm": "tsx scripts/build-wasm.ts",
+    "build": "npm run build:wasm && vite build",
+    "build:ext": "npm run build:wasm && vite build --config vite.ext.config.ts",
     "build:ui": "vite build --config vite.app.config.ts",
     "app": "npm run build:ui && tauri build",
     "app:dev": "npm run build:ui && tauri dev --no-watch",
@@ -18,19 +19,17 @@
     "ios:sim": "npm run ios -- --debug --target aarch64-sim --ci && xcrun simctl install booted crates/passcloud-desktop/gen/apple/build/arm64-sim/Passcloud.app && xcrun simctl launch booted com.spencerthayer.passcloud",
     "tauri": "tauri",
     "preview": "vite preview",
-    "check": "tsc --noEmit",
-    "test": "vitest run",
-    "golden": "tsx scripts/golden.ts",
-    "deploy": "vite build && wrangler deploy"
-  },
-  "dependencies": {
-    "@noble/hashes": "^2.4.0",
-    "hash-wasm": "^4.13.0"
+    "check": "npm run build:wasm && tsc --noEmit",
+    "test": "npm run build:wasm && vitest run",
+    "deploy": "npm run build && wrangler deploy",
+    "verify-vectors": "tsx scripts/verify-vectors.ts"
   },
   "devDependencies": {
+    "@noble/hashes": "^2.5.1",
     "@tauri-apps/cli": "^2.13.1",
     "@types/chrome": "^0.3.9",
     "@types/node": "^26.6.11",
+    "hash-wasm": "^4.13.0",
     "number-flow": "^0.6.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",

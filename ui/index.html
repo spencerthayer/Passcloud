@@ -4,32 +4,8 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 	<title>Passcloud</title>
-	<link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-	<div class="term">
-		<header>
-			<h1 class="sr">Passcloud</h1>
-			<div class="big" aria-hidden="true">
-				<div class="hatch"></div>
-				<div class="mark"><p id="version"></p><svg id="logo" viewBox="0 0 44 5" preserveAspectRatio="none" shape-rendering="crispEdges"></svg></div>
-				<div class="hatch"></div>
-			</div>
-			<div class="slim" aria-hidden="true"><b>Passcloud</b><div class="hatch"></div></div>
-		</header>
-		<p class="meta" id="meta"></p>
-		<main>
-			<div id="list" role="listbox" aria-label="Accounts" tabindex="-1"></div>
-			<section id="item" aria-label="Open account" tabindex="-1"></section>
-		</main>
-		<div class="prompt">
-			<span class="gt" aria-hidden="true">&gt;</span>
-			<span id="prompt"></span>
-			<span class="dots" aria-hidden="true">:::<br />:::</span>
-		</div>
-		<footer><div id="hints"></div><p id="status" role="status"></p></footer>
-	</div>
-	<div id="cover" hidden><div id="dialog" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-	<script type="module" src="./main.ts"></script>
+	<script type="module" src="./tauri.ts"></script>
 </body>
 </html>

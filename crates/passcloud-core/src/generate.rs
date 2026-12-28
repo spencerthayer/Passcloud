@@ -1,14 +1,11 @@
-use std::{collections::HashSet, fmt};
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
-use crate::{
-    MasterKey, normalize_login, normalize_site,
-    stream::{Stream, subkey},
-    words::WORDS,
-};
+use crate::{RootKey, Suite, encode::Fields, login_name, site_name, stream::Stream, words::WORDS};
+
+const SITE_KEY: &str = "passcloud.kmac.v1.site";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -17,13 +14,13 @@ pub enum PassType {
     Pin,
     Username,
     Phrase,
-    /// Shown to people as "pronounceable".
-    Noun,
+    Pronounceable,
     Diceware,
 }
 
 impl PassType {
-    pub const ALL: [Self; 6] = [Self::Password, Self::Pin, Self::Username, Self::Phrase, Self::Noun, Self::Diceware];
+    pub const ALL: [Self; 6] =
+        [Self::Password, Self::Pin, Self::Username, Self::Phrase, Self::Pronounceable, Self::Diceware];
 
     /// Lengths to offer, in characters, digits or words. Empty when the type has no length setting.
     pub fn lengths(self) -> &'static [u32] {
@@ -31,7 +28,7 @@ impl PassType {
             Self::Password => &[8, 12, 16, 24, 32, 64],
             Self::Pin => &[4, 6, 8],
             Self::Diceware => &[4, 5, 6, 7, 8],
-            Self::Username | Self::Phrase | Self::Noun => &[],
+            Self::Username | Self::Phrase | Self::Pronounceable => &[],
         }
     }
 
@@ -43,13 +40,14 @@ impl PassType {
         }
     }
 
+    /// The name in files and in the derivation.
     fn id(self) -> &'static str {
         match self {
             Self::Password => "password",
             Self::Pin => "pin",
             Self::Username => "username",
             Self::Phrase => "phrase",
-            Self::Noun => "noun",
+            Self::Pronounceable => "pronounceable",
             Self::Diceware => "diceware",
         }
     }
@@ -69,15 +67,25 @@ pub struct SiteConfig {
     pub unique: bool,
     pub alpha: bool,
     pub numeric: bool,
-    /// No two look-alike characters side by side. Absent in early v3 data, where the app read it as off.
-    #[serde(default)]
+    /// No two look-alike characters side by side.
     pub separate_lookalikes: bool,
     pub special: bool,
     pub extended: bool,
+    /// `www.` is part of the site.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_www: bool,
+    /// Capitals in the login count.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub exact_login: bool,
 }
 
 impl SiteConfig {
     /// The default recipe: 16 characters from letters, digits and symbols.
+    /// The site as this recipe reads it, and as it is shown.
+    pub fn site_name(&self) -> String {
+        site_name(&self.site, self.keep_www)
+    }
+
     pub fn new(site: impl Into<String>, login: impl Into<String>) -> Self {
         Self {
             site: site.into(),
@@ -92,6 +100,8 @@ impl SiteConfig {
             separate_lookalikes: true,
             special: true,
             extended: false,
+            keep_www: false,
+            exact_login: false,
         }
     }
 }
@@ -113,7 +123,7 @@ const CONSONANT_UNITS: &[&str] = &[
 const ONSET_CLUSTERS: &[&str] = &["br", "cr", "dr", "fr", "gr", "pr", "tr", "bl", "cl", "fl", "pl", "sl"];
 const PRONOUNCEABLE_LENGTH: usize = 16;
 
-/// JavaScript's largest exact integer, and so v3's largest counter.
+/// JavaScript's largest exact integer, since the web app holds the counter in a number.
 const MAX_COUNTER: u64 = (1 << 53) - 1;
 
 /// A recipe that cannot make a password. Each message is shown to the user as is.
@@ -125,6 +135,8 @@ pub enum GenerateError {
     NoCharacters,
     TooShort { classes: usize },
     TooFewCharacters { available: usize },
+    BadYear,
+    OtherProfile,
 }
 
 impl fmt::Display for GenerateError {
@@ -133,6 +145,8 @@ impl fmt::Display for GenerateError {
             Self::NoSite => f.write_str("Enter a site."),
             Self::BadCounter => f.write_str("Counter must be a whole number ≥ 1."),
             Self::NoLength => f.write_str("Pick a length."),
+            Self::BadYear => f.write_str("Year must be between 1 and 9999."),
+            Self::OtherProfile => f.write_str("This password was made with another derivation profile."),
             Self::NoCharacters => f.write_str("Enable at least one character set."),
             Self::TooShort { classes } => {
                 write!(f, "Length must be at least {classes} for the enabled character sets.")
@@ -147,43 +161,66 @@ impl fmt::Display for GenerateError {
 
 impl std::error::Error for GenerateError {}
 
-/// The v3 password for one site. `year` matters only when the config is yearly.
+/// The canonical bytes of one recipe: every input that changes the password, and no other.
+fn encode(config: &SiteConfig, site: &str, year: i32) -> Result<Vec<u8>, GenerateError> {
+    let lengths = config.kind.lengths();
+    if !lengths.is_empty() && !lengths.contains(&config.length) {
+        return Err(GenerateError::NoLength);
+    }
+    let year = match config.yearly {
+        false => Vec::new(),
+        true => u32::try_from(year)
+            .ok()
+            .filter(|y| (1..=9999).contains(y))
+            .ok_or(GenerateError::BadYear)?
+            .to_be_bytes()
+            .into(),
+    };
+    let length = if lengths.is_empty() { Vec::new() } else { config.length.to_be_bytes().into() };
+    let options = match config.kind {
+        PassType::Password => {
+            let bits = [
+                config.unique,
+                config.alpha,
+                config.numeric,
+                config.separate_lookalikes,
+                config.special,
+                config.extended,
+            ];
+            vec![bits.iter().enumerate().fold(0, |all, (i, on)| all | (u8::from(*on) << i))]
+        }
+        _ => Vec::new(),
+    };
+    Ok(Fields::new("passcloud.recipe.1")
+        .str(Suite::Kmac1.id())
+        .str(config.kind.id())
+        .str(site)
+        .str(&login_name(&config.login, config.exact_login))
+        .u64(config.counter)
+        .bytes(&year)
+        .bytes(&length)
+        .bytes(&options)
+        .finish())
+}
+
+/// The password for one site. `year` matters only when the config is yearly.
 ///
-/// The site key is HMAC-SHA256(master key, JSON context), and every random choice comes from that key's
-/// stream. Only settings that affect a type are in its context, so a symbol setting never changes a PIN.
-pub fn generate(key: &MasterKey, config: &SiteConfig, year: i32) -> Result<Zeroizing<String>, GenerateError> {
-    let site = normalize_site(&config.site);
+/// The site key is `KMAC256(root, recipe)`, and every random choice comes from that key's KMACXOF256
+/// stream. Only settings that affect a type are in its recipe, so a symbol setting never changes a PIN.
+pub fn generate(root: &RootKey, config: &SiteConfig, year: i32) -> Result<Zeroizing<String>, GenerateError> {
+    let site = site_name(&config.site, config.keep_www);
     if site.is_empty() {
         return Err(GenerateError::NoSite);
     }
     if !(1..=MAX_COUNTER).contains(&config.counter) {
         return Err(GenerateError::BadCounter);
     }
-    let mut context: Vec<Value> = vec![
-        "passcloud-v3".into(),
-        config.kind.id().into(),
-        site.into(),
-        normalize_login(&config.login).into(),
-        config.counter.into(),
-        if config.yearly { json!(year) } else { Value::Null },
-    ];
-    if !config.kind.lengths().is_empty() {
-        if config.length == 0 {
-            return Err(GenerateError::NoLength);
-        }
-        context.push(config.length.into());
-    }
-    if config.kind == PassType::Password {
-        context.extend(
-            [config.unique, config.alpha, config.numeric, config.separate_lookalikes, config.special, config.extended]
-                .map(Value::from),
-        );
-    }
-
-    let mut s = Stream::new(subkey(key.as_bytes(), &Value::from(context).to_string()));
+    let recipe = encode(config, &site, year)?;
+    let stream_domain = format!("passcloud.kmac.v1.stream.{}", config.kind.id());
+    let mut s = Stream::derive(&*root.key, &recipe, SITE_KEY, &stream_domain);
     let length = config.length as usize;
     let text = match config.kind {
-        PassType::Password => password(&mut s, length, config)?,
+        PassType::Password => return password(&mut s, length, config),
         PassType::Pin => {
             let digits: Vec<char> = DIGITS.chars().collect();
             (0..length).map(|_| s.pick(&digits)).collect()
@@ -206,7 +243,7 @@ pub fn generate(key: &MasterKey, config: &SiteConfig, year: i32) -> Result<Zeroi
                 .collect();
             format!("{}.", capitalize(&words.join(" ")))
         }
-        PassType::Noun => {
+        PassType::Pronounceable => {
             // One 15-letter word would be unpronounceable, so split the letters 5–10 and the rest.
             let first = 5 + s.below(6);
             let one = capitalize(&word(&mut s, first));
@@ -217,11 +254,12 @@ pub fn generate(key: &MasterKey, config: &SiteConfig, year: i32) -> Result<Zeroi
     Ok(Zeroizing::new(text))
 }
 
-/// One character from every enabled set, the rest from all of them, shuffled.
+/// A password drawn evenly from all the strings that satisfy the settings: draw a whole candidate, and
+/// draw again if it lacks an enabled set or has two look-alikes side by side.
 ///
-/// With `separate_lookalikes`, at most half are look-alikes, and each goes into its own gap between
-/// the other characters, so no two touch.
-fn password(s: &mut Stream, length: usize, config: &SiteConfig) -> Result<String, GenerateError> {
+/// No position is reserved for any set, so no accepted string is likelier than another. For every offered
+/// length and combination of settings, at least one candidate in twenty passes.
+fn password(s: &mut Stream, length: usize, config: &SiteConfig) -> Result<Zeroizing<String>, GenerateError> {
     let sets: Vec<Vec<char>> = [
         (config.alpha, LOWER),
         (config.alpha, UPPER),
@@ -243,46 +281,28 @@ fn password(s: &mut Stream, length: usize, config: &SiteConfig) -> Result<String
     if config.unique && length > pool.len() {
         return Err(GenerateError::TooFewCharacters { available: pool.len() });
     }
-
     let is_lookalike = |c: &char| LOOKALIKES.contains(*c);
-    let max_lookalikes = if config.separate_lookalikes { length.div_ceil(2) } else { length };
-    let mut lookalikes = 0;
-    let mut used = HashSet::new();
-    let mut out = Vec::with_capacity(length);
-    for i in 0..length {
-        let options: Vec<char> = sets
-            .get(i)
-            .unwrap_or(&pool)
-            .iter()
-            .copied()
-            .filter(|c| !(config.unique && used.contains(c)))
-            .filter(|c| lookalikes < max_lookalikes || !is_lookalike(c))
-            .collect();
-        if options.is_empty() {
-            return Err(GenerateError::TooFewCharacters { available: pool.len() });
-        }
-        let c = s.pick(&options);
-        lookalikes += usize::from(is_lookalike(&c));
-        used.insert(c);
-        out.push(c);
-    }
-    s.shuffle(&mut out);
-    if !config.separate_lookalikes {
-        return Ok(out.into_iter().collect());
-    }
 
-    let (alikes, others): (Vec<char>, Vec<char>) = out.into_iter().partition(is_lookalike);
-    let mut gaps: Vec<usize> = (0..=others.len()).collect();
-    s.shuffle(&mut gaps);
-    gaps.truncate(alikes.len());
-    gaps.sort_unstable();
-    let mut alikes = gaps.into_iter().zip(alikes).peekable();
-    let mut text = String::with_capacity(length * 2);
-    for i in 0..=others.len() {
-        text.extend(alikes.next_if(|(gap, _)| *gap == i).map(|(_, c)| c));
-        text.extend(others.get(i));
+    let mut draw = Zeroizing::new(Vec::with_capacity(pool.len().max(length)));
+    loop {
+        draw.clear();
+        if config.unique {
+            // The first `length` places of a shuffle of the pool.
+            draw.extend_from_slice(&pool);
+            for i in 0..length {
+                let j = i + s.below(pool.len() - i);
+                draw.swap(i, j);
+            }
+            draw.truncate(length);
+        } else {
+            draw.extend((0..length).map(|_| s.pick(&pool)));
+        }
+        let complete = sets.iter().all(|set| draw.iter().any(|c| set.contains(c)));
+        let apart = !config.separate_lookalikes || !draw.windows(2).any(|w| is_lookalike(&w[0]) && is_lookalike(&w[1]));
+        if complete && apart {
+            return Ok(Zeroizing::new(draw.iter().collect()));
+        }
     }
-    Ok(text)
 }
 
 /// A made-up lowercase word of exactly `length` letters that can be said aloud.

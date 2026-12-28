@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use clap::{Args as ClapArgs, Parser, Subcommand, ValueEnum};
-use passcloud_core::{PassType, V3Recipe};
+use passcloud_core::{Memory, PassType, Settings, SiteRecipe};
 
 use crate::tui::Mode;
 
@@ -24,10 +24,43 @@ pub struct Args {
     /// Read the master password from the first line of standard input, for scripts
     #[arg(long, global = true)]
     pub master_stdin: bool,
+
+    /// The recovery secret of a High Security vault. Without it, you are asked. `init --high-security`
+    /// writes a new one here
+    #[arg(long, global = true, value_name = "FILE")]
+    pub recovery_secret_file: Option<PathBuf>,
 }
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Make a vault: a new profile, or one restored from a file
+    Init {
+        /// Also require a random 256-bit recovery secret, which you have to keep safe
+        #[arg(long, conflicts_with = "from")]
+        high_security: bool,
+        /// Never keep the recovery secret of a High Security vault on a device
+        #[arg(long)]
+        ask_for_secret: bool,
+        /// Argon2id memory in MiB. Phones may not manage more than 64
+        #[arg(long, value_name = "64|128|256", conflicts_with = "from", value_parser = memory)]
+        memory: Option<Memory>,
+        /// A profile file or a .passcloud backup from another device: the same passwords
+        #[arg(long, value_name = "FILE")]
+        from: Option<PathBuf>,
+    },
+    /// List the settings kept in the vault, or change one
+    Settings {
+        #[arg(requires = "value")]
+        name: Option<SettingName>,
+        value: Option<Switch>,
+    },
+    /// Print your derivation profile. It is not secret, and without it or a backup your passwords are lost
+    Profile,
+    /// Lock the vault with a new vault key salt, and optionally more memory. No password changes
+    Rekey {
+        #[arg(long, value_name = "64|128|256", value_parser = memory)]
+        memory: Option<Memory>,
+    },
     /// Copy a password, and clear it after 30 seconds
     Get {
         /// A site like github.com, or the name of a saved account
@@ -71,7 +104,7 @@ pub enum Command {
         #[arg(long)]
         yes: bool,
     },
-    /// Bring in a .passcloud file or a backup from Passcloud v3
+    /// Merge a .passcloud backup made with this profile
     Import { file: PathBuf },
     /// Write the whole vault to one encrypted file
     Export {
@@ -86,6 +119,10 @@ pub enum Command {
     ClipboardHelper,
 }
 
+fn memory(text: &str) -> Result<Memory, String> {
+    text.parse().ok().and_then(Memory::from_mib).ok_or_else(|| "choose 64, 128 or 256".into())
+}
+
 #[derive(Clone, Copy, ValueEnum)]
 enum TypeArg {
     Password,
@@ -97,9 +134,29 @@ enum TypeArg {
 }
 
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
-enum Switch {
+pub enum Switch {
     On,
     Off,
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum SettingName {
+    /// Spencer and spencer are one login
+    LoginsIgnoreCase,
+    /// www.github.com and github.com are one site
+    IgnoreWww,
+    /// Never keep the recovery secret on a device
+    AskForSecret,
+}
+
+impl SettingName {
+    pub fn of(self, settings: &mut Settings) -> &mut bool {
+        match self {
+            Self::LoginsIgnoreCase => &mut settings.login_ignores_case,
+            Self::IgnoreWww => &mut settings.ignore_www,
+            Self::AskForSecret => &mut settings.ask_for_secret,
+        }
+    }
 }
 
 /// How to make the password. Anything left out keeps the saved or default setting.
@@ -158,7 +215,7 @@ impl RecipeArgs {
             || switches.iter().any(Option::is_some)
     }
 
-    pub fn apply(&self, recipe: &mut V3Recipe) -> Result<(), String> {
+    pub fn apply(&self, recipe: &mut SiteRecipe) -> Result<(), String> {
         let config = &mut recipe.config;
         if let Some(kind) = self.kind {
             config.kind = match kind {
@@ -166,7 +223,7 @@ impl RecipeArgs {
                 TypeArg::Pin => PassType::Pin,
                 TypeArg::Username => PassType::Username,
                 TypeArg::Phrase => PassType::Phrase,
-                TypeArg::Pronounceable => PassType::Noun,
+                TypeArg::Pronounceable => PassType::Pronounceable,
                 TypeArg::Diceware => PassType::Diceware,
             };
             if !config.kind.lengths().contains(&config.length) {

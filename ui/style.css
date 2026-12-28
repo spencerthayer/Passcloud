@@ -33,7 +33,7 @@ html, body { height: 100%; overflow: hidden; background: var(--ground); }
 body { position: relative; height: var(--height, 100%); font: 400 15px/20px "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; color: var(--ink); cursor: default; user-select: none; -webkit-user-select: none; }
 h1, h2, b { font-size: inherit; line-height: inherit; font-weight: 700; }
 i { font-style: normal; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: start; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .dim { color: var(--ink-2); }
 
@@ -69,7 +69,7 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 .opt .edited { color: var(--pink); }
 /* First, so that the selection covers it. A finger does not hover, but iOS pretends it does. */
 @media (hover: hover) {
-	.opt:hover, .f:hover { background: var(--block); }
+	.opt:hover, .f:hover, .pick:hover { background: var(--block); }
 	.f:hover .step { color: var(--ink-2); }
 	button:hover, button:hover kbd { color: var(--ink); }
 }
@@ -126,7 +126,7 @@ kbd { font: inherit; color: var(--ink-2); }
 
 /* Dialogs */
 #cover { position: absolute; inset: 0; display: grid; place-items: center; }
-#dialog { width: min(66ch, 100% - 4ch); max-height: calc(100% - 2lh); display: flex; flex-direction: column; padding: 1lh 2ch; border: 1px solid var(--violet); border-radius: 4px; background: var(--ground); outline: none; overflow: hidden; }
+#dialog { width: min(66ch, 100% - 4ch); max-height: calc(100% - 2lh); display: flex; flex-direction: column; padding: 1lh 2ch; border: 1px solid var(--violet); border-radius: 4px; background: var(--ground); outline: none; overflow-y: auto; }
 .line { display: flex; gap: 1ch; margin-block: 1lh; }
 .line .gt { flex: none; }
 .form { margin-block: 1lh; }
@@ -134,10 +134,24 @@ kbd { font: inherit; color: var(--ink-2); }
 .form .line > label { flex: 0 0 7ch; color: var(--ink-3); }
 .form .line:focus-within > label { color: var(--green); }
 .menu { min-height: 1lh; overflow-y: auto; margin-inline: -1ch; }
+/* A setting that is on or off. Its label wraps: all of it has to be read. */
+.switch { justify-content: flex-start; gap: 1ch; white-space: normal; }
+.switch span:not(.side) { flex: 1; }
+.switch[aria-checked="true"] i { color: var(--green); }
+.switch[data-live], .switch[data-live] :is(i, .side) { background: var(--select); color: var(--on-select); }
+/* The lines of a first question: a number, what it is, and under it what it means. */
+.picks { margin-block-start: 1lh; margin-inline: -1ch; }
+.pick { display: grid; grid-template-columns: 4ch minmax(0, 1fr); }
+.pick .number { color: var(--ink-3); padding-inline-start: 1ch; }
+.pick .detail { grid-column: 2; color: var(--ink-2); padding-inline-end: 1ch; }
+.pick[aria-selected="true"] { background: var(--select); color: var(--on-select); }
+.pick[aria-selected="true"] :is(.number, .detail) { color: var(--on-select); }
 .keys { flex: none; margin-top: 1lh; color: var(--ink-3); }
-.line + .keys, .form + .keys { margin-top: 0; }
+.line + .keys, .form + .keys, .keys + .keys { margin-top: 0; }
 .keys button:not(:last-child)::after { content: " • "; white-space: pre; color: var(--iron); }
 .problem { color: var(--bad-text); }
+/* A new recovery secret, being written down. */
+.secret { color: var(--pink); font-weight: bold; overflow-wrap: anywhere; margin-block: 1lh; user-select: text; -webkit-user-select: text; }
 
 /* Small windows: one-line header, then one pane at a time. */
 [data-act="back"] { display: none; }
@@ -163,6 +177,8 @@ kbd { font: inherit; color: var(--ink-2); }
 [data-touch][data-keyboard] .term { padding-bottom: 0; }
 [data-touch] :is(.opt, .f, .line, .prompt) { min-height: 2lh; align-items: center; }
 [data-touch] .in input { height: 2lh; }
+[data-touch] .pick :is(.number, .label) { display: flex; align-items: center; min-height: 2lh; }
+[data-touch] .pick { padding-block-end: 0.5lh; }
 [data-touch] .caret { top: 0.5lh; }
 [data-touch] .step { padding: 0.5lh 2ch; margin-inline-start: -2ch; }
 [data-touch] .value + .step { margin-inline-start: 0; }

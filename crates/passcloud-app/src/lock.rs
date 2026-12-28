@@ -1,0 +1,502 @@
+//! The lock screen: one question at a time, to open a vault, make one, restore one from a file, or bring
+//! back one that went missing.
+
+use std::{cell::OnceCell, mem, path::Path};
+
+use passcloud_core::{
+    Error, Keys, Memory, ProfileFile, RecoverySecret, SecurityMode, Session, Settings, Source, read_backup,
+};
+use zeroize::Zeroizing;
+
+use crate::{Action, App, CLEAR_SECONDS, dialogs::Dialog, input::Input, key::Key};
+
+/// A new master password is at least this long. There is no other rule to get wrong.
+pub const MIN_MASTER: usize = 12;
+
+#[derive(Default)]
+pub struct Lock {
+    /// What is being typed.
+    pub input: Input,
+    step: Step,
+    /// Kept from its step until the key is made.
+    master: Option<Input>,
+    /// For a new vault.
+    pub high: bool,
+    pub memory: Memory,
+    /// For a new High Security vault: never keep the recovery secret on a device.
+    pub ask_every_time: bool,
+    /// The recovery secret of the vault being made, on show until it has been typed back.
+    made: Option<RecoverySecret>,
+    /// Whether that secret was just put on the clipboard.
+    copied: bool,
+    /// Set once a new vault has had its password twice. Unlocking never turns into making one.
+    making: bool,
+    /// The profile file or backup to restore from.
+    restore: Option<String>,
+    /// The recovery secret this device kept, on its way into the key.
+    kept: Option<RecoverySecret>,
+    /// Ask for the recovery secret although one is kept.
+    type_secret: bool,
+    /// The line picked where there are lines to pick from.
+    pub pick: usize,
+    deriving: bool,
+    pub problem: Option<String>,
+    /// Whether this device kept a recovery secret for the vault, asked once per screen: the system's secret
+    /// store is not to be read on every repaint.
+    has_kept: OnceCell<bool>,
+}
+
+/// What the lock screen is asking for.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Step {
+    /// New to Passcloud, or already using it.
+    #[default]
+    Welcome,
+    /// Standard or High Security.
+    Security,
+    /// The path of a file to restore from, in an app without file panels.
+    File,
+    Master,
+    /// The master password again, where nothing else can tell it is mistyped.
+    Again,
+    /// A new recovery secret, to be typed back.
+    Record,
+    Secret,
+    /// The word that confirms deleting the vault.
+    Discard,
+}
+
+/// Which of the things the lock screen is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flow {
+    Open,
+    New,
+    Restore,
+    /// This device remembers a vault that is gone.
+    Recover,
+}
+
+/// A line to pick: what it is, and what picking it means.
+pub type Choice = (&'static str, &'static str);
+
+const DISCARD_WORD: &str = "delete";
+
+impl App {
+    pub fn flow(&self) -> Flow {
+        if self.lock.restore.is_some() || self.lock.step == Step::File {
+            Flow::Restore
+        } else if self.dir.exists() {
+            Flow::Open
+        } else if self.dir.remembered() {
+            Flow::Recover
+        } else {
+            Flow::New
+        }
+    }
+
+    /// The first two questions are only for someone with no vault here.
+    pub fn lock_step(&self) -> Step {
+        match self.lock.step {
+            Step::Welcome | Step::Security if self.flow() != Flow::New => Step::Master,
+            step => step,
+        }
+    }
+
+    /// The lines to pick from, on the steps that have them.
+    pub fn lock_options(&self) -> &'static [Choice] {
+        match self.lock_step() {
+            Step::Welcome => &[
+                ("I'm new to Passcloud", "Make a new vault"),
+                ("I already use Passcloud", "Restore from your recovery profile or a backup"),
+            ],
+            Step::Security => &[
+                ("Standard", "Recommended. Your master password opens the vault"),
+                ("High Security", "Also a recovery secret. Lose it and everything is lost"),
+            ],
+            _ => &[],
+        }
+    }
+
+    /// Whether this step has a field to type in.
+    pub fn lock_types(&self) -> bool {
+        self.lock_options().is_empty()
+    }
+
+    pub fn is_deriving(&self) -> bool {
+        self.lock.deriving
+    }
+
+    /// Whether `esc` goes back to an earlier question, for an app to offer it where there is no such key.
+    pub fn lock_goes_back(&self) -> bool {
+        match self.lock_step() {
+            Step::Again | Step::Secret | Step::Discard => true,
+            Step::Welcome => false,
+            _ => matches!(self.flow(), Flow::New | Flow::Restore),
+        }
+    }
+
+    /// The new recovery secret, while it has to be written down.
+    pub fn new_secret(&self) -> Option<Zeroizing<String>> {
+        self.lock.made.as_ref().filter(|_| self.lock.step == Step::Record).map(RecoverySecret::reveal)
+    }
+
+    /// What else the keys do here: key and label.
+    pub fn lock_choices(&self) -> Vec<(&'static str, String)> {
+        if self.lock_step() == Step::Record {
+            let label = if self.lock.copied {
+                let open = if self.clears_while_open { " while Passcloud stays open" } else { "" };
+                format!("copied, clears in {CLEAR_SECONDS} seconds{open}")
+            } else {
+                "copy the recovery secret".into()
+            };
+            return vec![("ctrl+k", label)];
+        }
+        if self.lock_step() != Step::Master {
+            return Vec::new();
+        }
+        let mut all = Vec::new();
+        let flow = self.flow();
+        let kept = || {
+            let secret = |setup: ProfileFile| self.keeper.load(&setup.profile.profile_id);
+            self.setup().ok().and_then(secret).is_some()
+        };
+        if flow != Flow::New && !self.lock.type_secret && *self.lock.has_kept.get_or_init(kept) {
+            all.push(("ctrl+t", "type the recovery secret".into()));
+        }
+        match flow {
+            Flow::New => {
+                if self.lock.high {
+                    let kept = if self.lock.ask_every_time { "asked every time" } else { "kept on this device" };
+                    all.push(("ctrl+e", format!("recovery secret: {kept}")));
+                }
+                all.push(("ctrl+y", format!("memory: {} MiB", self.lock.memory.mib())));
+            }
+            Flow::Open if self.can_discard => all.push(("ctrl+d", "delete this vault".into())),
+            Flow::Open => {}
+            Flow::Recover => all.push(("ctrl+b", "start over instead".into())),
+            Flow::Restore => {}
+        }
+        all
+    }
+
+    pub(crate) fn lock_key(&mut self, key: Key) {
+        let offered = self.lock_choices();
+        let offers = |name: &str| offered.iter().any(|(key, _)| *key == name);
+        let options = self.lock_options().len();
+        match key {
+            Key::Ctrl('c') => self.quit = !self.no_quit,
+            Key::Enter => self.submit_lock(),
+            Key::Esc => {
+                let back = self.lock.step == Step::Master && self.flow() == Flow::New;
+                self.lock = Lock::default();
+                if back {
+                    self.lock.step = Step::Security;
+                }
+            }
+            Key::Ctrl('e') if offers("ctrl+e") => self.lock.ask_every_time ^= true,
+            Key::Ctrl('y') if offers("ctrl+y") => {
+                let at = Memory::ALL.iter().position(|m| *m == self.lock.memory).unwrap_or(0);
+                self.lock.memory = Memory::ALL[(at + 1) % Memory::ALL.len()];
+            }
+            Key::Ctrl('k') if offers("ctrl+k") => {
+                if let Some(secret) = self.new_secret() {
+                    match (self.copy)(&secret) {
+                        Ok(()) => (self.lock.copied, self.lock.problem) = (true, None),
+                        Err(e) => self.lock.problem = Some(e),
+                    }
+                }
+            }
+            Key::Ctrl('t') if offers("ctrl+t") => self.lock.type_secret = true,
+            Key::Ctrl('d') if offers("ctrl+d") => {
+                self.lock = Lock { step: Step::Discard, ..Lock::default() };
+            }
+            Key::Ctrl('b') if offers("ctrl+b") => {
+                if let Err(e) = self.dir.forget() {
+                    self.lock.problem = Some(e.to_string());
+                } else {
+                    self.lock = Lock::default();
+                }
+            }
+            Key::Up | Key::Down | Key::Tab | Key::BackTab if options > 0 => {
+                let by = if matches!(key, Key::Down | Key::Tab) { 1 } else { options - 1 };
+                self.lock.pick = (self.lock.pick + by) % options;
+            }
+            Key::Char(c @ '1'..='9') if options > 0 => self.point_lock(c as usize - '1' as usize),
+            _ if options > 0 => {}
+            _ => {
+                self.lock.input.key(key);
+            }
+        }
+    }
+
+    /// Picks a line and goes on, for a click or its number.
+    pub(crate) fn point_lock(&mut self, at: usize) {
+        if at < self.lock_options().len() {
+            self.lock.pick = at;
+            self.submit_lock();
+        }
+    }
+
+    /// Reads the file to restore from.
+    pub(crate) fn restore_from(&mut self, path: &Path) {
+        match read_backup(path) {
+            Ok(text) => self.restore_text(text),
+            Err(e) => self.lock.problem = Some(e.to_string()),
+        }
+    }
+
+    pub(crate) fn restore_text(&mut self, text: String) {
+        match Source::parse(&text) {
+            Ok(_) => self.lock = Lock { step: Step::Master, restore: Some(text), ..Lock::default() },
+            Err(e) => self.lock.problem = Some(e.to_string()),
+        }
+    }
+
+    /// The profile and security mode of the vault being opened, restored or recovered.
+    fn setup(&self) -> Result<ProfileFile, Error> {
+        Ok(match &self.lock.restore {
+            Some(text) => Source::parse(text)?.setup(),
+            None => match self.dir.header()? {
+                Some(header) => header.setup(),
+                None => self.dir.remembered_header().ok_or(Error::NoVault)?.setup(),
+            },
+        })
+    }
+
+    fn submit_lock(&mut self) {
+        self.lock.problem = None;
+        let step = self.lock_step();
+        if self.lock_types() && self.lock.input.text().is_empty() {
+            return;
+        }
+        match step {
+            Step::Welcome if self.lock.pick == 0 => self.lock = Lock { step: Step::Security, ..Lock::default() },
+            Step::Welcome if self.file_panels => self.wants_file = Some(Action::Restore),
+            Step::Welcome => self.lock = Lock { step: Step::File, ..Lock::default() },
+            Step::Security => {
+                self.lock = Lock { step: Step::Master, high: self.lock.pick == 1, ..Lock::default() };
+            }
+            Step::File => match crate::dialogs::expand_home(self.lock.input.text()) {
+                Ok(path) => self.restore_from(&path),
+                Err(problem) => self.lock.problem = Some(problem),
+            },
+            Step::Master => {
+                let flow = self.flow();
+                if flow == Flow::New && self.lock.input.text().chars().count() < MIN_MASTER {
+                    self.fail(format!("Use at least {MIN_MASTER} characters. Five or more random words is best."));
+                    return;
+                }
+                self.lock.step = Step::Master;
+                self.lock.master = Some(mem::take(&mut self.lock.input));
+                // A profile file holds nothing to check the password against, and neither does a new vault.
+                let unchecked = match (flow, &self.lock.restore) {
+                    (Flow::New, _) => true,
+                    (_, Some(text)) => matches!(Source::parse(text), Ok(Source::Profile(_))),
+                    _ => false,
+                };
+                if unchecked { self.lock.step = Step::Again } else { self.ask_secret_or_derive() }
+            }
+            Step::Again => {
+                if self.lock.master.as_ref().is_none_or(|first| first.text() != self.lock.input.text()) {
+                    self.fail("Those two don't match. Start again.".into());
+                } else if self.flow() == Flow::Restore {
+                    self.lock.input.clear();
+                    self.ask_secret_or_derive();
+                } else if self.lock.high {
+                    self.lock.making = true;
+                    self.lock.input.clear();
+                    self.lock.made = Some(RecoverySecret::generate());
+                    self.lock.step = Step::Record;
+                } else {
+                    self.lock.making = true;
+                    self.lock.deriving = true;
+                }
+            }
+            Step::Record => match RecoverySecret::parse(self.lock.input.text()) {
+                Ok(typed) if Some(typed.reveal()) == self.lock.made.as_ref().map(RecoverySecret::reveal) => {
+                    self.lock.deriving = true;
+                }
+                _ => {
+                    self.lock.input.clear();
+                    self.lock.problem = Some("That is not the secret above. Check what you wrote down.".into());
+                }
+            },
+            Step::Secret => match RecoverySecret::parse(self.lock.input.text()) {
+                Ok(_) => self.lock.deriving = true,
+                Err(e) => {
+                    self.lock.input.clear();
+                    self.lock.problem = Some(e.to_string());
+                }
+            },
+            Step::Discard => {
+                if self.lock.input.text().trim() != DISCARD_WORD {
+                    self.fail("Nothing was deleted.".into());
+                    return;
+                }
+                // A damaged vault file must not leave the secret behind.
+                let header = self.setup().ok().or_else(|| self.dir.remembered_header().map(|header| header.setup()));
+                let profile = header.map(|setup| setup.profile.profile_id);
+                match self.dir.discard() {
+                    Ok(()) => {
+                        match profile {
+                            Some(profile) => self.keeper.forget(&profile),
+                            // Too damaged to say which was this vault's.
+                            None => self.keeper.forget_all(),
+                        }
+                        self.lock = Lock::default();
+                    }
+                    Err(e) => self.fail(e.to_string()),
+                }
+            }
+        }
+    }
+
+    fn ask_secret_or_derive(&mut self) {
+        match self.setup().map(|setup| setup.profile) {
+            Ok(profile) if profile.security_mode == SecurityMode::Standard => self.lock.deriving = true,
+            Ok(profile) => {
+                let kept = self.keeper.load(&profile.profile_id).filter(|_| !self.lock.type_secret);
+                match kept {
+                    Some(secret) => (self.lock.kept, self.lock.deriving) = (Some(secret), true),
+                    None => self.lock.step = Step::Secret,
+                }
+            }
+            Err(e) => self.fail(e.to_string()),
+        }
+    }
+
+    /// Forgets a half-done entry after too long away, keeping what was chosen. Says whether there was one.
+    pub(crate) fn restart_entry(&mut self) -> bool {
+        let begun = matches!(self.lock.step, Step::Again | Step::Record | Step::Secret | Step::Discard)
+            || self.lock.master.is_some()
+            || !self.lock.input.text().is_empty();
+        if begun {
+            self.fail("Started again after 5 minutes without use.".into());
+        }
+        begun
+    }
+
+    /// Back to the password, keeping what was chosen.
+    fn fail(&mut self, problem: String) {
+        let Lock { high, memory, ask_every_time, restore, type_secret, .. } = mem::take(&mut self.lock);
+        let step = Step::Master;
+        let problem = Some(problem);
+        self.lock = Lock { step, high, memory, ask_every_time, restore, type_secret, problem, ..Lock::default() };
+    }
+
+    /// The slow part of unlocking.
+    pub fn derive(&mut self) {
+        self.lock.deriving = false;
+        // Anything written from here on is read again.
+        self.read_at = Default::default();
+        let typed = mem::take(&mut self.lock.input);
+        let master = self.lock.master.take().unwrap_or_default();
+        let secret = match self.lock.step {
+            Step::Record => self.lock.made.take(),
+            Step::Secret => RecoverySecret::parse(typed.text()).ok(),
+            _ => self.lock.kept.take(),
+        };
+        let master = master.text();
+        match (self.lock.restore.clone(), self.lock.making, self.flow()) {
+            (Some(text), ..) => self.restore_now(&text, master, secret),
+            (None, true, _) => self.make_vault(master, secret),
+            (None, false, flow) => {
+                let keys = self.setup().and_then(|setup| Keys::derive(master, secret.as_ref(), &setup));
+                match keys {
+                    Ok(keys) if flow == Flow::Recover => match self.dir.recover(keys) {
+                        Ok(session) => self.opened(session, "Brought back the vault this device kept", secret),
+                        Err(e) => self.fail(e.to_string()),
+                    },
+                    Ok(keys) => self.unlock_with(keys, secret),
+                    Err(e) => self.fail(e.to_string()),
+                }
+            }
+        }
+        // Time spent here is not time away.
+        self.last_key_ms = 0;
+    }
+
+    fn restore_now(&mut self, text: &str, master: &str, secret: Option<RecoverySecret>) {
+        let restored = Source::parse(text).and_then(|source| {
+            let keys = Keys::derive(master, secret.as_ref(), &source.setup())?;
+            let mut session = Session::restore(source, keys)?;
+            // They have the file, so there is nothing to remind them of.
+            let settings = Settings { profile_saved: true, ..session.settings() };
+            session.set_settings(settings, self.now_ms())?;
+            self.dir.create(&mut session)?;
+            Ok(session)
+        });
+        match restored {
+            Ok(session) => self.opened(session, "Restored", secret),
+            Err(e) => self.fail(e.to_string()),
+        }
+    }
+
+    fn make_vault(&mut self, master: &str, secret: Option<RecoverySecret>) {
+        let mode = if self.lock.high { SecurityMode::HighSecurity } else { SecurityMode::Standard };
+        let setup = ProfileFile::new(mode, self.lock.memory);
+        let settings = Settings { ask_for_secret: self.lock.high && self.lock.ask_every_time, ..Settings::default() };
+        let made = Session::create(master, secret.as_ref(), &setup).and_then(|mut session| {
+            session.set_settings(settings, self.now_ms())?;
+            self.dir.create(&mut session)?;
+            Ok(session)
+        });
+        match made {
+            Ok(session) => self.opened(session, "Created", secret),
+            Err(e) => self.fail(e.to_string()),
+        }
+    }
+
+    pub fn unlock(&mut self, keys: Keys) {
+        self.unlock_with(keys, None);
+    }
+
+    fn unlock_with(&mut self, keys: Keys, secret: Option<RecoverySecret>) {
+        let words = keys.fingerprint();
+        self.read_at = self.dir.stamp();
+        match self.dir.open(keys) {
+            Err(Error::WrongMaster) => {
+                let kept = match &secret {
+                    Some(_) => " or the recovery secret is not this vault's",
+                    None => "",
+                };
+                self.fail(format!(
+                    "Could not open the vault: wrong master password{kept}. What you typed gives \"{words}\"; if \
+                     those are your words, the vault file was changed."
+                ));
+            }
+            Err(e) => self.fail(e.to_string()),
+            Ok(session) => self.opened(session, "Unlocked", secret),
+        }
+    }
+
+    fn opened(&mut self, mut session: Session, how: &str, secret: Option<RecoverySecret>) {
+        let (damaged, words) = (session.unreadable().len(), session.fingerprint());
+        let (profile, settings) = (session.header().profile.profile_id.clone(), session.settings());
+        let healed = session.take_restored() > 0;
+        self.lock = Lock::default();
+        self.session = Some(session);
+        self.focus = crate::Focus::Prompt;
+        if let Some(site) = &self.start_search {
+            self.prompt = Input::new(site);
+        }
+        self.search_changed();
+        if damaged > 0 {
+            self.complain(format!("{damaged} damaged or newer files were left out."));
+        } else {
+            self.say(format!("{how}. Your fingerprint is {words}."));
+        }
+        if settings.ask_for_secret {
+            self.keeper.forget(&profile);
+        } else if let Some(secret) = secret
+            && let Err(problem) = self.keeper.save(&profile, &secret)
+        {
+            self.complain(problem);
+        }
+        if healed {
+            self.dialog = Some(Dialog::healed());
+        } else if !settings.profile_saved {
+            self.dialog = Some(Dialog::save_profile());
+        }
+    }
+}

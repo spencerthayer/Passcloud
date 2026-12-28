@@ -1,0 +1,45 @@
+# Coverage-guided fuzzing of every parser that reads a file someone else could have written.
+# cargo +nightly fuzz run <target> -- -max_total_time=60
+[package]
+name = "passcloud-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+passcloud-core = { path = "../crates/passcloud-core" }
+serde_json = "1"
+
+[[bin]]
+name = "header"
+path = "fuzz_targets/header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import"
+path = "fuzz_targets/import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "item"
+path = "fuzz_targets/item.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

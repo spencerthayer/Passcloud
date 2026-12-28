@@ -1,7 +1,9 @@
 use std::sync::{Arc, Mutex};
 
-use passcloud_app::{App, Focus, Setting};
-use passcloud_core::{Item, MasterKey, Secret, SiteConfig, V3Recipe, VaultDir, derive_master_key};
+use passcloud_app::{App, Focus, MemoryKeeper, Setting, Step};
+use passcloud_core::{
+    Item, Keys, Memory, ProfileFile, Secret, SecurityMode, Session, Settings, SiteConfig, VaultStore,
+};
 use ratatui::{Terminal, backend::TestBackend};
 use tempfile::TempDir;
 
@@ -11,7 +13,9 @@ use super::{
 };
 
 const NOW: u64 = 1_766_500_000_000;
-const VECTOR: &str = "|7[0!n>V6&/MD9u8";
+/// The password of spencer at github.com under [`setup`] and [`MASTER`].
+const VECTOR: &str = "?S'0[h{x3JHg^|D%";
+const MASTER: &str = "correct horse battery staple";
 
 struct Ui {
     app: App,
@@ -19,8 +23,13 @@ struct Ui {
     tmp: TempDir,
 }
 
-fn key() -> MasterKey {
-    derive_master_key("correct horse battery staple").unwrap()
+/// A fixed profile, so that the passwords are the same every run.
+fn setup() -> ProfileFile {
+    ProfileFile::parse(include_str!("../../tests/profile.json")).unwrap()
+}
+
+fn key() -> Keys {
+    Keys::derive(MASTER, None, &setup()).unwrap()
 }
 
 impl Ui {
@@ -32,7 +41,11 @@ impl Ui {
             log.lock().unwrap().push(text.to_owned());
             Ok(())
         };
-        let mut app = App::new(VaultDir::new(tmp.path().join("personal")), Box::new(copy));
+        let mut app = App::new(
+            VaultStore::folder(tmp.path().join("personal")),
+            Box::new(copy),
+            Box::new(MemoryKeeper::default()),
+        );
         app.tick(NOW, 2026);
         Self { app, copied, tmp }
     }
@@ -40,13 +53,13 @@ impl Ui {
     /// Unlocked, with three accounts and one kept secret.
     fn new() -> Self {
         let ui = Self::locked();
-        let mut session = ui.app.dir.open(key()).unwrap();
+        let mut session = ui.create();
         for (site, login, title, tag) in [
             ("github.com", "spencer", "GitHub", "Work"),
             ("stripe.com", "billing@example.com", "Stripe", "Work"),
             ("netflix.com", "family@example.com", "Netflix", "Home"),
         ] {
-            let mut item = Item::derived(V3Recipe::new(SiteConfig::new(site, login)));
+            let mut item = Item::derived(session.recipe(SiteConfig::new(site, login)));
             item.title = title.into();
             item.tags = vec![tag.into()];
             ui.app.dir.save(&mut session, item, NOW).unwrap();
@@ -59,6 +72,14 @@ impl Ui {
         // Past the greeting.
         ui.app.tick(NOW + 10_000, 2026);
         ui
+    }
+
+    /// A vault whose profile is saved already, so that nothing reminds about it.
+    fn create(&self) -> Session {
+        let mut session = Session::create_with(key(), &setup()).unwrap();
+        session.set_settings(Settings { profile_saved: true, ..Settings::default() }, NOW).unwrap();
+        self.app.dir.create(&mut session).unwrap();
+        session
     }
 
     /// Presses keys: `<enter>`, `<ctrl+p>`, and anything else as typed.
@@ -103,7 +124,7 @@ impl Ui {
     }
 
     /// What is saved on disk, by opening it again.
-    fn on_disk(&self) -> passcloud_core::Session {
+    fn on_disk(&self) -> Session {
         self.app.dir.open(key()).unwrap()
     }
 }
@@ -111,16 +132,122 @@ impl Ui {
 // ── Unlocking ───────────────────────────────────────────────────────────────────────────
 
 #[test]
-fn a_new_vault_asks_twice_and_writes_nothing() {
+fn onboarding_asks_how_then_twice_and_then_for_the_profile_to_be_saved() {
     let mut ui = Ui::locked();
+    insta::assert_snapshot!("lock_welcome", ui.screen(100, 30));
+    ui.press("<enter>");
+    insta::assert_snapshot!("lock_security", ui.screen(100, 30));
+    ui.press("<enter>");
     insta::assert_snapshot!("lock_new", ui.screen(100, 30));
-    ui.press("correct horse battery staple<enter>");
+    ui.press("too short<enter>");
+    assert!(ui.sees("Use at least 12 characters"));
+    ui.press(&format!("{MASTER}<enter>"));
     assert!(ui.app.session.is_none() && ui.sees("Type it again"));
     ui.press("something else<enter>");
-    assert!(ui.sees("don't match"));
-    ui.press("correct horse battery staple<enter>correct horse battery staple<enter>");
-    assert_eq!(ui.status(), "Unlocked. Your fingerprint is maroon outsmart.");
-    assert!(ui.sees("Nothing saved yet") && !ui.app.dir.exists());
+    assert!(ui.sees("don't match") && !ui.app.dir.exists());
+    ui.press(&format!("{MASTER}<enter>{MASTER}<enter>"));
+    assert!(ui.status().starts_with("Created. Your fingerprint is "), "{}", ui.status());
+    // The profile is new each time, and so are the words made from it, which are as wide as they happen to be.
+    let words = ui.app.session.as_ref().unwrap().fingerprint();
+    let screen = ui.screen(100, 30).replace(ui.status(), "Created.");
+    let steady: Vec<&str> =
+        screen.lines().filter(|line| !line.contains(&words)).map(|line| line.trim_end_matches([' ', '"'])).collect();
+    insta::assert_snapshot!("save_profile", steady.join("\n"));
+    let header = ui.app.dir.header().unwrap().unwrap();
+    assert_eq!((header.profile.security_mode, header.profile.memory()), (SecurityMode::Standard, Memory::Mib64));
+    ui.press("<esc>");
+    assert!(ui.sees("Nothing saved yet") && ui.app.dir.exists());
+    // The same password opens what was just made, and the profile is still not saved.
+    ui.press(&format!("<ctrl+l>{MASTER}<enter>"));
+    assert!(ui.app.session.is_some() && ui.sees("Save your recovery profile"));
+    let file = ui.tmp.path().join("profile.json");
+    ui.press("<enter><ctrl+u>");
+    ui.app.paste(file.to_str().unwrap());
+    ui.press("<enter>");
+    assert!(file.exists());
+    ui.press(&format!("<ctrl+l>{MASTER}<enter>"));
+    assert!(ui.app.dialog.is_none());
+}
+
+#[test]
+fn a_high_security_vault_wants_its_secret_written_down_first() {
+    let mut ui = Ui::locked();
+    ui.press("<enter><down><enter><ctrl+y>");
+    assert!(ui.sees("recovery secret: kept on this device") && ui.sees("memory: 128 MiB"));
+    ui.press(&format!("<ctrl+y><ctrl+y>{MASTER}<enter>{MASTER}<enter>"));
+    let secret = ui.app.new_secret().unwrap().to_string();
+    // All of it is on screen, on a narrow window too.
+    for width in [40, 80] {
+        let screen: String = ui.screen(width, 30).chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+        assert!(screen.contains(&secret), "{screen}");
+    }
+    ui.press("PC1-WRONG<enter>");
+    assert!(ui.sees("That is not the secret above") && !ui.app.dir.exists());
+    ui.app.paste(&secret.to_lowercase());
+    ui.press("<enter>");
+    assert!(ui.app.session.is_some(), "{:?}", ui.app.lock.problem);
+    assert!(ui.app.new_secret().is_none());
+
+    // Kept on the device, so it is typed only when asked for.
+    ui.press(&format!("<esc><ctrl+l>{MASTER}<enter>"));
+    assert!(ui.app.session.is_some());
+    ui.press("<esc><ctrl+l><ctrl+t>");
+    ui.press(&format!("{MASTER}<enter>"));
+    assert!(ui.app.lock_step() == Step::Secret && ui.sees("Recovery secret"));
+    ui.app.paste(&passcloud_core::RecoverySecret::generate().reveal());
+    ui.press("<enter>");
+    assert!(ui.app.session.is_none() && ui.sees("Could not open the vault"));
+    ui.press(&format!("{MASTER}<enter>"));
+    ui.app.paste(&secret);
+    assert!(!ui.sees(&secret));
+    ui.press("<enter>");
+    assert!(ui.app.session.is_some());
+}
+
+#[test]
+fn a_new_computer_restores_from_a_profile_or_a_backup() {
+    let mut old = Ui::new();
+    let backup = old.tmp.path().join("all.passcloud");
+    std::fs::write(&backup, old.app.session.as_ref().unwrap().export()).unwrap();
+    old.press("git<enter>");
+
+    let restore = |file: &std::path::Path, typed: &str| {
+        let mut ui = Ui::locked();
+        ui.press("2");
+        ui.app.paste(file.to_str().unwrap());
+        ui.press("<enter>").press(typed);
+        ui
+    };
+    // A backup can tell a wrong password.
+    let ui = restore(&backup, "wrong<enter>");
+    assert!(ui.app.session.is_none() && !ui.app.dir.exists() && ui.sees("Wrong master password"));
+    let mut ui = restore(&backup, &format!("{MASTER}<enter>"));
+    assert!(ui.status().starts_with("Restored."), "{}", ui.status());
+    ui.press("git<enter>");
+    assert_eq!(ui.copied(), VECTOR);
+
+    // A profile file cannot, so the password is typed twice.
+    let profile = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/profile.json");
+    let mut ui = restore(std::path::Path::new(profile), &format!("{MASTER}<enter>"));
+    assert!(ui.sees("Type it again"));
+    ui.press(&format!("{MASTER}<enter>"));
+    ui.press("github.com<ctrl+s>");
+    assert!(ui.app.session.is_some() && ui.app.password().unwrap().is_ok());
+
+    let ui = restore(std::path::Path::new("/no/such/file"), "");
+    assert!(ui.sees("Could not read "));
+}
+
+#[test]
+fn settings_are_switched_and_saved_in_the_vault() {
+    let mut ui = Ui::new();
+    ui.command("settings");
+    insta::assert_snapshot!("settings", ui.screen(100, 30));
+    ui.press("<down> <esc>");
+    assert!(!ui.on_disk().settings().ignore_www && ui.on_disk().settings().login_ignores_case);
+    // Now www. names a site of its own.
+    ui.press("www.example.org<ctrl+s>");
+    assert_eq!(ui.on_disk().find("www.example.org", None)[0].site.as_deref(), Some("www.example.org"));
 }
 
 #[test]
@@ -147,6 +274,41 @@ fn locks_itself_after_five_idle_minutes() {
     assert!(ui.app.session.is_none() && ui.app.unsaved() == 0 && ui.app.prompt.text().is_empty());
     let screen = ui.screen(120, 40);
     assert!(!screen.contains("GitHub") && screen.contains("Locked after 5 minutes"));
+}
+
+/// Left half done and walked away from: the choices stay, and the window is told to repaint.
+#[test]
+fn an_idle_lock_screen_keeps_the_choices() {
+    let mut ui = Ui::locked();
+    assert!(!ui.app.tick(NOW + 300_000, 2026), "nothing was typed");
+    ui.press(&format!("<enter><down><enter><ctrl+y>{MASTER}<enter>"));
+    assert!(ui.app.lock_step() == Step::Again);
+    let now = ui.app.now_ms();
+    assert!(ui.app.tick(now + 300_000, 2026));
+    assert!(ui.app.lock_step() == Step::Master && ui.sees("Started again"));
+    assert!(ui.app.lock.high && ui.sees("memory: 128 MiB"));
+    // A new secret does not stay on screen either.
+    ui.press(&format!("{MASTER}<enter>{MASTER}<enter>"));
+    assert!(ui.app.new_secret().is_some());
+    let now = ui.app.now_ms();
+    ui.app.tick(now + 600_000, 2026);
+    assert!(ui.app.new_secret().is_none() && !ui.app.dir.exists());
+}
+
+/// A kept secret that cannot be saved stays in its form.
+#[cfg(unix)]
+#[test]
+fn a_form_stays_open_when_saving_fails() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut ui = Ui::new();
+    let items = ui.tmp.path().join("personal/items");
+    std::fs::set_permissions(&items, std::fs::Permissions::from_mode(0o500)).unwrap();
+    ui.command("keep");
+    ui.press("Alarm<enter><enter>1234<enter>");
+    assert!(ui.app.dialog.is_some() && ui.sees("Could not write"));
+    std::fs::set_permissions(&items, std::fs::Permissions::from_mode(0o700)).unwrap();
+    ui.press("<enter>");
+    assert_eq!(ui.status(), "Saved Alarm.");
 }
 
 // ── Finding and copying ─────────────────────────────────────────────────────────────────
@@ -409,7 +571,7 @@ fn backups_go_out_and_come_in() {
 
     ui.press("wi-fi").command("delete").press("<enter>").command("import");
     ui.press("/no/such/file<enter>");
-    assert!(ui.sees("Could not read it"));
+    assert!(ui.sees("Could not read "));
     ui.press("<ctrl+u>");
     ui.app.paste(&format!("'{path}'"));
     ui.press("<enter>");
@@ -422,14 +584,10 @@ fn backups_go_out_and_come_in() {
 #[test]
 fn five_hundred_accounts_scroll() {
     let mut ui = Ui::locked();
-    let mut session = passcloud_core::Session::create(key());
-    let header = session.header_file();
-    std::fs::create_dir_all(ui.app.dir.path().join("items")).unwrap();
-    std::fs::write(ui.app.dir.path().join(header.path), header.text).unwrap();
+    let mut session = ui.create();
     for i in 0..500 {
-        let item = Item::derived(V3Recipe::new(SiteConfig::new(format!("site{i:03}.com"), "")));
-        let file = session.put(item, NOW).unwrap();
-        std::fs::write(ui.app.dir.path().join(file.path), file.text).unwrap();
+        let item = Item::derived(session.recipe(SiteConfig::new(format!("site{i:03}.com"), "")));
+        ui.app.dir.save(&mut session, item, NOW).unwrap();
     }
     ui.app.unlock(key());
     ui.press("<up>");

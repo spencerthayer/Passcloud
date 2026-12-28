@@ -1,36 +1,39 @@
 //! Derives Passcloud passwords and reads and writes Passcloud vaults.
 //!
-//! The v3 derivation is frozen: `tests/golden.jsonl` records what it produces, and any
-//! difference changes people's passwords.
+//! `docs/cryptography.md` specifies every byte. `tests/vectors.json` pins it: a difference there changes
+//! people's passwords, which needs a new suite, not a fix.
 //!
 //! Nothing here reads the clock or the network. Callers pass the time and the year.
 
 mod archive;
-#[cfg(not(target_arch = "wasm32"))]
-mod dir;
+mod encode;
 mod error;
-mod fingerprint;
+mod files;
 mod generate;
 mod hlc;
 mod item;
-mod kdf;
+mod keys;
+mod kmac;
 mod merge;
+mod profile;
 mod seal;
 mod session;
+mod settings;
 mod site;
+mod store;
 mod stream;
-mod v3vault;
 mod words;
 
-pub use archive::ImportReport;
-#[cfg(not(target_arch = "wasm32"))]
-pub use dir::{VaultDir, write_private};
+pub use archive::{Backup, Credentials, ImportReport, Source};
 pub use error::{Error, Result};
-pub use fingerprint::fingerprint;
+pub use files::{Files, Folder, Stamp, read_backup, write_private};
 pub use generate::{GenerateError, PassType, SiteConfig, generate};
 pub use hlc::Hlc;
-pub use item::{Field, FieldKind, FieldValue, Id, Item, Recipe, Revision, Secret, Template, V3Recipe};
-pub use kdf::{MasterKey, derive_master_key};
-pub use session::{Session, VaultFile};
-pub use site::{is_site_like, normalize_login, normalize_site};
-pub use v3vault::open_v3_backup;
+pub use item::{Field, FieldKind, FieldValue, Id, Item, Recipe, Revision, Secret, SiteRecipe, Template};
+pub use keys::{Keys, RootKey};
+pub use profile::{Argon2Settings, Memory, Profile, ProfileFile, RecoverySecret, Salt, SecurityMode, Suite};
+pub use seal::Header;
+pub use session::{Session, VaultFile, Version};
+pub use settings::Settings;
+pub use site::{is_site_like, login_name, normalize_login, normalize_site, site_name};
+pub use store::VaultStore;

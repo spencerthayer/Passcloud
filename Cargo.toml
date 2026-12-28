@@ -15,27 +15,29 @@ publish = false
 [workspace.dependencies]
 passcloud-app = { path = "crates/passcloud-app" }
 passcloud-core = { path = "crates/passcloud-core" }
-aes-gcm = "0.11"
+aes-gcm = { version = "0.11", features = ["zeroize"] }
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
-argon2 = { version = "0.6", features = ["zeroize"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 assert_cmd = "2.2"
 base64 = "0.23"
 clap = { version = "4.6", features = ["derive"] }
+cshake = { version = "0.2", features = ["zeroize"] }
 directories = "6"
 getrandom = "0.4"
-hmac = "0.13"
 insta = "1.49"
 jiff = "0.2"
+proptest = "1.12"
 ratatui = "0.30"
 rexpect = "0.7"
 rpassword = "7.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.11"
+sha3 = { version = "0.12", default-features = false, features = ["zeroize"] }
 tempfile = "3"
 unicode-normalization = "0.1"
 unicode-width = "0.2"
 url = "2.5"
+wasm-bindgen = "0.2"
 zeroize = "1.9"
 
 [workspace.lints.rust]

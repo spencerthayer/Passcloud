@@ -1,40 +1,21 @@
-use hmac::{Hmac, KeyInit, Mac};
-use sha2::Sha256;
-use zeroize::Zeroizing;
+use cshake::{CShake256Reader, digest::XofReader};
 
-fn hmac(key: &[u8; 32], message: &[u8]) -> Zeroizing<[u8; 32]> {
-    let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key).expect("HMAC takes any key length");
-    mac.update(message);
-    Zeroizing::new(mac.finalize().into_bytes().into())
-}
+use crate::kmac::{kmac256, kmacxof256};
 
-/// HMAC-SHA256(key, label): a 32-byte key for one purpose.
-pub(crate) fn subkey(key: &[u8; 32], label: &str) -> Zeroizing<[u8; 32]> {
-    hmac(key, label.as_bytes())
-}
-
-/// Deterministic random numbers: block i is HMAC-SHA256(key, i as big-endian u32).
-pub(crate) struct Stream {
-    key: Zeroizing<[u8; 32]>,
-    next_block: u32,
-    block: Zeroizing<[u8; 32]>,
-    pos: usize,
-}
+/// Deterministic random numbers from KMACXOF256.
+pub(crate) struct Stream(CShake256Reader);
 
 impl Stream {
-    pub fn new(key: Zeroizing<[u8; 32]>) -> Self {
-        Self { key, next_block: 0, block: Zeroizing::new([0; 32]), pos: 32 }
+    /// `key = KMAC256(root, input, 512, key_domain)`, then the output of
+    /// `KMACXOF256(key, "", stream_domain)`.
+    pub fn derive(root: &[u8], input: &[u8], key_domain: &str, stream_domain: &str) -> Self {
+        let key = kmac256::<64>(root, input, key_domain);
+        Self(kmacxof256(&*key, &[], stream_domain))
     }
 
-    /// 32 is a multiple of 4, so a draw never spans two blocks.
     fn u32(&mut self) -> u32 {
-        if self.pos == self.block.len() {
-            self.block = hmac(&self.key, &self.next_block.to_be_bytes());
-            self.next_block += 1;
-            self.pos = 0;
-        }
-        let bytes = self.block[self.pos..self.pos + 4].try_into().expect("four bytes");
-        self.pos += 4;
+        let mut bytes = [0; 4];
+        self.0.read(&mut bytes);
         u32::from_be_bytes(bytes)
     }
 
@@ -52,12 +33,5 @@ impl Stream {
 
     pub fn pick<T: Copy>(&mut self, items: &[T]) -> T {
         items[self.below(items.len())]
-    }
-
-    /// Fisher–Yates, from the end.
-    pub fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            items.swap(i, self.below(i + 1));
-        }
     }
 }

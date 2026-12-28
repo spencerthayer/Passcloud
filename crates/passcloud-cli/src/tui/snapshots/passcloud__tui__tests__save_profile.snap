@@ -1,0 +1,32 @@
+---
+source: crates/passcloud-cli/src/tui/tests.rs
+expression: "steady.join(\"\\n\")"
+---
+
+"   ╱╱╱╱╱╱                               v4.0.0-alpha.1 ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+"   ╱╱╱╱╱╱ █▀▀█ █▀▀█ █▀▀▀ █▀▀▀ █▀▀▀ █    █▀▀█ █  █ █▀▀▄ ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+"   ╱╱╱╱╱╱ █▀▀▀ █▀▀█ ▀▀▀█ ▀▀▀█ █    █    █  █ █  █ █  █ ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+"   ╱╱╱╱╱╱ ▀    ▀  ▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀  ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+
+"   Nothing saved yet. Type a site, like
+"   example.com, t╭────────────────────────────────────────────────────────────────╮
+"                 │                                                                │
+"                 │ Save your recovery profile ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+"                 │                                                                │
+"                 │ If this device is lost, your passwords can only be made again  │
+"                 │ with your recovery profile or a backup. Save the file          │
+"                 │ somewhere that is not this device.                             │
+"                 │                                                                │
+"                 │ enter save it • esc later                                      │
+"                 │                                                                │
+"                 ╰────────────────────────────────────────────────────────────────╯
+
+
+
+
+"     > Find an account, or type any site
+"   :::
+"   :::
+
+"    OKAY!  Created.

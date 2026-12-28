@@ -2,19 +2,33 @@
 
 For most people, passwords are a real problem. Remembering passwords is a pain and using the same password everywhere will eventually lead to disaster. Traditional password managers solve this with random passwords kept in a database, which then becomes the thing to protect.
 
-Passcloud _never stores your passwords_. It derives each one, on your device, from your master password and a few details about the site. Type the same details on any device and you get the same password. There is no account, no server, and no network connection involved in generating a password.
+Passcloud _never stores your passwords_. It derives each one, on your device, from your master password, your **profile** and a few details about the site. Enter the same things on any device and you get the same password. There is no account, no server, and no network connection involved in generating a password.
 
-If one site leaks its password, your other sites are unaffected: each password is derived independently and reveals nothing about your master password beyond what a brute-force attack against Argon2id could recover.
+Passwords for different sites are derived separately, and one does not reveal another directly. But a site that leaks your password, to someone who also has your profile, lets them **guess your master password offline**, and with it every password. Argon2id makes each guess expensive; it cannot make a weak master password strong.
 
-## How it works (v3)
+## How it works (v4)
 
-1. **Master key.** `Argon2id(master password, salt = "passcloud.v3.master", t = 3, m = 64 MiB, p = 1) → 32 bytes`. This runs once each time you enter your master password and is deliberately slow and memory-hungry, so guessing master passwords is expensive.
-2. **Site key.** `HMAC-SHA256(master key, ["passcloud-v3", type, site, login, counter, year, …type options])`. The site is normalized (`https://www.GitHub.com/login` → `github.com`) and the login is trimmed and lowercased, so small typing differences don't change the password.
-3. **Characters.** An HMAC-SHA256 byte stream keyed by the site key is turned into characters by unbiased rejection sampling. Character passwords always contain at least one character from every enabled set.
+1. **Profile.** Made once: a random salt and the key settings. It is not secret, but without it your passwords cannot be made again. Every backup holds it, and you can export it on its own.
+2. **Root key.** `Argon2id(master password, profile salt)`, 64 MiB and 3 passes by default. Deliberately slow, so guessing is expensive.
+3. **Site key.** `KMAC256(root key, type, site, login, counter, year, options)`. The site is normalized (`https://www.GitHub.com/login` → `github.com`) and the login is trimmed and lowercased, so small typing differences don't change the password.
+4. **Characters.** A KMACXOF256 stream turns into characters by unbiased sampling. Character passwords contain at least one character from every enabled set, and every password that satisfies your settings is equally likely.
 
-The salt is a fixed constant so that your master password is the only thing you need to remember. The consequence is that two people with the same master password get the same passwords, and one precomputed attack applies to all Passcloud users. **Use a long, unique master password**, such as five or more diceware words rolled with real dice. Don't use Passcloud's own Diceware type for this: its words come from your master password, so they can't protect it.
+Your saved accounts are encrypted with AES-256-GCM under a random key, which is itself locked by a second, separate Argon2id run. The details, enough to reimplement it, are in [docs/cryptography.md](docs/cryptography.md); what it does and does not protect against is in [docs/threat-model.md](docs/threat-model.md). **Passcloud has not had an independent security audit.**
 
-Below the master password field, Passcloud shows two **fingerprint words** derived from your master key alone, picked from the same EFF wordlist as the Diceware type. The same master password always shows the same two words. Learn yours: if they look different, you mistyped the master password. Hover over them for an explanation; click them to copy. About 26 bits is plenty to catch a typo (roughly a 1 in 60 million chance that a typo shows the same words), but the words are derived from your key, so treat them like a site password and don't post them publicly.
+### Two security modes
+
+| Mode | To get your passwords you need |
+|---|---|
+| **Standard** | master password and profile |
+| **High Security** | master password, profile and a 256-bit **recovery secret** that Passcloud makes and shows once |
+
+High Security protects you even if your master password is weak or guessed. You type the secret once on each device, which then keeps it in its own secret store (Keychain, Credential Manager, Secret Service or browser storage); turn on *Ask for the recovery secret every time* to keep it nowhere. Lose your written copy and every device and everything is gone: there is no reset. What this does and does not protect against is in the [threat model](docs/threat-model.md#stolen-device).
+
+**Use a long, unique master password**, such as five or more diceware words rolled with real dice. Don't use Passcloud's own Diceware type for this: its words come from your master password, so they can't protect it.
+
+After unlocking, Passcloud shows two **fingerprint words** made from your keys, picked from the same EFF wordlist as the Diceware type. The same master password and profile always show the same two words. Learn yours: if they look different, something was mistyped. About 26 bits is plenty to catch a typo and nowhere near enough to prove anything; they also help someone guessing your password, so don't post them.
+
+[Recovery and migration](docs/crypto-migration.md) says what to back up and what to do when something is lost. Passcloud 4 does not read anything from version 3, and makes different passwords.
 
 ## For Any Purpose
 
@@ -27,31 +41,47 @@ Below the master password field, Passcloud shows two **fingerprint words** deriv
 | Pronounceable | Two capitalized pseudo-words joined by one space, 16 characters total, e.g. `Stoustee Roozose` (about 48 bits) |
 | Diceware words | 4–8 words from the [EFF large wordlist](https://www.eff.org/dice), repeatable (see below) |
 
+Length in characters is not secrecy: no password is stronger than your master password (and recovery secret).
+
 Pronounceable words alternate consonant and vowel sounds (`tr`, `ch`, `ea`, `ou`, …) so they're easy to say and type. That costs strength: at about 48 bits, the Pronounceable type is far stronger than an 8-letter word, but weaker than a 16-character Password (about 100 bits) or 6 diceware words (about 77 bits).
 
 The **counter** gives you a new password for the same site (for example after a breach). **Change every year** mixes the year into the password, so it changes each January; set the year field back to get last year's password.
 
 ### Diceware words are repeatable
 
-Classic diceware picks each word by rolling five physical dice, so every roll is new and can never be reproduced. **Passcloud's Diceware type does not roll dice.** It uses the same 7,776-word EFF list, but picks the words from your master key and the site's settings (site, login, counter, year, length), exactly like every other type. Enter the same details on any device and you get the same words; change any of them and you get different ones. Each word still carries about 12.9 bits, so 6 words are about 77 bits.
+Classic diceware picks each word by rolling five physical dice, so every roll is new and can never be reproduced. **Passcloud's Diceware type does not roll dice.** It uses the same 7,776-word EFF list, but picks the words from your root key and the site's settings (site, login, counter, year, length), exactly like every other type. Enter the same details on any device and you get the same words; change any of them and you get different ones. Each word still carries about 12.9 bits, so 6 words are about 77 bits.
 
 ## Saved Sites and Backups
 
-Passcloud can remember each site's settings (login, type, length, counter, options) so you don't have to. It never saves passwords or your master password. Saved settings are encrypted with AES-256-GCM under a key derived from your master key, and stored only in this browser.
+Passcloud remembers each site's settings (login, type, length, counter, options) when you save them. It never saves derived passwords or your master password. What is saved is encrypted, and stays on the device.
 
-To move them to another device, use **Export backup** and **Import backup**. The backup file is encrypted the same way, so you can keep it in iCloud Drive, Dropbox, or on a USB stick. Importing requires the same master password.
+To set up another device, choose *I already use Passcloud* on its first screen and give it a backup or your recovery profile. After that, **Export backup** and **Import backup** move changes between them. A backup is encrypted, so it can live in iCloud Drive, Dropbox or on a USB stick, but someone who has it can try passwords against it.
 
-If the saved settings on a device were made with a different master password, Passcloud won't overwrite them until you explicitly discard them. That way a mistyped master password can't wipe your saved sites.
+## Settings
+
+*commands → Settings*, or `passcloud settings`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Logins ignore capitals | on | `Spencer` and `spencer` make one password |
+| Ignore `www.` in site names | on | `www.github.com` and `github.com` are one site |
+| Ask for the recovery secret every time | off | High Security only |
+
+Settings are kept in the vault, so backups, imports and the recovery profile carry them to every device. Each saved account records the rule it was saved with: changing a setting never changes a saved password.
 
 ## Limits
 
 - Changing your master password changes every password. There is no way to rotate it gradually.
-- The web app and the browser extension can't store a password that a site gave you; they only generate. The [Mac app](#mac-app), the [iPhone app](#iphone-app) and the [command line](#command-line) can keep one, encrypted.
 - Copy clears the clipboard after 30 seconds, but only while Passcloud stays open. Browsers refuse clipboard writes from closed or unfocused pages.
+- The Mac, iPhone and terminal apps notice an older copy of the vault put back in place and keep the newer changes. The web app and extension cannot, and neither can a device that never saw the newer ones.
+
+## One app
+
+The Mac app, the iPhone app, the web app and the browser extension are one app: the same screens, built from the same code. The terminal app does the same things, drawn for a terminal. The Mac and terminal apps share one vault; you can have both open, and what you save in one shows up in the other.
+
+The first screen asks whether you are new or already use Passcloud, so that a second device does not end up with a second set of passwords. A new vault asks how to protect it and for a master password of at least 12 characters, then asks you to save your recovery profile.
 
 ## Mac App
-
-The Mac app and the full-screen terminal app are the same Passcloud in two places. They look alike, make the same passwords and share one vault, so use whichever you like. You can even have both open: what you save in one shows up in the other.
 
 There is no ready-made download yet, so you build it with [Rust](https://rustup.rs) and Node:
 
@@ -86,7 +116,7 @@ APPLE_DEVELOPMENT_TEAM=<your team ID> npm run ios:run -- "<your iPhone's name>"
 
 An iPhone only runs apps signed by an Apple developer team, so the build stops if you don't name one.
 
-- **Your accounts.** The phone has its own vault, and nothing syncs yet. Export a backup on your Mac, get the file to your phone with AirDrop or iCloud Drive, then choose *commands → Import a backup*. *Export a backup* goes the other way. Importing merges, so you can do it again whenever something changes.
+- **Your accounts.** Nothing syncs yet. Export a backup on your Mac, get the file to your phone with AirDrop or iCloud Drive, and on the phone's first screen choose *I already use Passcloud*: that gives the phone your profile, so it makes the same passwords. Later, *commands → Import a backup* merges a newer one, and *Export a backup* goes the other way. A phone set up with *I'm new to Passcloud* instead has a different profile and cannot take in your Mac's backups.
 - **Clipboard.** iOS clears a copied password after 30 seconds, and doesn't share it with your other devices.
 - **Leaving the app.** Passcloud hides its screen in the app switcher and hides a password you had on show. It locks after five minutes without use, counting time spent in other apps.
 
@@ -103,28 +133,32 @@ Run `passcloud` alone for the full-screen app. Type to find an account, or type 
 Or use one command at a time:
 
 ```sh
+passcloud init                             # once: a new profile and vault
+passcloud init --high-security             # or with a recovery secret
+passcloud init --from backup.passcloud     # or the passwords you already have
+passcloud profile > passcloud-profile.json # keep this with your backups
 passcloud get github.com spencer           # copy a password
 passcloud get github.com --print           # write it out instead
 passcloud save github.com spencer          # remember how it is made
 passcloud save github.com --counter 2      # move to a new password
 passcloud list
 passcloud export backup.passcloud
+passcloud rekey --memory 128               # new vault key; passwords unchanged
+passcloud settings                         # list; then e.g. `settings ignore-www off`
 passcloud fingerprint
 ```
 
-`passcloud get --help` lists the recipe options. Every command asks for your master password. A script can send it as the first line of standard input with `--master-stdin`; there is no option to pass it as an argument, because other programs can read those.
+`passcloud get --help` lists the recipe options. Every command asks for your master password. A script can send it as the first line of standard input with `--master-stdin`; there is no option to pass it as an argument, because other programs can read those. A High Security vault asks for the recovery secret the first time, or reads it from `--recovery-secret-file` or the second line of standard input, and keeps it in the system's secret store. `PASSCLOUD_NO_KEYCHAIN=1` turns that off.
 
-**Bring your saved sites over.** Use **Export backup** in the web app, then `passcloud import <file>`, or File → Import Backup in the Mac app. Every password stays the same. If you changed an account's settings since, importing keeps yours and tells you.
+**Keep a secret.** For a password someone else chose, such as a Wi-Fi password, use *Keep a secret* in any of the apps. Unlike the others it can't be made again from your master password, so export a backup.
 
-**Keep a secret.** For a password someone else chose, such as a Wi-Fi password, use *Keep a secret* in the full-screen app or the Mac app. Unlike the others it can't be made again from your master password, so export a backup.
-
-**Where things are.** The vault is a folder with one encrypted file per account, named at random: `~/Library/Application Support/passcloud/default` on macOS, `~/.local/share/passcloud/default` on Linux, and `%APPDATA%\passcloud\data\default` on Windows. `--vault-dir` picks another folder. Nothing is written until you first save something.
+**Where things are.** The vault is a folder with `vault.json` and one encrypted file per account, named at random: `~/Library/Application Support/passcloud/default` on macOS, `~/.local/share/passcloud/default` on Linux, and `%APPDATA%\passcloud\data\default` on Windows. `--vault-dir` picks another folder. A second, encrypted copy is kept in the system's local data folder (`PASSCLOUD_STATE_DIR` moves it), so that a sync tool putting back old files loses nothing.
 
 **Clipboard.** A copied password is cleared after 30 seconds, even if you have closed Passcloud, unless you copied something else since. Clipboard history is asked to skip it. Without a clipboard, for example over SSH, use `--print`.
 
 ## Browser Extension
 
-The extension opens Passcloud in a popup, fills in the current tab's site, and can fill the password into the page's password field. It requests only `activeTab` and `scripting`: it can read a tab and fill a field only when you click the toolbar button, and it never runs on pages in the background.
+The extension opens Passcloud in a popup, searches for the current tab's site, and can fill the password into the page's password field. It requests only `activeTab` and `scripting`: it can read a tab and fill a field only when you click the toolbar button, and it never runs on pages in the background.
 
 ```sh
 npm run build:ext
@@ -137,19 +171,21 @@ Then load `dist-ext/` as an unpacked extension (Chrome or Edge: `chrome://extens
 You shouldn't implicitly trust any hosted copy of Passcloud, including the official one. It's a static site, so hosting your own on Cloudflare is free and takes a few minutes:
 
 ```sh
+rustup target add wasm32-unknown-unknown
 npm install
 npx wrangler login
 npm run deploy
 ```
 
-This builds the app and deploys it as Cloudflare Workers static assets. No Worker code runs; `public/_headers` sets a strict Content Security Policy. Once loaded, Passcloud works offline and can be installed as an app from the browser menu.
+Building needs [Rust](https://rustup.rs): the web app runs the same core as the other apps, compiled to WebAssembly. This builds the app and deploys it as Cloudflare Workers static assets. No Worker code runs; `public/_headers` sets a strict Content Security Policy. Once loaded, Passcloud works offline and can be installed as an app from the browser menu.
 
 ### Development
 
 ```sh
 npm run dev       # local dev server
-npm test          # unit tests, including fixed v3 test vectors
+npm test          # the built wasm, against the frozen vectors
 npm run check     # TypeScript
+npm run verify-vectors  # a second implementation of docs/cryptography.md
 
 npm run app:dev   # the Mac app
 npm run ios:sim   # the iPhone app, in the open simulator
@@ -158,9 +194,7 @@ cargo test        # the Rust core, what the apps do, and the commands
 cargo clippy --all-targets -- -D warnings
 ```
 
-The test vectors in `test/core.test.ts` define the v3 algorithm. If a change makes them fail, it changes users' passwords.
-
-The algorithm exists twice: in TypeScript (`src/core`) for the web app and extension, and in Rust (`crates/passcloud-core`) for the command line. `npm run golden` records what the TypeScript one does in `crates/passcloud-core/tests/golden.jsonl`, and the Rust tests check every line of it. Where the design is going is in [docs/v4-spec.md](docs/v4-spec.md).
+`crates/passcloud-core/tests/vectors.json` pins every output. If a change makes it fail, it changes users' passwords. All cryptography is in `crates/passcloud-core`; the web app and extension call it through `crates/passcloud-wasm` and have none of their own. Parsers of untrusted files are fuzzed with `cargo +nightly fuzz run header|import|item|text` (`cargo install cargo-fuzz`). Where the design is going is in [docs/v4-spec.md](docs/v4-spec.md).
 
 # Licensing Information
 
@@ -168,7 +202,7 @@ Passcloud is free software (GPLv3). You can read the code on [GitHub](https://gi
 
 The diceware and fingerprint words come from the EFF large wordlist by the Electronic Frontier Foundation, licensed [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/).
 
-The interface is set in [Switzer](https://www.fontshare.com/fonts/switzer) by Indian Type Foundry (ITF Free Font License). Passwords and numbers use [Atkinson Hyperlegible Mono](https://www.brailleinstitute.org/freefont/) by the Braille Institute (SIL Open Font License), chosen because it keeps look-alike characters such as `l`, `1`, `I`, `O` and `0` distinct. Both are bundled so the app works offline.
+The interface is set in [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License), which keeps look-alike characters such as `l`, `1`, `I`, `O` and `0` distinct. It is bundled so the app works offline.
 
 ## Terms of Service
 
@@ -178,10 +212,17 @@ The user acknowledges and agrees that Passcloud neither makes any representation
 
 ## Privacy Policy
 
-Passcloud collects nothing. It has no server-side component, no analytics, and no accounts. Everything you type stays in your browser. Saved site settings live encrypted in your browser's local storage and in any backup files you export yourself.
+Passcloud collects nothing. It has no server-side component, no analytics, and no accounts. Everything you type stays on your device. Your vault is encrypted, in a folder or in your browser's storage, and in any backup files you export yourself.
 
 # Version Information
 
+- v4.0.0 (unreleased) - **Breaking: every password changes, and nothing from v3 can be read.** See [recovery and migration](docs/crypto-migration.md).
+ - Every user has a random derivation profile; the fixed salt is gone.
+ - KMAC256 and KMACXOF256 replace HMAC-SHA256.
+ - High Security mode with a 256-bit recovery secret.
+ - Vaults lock a random data key with a separate Argon2id run.
+ - Character passwords are drawn evenly from all that satisfy the settings.
+ - One Rust core for the web app, extension, command line, Mac and iPhone apps.
 - v3.0.0 - Rewrite. **Breaking: every password changes.** Generate your v2 passwords with the previous release, then rotate them on each site.
  - Argon2id master key and HMAC-SHA256 site keys replace the Chance.js Mersenne Twister, which reduced all inputs to a 32-bit seed.
  - Firebase sync removed; encrypted export/import backups replace it.

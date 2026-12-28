@@ -1,12 +1,20 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    Error, Id, Item, MasterKey, Result, fingerprint,
+    Argon2Settings, Error, Header, Hlc, Id, Item, Keys, Memory, ProfileFile, RecoverySecret, Result, RootKey, Settings,
+    SiteConfig, SiteRecipe, Template,
     hlc::Clock,
+    keys::{derive_kek, secret_for},
+    login_name,
     merge::merge,
     normalize_login, normalize_site,
-    seal::{Header, ItemFile, VaultKey},
+    seal::{DataKey, ItemFile},
+    site_name,
 };
+
+/// What one item file holds, for telling whether it is behind what is known: when it was edited, and the
+/// settings in it, which merge one by one and so can gain a choice without getting a later time.
+pub type Version = (Hlc, Option<Settings>);
 
 /// A file to write, relative to the vault folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,60 +25,72 @@ pub struct VaultFile {
 
 /// An unlocked vault. Dropping it locks the vault: the keys and items leave memory.
 ///
-/// It does no reading or writing itself. Files come in through [`Session::open`] and [`Session::absorb`],
+/// It does no reading or writing itself. Files come in through [`Session::unlock`] and [`Session::absorb`],
 /// and changes come out as [`VaultFile`]s.
 pub struct Session {
-    pub(crate) master: MasterKey,
-    pub(crate) key: VaultKey,
+    pub(crate) keys: Keys,
+    pub(crate) data: DataKey,
     pub(crate) header: Header,
     /// Including deleted ones, which have to win over older copies elsewhere.
     pub(crate) items: BTreeMap<Id, Item>,
     unreadable: Vec<Id>,
     clock: Clock,
+    /// Accounts that an older copy had replaced, put back since last asked.
+    pub(crate) restored: usize,
 }
 
 impl Session {
-    /// A new, empty vault. Nothing exists on disk until something is saved.
-    pub fn create(master: MasterKey) -> Self {
-        let key = VaultKey::new(&master, Id::random());
-        let header = key.create_header();
-        Self::with(master, key, header)
+    /// A new, empty vault for a profile. Nothing exists on disk until it is written.
+    pub fn create(master: &str, secret: Option<&RecoverySecret>, setup: &ProfileFile) -> Result<Self> {
+        Self::create_with(Keys::derive(master, secret, setup)?, setup)
     }
 
-    /// Unlocks an existing vault, given the text of its `vault.json`. Add its items with [`Session::absorb`].
-    pub fn open(master: MasterKey, header: &str) -> Result<Self> {
-        let header = Header::parse(header)?;
-        let key = VaultKey::unlock(&master, &header)?;
-        Ok(Self::with(master, key, header))
+    /// [`Session::create`] with keys already derived for that setup.
+    pub fn create_with(keys: Keys, setup: &ProfileFile) -> Result<Self> {
+        setup.validate()?;
+        if keys.root.profile != setup.profile.profile_id {
+            return Err(Error::OtherProfile);
+        }
+        let data = DataKey::random(Id::random());
+        let header =
+            Header::new(data.vault_id.clone(), setup.profile.clone(), setup.vault_kdf, &keys.kek, &data.key, 1);
+        let mut session = Self::with(keys, data, header);
+        if setup.settings != Settings::default() {
+            session.merge_in(Item::holding(setup.settings.clone()));
+        }
+        Ok(session)
     }
 
-    fn with(master: MasterKey, key: VaultKey, header: Header) -> Self {
+    /// Unlocks an existing vault. Add its items with [`Session::absorb`].
+    pub fn unlock(header: Header, keys: Keys) -> Result<Self> {
+        header.validate()?;
+        if keys.root.profile != header.profile.profile_id {
+            return Err(Error::OtherProfile);
+        }
+        let data = DataKey { key: header.open_data_key(&keys.kek)?, vault_id: header.vault_id.clone() };
+        Ok(Self::with(keys, data, header))
+    }
+
+    fn with(keys: Keys, data: DataKey, header: Header) -> Self {
         let mut writer = [0; 4];
         getrandom::fill(&mut writer).expect("the system has random numbers");
         let clock = Clock::new(u32::from_be_bytes(writer));
-        Self { master, key, header, items: BTreeMap::new(), unreadable: Vec::new(), clock }
+        Self { keys, data, header, items: BTreeMap::new(), unreadable: Vec::new(), clock, restored: 0 }
     }
 
-    /// Moves this session's items into the vault with the given header.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn rekey(&mut self, header: &str) -> Result<()> {
-        let header = Header::parse(header)?;
-        self.key = VaultKey::unlock(&self.master, &header)?;
-        self.header = header;
-        Ok(())
-    }
-
-    /// Takes in one item file, merging it with what is already here. A damaged one is noted and left out.
-    pub fn absorb(&mut self, id: Id, text: &str) -> Result<()> {
+    /// Takes in one item file, merging it with what is already here, and says which version the file holds.
+    /// A damaged one is noted and left out.
+    pub fn absorb(&mut self, id: Id, text: &str) -> Result<Version> {
         let opened = serde_json::from_str::<ItemFile>(text)
             .map_err(|_| Error::DamagedItem(id.clone()))
-            .and_then(|file| self.key.open_item(&id, &file));
+            .and_then(|file| self.data.open_item(&id, &file));
         match opened {
             Ok(item) => {
                 // It may have been repaired since.
                 self.unreadable.retain(|damaged| *damaged != id);
+                let version = (item.updated.clone(), item.settings.clone());
                 self.merge_in(item);
-                Ok(())
+                Ok(version)
             }
             Err(e) => {
                 if !self.unreadable.contains(&id) {
@@ -81,8 +101,23 @@ impl Session {
         }
     }
 
+    /// Merges an item file of a second copy. One this vault cannot open is ignored.
+    pub(crate) fn absorb_copy(&mut self, id: Id, text: &str) {
+        let opened = serde_json::from_str::<ItemFile>(text).ok().and_then(|file| self.data.open_item(&id, &file).ok());
+        if let Some(item) = opened {
+            self.merge_in(item);
+        }
+    }
+
+    /// How many accounts were put back over an older copy since this was last asked.
+    pub fn take_restored(&mut self) -> usize {
+        std::mem::take(&mut self.restored)
+    }
+
     pub(crate) fn merge_in(&mut self, item: Item) {
         self.clock.observe(&item.updated);
+        // A setting can carry a later time than the item it arrives in. A change made here has to beat it.
+        item.settings.iter().flat_map(|settings| settings.changed.values()).for_each(|at| self.clock.observe(at));
         let merged = match self.items.remove(&item.id) {
             Some(known) => merge(known, item),
             None => item,
@@ -90,32 +125,73 @@ impl Session {
         self.items.insert(merged.id.clone(), merged);
     }
 
-    pub fn master(&self) -> &MasterKey {
-        &self.master
+    pub fn header(&self) -> &Header {
+        &self.header
+    }
+
+    pub fn root(&self) -> &RootKey {
+        &self.keys.root
     }
 
     pub fn fingerprint(&self) -> String {
-        fingerprint(&self.master)
+        self.keys.root.fingerprint()
     }
 
-    /// Everything not deleted, by title.
+    /// A recipe for this vault's profile. It records how the settings read names today, so that changing
+    /// them later changes no saved password.
+    pub fn recipe(&self, mut config: SiteConfig) -> SiteRecipe {
+        let settings = self.settings();
+        (config.keep_www, config.exact_login) = (!settings.ignore_www, !settings.login_ignores_case);
+        SiteRecipe::new(self.header.profile.profile_id.clone(), config)
+    }
+
+    pub fn settings(&self) -> Settings {
+        self.items.get(&Item::settings_id()).and_then(|item| item.settings.clone()).unwrap_or_default()
+    }
+
+    pub fn set_settings(&mut self, settings: Settings, now_ms: u64) -> Result<VaultFile> {
+        let id = Item::settings_id();
+        let mut item = self.items.get(&id).cloned().unwrap_or_else(|| Item::holding(Settings::default()));
+        let mut settings = settings;
+        settings.stamp(self.settings(), &self.clock.tick(now_ms));
+        item.settings = Some(settings);
+        self.put(item, now_ms)
+    }
+
+    /// What another device needs to make the same passwords the same way. Holds no secret.
+    pub fn profile_file(&self) -> ProfileFile {
+        let mut setup = self.header.setup();
+        setup.settings = self.settings();
+        setup
+    }
+
+    /// Every account not deleted, by title.
     pub fn items(&self) -> Vec<&Item> {
-        let mut items: Vec<_> = self.items.values().filter(|item| !item.deleted).collect();
+        let mut items: Vec<_> =
+            self.items.values().filter(|item| !item.deleted && item.template != Template::Settings).collect();
         items.sort_by_cached_key(|item| (item.title.to_lowercase(), item.login().to_lowercase(), item.id.clone()));
         items
     }
 
     pub fn get(&self, id: &Id) -> Option<&Item> {
-        self.items.get(id).filter(|item| !item.deleted)
+        self.items.get(id).filter(|item| !item.deleted && item.template != Template::Settings)
     }
 
     /// Items for a site, or titled like it: "github.com", a URL, or "Home Wi-Fi".
+    ///
+    /// An account spelled exactly as asked wins over ones that only match by ignoring `www.` or capitals.
     pub fn find(&self, name: &str, login: Option<&str>) -> Vec<&Item> {
-        let site = normalize_site(name);
-        let login = login.map(normalize_login);
         let mut found = self.items();
-        found.retain(|item| item.site.as_ref() == Some(&site) || normalize_login(&item.title) == normalize_login(name));
-        found.retain(|item| login.as_ref().is_none_or(|login| normalize_login(item.login()) == *login));
+        let loose = normalize_site(name);
+        found.retain(|item| {
+            item.site.as_deref().is_some_and(|site| normalize_site(site) == loose)
+                || normalize_login(&item.title) == normalize_login(name)
+        });
+        narrow(&mut found, |item| item.site == Some(site_name(name, true)));
+        if let Some(login) = login {
+            found.retain(|item| normalize_login(item.login()) == normalize_login(login));
+            narrow(&mut found, |item| login_name(item.login(), true) == login_name(login, true));
+        }
         found
     }
 
@@ -141,6 +217,8 @@ impl Session {
     }
 
     /// Deletes an item and its history. What is left only says that it is gone.
+    ///
+    /// Copies made earlier, in backups or a synced folder's history, still hold it.
     pub fn remove(&mut self, id: &Id, now_ms: u64) -> Result<VaultFile> {
         let mut item = self.get(id).ok_or(Error::NoSuchItem)?.clone();
         let at = self.clock.tick(now_ms);
@@ -157,13 +235,57 @@ impl Session {
         Ok(self.file(id))
     }
 
+    /// Locks the data key again under new vault key settings. No password and no item changes.
+    ///
+    /// Older copies of `vault.json` still open with the settings they were made with.
+    pub fn rekey(&mut self, master: &str, secret: Option<&RecoverySecret>, memory: Memory) -> Result<VaultFile> {
+        let (header, kek) = self.rewrapped(master, secret, memory)?;
+        self.adopt(header, kek);
+        Ok(self.header_file())
+    }
+
+    pub(crate) fn rewrapped(
+        &self,
+        master: &str,
+        secret: Option<&RecoverySecret>,
+        memory: Memory,
+    ) -> Result<(Header, zeroize::Zeroizing<[u8; 32]>)> {
+        let secret = secret_for(self.header.profile.security_mode, secret)?;
+        // A mistyped master password must not become the only one that opens the vault.
+        let current = derive_kek(master, secret, &self.header.kdf)?;
+        self.header.open_data_key(&current)?;
+        let kdf = Argon2Settings::new(memory);
+        let kek = derive_kek(master, secret, &kdf)?;
+        let revision = self.header.revision + 1;
+        let profile = self.header.profile.clone();
+        let header = Header::new(self.data.vault_id.clone(), profile, kdf, &kek, &self.data.key, revision);
+        Ok((header, kek))
+    }
+
+    pub(crate) fn adopt(&mut self, header: Header, kek: zeroize::Zeroizing<[u8; 32]>) {
+        self.header = header;
+        self.keys.kek = kek;
+    }
+
     pub(crate) fn file(&self, id: &Id) -> VaultFile {
-        let file = self.key.seal_item(&self.items[id]);
+        let file = self.data.seal_item(&self.items[id]);
         VaultFile { path: format!("items/{id}.pc"), text: json(&file) }
+    }
+
+    /// Every item file, deleted ones included.
+    pub fn files(&self) -> Vec<VaultFile> {
+        self.items.keys().map(|id| self.file(id)).collect()
     }
 
     pub fn header_file(&self) -> VaultFile {
         VaultFile { path: "vault.json".into(), text: json(&self.header) }
+    }
+}
+
+/// Keeps only the exact matches, if there are any.
+fn narrow(found: &mut Vec<&Item>, exact: impl Fn(&Item) -> bool) {
+    if found.iter().any(|item| exact(item)) {
+        found.retain(|item| exact(item));
     }
 }
 

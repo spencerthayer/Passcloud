@@ -10,8 +10,8 @@ use std::{
     time::Duration,
 };
 
-use passcloud_app::{App, Key, clipboard, now_ms, this_year};
-use passcloud_core::VaultDir;
+use passcloud_app::{App, Key, clipboard, now_ms, system_keeper, this_year};
+use passcloud_core::VaultStore;
 use ratatui::{
     DefaultTerminal,
     crossterm::{
@@ -26,7 +26,7 @@ use crate::Outcome;
 pub use theme::Mode;
 use theme::Theme;
 
-pub fn run(dir: VaultDir, mode: Mode) -> Outcome {
+pub fn run(dir: VaultStore, mode: Mode) -> Outcome {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("The full-screen app needs a terminal. For the commands, see passcloud --help.".into());
     }
@@ -34,7 +34,7 @@ pub fn run(dir: VaultDir, mode: Mode) -> Outcome {
     let mut terminal = ratatui::try_init()?;
     let _restore = Restore;
     execute!(io::stdout(), EnableBracketedPaste)?;
-    let mut app = App::new(dir, Box::new(clipboard::copy));
+    let mut app = App::new(dir, Box::new(clipboard::copy), system_keeper());
     event_loop(&mut terminal, &mut app, &Theme::detect(mode))
 }
 

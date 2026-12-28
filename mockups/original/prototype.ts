@@ -1,6 +1,5 @@
 import NumberFlow from 'number-flow';
-import { DEFAULT_CONFIG, LENGTHS, generate, type PassType, type SiteConfig } from '../../src/core/generate';
-import { normalizeSite } from '../../src/core/site';
+import { DEFAULT_CONFIG, LENGTHS, generate, normalizeSite, type PassType, type SiteConfig } from '../demo-core';
 
 type View = 'library' | 'item' | 'generator' | 'editor' | 'sync' | 'settings' | 'locked' | 'workbench';
 type RecordItem = { id: string; title: string; login: string; site: string; tag: string; favorite: boolean; mode: 'derived' | 'stored'; config: SiteConfig; note: string; stored: string };

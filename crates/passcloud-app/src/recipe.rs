@@ -1,4 +1,4 @@
-use passcloud_core::{PassType, V3Recipe};
+use passcloud_core::{PassType, SiteRecipe};
 use serde::{Deserialize, Serialize};
 
 /// One line of the recipe.
@@ -21,7 +21,7 @@ pub enum Setting {
 
 impl Setting {
     /// The settings that affect this recipe, in order.
-    pub fn of(recipe: &V3Recipe) -> Vec<Self> {
+    pub fn of(recipe: &SiteRecipe) -> Vec<Self> {
         let config = &recipe.config;
         let mut all = vec![Self::Login, Self::Type];
         if !config.kind.lengths().is_empty() {
@@ -56,7 +56,7 @@ impl Setting {
     }
 
     /// For settings that are on or off.
-    pub fn switch(self, recipe: &V3Recipe) -> Option<bool> {
+    pub fn switch(self, recipe: &SiteRecipe) -> Option<bool> {
         let config = &recipe.config;
         Some(match self {
             Self::Letters => config.alpha,
@@ -70,7 +70,7 @@ impl Setting {
         })
     }
 
-    pub fn show(self, recipe: &V3Recipe, this_year: i32) -> String {
+    pub fn show(self, recipe: &SiteRecipe, this_year: i32) -> String {
         let config = &recipe.config;
         match (self, self.switch(recipe)) {
             (Self::Apart, Some(on)) => if on { "kept apart" } else { "may touch" }.into(),
@@ -83,7 +83,7 @@ impl Setting {
                 PassType::Pin => "PIN",
                 PassType::Username => "username",
                 PassType::Phrase => "phrase",
-                PassType::Noun => "pronounceable",
+                PassType::Pronounceable => "pronounceable",
                 PassType::Diceware => "diceware words",
             }
             .into(),
@@ -97,7 +97,7 @@ impl Setting {
     }
 
     /// Moves the setting one step forward or back. Lists wrap around; the version stops at 1.
-    pub fn step(self, recipe: &mut V3Recipe, forward: bool, this_year: i32) {
+    pub fn step(self, recipe: &mut SiteRecipe, forward: bool, this_year: i32) {
         fn turn<T: Copy + PartialEq>(all: &[T], now: T, forward: bool) -> T {
             let at = all.iter().position(|x| *x == now).unwrap_or(0);
             all[(at + if forward { 1 } else { all.len() - 1 }) % all.len()]

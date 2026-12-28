@@ -1,0 +1,2 @@
+/* A Mac window has its title bar above the header; a browser page and a popup have nothing. */
+body:not([data-touch]) .term { padding-top: 1lh; }

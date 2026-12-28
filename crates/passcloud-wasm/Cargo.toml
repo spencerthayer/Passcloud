@@ -1,0 +1,26 @@
+[package]
+name = "passcloud-wasm"
+description = "The Passcloud web app and browser extension."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+passcloud-app.workspace = true
+passcloud-core.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+zeroize.workspace = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# The workspace forbids this. wasm-bindgen's generated glue needs it; there is none by hand.
+[lints.rust]
+unsafe_code = "deny"

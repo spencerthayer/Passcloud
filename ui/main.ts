@@ -1,7 +1,11 @@
 /**
  * Paints the screen that the Rust app describes, and tells it what the user did. All decisions are made there,
  * in crates/passcloud-app, so this app and the terminal app always behave the same.
+ *
+ * Every app with a window or a page is this one. Each gives `start` its way to reach the Rust app.
  */
+import shell from "./shell.html?raw";
+import "./style.css";
 
 // ── What Rust sends and gets: crates/passcloud-app/src/screen.rs ────────────────────────
 
@@ -10,7 +14,20 @@ type TextField = "master" | "prompt" | "login" | "filter" | { form: number };
 type Lines = [label: string, value: string][];
 interface PickRow { label: string; side: string }
 
-interface Lock { title: string; hint: string; enter: string; note: string | null; bad: boolean; deriving: boolean }
+interface Lock {
+	title: string;
+	hint: string;
+	enter: string;
+	back: boolean;
+	note: string | null;
+	bad: boolean;
+	deriving: boolean;
+	field: boolean;
+	hidden: boolean;
+	options: { label: string; detail: string; selected: boolean }[];
+	reveal: string | null;
+	keys: { key: string; label: string }[];
+}
 interface Row { id: string; group: string; title: string; side: string; kind: string; selected: boolean }
 interface Setting { id: string; label: string; value: string; on: boolean | null; live: boolean }
 interface Item {
@@ -22,14 +39,15 @@ type Dialog =
 	| { kind: "commands"; filter: string; rows: PickRow[]; pick: number }
 	| { kind: "history"; rows: PickRow[]; pick: number; shown: boolean }
 	| { kind: "form"; title: string; note: string; fields: { label: string; hint: string; text: string; hidden: boolean }[]; at: number; problem: string | null }
-	| { kind: "confirm"; title: string; question: string; verb: string };
+	| { kind: "settings"; note: string; rows: { label: string; on: boolean }[]; pick: number }
+	| { kind: "confirm"; title: string; question: string; verb: string; cancel: string };
 interface Vault {
 	fingerprint: string; made: number; kept: number; prompt: string; focus: Focus; rows: Row[]; empty: string;
 	item: Item | null; hints: Hint[]; status: { text: string; bad: boolean } | null; dialog: Dialog | null;
 }
-interface Screen { version: string; folder: string; touch: boolean; lock: Lock | null; vault: Vault | null }
+export interface Screen { version: string; place: string; touch: boolean; lock: Lock | null; vault: Vault | null }
 
-type Did =
+export type Did =
 	| { do: "look" }
 	| { do: "key"; key: string }
 	| { do: "text"; field: TextField; text: string }
@@ -39,19 +57,17 @@ type Did =
 	| { do: "focus"; focus: Focus }
 	| { do: "point"; at: number };
 
-declare global {
-	interface Window {
-		__TAURI__: {
-			core: { invoke<T>(command: string, args?: object): Promise<T> };
-			event: { listen(event: string, heard: () => void): Promise<unknown> };
-		};
-	}
+export interface Host {
+	handle(did: Did): Promise<Screen>;
+	/** The slow part of unlocking, asked for once the screen says it is being done. */
+	derive(): Promise<Screen>;
+	/** Calls `changed` whenever the screen may differ although nothing was done in it. */
+	onChanged(changed: () => void): unknown;
 }
-const { core, event } = window.__TAURI__;
-export {};
 
 // ── Talking to Rust ─────────────────────────────────────────────────────────────────────
 
+let host: Host;
 let queue = Promise.resolve();
 let waiting = 0;
 
@@ -60,10 +76,10 @@ function send(did: Did) {
 	waiting++;
 	queue = queue.then(async () => {
 		try {
-			let screen = await core.invoke<Screen>("handle", { did });
+			let screen = await host.handle(did);
 			if (screen.lock?.deriving) {
 				paint(screen);
-				screen = await core.invoke<Screen>("derive");
+				screen = await host.derive();
 			}
 			if (waiting === 1) paint(screen);
 		} catch (e) {
@@ -124,6 +140,7 @@ function replace(old: Element, made: Element) {
 	if (fresh !== slot) replace(kept, fresh);
 }
 
+const DIALOG_NAMES = { commands: "Commands", history: "Earlier passwords", settings: "Settings" };
 const symbols = (key: string) => (/[⌘⇧⌥]/.test(key) ? "mac" : "");
 const HATCH = "╱".repeat(400);
 const rail = (title: string) => h("h2", { class: "rail" }, h("span", {}, title), h("i", { class: "hatch", "aria-hidden": "true" }, HATCH));
@@ -171,7 +188,7 @@ function unlock() {
 let painting = false;
 let dialogName = "";
 
-function paint({ version, folder, touch, lock, vault }: Screen) {
+function paint({ version, place, touch, lock, vault }: Screen) {
 	painting = true;
 	const before = document.activeElement;
 	const cursor = before instanceof HTMLInputElement ? ([before.selectionStart, before.selectionEnd] as const) : null;
@@ -180,8 +197,8 @@ function paint({ version, folder, touch, lock, vault }: Screen) {
 	document.body.toggleAttribute("data-locked", !!lock);
 	document.body.dataset.view = vault?.focus === "recipe" ? "item" : "list";
 	part("version", version, () => [version]);
-	part("meta", vault && [folder, vault.fingerprint, vault.made, vault.kept], () => vault ? [
-		h("span", {}, `~/${folder}`),
+	part("meta", vault && [place, vault.fingerprint, vault.made, vault.kept], () => vault ? [
+		h("span", {}, place),
 		h("span", {}, h("i", { "aria-hidden": "true" }, "◆ "), h("b", {}, vault.fingerprint)),
 		h("span", {}, `${vault.made} made, ${vault.kept} kept`),
 	] : []);
@@ -204,7 +221,7 @@ function paint({ version, folder, touch, lock, vault }: Screen) {
 	$("status").toggleAttribute("data-bad", !!vault?.status?.bad);
 
 	const open = vault?.dialog ?? null;
-	const name = lock ? "lock" : open ? `${open.kind} ${"title" in open ? open.title : ""}` : "";
+	const name = lock ? `lock ${lock.title} ${lock.hint}` : open ? `${open.kind} ${"title" in open ? open.title : ""}` : "";
 	if (name !== dialogName) {
 		// A new dialog starts with empty fields, and secrets do not outlive theirs.
 		for (const [field, input] of inputs) {
@@ -217,9 +234,13 @@ function paint({ version, folder, touch, lock, vault }: Screen) {
 		dialogName = name;
 	}
 	$("cover").hidden = !name;
-	$("dialog").ariaLabel = lock?.title ?? (open && "title" in open ? open.title : open?.kind === "history" ? "Earlier passwords" : "Commands");
+	$("dialog").ariaLabel = lock?.title ?? (!open ? null : "title" in open ? open.title : DIALOG_NAMES[open.kind]);
 	part("dialog", lock ?? open, () => (lock ? lockScreen(lock) : open ? dialog(open) : []));
-	$("dialog").querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+	const picked = $("dialog").querySelector('[aria-selected="true"], [data-live]');
+	picked?.scrollIntoView({ block: "nearest" });
+	// The dialog keeps the focus while its lines are picked with the keys.
+	if (picked?.id) $("dialog").setAttribute("aria-activedescendant", picked.id);
+	else $("dialog").removeAttribute("aria-activedescendant");
 
 	const target = lock ? (inputs.get("master") ?? $("dialog")) : open ? dialogFocus(open) : vaultFocus(vault);
 	// On a phone, focusing a field opens the keyboard. Only a tap does that, or moving on from one field to the next.
@@ -302,13 +323,30 @@ function setting({ id, label, value, on, live }: Setting) {
 	return el;
 }
 
-function lockScreen({ title, hint, enter, note, bad, deriving }: Lock): Child[] {
+/** The lines of the first questions, picked with the pointer, the arrows or their number. */
+function options(question: string, all: Lock["options"]) {
+	return h("div", { class: "picks", role: "listbox", "aria-label": question }, ...all.map(({ label, detail, selected }, at) => {
+		const el = h("div", { class: "pick", role: "option", id: `pick-${at}`, "aria-selected": String(selected) },
+			h("span", { class: "number", "aria-hidden": "true" }, String(at + 1)), h("span", { class: "label" }, label), h("span", { class: "detail" }, detail));
+		el.addEventListener("click", () => send({ do: "point", at }));
+		return el;
+	}));
+}
+
+function lockScreen({ title, hint, enter, back, note, bad, deriving, field, hidden, options: picks, reveal, keys }: Lock): Child[] {
+	const answer = deriving ? h("p", { class: "line dim", role: "status" }, "Deriving key…")
+		: field ? h("div", { class: "line" }, h("span", { class: "gt", "aria-hidden": "true" }, ">"), text("master", "master", hint, hint, "", hidden))
+		: h("div", { class: "form" }, h("p", {}, hint), options(hint, picks));
+	const goes: [string, string, string][] = [field ? ["unlock", "enter", enter] : ["enter", "enter", enter]];
+	if (!field) goes.unshift(["down", "↑/↓", "choose"]);
+	if (back) goes.push(["esc", "esc", "back"]);
 	return [
 		rail(title),
-		deriving ? h("p", { class: "line dim", role: "status" }, "Deriving key…")
-			: h("div", { class: "line" }, h("span", { class: "gt", "aria-hidden": "true" }, ">"), text("master", "master", hint, hint, "", true)),
+		reveal && h("p", { class: "secret" }, reveal),
+		answer,
 		note && h("p", { class: bad ? "problem" : "dim", role: bad ? "alert" : null }, note),
-		keysLine(["unlock", "enter", enter]),
+		...keys.map(({ key, label }) => keysLine([key, key, label])),
+		keysLine(...goes),
 	];
 }
 
@@ -335,6 +373,18 @@ function dialog(open: Dialog): Child[] {
 				h("div", { class: "form" }, menu(open.rows, open.pick, "The password has not changed.")),
 				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "copy"], ["r", "r", open.shown ? "hide" : "show"], ["esc", "esc", "close"]),
 			];
+		case "settings":
+			return [
+				rail("Settings"),
+				h("div", { class: "form menu", role: "group", "aria-label": "Settings" }, ...open.rows.map(({ label, on }, at) => {
+					const el = h("div", { class: "opt switch", role: "switch", id: `setting-${at}`, "aria-checked": String(on), "data-live": at === open.pick },
+						h("i", { "aria-hidden": "true" }, on ? "●" : "○"), h("span", {}, label), h("span", { class: "side", "aria-hidden": "true" }, on ? "on" : "off"));
+					el.addEventListener("click", () => { send({ do: "point", at }); key("enter"); });
+					return el;
+				})),
+				h("p", { class: "dim" }, open.note),
+				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "change"], ["esc", "esc", "close"]),
+			];
 		case "form":
 			return [
 				rail(open.title),
@@ -346,7 +396,7 @@ function dialog(open: Dialog): Child[] {
 				keysLine(["enter", "enter", open.at + 1 === open.fields.length ? "confirm" : "next"], ["esc", "esc", "cancel"]),
 			];
 		case "confirm":
-			return [rail(open.title), h("p", { class: "form" }, open.question), keysLine(["enter", "enter", open.verb], ["esc", "esc", "cancel"])];
+			return [rail(open.title), h("p", { class: "form" }, open.question), keysLine(["enter", "enter", open.verb], ["esc", "esc", open.cancel])];
 	}
 }
 
@@ -361,29 +411,30 @@ const FROM_FIELDS: Record<string, true> = {
 	enter: true, esc: true, tab: true, backtab: true, up: true, down: true,
 	"ctrl+p": true, "ctrl+o": true, "ctrl+s": true, "ctrl+g": true, "ctrl+l": true,
 };
+/** What else the lock screen's field hands over: the choices listed under it. */
+const FROM_MASTER: Record<string, true> = { "ctrl+e": true, "ctrl+t": true, "ctrl+y": true, "ctrl+d": true, "ctrl+b": true, "ctrl+k": true };
 
-document.addEventListener("keydown", (e) => {
-	// Shortcuts with the command key belong to the menu bar.
+function pressed(e: KeyboardEvent) {
+	// Shortcuts with the command key belong to the menu bar or the browser.
 	if (e.metaKey || e.isComposing) return;
 	const typed = e.key.length === 1;
 	const name = e.key === "Tab" ? (e.shiftKey ? "backtab" : "tab") : typed && e.ctrlKey ? `ctrl+${e.key}` : typed ? e.key : NAMED[e.key];
 	// On a Mac, quitting is ⌘Q.
 	if (!name || name === "ctrl+c") return;
 	const field = e.target instanceof HTMLInputElement ? e.target : null;
-	if (field && !FROM_FIELDS[name] && !(name === "/" && field === inputs.get("prompt") && !field.value)) return;
+	const master = !!field && field === inputs.get("master");
+	const handed = FROM_FIELDS[name] || (master && FROM_MASTER[name]);
+	if (field && !handed && !(name === "/" && field === inputs.get("prompt") && !field.value)) return;
+	// A browser keeps its own shortcuts, such as reload, where the app has none.
+	if (typed && e.ctrlKey && !handed && !FROM_MASTER[name]) return;
 	e.preventDefault();
-	if (field && field === inputs.get("master")) {
-		if (name === "enter") unlock();
-		else if (name === "esc") { field.value = ""; key(name); }
-		return;
+	if (master) {
+		if (name === "enter") return unlock();
+		if (name === "esc") field.value = "";
+		else if (!name.startsWith("ctrl+")) return;
 	}
 	key(name);
-});
-// Buttons and rows act without taking the focus, which Rust decides.
-document.addEventListener("mousedown", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
-document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
-document.querySelector(".prompt")!.addEventListener("click", () => inputs.get("prompt")?.focus());
-matchMedia("(max-width: 46rem)").addEventListener("change", () => send({ do: "look" }));
+}
 
 // ── Block cursor ────────────────────────────────────────────────────────────────────────
 
@@ -396,9 +447,6 @@ function moveCaret() {
 	caret.textContent = under ?? "";
 	caret.style.left = `calc(${input.value ? at : 0}ch - ${input.scrollLeft}px)`;
 	if (caret.parentElement !== input.parentElement) input.parentElement.append(caret);
-}
-for (const type of ["selectionchange", "focusin", "focusout", "input", "keyup", "scroll"]) {
-	document.addEventListener(type, () => requestAnimationFrame(moveCaret), true);
 }
 
 // ── Header, and go ──────────────────────────────────────────────────────────────────────
@@ -429,9 +477,25 @@ function fit() {
 	document.body.toggleAttribute("data-keyboard", height < innerHeight - 100);
 	scrollTo(0, 0);
 }
-visualViewport!.addEventListener("resize", fit);
-visualViewport!.addEventListener("scroll", fit);
+/** Puts the app into the page and shows what the host says. */
+export async function start(to: Host) {
+	host = to;
+	document.body.insertAdjacentHTML("afterbegin", shell);
+	logo();
+	for (const el of document.querySelectorAll(".hatch")) el.textContent = Array(el.closest(".big") ? 4 : 1).fill(HATCH).join("\n");
 
-logo();
-for (const el of document.querySelectorAll(".hatch")) el.textContent = Array(el.closest(".big") ? 4 : 1).fill(HATCH).join("\n");
-void event.listen("changed", () => send({ do: "look" })).then(() => send({ do: "look" }));
+	document.addEventListener("keydown", pressed);
+	// Buttons and rows act without taking the focus, which Rust decides.
+	document.addEventListener("mousedown", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
+	document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
+	document.querySelector(".prompt")!.addEventListener("click", () => inputs.get("prompt")?.focus());
+	matchMedia("(max-width: 46rem)").addEventListener("change", () => send({ do: "look" }));
+	for (const type of ["selectionchange", "focusin", "focusout", "input", "keyup", "scroll"]) {
+		document.addEventListener(type, () => requestAnimationFrame(moveCaret), true);
+	}
+	visualViewport!.addEventListener("resize", fit);
+	visualViewport!.addEventListener("scroll", fit);
+
+	await host.onChanged(() => send({ do: "look" }));
+	send({ do: "look" });
+}

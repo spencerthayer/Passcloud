@@ -71,9 +71,9 @@ pub fn ask_for_file(handle: &AppHandle, action: Action) {
             let _ = handle.emit(CHANGED, ());
         }
     };
-    if action == Action::Import {
-        panel.pick_file(done);
-    } else {
-        panel.set_file_name("passcloud-backup.passcloud").save_file(done);
+    match action {
+        Action::Import | Action::Restore => panel.pick_file(done),
+        Action::ExportProfile => panel.set_file_name("passcloud-profile.json").save_file(done),
+        _ => panel.set_file_name("passcloud-backup.passcloud").save_file(done),
     }
 }

@@ -1,13 +1,15 @@
-use std::{collections::HashMap, mem, time::SystemTime};
+use std::collections::HashMap;
 
 use passcloud_core::{
-    Error, GenerateError, Id, Item, MasterKey, Session, SiteConfig, V3Recipe, VaultDir, derive_master_key, fingerprint,
-    is_site_like, normalize_site,
+    GenerateError, Id, Item, Session, SiteConfig, SiteRecipe, Stamp, VaultStore, is_site_like, normalize_site,
+    site_name,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use crate::{CLEAR_SECONDS, TextField, dialogs::Dialog, input::Input, key::Key, recipe::Setting};
+use crate::{
+    CLEAR_SECONDS, TextField, dialogs::Dialog, input::Input, keeper::Keeper, key::Key, lock::Lock, recipe::Setting,
+};
 
 const IDLE_MS: u64 = 5 * 60 * 1000;
 const STATUS_MS: u64 = 3000;
@@ -15,8 +17,9 @@ const STATUS_MS: u64 = 3000;
 pub type Copy = Box<dyn FnMut(&str) -> Result<(), String> + Send>;
 
 pub struct App {
-    pub dir: VaultDir,
-    copy: Copy,
+    pub dir: VaultStore,
+    pub(crate) copy: Copy,
+    pub(crate) keeper: Box<dyn Keeper>,
     pub lock: Lock,
     /// Set while unlocked.
     pub session: Option<Session>,
@@ -24,11 +27,11 @@ pub struct App {
     pub focus: Focus,
     pub selected: Option<Choice>,
     /// The unsaved account that `Choice::New` stands for.
-    pub fresh: Option<V3Recipe>,
+    pub fresh: Option<SiteRecipe>,
     /// Asked for by command, so it stays without a search that calls for it.
     fresh_wanted: bool,
     /// Unsaved recipe changes. Looking at another account keeps them.
-    pub drafts: HashMap<Id, V3Recipe>,
+    pub drafts: HashMap<Id, SiteRecipe>,
     pub setting: Setting,
     pub login: Input,
     pub shown: bool,
@@ -40,22 +43,27 @@ pub struct App {
     pub wants_file: Option<Action>,
     /// Set on a phone, which has no keys to hint at and no way to quit.
     pub touch: bool,
+    /// Set in a browser, where the page is closed rather than quit.
+    pub no_quit: bool,
+    /// Set where the app offers no other way to start over, such as in a browser.
+    pub can_discard: bool,
+    /// Set where the clipboard is only cleared while the app stays open, as in a web page.
+    pub clears_while_open: bool,
+    /// Set in a browser extension, which can put a password into the page.
+    pub can_fill: bool,
+    /// A password to put into the page. The host takes it and fills it in.
+    pub wants_fill: Option<Zeroizing<String>>,
+    /// What to search for once unlocked, such as the address of the page in front.
+    pub start_search: Option<String>,
+    /// What the header calls the place the vault is in.
+    pub place: String,
     status: Option<Status>,
     pub quit: bool,
     /// When the vault folder last changed, as far as this app has read it.
-    read_at: Option<SystemTime>,
+    pub(crate) read_at: Stamp,
     now_ms: u64,
-    last_key_ms: u64,
+    pub(crate) last_key_ms: u64,
     pub this_year: i32,
-}
-
-#[derive(Default)]
-pub struct Lock {
-    pub input: Input,
-    /// The first entry, while a new vault asks for the master password again.
-    first: Option<Input>,
-    deriving: bool,
-    pub problem: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +116,12 @@ pub enum Action {
     Keep,
     Import,
     Export,
+    ExportProfile,
+    /// Set up a vault from a file, on the lock screen.
+    Restore,
+    Settings,
+    /// Puts the password into the page in front.
+    Fill,
     Focus,
     Commands,
     Back,
@@ -117,10 +131,19 @@ pub enum Action {
 }
 
 impl App {
-    pub fn new(dir: VaultDir, copy: Copy) -> Self {
+    pub fn new(dir: VaultStore, copy: Copy, keeper: Box<dyn Keeper>) -> Self {
+        let folder = std::path::Path::new(&dir.location()).file_name().map(|name| name.to_string_lossy().into_owned());
         Self {
+            place: format!("~/{}", folder.unwrap_or_default()),
             dir,
             copy,
+            keeper,
+            no_quit: false,
+            can_discard: false,
+            clears_while_open: false,
+            can_fill: false,
+            wants_fill: None,
+            start_search: None,
             lock: Lock::default(),
             session: None,
             prompt: Input::default(),
@@ -139,7 +162,7 @@ impl App {
             touch: false,
             status: None,
             quit: false,
-            read_at: None,
+            read_at: Stamp::default(),
             now_ms: 0,
             last_key_ms: 0,
             this_year: 0,
@@ -156,6 +179,7 @@ impl App {
         if self.last_key_ms == 0 {
             self.last_key_ms = now_ms;
         }
+        let mut restarted = false;
         // Also when the clock jumps, as it does when a laptop wakes up.
         if now_ms.abs_diff(self.last_key_ms) >= IDLE_MS {
             self.last_key_ms = now_ms;
@@ -163,25 +187,29 @@ impl App {
                 self.lock_now();
                 self.lock.problem = Some("Locked after 5 minutes without use.".into());
             } else {
-                self.lock = Lock { problem: self.lock.problem.take(), ..Lock::default() };
+                restarted = self.restart_entry();
             }
         }
         let read = self.read_changes();
-        read || before != (self.session.is_some(), self.status().is_some(), self.this_year)
+        read || restarted || before != (self.session.is_some(), self.status().is_some(), self.this_year)
     }
 
     /// Takes in what another program saved to this vault. Unsaved changes here stay.
     fn read_changes(&mut self) -> bool {
         let Some(session) = &mut self.session else { return false };
-        let changed_at = self.dir.changed_at();
-        if changed_at.is_none() || changed_at == self.read_at {
+        let stamp = self.dir.stamp();
+        if stamp == Stamp::default() || stamp == self.read_at {
             return false;
         }
-        self.read_at = changed_at;
+        self.read_at = stamp;
         if let Err(e) = self.dir.reload(session) {
             self.complain(e.to_string());
             return true;
         }
+        if session.take_restored() > 0 {
+            self.dialog = Some(Dialog::healed());
+        }
+        let Some(session) = &self.session else { return true };
         self.drafts.retain(|id, _| session.get(id).is_some());
         if let Some(Choice::Saved(id)) = &self.selected
             && session.get(id).is_none()
@@ -218,68 +246,6 @@ impl App {
 
     // ── Lock ────────────────────────────────────────────────────────────────────────────
 
-    pub fn is_deriving(&self) -> bool {
-        self.lock.deriving
-    }
-
-    pub fn is_new_vault(&self) -> bool {
-        !self.dir.exists()
-    }
-
-    pub fn asks_again(&self) -> bool {
-        self.lock.first.is_some()
-    }
-
-    fn submit_master(&mut self) {
-        self.lock.problem = None;
-        if self.lock.input.text().is_empty() {
-            return;
-        }
-        match self.lock.first.take() {
-            None if self.is_new_vault() => self.lock.first = Some(mem::take(&mut self.lock.input)),
-            Some(first) if first.text() != self.lock.input.text() => {
-                self.lock.input.clear();
-                self.lock.problem = Some("Those two don't match. Start again.".into());
-            }
-            _ => self.lock.deriving = true,
-        }
-    }
-
-    /// The slow part of unlocking.
-    pub fn derive(&mut self) {
-        self.lock.deriving = false;
-        let typed = mem::take(&mut self.lock.input);
-        if let Some(key) = derive_master_key(typed.text()) {
-            self.unlock(key);
-        }
-        // Time spent here is not time away.
-        self.last_key_ms = 0;
-    }
-
-    pub fn unlock(&mut self, key: MasterKey) {
-        let words = fingerprint(&key);
-        self.read_at = self.dir.changed_at();
-        match self.dir.open(key) {
-            Err(Error::WrongMaster) => {
-                self.lock.problem =
-                    Some(format!("This vault belongs to a different master password. Yours gives \"{words}\"."));
-            }
-            Err(e) => self.lock.problem = Some(e.to_string()),
-            Ok(session) => {
-                let damaged = session.unreadable().len();
-                self.lock = Lock::default();
-                self.session = Some(session);
-                self.focus = Focus::Prompt;
-                self.search_changed();
-                if damaged > 0 {
-                    self.complain(format!("{damaged} damaged or newer files were left out."));
-                } else {
-                    self.say(format!("Unlocked. Your fingerprint is {words}."));
-                }
-            }
-        }
-    }
-
     /// Forgets the key and everything that came from it.
     pub fn lock_now(&mut self) {
         self.session = None;
@@ -290,6 +256,7 @@ impl App {
         self.shown = false;
         self.dialog = None;
         self.wants_file = None;
+        self.wants_fill = None;
         self.status = None;
         self.prompt.clear();
         self.login.clear();
@@ -324,7 +291,7 @@ impl App {
             rows.push(Row {
                 choice: Choice::New,
                 group: "Not saved".into(),
-                title: normalize_site(&fresh.config.site),
+                title: fresh.config.site_name(),
                 side: Side::Login(fresh.config.login.clone()),
             });
         }
@@ -339,14 +306,14 @@ impl App {
     }
 
     /// The recipe on screen, with unsaved changes.
-    pub fn recipe(&self) -> Option<&V3Recipe> {
+    pub fn recipe(&self) -> Option<&SiteRecipe> {
         match self.selected.as_ref()? {
             Choice::New => self.fresh.as_ref(),
             Choice::Saved(id) => self.drafts.get(id).or_else(|| self.item()?.recipe()),
         }
     }
 
-    pub fn draft(&self) -> Option<&V3Recipe> {
+    pub fn draft(&self) -> Option<&SiteRecipe> {
         match self.selected.as_ref()? {
             Choice::Saved(id) => self.drafts.get(id),
             Choice::New => None,
@@ -357,12 +324,12 @@ impl App {
     pub fn password(&self) -> Option<Result<Zeroizing<String>, GenerateError>> {
         match self.recipe() {
             Some(recipe) => self.make(recipe),
-            None => Some(self.item()?.password()?.resolve(self.session.as_ref()?.master(), self.this_year)),
+            None => Some(self.item()?.password()?.resolve(self.session.as_ref()?.root(), self.this_year)),
         }
     }
 
-    pub fn make(&self, recipe: &V3Recipe) -> Option<Result<Zeroizing<String>, GenerateError>> {
-        Some(recipe.resolve(self.session.as_ref()?.master(), self.this_year))
+    pub fn make(&self, recipe: &SiteRecipe) -> Option<Result<Zeroizing<String>, GenerateError>> {
+        Some(recipe.resolve(self.session.as_ref()?.root(), self.this_year))
     }
 
     // ── Choosing ────────────────────────────────────────────────────────────────────────
@@ -373,20 +340,28 @@ impl App {
         let text = self.prompt.text().trim().to_owned();
         self.fresh_wanted = false;
         let search = Search::new(&text);
-        let site = normalize_site(&text);
         let Some(session) = &self.session else { return };
+        let keep_www = !session.settings().ignore_www;
+        let site = site_name(&text, keep_www);
         let found: Vec<&Item> = session.items().into_iter().filter(|item| search.matches(item)).collect();
-        let exact = found.iter().find(|item| item.site.as_ref() == Some(&site)).copied();
+        let loose = |item: &&&Item| !keep_www && item.site.as_deref().is_some_and(|s| normalize_site(s) == site);
+        let exact =
+            found.iter().find(|item| item.site.as_ref() == Some(&site)).or_else(|| found.iter().find(loose)).copied();
         let close = found.iter().find(|item| search.starts(item)).copied();
         let offer = search.is_plain() && exact.is_none() && (is_site_like(&text) || found.is_empty());
-        self.fresh = (offer && !site.is_empty()).then(|| V3Recipe::new(SiteConfig::new(text, "")));
+        self.fresh = (offer && !site.is_empty()).then(|| session.recipe(SiteConfig::new(&*text, "")));
 
         let first = self.rows().into_iter().next().map(|row| row.choice);
         let still_there = |choice: &Choice| match choice {
             Choice::New => false,
             Choice::Saved(id) => found.iter().any(|item| item.id == *id),
         };
-        let choice = if search.is_plain() && !search.text.is_empty() {
+        // The address of the page in front picks only its own account. One that merely resembles it, as a
+        // lookalike site's would, has to be chosen by hand.
+        let on_page = self.start_search.as_deref().is_some_and(|page| page.trim() == text);
+        let choice = if on_page {
+            exact.map(|item| Choice::Saved(item.id.clone())).or(self.fresh.is_some().then_some(Choice::New))
+        } else if search.is_plain() && !search.text.is_empty() {
             exact
                 .or(close)
                 .map(|item| Choice::Saved(item.id.clone()))
@@ -438,7 +413,7 @@ impl App {
 
     // ── Changing ────────────────────────────────────────────────────────────────────────
 
-    fn edit(&mut self, change: impl FnOnce(&mut V3Recipe)) {
+    fn edit(&mut self, change: impl FnOnce(&mut SiteRecipe)) {
         let Some(mut recipe) = self.recipe().cloned() else { return };
         change(&mut recipe);
         match self.selected.clone() {
@@ -497,7 +472,10 @@ impl App {
 
     pub fn copy_text(&mut self, secret: &str, what: &str) {
         match (self.copy)(secret) {
-            Ok(()) => self.say(format!("Copied {what}. It clears in {CLEAR_SECONDS} seconds.")),
+            Ok(()) => {
+                let open = if self.clears_while_open { " while Passcloud stays open" } else { "" };
+                self.say(format!("Copied {what}. It clears in {CLEAR_SECONDS} seconds{open}."));
+            }
             Err(e) => self.complain(e),
         }
     }
@@ -506,7 +484,7 @@ impl App {
     fn title(&self) -> String {
         match (self.item(), self.recipe()) {
             (Some(item), _) => item.title.clone(),
-            (None, Some(recipe)) => normalize_site(&recipe.config.site),
+            (None, Some(recipe)) => recipe.config.site_name(),
             (None, None) => String::new(),
         }
     }
@@ -517,12 +495,19 @@ impl App {
         if self.touch && matches!(action, Action::Quit | Action::Hints | Action::Focus) {
             return false;
         }
+        if self.no_quit && action == Action::Quit {
+            return false;
+        }
         if self.session.is_none() {
             return action == Action::Quit;
+        }
+        if action == Action::Restore {
+            return false;
         }
         let saved = self.item().is_some();
         match action {
             Action::Copy | Action::Reveal => self.selected.is_some(),
+            Action::Fill => self.can_fill && self.selected.is_some(),
             Action::NewVersion => self.recipe().is_some(),
             Action::Save => self.draft().is_some() || self.selected == Some(Choice::New),
             Action::Undo | Action::CopyOld => self.draft().is_some(),
@@ -551,6 +536,20 @@ impl App {
                 }
             }
             Action::Reveal => self.shown ^= true,
+            Action::Fill => {
+                let page = self.start_search.as_deref().map(normalize_site).unwrap_or_default();
+                // What the password is for: the site it is made from, or the one a kept secret is filed under.
+                let meant = self
+                    .recipe()
+                    .map(|recipe| recipe.config.site.clone())
+                    .or_else(|| self.item().and_then(|item| item.site.clone()));
+                if meant.is_some_and(|site| normalize_site(&site) == page) {
+                    self.fill();
+                } else {
+                    self.dialog = Some(Dialog::fill_elsewhere(&page, &self.title()));
+                }
+            }
+            Action::Settings => self.dialog = Some(Dialog::settings()),
             Action::NewVersion => self.step(Setting::Version, true),
             Action::Save => self.save(),
             Action::Undo => {
@@ -571,8 +570,9 @@ impl App {
                 }
             }
             Action::AnotherLogin => {
-                if let Some(site) = self.item().and_then(|item| item.site.clone()) {
-                    self.fresh = Some(V3Recipe::new(SiteConfig::new(site, "")));
+                let site = self.item().and_then(|item| item.site.clone());
+                if let (Some(site), Some(session)) = (site, &self.session) {
+                    self.fresh = Some(session.recipe(SiteConfig::new(site, "")));
                     self.fresh_wanted = true;
                     self.select(Some(Choice::New));
                     self.focus = Focus::Recipe;
@@ -608,9 +608,31 @@ impl App {
             Action::Details => self.dialog = self.item().map(Dialog::details),
             Action::Delete => self.dialog = self.item().map(Dialog::delete),
             Action::Keep => self.dialog = Some(Dialog::keep(self.prompt.text())),
-            Action::Import | Action::Export if self.file_panels => self.wants_file = Some(action),
+            Action::Import | Action::Export | Action::ExportProfile if self.file_panels => {
+                self.wants_file = Some(action);
+            }
             Action::Import => self.dialog = Some(Dialog::import()),
             Action::Export => self.dialog = Some(Dialog::export()),
+            Action::ExportProfile => self.dialog = Some(Dialog::export_profile()),
+            Action::Restore => {}
+        }
+    }
+
+    /// Notes that a profile file or backup was saved somewhere, so that the reminder stops.
+    pub fn exported(&mut self) {
+        let now = self.now_ms;
+        let Some(session) = self.session.as_mut().filter(|session| !session.settings().profile_saved) else { return };
+        if let Err(e) = self.dir.save_settings(session, |settings| settings.profile_saved = true, now) {
+            self.complain(e.to_string());
+        }
+    }
+
+    /// Hands the password on screen to the host to put into the page.
+    pub(crate) fn fill(&mut self) {
+        match self.password() {
+            Some(Ok(secret)) => self.wants_fill = Some(secret),
+            Some(Err(e)) => self.complain(e.to_string()),
+            None => {}
         }
     }
 
@@ -623,15 +645,7 @@ impl App {
     pub fn key(&mut self, key: Key) {
         self.active();
         if self.session.is_none() {
-            match key {
-                Key::Ctrl('c') => self.quit = true,
-                Key::Enter => self.submit_master(),
-                Key::Esc => self.lock = Lock::default(),
-                _ => {
-                    self.lock.input.key(key);
-                }
-            }
-            return;
+            return self.lock_key(key);
         }
         if key == Key::Ctrl('c') {
             // A second ctrl+c means it.

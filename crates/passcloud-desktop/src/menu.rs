@@ -26,8 +26,10 @@ const ITEMS: &[(Action, &str, &str, &str)] = &[
     (Action::Keep, "Keep a Secret…", "Cmd+N", "⌘N"),
     (Action::Import, "Import Backup…", "", ""),
     (Action::Export, "Export Backup…", "Shift+Cmd+E", "⇧⌘E"),
+    (Action::ExportProfile, "Export Recovery Profile…", "", ""),
     (Action::Commands, "Commands…", "Cmd+K", "⌘K"),
     (Action::Hints, "More or Fewer Key Hints", "", ""),
+    (Action::Settings, "Settings…", "Cmd+,", "⌘,"),
     (Action::Lock, "Lock", "Cmd+L", "⌘L"),
     (Action::Quit, "Quit Passcloud", "Cmd+Q", "⌘Q"),
 ];
@@ -59,6 +61,7 @@ pub fn build(handle: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 &[
                     &System::about(handle, None, Some(about))?,
                     &line()?,
+                    &item(Action::Settings)?,
                     &item(Action::Lock)?,
                     &line()?,
                     &System::hide(handle, None)?,
@@ -77,6 +80,7 @@ pub fn build(handle: &AppHandle) -> tauri::Result<Menu<Wry>> {
                     &line()?,
                     &item(Action::Import)?,
                     &item(Action::Export)?,
+                    &item(Action::ExportProfile)?,
                     &line()?,
                     &System::close_window(handle, None)?,
                 ],

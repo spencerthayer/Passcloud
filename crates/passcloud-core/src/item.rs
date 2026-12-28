@@ -4,7 +4,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use zeroize::Zeroizing;
 
-use crate::{GenerateError, Hlc, MasterKey, PassType, SiteConfig, generate, normalize_site};
+use crate::{
+    GenerateError, Hlc, PassType, RootKey, Settings, SiteConfig, encode::base32, generate, login_name, site_name,
+};
 
 /// 128 random bits as 26 lowercase base32 characters. Also a file name, so parsing accepts nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
@@ -20,10 +22,7 @@ impl Id {
     }
 
     pub(crate) fn from_bytes(bytes: [u8; 16]) -> Self {
-        let bits = u128::from_be_bytes(bytes);
-        // 128 bits are 25 groups of five and one of three, which is padded with zeros on the right.
-        let group = |i: usize| if i == 25 { (bits << 2) & 31 } else { (bits >> (123 - 5 * i)) & 31 };
-        Self((0..Self::LENGTH).map(|i| char::from(b"abcdefghijklmnopqrstuvwxyz234567"[group(i) as usize])).collect())
+        Self(base32(&bytes))
     }
 
     pub fn as_str(&self) -> &str {
@@ -104,6 +103,9 @@ pub struct Item {
     /// When the item was last deleted. Versions from before then are gone for good.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub purged: Option<Hlc>,
+    /// Only the one [`Template::Settings`] item has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<Settings>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -112,6 +114,8 @@ pub struct Item {
 #[serde(rename_all = "camelCase")]
 pub enum Template {
     Login,
+    /// Not an account: the user's choices, kept as an item so that they merge and sync like one.
+    Settings,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -156,12 +160,17 @@ pub enum FieldValue {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Recipe {
-    V3(V3Recipe),
+    Site(SiteRecipe),
 }
 
-/// A v3 recipe, with the site and login it was made for. Renaming the item does not touch it.
+/// A password recipe, with the profile, site and login it was made for. Renaming the item does not touch it.
+///
+/// A future change that alters passwords needs a new [`Recipe`] variant, not a new field here: an older
+/// version ignores fields it does not know, and would make the old password.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct V3Recipe {
+pub struct SiteRecipe {
+    /// The derivation profile, which pins the suite and the key settings.
+    pub profile: Id,
     #[serde(flatten)]
     pub config: SiteConfig,
     /// For yearly passwords: keep using this year instead of the current one.
@@ -169,13 +178,17 @@ pub struct V3Recipe {
     pub year: Option<i32>,
 }
 
-impl V3Recipe {
-    pub fn new(config: SiteConfig) -> Self {
-        Self { config, year: None }
+impl SiteRecipe {
+    pub fn new(profile: Id, config: SiteConfig) -> Self {
+        Self { profile, config, year: None }
     }
 
-    pub fn resolve(&self, key: &MasterKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
-        generate(key, &self.config, self.year.unwrap_or(this_year))
+    /// Fails rather than make a password under another profile's key.
+    pub fn resolve(&self, root: &RootKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
+        if self.profile != root.profile {
+            return Err(GenerateError::OtherProfile);
+        }
+        generate(root, &self.config, self.year.unwrap_or(this_year))
     }
 
     /// `16 characters`, `4-digit PIN`, `6 words`.
@@ -186,7 +199,7 @@ impl V3Recipe {
             PassType::Pin => format!("{n}-digit PIN"),
             PassType::Username => "Username".into(),
             PassType::Phrase => "Phrase".into(),
-            PassType::Noun => "Pronounceable".into(),
+            PassType::Pronounceable => "Pronounceable".into(),
             PassType::Diceware => format!("{n} words"),
         }
     }
@@ -223,15 +236,42 @@ impl Item {
             history: Vec::new(),
             deleted: false,
             purged: None,
+            settings: None,
+            extra: Map::new(),
+        }
+    }
+
+    /// The one item that holds the settings has this ID in every vault, so that two devices' settings merge.
+    pub fn settings_id() -> Id {
+        Id("settingsaaaaaaaaaaaaaaaaaa".into())
+    }
+
+    /// Dated before any edit, so that settings carried by a profile file yield to those a backup holds.
+    pub(crate) fn holding(settings: Settings) -> Self {
+        let never: Hlc = "0:0:0".parse().expect("a valid time");
+        Self {
+            id: Self::settings_id(),
+            template: Template::Settings,
+            title: String::new(),
+            site: None,
+            tags: Vec::new(),
+            favorite: false,
+            fields: Vec::new(),
+            created: never.clone(),
+            updated: never,
+            history: Vec::new(),
+            deleted: false,
+            purged: None,
+            settings: Some(settings),
             extra: Map::new(),
         }
     }
 
     /// An account whose password is made from a recipe. Titled after the site.
-    pub fn derived(recipe: V3Recipe) -> Self {
-        let site = normalize_site(&recipe.config.site);
+    pub fn derived(recipe: SiteRecipe) -> Self {
+        let site = site_name(&recipe.config.site, recipe.config.keep_www);
         let login = recipe.config.login.clone();
-        Self::blank(site.clone(), Some(site), &login, FieldValue::Derived { recipe: Recipe::V3(recipe) })
+        Self::blank(site.clone(), Some(site), &login, FieldValue::Derived { recipe: Recipe::Site(recipe) })
     }
 
     /// An account whose password was given by someone else and has to be kept.
@@ -243,7 +283,7 @@ impl Item {
         password_in(&self.fields)
     }
 
-    pub fn recipe(&self) -> Option<&V3Recipe> {
+    pub fn recipe(&self) -> Option<&SiteRecipe> {
         recipe_in(&self.fields)
     }
 
@@ -261,11 +301,16 @@ impl Item {
             .unwrap_or_default()
     }
 
+    /// The login, as this account's recipe reads it: two spellings that make one password are equal.
+    pub fn login_key(&self) -> String {
+        login_name(self.login(), self.recipe().is_some_and(|recipe| recipe.config.exact_login))
+    }
+
     /// Changes how the password is made. The login shown follows the recipe's.
-    pub fn set_recipe(&mut self, recipe: V3Recipe) {
-        self.site = Some(normalize_site(&recipe.config.site));
+    pub fn set_recipe(&mut self, recipe: SiteRecipe) {
+        self.site = Some(site_name(&recipe.config.site, recipe.config.keep_www));
         self.set_login(&recipe.config.login);
-        self.set_password(FieldValue::Derived { recipe: Recipe::V3(recipe) });
+        self.set_password(FieldValue::Derived { recipe: Recipe::Site(recipe) });
     }
 
     pub fn set_login(&mut self, login: &str) {
@@ -284,7 +329,7 @@ impl Item {
 }
 
 impl Revision {
-    pub fn recipe(&self) -> Option<&V3Recipe> {
+    pub fn recipe(&self) -> Option<&SiteRecipe> {
         recipe_in(&self.fields)
     }
 
@@ -294,10 +339,10 @@ impl Revision {
 }
 
 impl FieldValue {
-    pub fn resolve(&self, key: &MasterKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
+    pub fn resolve(&self, root: &RootKey, this_year: i32) -> Result<Zeroizing<String>, GenerateError> {
         match self {
             Self::Stored { text, .. } => Ok(Zeroizing::new(text.reveal().to_owned())),
-            Self::Derived { recipe: Recipe::V3(recipe) } => recipe.resolve(key, this_year),
+            Self::Derived { recipe: Recipe::Site(recipe) } => recipe.resolve(root, this_year),
         }
     }
 }
@@ -306,9 +351,9 @@ fn password_in(fields: &[Field]) -> Option<&FieldValue> {
     fields.iter().find(|f| f.kind == FieldKind::Password).map(|f| &f.value)
 }
 
-fn recipe_in(fields: &[Field]) -> Option<&V3Recipe> {
+fn recipe_in(fields: &[Field]) -> Option<&SiteRecipe> {
     match password_in(fields)? {
-        FieldValue::Derived { recipe: Recipe::V3(recipe) } => Some(recipe),
+        FieldValue::Derived { recipe: Recipe::Site(recipe) } => Some(recipe),
         FieldValue::Stored { .. } => None,
     }
 }
@@ -317,26 +362,42 @@ fn recipe_in(fields: &[Field]) -> Option<&V3Recipe> {
 mod tests {
     use super::*;
 
-    const KEY: [u8; 32] = [7; 32];
+    fn profile() -> Id {
+        Id::from_bytes([1; 16])
+    }
+
+    fn root() -> RootKey {
+        RootKey::from_bytes(profile(), [7; 64])
+    }
+
+    fn recipe(config: SiteConfig) -> SiteRecipe {
+        SiteRecipe::new(profile(), config)
+    }
 
     #[test]
-    fn a_recipe_makes_what_v3_made() {
-        let key = MasterKey::from_bytes(KEY);
+    fn a_recipe_resolves_as_generate_does() {
+        let key = root();
         for kind in PassType::ALL {
             let config =
                 SiteConfig { kind, length: kind.default_length(), yearly: true, ..SiteConfig::new("x.com", "me") };
-            let item = Item::derived(V3Recipe::new(config.clone()));
+            let item = Item::derived(recipe(config.clone()));
             let made = item.password().unwrap().resolve(&key, 2026).unwrap();
             assert_eq!(made, generate(&key, &config, 2026).unwrap());
-            let pinned = V3Recipe { config: config.clone(), year: Some(2024) };
+            let pinned = SiteRecipe { year: Some(2024), ..recipe(config.clone()) };
             assert_eq!(pinned.resolve(&key, 2026).unwrap(), generate(&key, &config, 2024).unwrap());
         }
     }
 
     #[test]
+    fn another_profiles_recipe_makes_nothing() {
+        let foreign = SiteRecipe::new(Id::from_bytes([2; 16]), SiteConfig::new("x.com", "me"));
+        assert_eq!(foreign.resolve(&root(), 2026), Err(GenerateError::OtherProfile));
+    }
+
+    #[test]
     fn renaming_never_changes_the_password() {
-        let key = MasterKey::from_bytes(KEY);
-        let mut item = Item::derived(V3Recipe::new(SiteConfig::new("https://www.GitHub.com/x", "Spencer")));
+        let key = root();
+        let mut item = Item::derived(recipe(SiteConfig::new("https://www.GitHub.com/x", "Spencer")));
         assert_eq!(
             (item.title.as_str(), item.site.as_deref(), item.login()),
             ("github.com", Some("github.com"), "Spencer")
@@ -346,6 +407,16 @@ mod tests {
         item.site = Some("example.com".into());
         item.set_login("someone else");
         assert_eq!(item.password().unwrap().resolve(&key, 2026).unwrap(), before);
+    }
+
+    /// A kind of recipe this version does not know is not read as another. The file stays as it is.
+    #[test]
+    fn an_unknown_recipe_is_refused() {
+        let item = Item::derived(recipe(SiteConfig::new("x.com", "me")));
+        let json = serde_json::to_string(&item).unwrap();
+        let newer = json.replace("\"site\":{\"profile\"", "\"site2\":{\"profile\"");
+        assert_ne!(json, newer);
+        assert!(serde_json::from_str::<Item>(&newer).is_err());
     }
 
     #[test]

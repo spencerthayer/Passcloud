@@ -1,8 +1,8 @@
 use passcloud_app::{
-    Action, App, Changes, Choice, Dialog, Focus, Input, Setting, Side, changes, commands, empty_list, history,
-    lock_note, lock_title, origin,
+    Action, App, Changes, Choice, Dialog, Flow, Focus, Input, SETTINGS_NOTE, Setting, Side, Step, changes, commands,
+    empty_list, history, lock_hint, lock_note, lock_title, origin, toggles,
 };
-use passcloud_core::{V3Recipe, normalize_site};
+use passcloud_core::{SiteRecipe, normalize_site};
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
@@ -63,10 +63,9 @@ pub fn draw(app: &App, t: &Theme, frame: &mut Frame) {
 
     let items = session.items();
     let kept = items.iter().filter(|item| item.is_kept()).count();
-    let folder = app.dir.path().file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let words = session.fingerprint();
     let meta_line = Line::from(vec![
-        Span::styled(format!("~/{folder}   "), t.ink2),
+        Span::styled(format!("{}   ", app.place), t.ink2),
         Span::styled("◆ ", t.pink),
         Span::styled(words, t.ink),
         Span::styled(format!("   {} made, {kept} kept", items.len() - kept), t.ink2),
@@ -292,7 +291,14 @@ fn diff(changes: &Changes, t: &Theme, width: usize) -> Vec<Line<'static>> {
     lines
 }
 
-fn setting_line(app: &App, t: &Theme, recipe: &V3Recipe, setting: Setting, live: bool, width: usize) -> Line<'static> {
+fn setting_line(
+    app: &App,
+    t: &Theme,
+    recipe: &SiteRecipe,
+    setting: Setting,
+    live: bool,
+    width: usize,
+) -> Line<'static> {
     let bar = if live { t.on(t.on_select, t.select) } else { Style::new() };
     let quiet = |color| if live { bar } else { Style::new().fg(color) };
     let label = Span::styled(format!(" {:<11}", setting.label()), quiet(t.ink3));
@@ -411,13 +417,34 @@ fn boxed(lines: Vec<Line>, t: &Theme, screen: Rect, frame: &mut Frame) {
 
 fn lock(app: &App, t: &Theme, screen: Rect, frame: &mut Frame) {
     let width = usize::from(66.min(screen.width - 2)) - 4;
-    let hint = if app.asks_again() { "Type it again" } else { "Master password" };
     let sign = Span::styled("> ", Style::new().fg(t.green).bold());
     let mut lines = vec![rule(lock_title(app), t, width), Line::default()];
+    // The whole secret, on as many lines as it takes: it is being written down.
+    if let Some(secret) = app.new_secret() {
+        lines.extend(pieces(&secret, width).into_iter().map(|line| Line::styled(line, t.pink).bold()));
+        lines.push(Line::default());
+    }
+    let step = app.lock_step();
     if app.is_deriving() {
         lines.push(Line::styled("Deriving key…", t.ink2));
+    } else if app.lock_types() {
+        let hidden = !matches!(step, Step::File | Step::Record | Step::Discard);
+        lines.push(typed(&app.lock.input, lock_hint(app), hidden, true, t, width as u16 - 2, sign));
     } else {
-        lines.push(typed(&app.lock.input, hint, true, true, t, width as u16 - 2, sign));
+        lines.extend(wrap(lock_hint(app), width).into_iter().map(Line::from));
+        lines.push(Line::default());
+        for (i, (label, detail)) in app.lock_options().iter().enumerate() {
+            let number = format!(" {} ", i + 1);
+            let label = fit(label, width.saturating_sub(number.width()));
+            lines.push(if i == app.lock.pick {
+                let gap = " ".repeat(width.saturating_sub(number.width() + label.width()));
+                Line::styled(format!("{number}{label}{gap}"), t.on(t.on_select, t.select))
+            } else {
+                Line::from(vec![Span::styled(number, t.ink3), label.into()])
+            });
+            let detail = wrap(detail, width.saturating_sub(3));
+            lines.extend(detail.into_iter().map(|line| Line::styled(format!("   {line}"), t.ink2)));
+        }
     }
     lines.push(Line::default());
     if let Some((note, bad)) = lock_note(app) {
@@ -425,11 +452,27 @@ fn lock(app: &App, t: &Theme, screen: Rect, frame: &mut Frame) {
         lines.extend(wrap(note, width).into_iter().map(|line| Line::styled(line, color)));
         lines.push(Line::default());
     }
-    lines.push(keys(
-        &[("enter", if app.is_new_vault() { "continue" } else { "unlock" }), ("ctrl+c", "quit")],
-        t,
-        width as u16,
-    ));
+    for (key, label) in app.lock_choices() {
+        lines.push(keys(&[(key, &label)], t, width as u16));
+    }
+    let flow = app.flow();
+    let enter = match (step, flow) {
+        (Step::Discard, _) => "delete",
+        (_, Flow::Open) => "unlock",
+        _ => "continue",
+    };
+    let back = matches!(step, Step::Again | Step::Secret | Step::Discard)
+        || (step != Step::Welcome && matches!(flow, Flow::New | Flow::Restore));
+    let mut hints = Vec::with_capacity(4);
+    if !app.lock_types() {
+        hints.push(("↑/↓", "choose"));
+    }
+    hints.push(("enter", enter));
+    if back {
+        hints.push(("esc", "back"));
+    }
+    hints.push(("ctrl+c", "quit"));
+    lines.push(keys(&hints, t, width as u16));
     boxed(lines, t, screen, frame);
 }
 
@@ -451,6 +494,34 @@ fn dialog(shown: &Dialog, app: &App, t: &Theme, screen: Rect, frame: &mut Frame)
         lines.into_iter().skip(first).take(room).collect::<Vec<_>>()
     };
     let lines = match shown {
+        Dialog::Settings { pick } => {
+            let mut lines = vec![rule("Settings", t, width), Line::default()];
+            let rows = toggles(app).into_iter().enumerate().map(|(i, toggle)| {
+                let mark = if toggle.on { "● " } else { "○ " };
+                let value = if toggle.on { "on" } else { "off" };
+                let label = fit(toggle.label, width.saturating_sub(value.len() + 5));
+                let gap = " ".repeat(width.saturating_sub(label.width() + value.len() + 4));
+                if i == *pick {
+                    Line::styled(format!(" {mark}{label}{gap}{value} "), t.on(t.on_select, t.select))
+                } else {
+                    let color = if toggle.on { t.green } else { t.ink };
+                    Line::from(vec![
+                        " ".into(),
+                        Span::styled(mark, color),
+                        format!("{label}{gap}").into(),
+                        Span::styled(value, t.ink3),
+                    ])
+                }
+            });
+            lines.extend(window(rows.collect(), *pick));
+            lines.push(Line::default());
+            lines.extend(wrap(SETTINGS_NOTE, width).into_iter().map(|line| Line::styled(line, t.ink2)));
+            lines.extend([
+                Line::default(),
+                keys(&[("↑/↓", "choose"), ("enter", "change"), ("esc", "close")], t, width as u16),
+            ]);
+            lines
+        }
         Dialog::Commands { filter, pick } => {
             let sign = Span::styled("> ", Style::new().fg(t.green).bold());
             let found = commands(app, filter.text());
@@ -515,7 +586,7 @@ fn dialog(shown: &Dialog, app: &App, t: &Theme, screen: Rect, frame: &mut Frame)
         Dialog::Confirm(confirm) => {
             let mut lines = vec![rule(confirm.title, t, width), Line::default()];
             lines.extend(wrap(&confirm.question, width).into_iter().map(Line::from));
-            lines.extend([Line::default(), keys(&[("enter", confirm.verb), ("esc", "cancel")], t, width as u16)]);
+            lines.extend([Line::default(), keys(&[("enter", confirm.verb), ("esc", confirm.cancel)], t, width as u16)]);
             lines
         }
     };

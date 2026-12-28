@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
 
+use zeroize::Zeroizing;
+
 use crate::{Hlc, Item, Revision};
 
 const HISTORY_LIMIT: usize = 20;
@@ -8,8 +10,9 @@ const HISTORY_LIMIT: usize = 20;
 /// older one goes into its history, so nothing is lost without a trace, except by deleting.
 pub(crate) fn merge(a: Item, b: Item) -> Item {
     // Equal times mean the same edit. Compare the contents anyway, so the result never depends on order.
-    let rank = |item: &Item| (item.updated.clone(), serde_json::to_string(item).unwrap_or_default());
-    let (mut newer, older) = if rank(&a) >= rank(&b) { (a, b) } else { (b, a) };
+    let text = |item: &Item| Zeroizing::new(serde_json::to_string(item).unwrap_or_default());
+    let order = a.updated.cmp(&b.updated).then_with(|| text(&a).cmp(&text(&b)));
+    let (mut newer, older) = if order.is_ge() { (a, b) } else { (b, a) };
 
     let purged = newer.purged.take().max(older.purged);
     let mut history: BTreeMap<Hlc, Revision> =
@@ -27,6 +30,10 @@ pub(crate) fn merge(a: Item, b: Item) -> Item {
         .filter(|r| purged.as_ref().is_none_or(|purged| r.updated > *purged))
         .take(HISTORY_LIMIT)
         .collect();
+    newer.settings = match (newer.settings.take(), older.settings) {
+        (Some(newer), Some(older)) => Some(newer.merge(older)),
+        (newer, older) => newer.or(older),
+    };
     newer.created = newer.created.min(older.created);
     newer.purged = purged;
     newer

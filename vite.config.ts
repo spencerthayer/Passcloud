@@ -12,8 +12,9 @@ export default defineConfig({
 				name: "Passcloud",
 				short_name: "Passcloud",
 				description: "Stateless password generator. Passwords are derived on your device and never stored.",
-				theme_color: "#030201",
-				background_color: "#030201",
+				// `--ground` in ui/style.css, dark.
+				theme_color: "#201f26",
+				background_color: "#201f26",
 				display: "standalone",
 				start_url: "/",
 				icons: [
@@ -22,7 +23,7 @@ export default defineConfig({
 				],
 			},
 			// Set explicitly: vite-plugin-pwa only enables these for autoUpdate when it injects the registration itself.
-			workbox: { globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2}"], skipWaiting: true, clientsClaim: true },
+			workbox: { globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2,wasm}"], skipWaiting: true, clientsClaim: true },
 		}),
 	],
 });

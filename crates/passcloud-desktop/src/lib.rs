@@ -18,9 +18,9 @@ use std::{
     time::Duration,
 };
 
-use passcloud_app::{Action, App, Choice, Focus, Key, Screen, Setting, TextField, now_ms, this_year};
-use passcloud_core::VaultDir;
-use serde::Deserialize;
+#[cfg(desktop)]
+use passcloud_app::{Action, Key};
+use passcloud_app::{App, Did, Screen, now_ms, system_keeper, this_year, vault_at};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 #[cfg(desktop)]
@@ -33,41 +33,8 @@ const CHANGED: &str = "changed";
 
 struct Shared(Mutex<App>);
 
-/// What the user did in the window.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", tag = "do")]
-enum Did {
-    /// Nothing: it only wants the screen.
-    Look,
-    Key {
-        key: String,
-    },
-    Text {
-        field: TextField,
-        text: String,
-    },
-    Act {
-        action: Action,
-    },
-    /// Clicked an account, by the ID in the screen.
-    Row {
-        id: String,
-    },
-    Setting {
-        setting: Setting,
-        forward: Option<bool>,
-    },
-    Focus {
-        focus: Focus,
-    },
-    /// Clicked a line of the open dialog.
-    Point {
-        at: usize,
-    },
-}
-
 fn run(folder: Option<PathBuf>, copy: fn(&str) -> Result<(), String>) -> Result<(), Box<dyn Error>> {
-    let mut app = App::new(VaultDir::new(folder.ok_or("No vault folder.")?), Box::new(copy));
+    let mut app = App::new(vault_at(&folder.ok_or("No vault folder.")?), Box::new(copy), system_keeper());
     app.file_panels = true;
     app.touch = cfg!(mobile);
     app.tick(now_ms(), this_year());
@@ -103,34 +70,7 @@ fn locked(handle: &AppHandle) -> MutexGuard<'_, App> {
 
 #[tauri::command]
 fn handle(app: AppHandle, did: Did) -> Screen {
-    {
-        let mut app = locked(&app);
-        app.active();
-        match did {
-            Did::Look => {}
-            Did::Key { key } => {
-                if let Ok(key) = key.parse::<Key>() {
-                    app.key(key);
-                }
-            }
-            Did::Text { field, text } => app.type_text(field, &text),
-            Did::Act { action } => app.act(action),
-            Did::Row { id } => {
-                let choice = if id == "new" { Some(Choice::New) } else { id.parse().ok().map(Choice::Saved) };
-                if app.rows().iter().any(|row| Some(&row.choice) == choice.as_ref()) {
-                    app.select(choice);
-                    app.focus = Focus::List;
-                }
-            }
-            Did::Setting { setting, forward } => app.pick_setting(setting, forward),
-            Did::Focus { focus } => app.focus = focus,
-            Did::Point { at } => {
-                if let Some(dialog) = &mut app.dialog {
-                    dialog.point(at);
-                }
-            }
-        }
-    }
+    locked(&app).apply(did);
     settle(&app)
 }
 

@@ -1,5 +1,12 @@
+/** The web app. */
 import { registerSW } from "virtual:pwa-register";
-import { mountApp } from "./ui/app";
+import { start } from "../ui/main";
+import { browserHost } from "./host";
 
-mountApp(document.getElementById("app")!);
 registerSW({ immediate: true });
+try {
+	await start(await browserHost());
+} catch (e) {
+	document.body.textContent = "Passcloud could not start. Reload the page.";
+	throw e;
+}

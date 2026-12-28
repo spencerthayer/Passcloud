@@ -1,11 +1,12 @@
 # Passcloud v4: product and design spec
 
-Status: phase 1, the Mac app and a first iPhone app are built. Written 2026-12-02 from a design interview; revised 2026-12-23 for a Rust core, a real CLI, and the Terminal design, and 2026-12-24 to bring the Mac app forward, and 2026-12-25 for the iPhone app.
+Status: phase 1, the Mac app, a first iPhone app and phase 1.5 (the cryptographic architecture) are built, and the web app and extension run on the Rust core. Written 2026-12-02 from a design interview; revised 2026-12-23 for a Rust core, a real CLI, and the Terminal design, and 2026-12-24 to bring the Mac app forward, and 2026-12-25 for the iPhone app, 2026-12-27 for the new cryptographic architecture, which replaces v3 compatibility, and 2026-12-28 to make every graphical app one app, with synced settings, a kept recovery secret and healing of older copies.
+The normative cryptography is in [cryptography.md](cryptography.md), the [threat model](threat-model.md) and [recovery and migration](crypto-migration.md) beside it.
 Working name stays "Passcloud" until the rebrand decision in [§10](#10-rebrand).
 
 ## 1. Product in one paragraph
 
-A password manager that works like 1Password or Codebook (unlock, search, list, copy, autofill) but keeps the Passcloud rule: **secrets are derived, not stored**. The vault stores encrypted *metadata* (titles, sites, usernames, tags, recipes, notes). Each secret is recomputed on the device from the master password and its recipe. If a secret cannot be derived (a TOTP seed, a password a site assigned, a card number), the user may store it, and the UI marks it as kept everywhere it appears. It runs as a command, a full-screen terminal app, a web app, a browser extension, and desktop and phone apps, all making the same passwords from one Rust core.
+A password manager that works like 1Password or Codebook (unlock, search, list, copy, autofill) but keeps the Passcloud rule: **secrets are derived, not stored**. The vault stores encrypted *metadata* (titles, sites, usernames, tags, recipes, notes). Each secret is recomputed on the device from the master password, a public derivation profile and its recipe. If a secret cannot be derived (a TOTP seed, a password a site assigned, a card number), the user may store it, and the UI marks it as kept everywhere it appears. It runs as a command, a full-screen terminal app, a web app, a browser extension, and desktop and phone apps, all making the same passwords from one Rust core.
 
 ## 2. Decisions
 
@@ -20,52 +21,40 @@ A password manager that works like 1Password or Codebook (unlock, search, list, 
 | Non-derivable secrets | Allowed, encrypted, visibly flagged as kept, with a warning. |
 | Sync | An encrypted export file, plus regular sync to git (pass-style, as in instantCLI), a chosen folder (iCloud Drive, Dropbox, Syncthing), and Google Drive. |
 | Git layout | One encrypted file per item with random-ID filenames. The remote learns no site names. The app resolves conflicts per item. |
-| Unlock | Always type the master password. No key is persisted on any device, and the CLI has no background agent. Interactive apps lock when idle. |
+| Unlock | Always type the master password. In High Security mode the recovery secret is typed once per device and then kept in its secret store, unless the user asks to type it every time *(2026-12-28)*. No key is persisted on any device; the vault stores its data key only encrypted. The CLI has no background agent. Interactive apps lock when idle. |
 | Autofill | Full: browser extension (Chrome, Firefox, Safari), iOS and Android system AutoFill, and a desktop global hotkey. |
 | Organization | Tags, favorites, filters, multiple vaults. Vaults can share one git repo or use one repo each; the user picks. |
 | Migration | Import from 1Password, Bitwarden, and browser CSV as flagged stored secrets, plus a rotation queue that replaces each with a derived password. |
 | Health | Local checks only. No network. |
-| Compatibility | v3 derivation is frozen. Every existing password stays identical. New features add new derivation kinds and never change old outputs. |
+| Compatibility | **v3 compatibility is dropped** *(2026-12-27)*: v3 has no users. v4 derives differently, reads no v3 data, and keeps the old code only in Git history. From the first v4 release, suite `passcloud-kmac-1` is frozen: new features add suites or recipe kinds and never change old outputs. |
+| Cryptography | Argon2id, KMAC256, KMACXOF256, AES-256-GCM. No public-key cryptography. Every profile has a random salt. *(2026-12-27)* |
+| Security modes | **Standard**: master password and profile. **High Security**: also a random 256-bit recovery secret, never in the vault, a backup or a profile file. *(2026-12-27, 2026-12-28)* |
+| Surfaces | Every graphical app (Mac, iPhone, web, extension, later Windows, Linux and Android) looks and behaves the same: one `App`, one painter. The terminal app does the same things drawn as a terminal app. *(2026-12-28)* |
+| Settings | Kept in the vault, so they reach every device the vault does. Logins ignore capitals and `www.` is ignored by default; both can be turned off, and saved accounts keep the rule they were saved with. *(2026-12-28)* |
+| Argon2id default | 64 MiB, 3 passes, 4 lanes; 128 and 256 MiB by choice. See [cryptography.md §11](cryptography.md#11-argon2id-settings-choice-and-measurements). *(2026-12-27)* |
 | Brand | Open to a full rebrand: name and mark. |
 | Process | This spec and a phase-1 plan, reviewed before phase 1 is built. |
 
-Non-negotiable: everything v3 does today keeps working, with the same outputs. See [§9](#9-v3-parity-checklist).
+Non-negotiable: everything v3 does keeps working, though its passwords differ. See [§9](#9-v3-parity-checklist).
 
 ## 3. Architecture
 
 ```
-crates/passcloud-core   v3 derivation, v4 items, encryption, merge, import/export.
+crates/passcloud-core   profiles, derivation, items, encryption, merge, import/export.
                         No clock, no network, no UI. Compiles natively and to WebAssembly.
         │
         ├─ crates/passcloud-app        what the apps do: keys, search, drafts, dialogs, wording, idle lock
         │       ├─ crates/passcloud-cli      `passcloud`: commands, plus the app painted with Ratatui
         │       ├─ crates/passcloud-desktop  Tauri 2: Mac window, menu bar and file panels, or an iPhone app ──▶ ui/ (TypeScript)
-        │       └─ crates/passcloud-wasm     planned: wasm-bindgen wrapper ──▶ ui/ in the PWA and extension
+        ├─ crates/passcloud-wasm     `passcloud-app` as WebAssembly, with browser storage ──▶ the same ui/ in the PWA and extension
         └─ UniFFI bindings             planned: small Swift and Kotlin autofill extensions
 ```
 
-**The core does no I/O of its own by default.** A `Session` takes bytes in and hands files out, so the browser can use IndexedDB and native apps can use a folder. The one exception is `DirStore`, a native-only module that reads and writes a vault folder for the CLI and Tauri.
+**The core does no I/O of its own by default.** A `Session` takes bytes in and hands files out, so each host chooses where files live: `VaultStore` works over a small `Files` trait, a folder on disk (CLI, Tauri) or browser storage (web, extension), and keeps the device's mirror.
 
 **One app, two painters.** `App` in `passcloud-app` holds all state and takes key presses, clicks and text. The terminal app paints it with Ratatui. `ui/` paints the `Screen` that `App` describes as JSON, and sends back what the user did; it decides nothing. They do not share painting code: drawing the terminal app in a browser would mean rebuilding text selection, phone keyboards, screen reader support and paste. A password is only in a `Screen` while the user has it on show, and copying happens in Rust.
 
-**Exact-match rule.** The Rust core replaces the TypeScript core only after matching it on a recorded corpus (`crates/passcloud-core/tests/golden.jsonl`) that covers every type and option, awkward site names, and Unicode. After that, the corpus is the v3 spec.
-
-Rules the port must follow, because they feed into passwords:
-
-| Step | v3 behavior to keep |
-|---|---|
-| Trimming | JavaScript whitespace, not Rust's: strip U+FEFF, do **not** strip U+0085 |
-| Lowercasing | Full Unicode lowercase, including final sigma |
-| Site host | WHATWG URL parsing (`url` crate), then drop one trailing dot and one leading `www.` |
-| Context string | Exactly `JSON.stringify`: no spaces, no escaping of non-ASCII, `null` for no year |
-| Master password | NFC before Argon2id |
-| Lengths | Count code points, not bytes |
-
-Accepted differences, found by comparing every Unicode character with Chrome 159 and Node 22:
-
-- A lone UTF-16 surrogate cannot occur in Rust text, and no keyboard produces one.
-- Host names with code points Unicode has not assigned. Nobody can type them.
-- Host names with `*` or about 50 spacing accents and lookalikes such as `´` and `＊`. Chrome departs from the URL standard there; Node and Rust follow it. v3 already gave different passwords in different browsers for these.
+**Frozen vectors.** `crates/passcloud-core/tests/vectors.json` pins keys, normalization, recipes, passwords and a whole vault. `scripts/verify-vectors.ts`, a second implementation written from [cryptography.md](cryptography.md) alone, must agree with it. The web app and extension have no derivation logic of their own.
 
 ## 4. Interface
 
@@ -84,7 +73,7 @@ Reference: `mockups/directions/tui.html`. Where this section and the mockup disa
 
 **Changing a recipe shows a diff**: old settings and password in red, new in green, with "This makes a different password. Change it on the site, then save." The old password stays copyable until the change is saved, and afterwards from history.
 
-**Settings the mockup leaves out but v3 has**, all shown as recipe lines: no repeats, look-alikes apart, change every year, and the year.
+**Settings the mockup leaves out but v3 had**, all shown as recipe lines: no repeats, look-alikes apart, change every year, and the year.
 
 **Filters**, typed in the prompt: `#work` for a tag, `is:favorite`, `is:kept`. Later phases add `is:due` and `is:weak`.
 
@@ -129,19 +118,23 @@ The large wordmark needs 80 columns and 30 rows. On touchscreens, rows are two l
 
 ```
 passcloud                            open the terminal app
+passcloud init [--high-security] [--memory 64|128|256] [--from <file>]
+passcloud profile                    print the derivation profile (no password needed)
+passcloud rekey [--memory <MiB>]     new vault key settings, same passwords
 passcloud get <site> [login]         copy the password; clears after 30 seconds
 passcloud get <site> --print         write it to stdout instead
 passcloud list [--json]
 passcloud save <site> [login]        save or change a recipe (--title, --tag, recipe options)
 passcloud remove <site> [login]
-passcloud import <file>              v3 backup or .passcloud archive
+passcloud import <file>              a .passcloud backup of this profile
 passcloud export <file>
 passcloud fingerprint
 ```
 
 - Recipe options: `--type`, `--length`, `--counter`, `--year`, and `--yearly`, `--letters`, `--digits`, `--symbols`, `--extended`, `--repeats`, `--adjacent-lookalikes`, each `on` or `off`, so a saved recipe can be changed in both directions.
 - `get` uses the saved recipe when there is one. Otherwise it uses the default recipe and says so on stderr. If a site has several logins and none was given, it lists them and exits 1.
-- `get` for an unsaved site works with no vault at all.
+- `get` works for a site that is not saved. Every command needs a vault, because passwords need its profile.
+- `--recovery-secret-file <file>` supplies a High Security vault's secret; without it, it is asked for, or read from the second line of standard input.
 - The master password is typed at a hidden prompt on the terminal, even when stdout is piped. Scripts can pass it with `--master-stdin`. It is never accepted as an argument or environment variable, because both leak to other processes.
 - Exit codes: 0 success, 1 a problem the user can fix, 2 wrong usage.
 
@@ -154,7 +147,7 @@ struct Item {
     id: ItemId,                 // 128-bit random, base32, also the filename
     template: Template,         // login, pin, note, securityQuestions, identity, sshKey, token, seed, card, custom
     title: String,
-    site: Option<String>,       // normalized with the v3 rules
+    site: Option<String>,       // normalized as in cryptography.md §6.2
     tags: Vec<String>,          // the first tag is the group in the list
     favorite: bool,
     fields: Vec<Field>,
@@ -184,15 +177,14 @@ A derived field's recipe is **self-contained**: it snapshots the `site` and `log
 
 ### 5.1 Recipes
 
-`Recipe` is an enum: `V3`, later `Answer`, `Identity`, `Key`.
+`Recipe` is an enum: `Site`, later `Answer`, `Identity`, `Token`, `Key`. Each new kind has its own encoding and KMAC customization strings ([cryptography.md §9](cryptography.md#9-planned-recipe-kinds)) and frozen vectors before it ships.
 
-- **`V3`** is exactly v3's `SiteConfig` (`site, login, counter, type, length, yearly, unique, alpha, numeric, separateLookalikes, special, extended`) plus an optional pinned `year`. Types: password, PIN, username, phrase, pronounceable (`noun` in the format), diceware.
-- **New kinds**, each with its own domain-separated context and frozen by test vectors when it ships:
-  - `answer`: security-question answers. Context `["passcloud/answer/1", site, login, normalize(question), counter]`, output as pronounceable words. The question text is stored; the answer is derived.
-  - `identity`: throwaway username, email local part, birthday, and postal code for sign-ups. Context `["passcloud/identity/1", site, counter, facet]`.
-  - `sshKey`: Ed25519 key from a 32-byte seed `HMAC(masterKey, ["passcloud/ssh-ed25519/1", label, counter])`, exported in OpenSSH private and public formats.
-  - `token`: random-looking API or secret token (hex, base32, base64url; 128–512 bits).
-  - `seed`: BIP-39 mnemonic (12 or 24 words). Marked "Advanced", with a warning that anyone who learns the master password can recreate the seed.
+- **`Site`** is `{profile, site, login, counter, type, length, yearly, unique, alpha, numeric, separateLookalikes, special, extended, year?}`. Types: password, PIN, username, phrase, pronounceable, diceware.
+- **`answer`**: security-question answers. The question text is stored; the answer is derived.
+- **`identity`**: throwaway username, email local part, birthday and postal code for sign-ups.
+- **`token`**: hex, base32 or base64url; 128, 256 (default) or 512 bits.
+- **`sshKey`**: Ed25519 from a derived seed, in OpenSSH formats. Ed25519 is **not post-quantum**, and the UI says so. ML-DSA or SLH-DSA follow when SSH tooling supports them.
+- **No BIP-39 seeds.** Removed from the roadmap ([why](cryptography.md#9-planned-recipe-kinds)).
 
 ### 5.2 Stored secrets
 
@@ -200,22 +192,21 @@ Stored values are encrypted like all other item data. They are flagged because t
 
 ## 6. Cryptography and storage format
 
-Unchanged from v3: `masterKey = Argon2id(master, "passcloud.v3.master", t=3, m=64MiB, p=1)`, `subkey = HMAC-SHA256`, and the fingerprint words. Implemented with the RustCrypto crates `argon2`, `hmac`, `sha2` and `aes-gcm`.
+Specified in [cryptography.md](cryptography.md). In short:
 
-New in v4:
+```
+Master password ─┬─ Argon2id(profile salt) ─ generation root ─ KMAC256 / KMACXOF256 ─ passwords, fingerprint
+                 └─ Argon2id(vault salt)   ─ KEK ─ unwraps a random data key ─ per-write keys ─ AES-256-GCM items
+```
 
-- **Vault key** `= HMAC(masterKey, "passcloud-v4/vault/" + vaultId)`, used as an AES-256-GCM key. Nothing is wrapped or stored, so any device with the master password and the vault ID can open the vault.
-- **A vault is a folder**: `vault.json` plus `items/<itemId>.pc`. The CLI's default is `passcloud/default/` in the system's app data folder; `--vault-dir` picks another. Nothing is created until the first save.
-- **Vault header** `vault.json` (plaintext): `{format: "passcloud-vault", version: 4, vaultId, check}`. `check` is the AES-GCM encryption of a fixed canary. It detects a wrong master password before any item is touched, which carries over v3's "won't overwrite a vault made with another master password" protection.
-- **Item file** `{v: 4, iv, ct}`, where `ct = AES-256-GCM(vaultKey, iv, pad(JSON(item)))` with `AAD = "passcloud-item-v4|" + vaultId + "|" + itemId`. The AAD prevents swapping a file under another ID or vault. `pad` is a big-endian u32 length, the JSON, then zeros up to a multiple of 512 bytes, so file sizes hint at less.
-- **Vault metadata**: one item file with `template: "_meta"` holds the encrypted vault name and settings that should sync.
-- **Export archive** `.passcloud`: a single JSON file `{format: "passcloud-archive", version: 4, header, items: {id: file}}`. Same ciphertexts, so import is a merge.
-- **Legacy import**: v3 `passcloud.vault` from localStorage and v3 export files become Login items with identical `V3` recipes. A test proves each migrated item makes the same password as v3.
+- A **profile** (suite, mode, Argon2id settings, salt) is public and immutable. It is in `vault.json`, in every backup, and can be exported on its own.
+- A **vault** is a folder with `vault.json` and `items/<itemId>.pc`. It is made, with its profile, before the first password, not at the first save.
+- The vault key settings can change (`passcloud rekey`) without changing any password.
 - **Writes** go to a temporary file and are renamed into place, under an advisory lock on the vault folder, so the CLI and the terminal app can run at the same time. On macOS and Linux the folder is `0700` and files are `0600`. An open app looks at the folder twice a second and takes in what others wrote, keeping its own unsaved changes.
 
 ### 6.1 Merge rules
 
-Each item merges independently, with last writer wins by `updated` HLC. The losing version is appended to `history`, so no edit is silently lost. Deletions are tombstones, kept 90 days (the git backend may `git rm` after a sync both sides have acknowledged). When two devices change the same item, the conflict log lists it with "keep mine / keep theirs".
+Each item merges independently, with last writer wins by `updated` HLC. The losing version is appended to `history`, so no edit is silently lost. Deletions are tombstones; none is removed yet. When two devices change the same item, the conflict log (phase 4) lists it with "keep mine / keep theirs".
 
 ## 7. Sync
 
@@ -229,6 +220,8 @@ Sync moves opaque files; merging happens in the core.
 | Git | ✓ system git | – (git servers send no CORS headers) | – | ✓ system git | ✓ Rust git library, chosen in phase 5 |
 | Google Drive (`drive.file` scope, OAuth PKCE) | – | ✓ | ✓ | ✓ | ✓ |
 
+**Release gate.** No backend ships until it meets the [synchronization requirements](threat-model.md#requirements-for-synchronization-backends): rollback checkpoints, tombstone retention, authenticated settings changes and a plain statement about history. Deleting a file does not remove it from Git history.
+
 **Git specifics.** The repo holds one or more vault folders. Commit messages are generic (`sync`), and the commit author is configurable (default `passcloud <noreply>`). Multiple vaults go either in subfolders of one repo or one repo each; the user picks per vault. The CLI syncs on `passcloud sync`; apps pull on unlock, then every 5 minutes while unlocked and on change (debounced 10s), and push after a local commit. Merge happens at the item level, never with textual git merges of ciphertext.
 
 **Credentials.** System git uses the user's own SSH keys or credential helper. Git tokens and Google refresh tokens held by apps are stored secrets of the device: they live in a device-local item encrypted under the vault key, are decrypted only while unlocked, and are never synced.
@@ -238,19 +231,19 @@ Sync moves opaque files; merging happens in the core.
 ## 8. Platforms, security hygiene, autofill
 
 - **CLI and terminal app.** One binary per platform. Copying goes through a short-lived helper process, because on Linux the copying program must stay alive to own the clipboard, and because a finished command could not clear it later. The helper gets the secret through a pipe, never as an argument.
-- **Web and extension.** The core as WebAssembly in a Web Worker, under the existing CSP (`'wasm-unsafe-eval'`). If Argon2id is too slow in WebAssembly, the browser keeps `hash-wasm` for that one step, checked against the same vectors.
+- **Web and extension.** The core as WebAssembly in a Web Worker, under the existing CSP (`'wasm-unsafe-eval'`).
 - **Tauri 2** wraps the same UI and calls the core natively. Extras: a global shortcut that opens a quick prompt window, screenshot blocking on phones (`FLAG_SECURE`, iOS app-switcher blur), folder and git access.
 - **Browser extension** (Chrome and Firefox MV3, Safari via the Web Extension converter): the one-pane layout, filtered by the tab's site, with Fill for username and password. Permissions stay `activeTab` + `scripting`.
-- **OS autofill.** An iOS Credential Provider extension and an Android AutofillService in Swift and Kotlin, calling the core through UniFFI. They unlock with the master password inside the extension. iOS limits extension memory, so 64 MiB Argon2id there must be measured on a real device before the design is settled.
+- **OS autofill.** An iOS Credential Provider extension and an Android AutofillService in Swift and Kotlin, calling the core through UniFFI. They unlock with the master password inside the extension. iOS limits extension memory, so 64 MiB Argon2id (run twice) must be measured on a real device before autofill is designed; a profile with more may not open there.
 - **Session.** The key lives only in memory. Interactive apps lock after 5 minutes idle. On a phone the time in other apps counts, checked on return, before anything is shown; locking as soon as you leave would mean typing the master password after every paste. The iPhone app hides its screen whenever it is not in front, so the app switcher's picture is blank. Locking wipes the key and drops decrypted items. Rust buffers are zeroed; copies held by browser text fields and JavaScript strings cannot be.
 - **Clipboard.** Cleared after 30 seconds, only if it still holds the copied value. Native apps mark it as concealed so clipboard history tools skip it. iOS does the clearing itself, and keeps it off other devices.
 - **Logs and crashes.** Secret types print as `[hidden]`. The terminal is restored after a crash.
 
 ## 9. v3 parity checklist
 
-The v3 web app and extension keep running unchanged until phase 2 replaces them, so nothing is lost in between.
+What v3 did, v4 does; only the derivation and the files differ.
 
-**Phase 1, in the core, CLI, terminal app and Mac app:**
+**Core, CLI, terminal app, Mac and iPhone apps:**
 
 - [x] All six types: Password (8, 12, 16, 24, 32, 64), PIN (4, 6, 8), Username, Phrase, Pronounceable, Diceware (4–8)
 - [x] Counter, yearly rotation, and year override
@@ -258,19 +251,18 @@ The v3 web app and extension keep running unchanged until phase 2 replaces them,
 - [x] Site normalization (`https://www.GitHub.com/login` → `github.com`) and case-insensitive logins
 - [x] Fingerprint words
 - [x] Show/hide, and copy with a 30-second clipboard clear
-- [x] Saved site settings: now items, with no password stored
-- [x] Encrypted export/import, and v3 backups still import
+- [x] Saved site settings: items, with no password stored
+- [x] Encrypted export/import
 - [x] Never overwrite data made with a different master password
-- [x] The v3 vectors in `test/core.test.ts` pass unchanged, in TypeScript and in Rust
 
-**Phase 2, in the web app and extension:**
+**Web app and extension:**
 
-- [ ] Everything above
-- [ ] Saved sites in the browser migrate on first unlock
-- [ ] Explicit discard for saved sites from another master password
-- [ ] Fingerprint words explained on hover and copyable
-- [ ] Extension Fill
-- [ ] Offline PWA, installable, strict CSP, self-hostable on Cloudflare static assets
+- [x] All of the above, on the Rust core
+- [x] Set up with a new profile or a file; High Security; recovery profile export
+- [x] Explicit discard for a vault from another master password
+- [x] Extension Fill (unchanged; not exercised in the automated checks)
+- [x] `ui/` and `App` shared with the Mac app, replacing the separate web screens
+- [ ] Visual check of the new screens at 320, 390, 768, 1280 and 1920 in both themes
 
 ## 10. Rebrand
 
@@ -287,20 +279,29 @@ Pick one (trademark and domain checks are still to do):
 | **Nullvault** | Zero stored secrets |
 | **Passcloud** (keep) | Existing users and repo |
 
-The name is also the command people type, so short names have an edge, and the choice must be checked against existing commands and package names. Until then, the display name lives in one constant per front end. Strings inside derivation and file formats (`passcloud-v3`, `passcloud-v4/vault/`) never change, whatever the name.
+The name is also the command people type, so short names have an edge, and the choice must be checked against existing commands and package names. Until then, the display name lives in one constant per front end. Strings inside derivation and file formats (`passcloud-kmac-1`, `passcloud.kmac.v1.…`) never change, whatever the name.
 
 ## 11. Phases
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **1. Rust core and terminal** | Core port matched against v3; v4 items, encryption, merge, folder store; v3 backup import; `.passcloud` export/import; the `passcloud` commands; the terminal app; a WebAssembly timing check | Phase 1 parity list green; Rust matches the TypeScript core on the full corpus; runs on macOS, and CI passes on Windows and Linux |
+| **1. Rust core and terminal** (done) | Core, items, merge, folder store, `.passcloud` export/import, the `passcloud` commands, the terminal app | Runs on macOS; CI passes on Windows and Linux |
 | **Mac app** (brought forward from phase 4) | `passcloud-app` split out of the terminal app; the Tauri shell; the Terminal design in plain TypeScript (`ui/`). Before a public download: a Developer ID signature, notarization, and an Intel build | Same accounts and passwords as the terminal app with both open; built in CI |
 | **iPhone app** (brought forward from phase 5) | `phone.rs` beside the desktop shell, and a touch layout in `ui/`; backups through the share sheet and Files. Before TestFlight: a developer team, and the export compliance answer, since the app brings its own AES | Backups go both ways between a Mac and a phone with the same passwords; compiled in CI |
-| **2. Web and extension** | WebAssembly core and `App`, with `ui/` from the Mac app; browser migration; settings, new-account and import screens; rebuilt popup; TypeScript core and old UI deleted | Phase 2 parity list green; visual check at 320, 390, 768, 1280 and 1920 in both themes |
-| **3. Item kinds and health** | answer, identity, SSH key, token, seed recipes with frozen vectors; TOTP; health and filters; importers (1Password `.1pux`/CSV, Bitwarden JSON, Chrome/Safari CSV); rotation queue using `/.well-known/change-password` | New vectors pinned; import fixtures round-trip |
+| **1.5A Suites and profiles** (done) | `passcloud-kmac-1`, immutable derivation profiles, profile files | Unknown suites and settings refused |
+| **1.5B Derivation** (done) | KMAC256 and KMACXOF256 keys and streams; uniform password sampling | NIST vectors pass |
+| **1.5C Vault format** (done) | Wrapped random data key, per-write item keys, authenticated header | Tamper, swap and replay tests |
+| **1.5D Recovery** (done) | Standard and High Security modes, restore, rekey. No v3 migration: nothing to migrate | Recovery secret cannot be bypassed |
+| **1.5E Evidence** (done, except review) | Frozen vectors and a second implementation, property and fuzz tests, threat model | **Open: independent cryptographic review and real-device measurements, before any release** |
+| **2. Web and extension** (built) | The core as WebAssembly; `App` and `ui/` from the Mac app; onboarding, settings and import screens; rebuilt popup | Phase 2 parity list green; visual check at 320, 390, 768, 1280 and 1920 in both themes |
+| **3. Item kinds and health** | answer, identity, SSH key and token recipes with frozen vectors; TOTP; health and filters; importers (1Password `.1pux`/CSV, Bitwarden JSON, Chrome/Safari CSV); rotation queue using `/.well-known/change-password` | New vectors pinned; import fixtures round-trip |
 | **4. Desktop and sync** | The desktop app on Windows and Linux; folder and git sync, in the CLI too; multiple vaults; conflict log; global hotkey | Two-device sync test through a bare git repo and through a folder |
 | **5. Mobile and autofill** | Tauri on Android; Google Drive sync; iOS and Android autofill; Firefox and Safari extensions | Autofill on a real device; memory measured |
 | **Brand rollout** | Name, mark, icons, store and package listings | Gate: name chosen, and look distinct from Charm. Before the first public v4 release |
+
+## Wider requirements, not yet planned into phases
+
+`docs/requirements/data-architecture.md` (field types, record templates, schema builder, relations, autofill, health, sync, import) and `docs/requirements/quick-access.md` (command palette, ranking, search syntax, default actions) are part of the product. The draft plans for them are in `.agents/plans/2026-12-07_data-model.md`. §5 covers only a small part.
 
 ## 12. Open questions
 
@@ -308,4 +309,6 @@ The name is also the command people type, so short names have an edge, and the c
 2. Should the CLI get an optional unlock agent, so several commands in a row need the master password once? Currently no: it would keep the key in a background process.
 3. Should the git backend also allow readable paths for users who want `pass`-style grep? Currently no.
 4. Default lock for the web app: 5 minutes idle, or also when the tab is hidden?
-5. Should the derived `seed` kind ship at all, given the risk if the master password leaks?
+5. ~~Should the derived `seed` kind ship at all?~~ No (2026-12-27).
+6. ~~Should a device be allowed to keep the High Security recovery secret?~~ Yes, by default, with a setting to ask every time (2026-12-28).
+7. Should reading the kept recovery secret need Touch ID or Face ID? Currently the device login is enough.

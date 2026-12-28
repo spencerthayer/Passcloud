@@ -114,8 +114,8 @@ pub fn available(_: &App) {}
 pub fn enable(_: &AppHandle, _: &()) {}
 
 pub fn ask_for_file(handle: &AppHandle, action: Action) {
-    if action == Action::Export {
-        return share_backup(handle);
+    if matches!(action, Action::Export | Action::ExportProfile) {
+        return share_file(handle, action);
     }
     let app = handle.clone();
     // Any file, because iOS does not know what a .passcloud file is and would gray it out.
@@ -129,9 +129,19 @@ pub fn ask_for_file(handle: &AppHandle, action: Action) {
     });
 }
 
-fn share_backup(handle: &AppHandle) {
-    let Some(backup) = locked(handle).session.as_ref().map(|session| session.export()) else { return };
-    let file = env::temp_dir().join("passcloud-backup.passcloud");
+fn share_file(handle: &AppHandle, action: Action) {
+    // Bound first: a `match` on the call would hold the lock into the arm that takes it again.
+    let exported = locked(handle).export_text(action);
+    let backup = match exported {
+        Ok(backup) => backup,
+        Err(problem) => {
+            locked(handle).complain(problem);
+            let _ = handle.emit(CHANGED, ());
+            return;
+        }
+    };
+    let name = if action == Action::ExportProfile { "passcloud-profile.json" } else { "passcloud-backup.passcloud" };
+    let file = env::temp_dir().join(name);
     let done = match (write_private(&file, backup.as_bytes()), main_window(handle)) {
         (Err(e), _) => Err(e.to_string()),
         (Ok(()), None) => Err("The window is missing.".into()),
@@ -153,7 +163,11 @@ fn share(handle: AppHandle, webview: &PlatformWebview, file: &Path) {
     let done = RcBlock::new(move |_, shared: Bool, _, _| {
         let _ = fs::remove_file(&file);
         if shared.as_bool() {
-            locked(&handle).say("Shared a backup of everything.");
+            {
+                let mut app = locked(&handle);
+                app.say("Shared the file.");
+                app.exported();
+            }
             let _ = handle.emit(CHANGED, ());
         }
     });
