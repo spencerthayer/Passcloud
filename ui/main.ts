@@ -382,6 +382,12 @@ function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 	const prompt = inputs.get("prompt")!;
 	if (prompt.value !== (vault?.prompt ?? "")) prompt.value = vault?.prompt ?? "";
 	part("hints", vault?.hints, () => (vault?.hints ?? []).map(actionButton));
+	const workspace = !host.palette && vault?.hints.filter(({ action }) => action === "new" || action === "folders" || action === "commands");
+	part("workspace", workspace, () => workspace ? [
+		h("h2", { class: "pane-title" }, "Workspace"),
+		...workspace.map(actionButton),
+		actionButton({ key: "", label: "saved views", action: "views" }),
+	] : []);
 	part("status", vault?.status, () => (vault?.status ? [h("b", {}, vault.status.bad ? "ERROR" : "OKAY!"), vault.status.text] : []));
 	$("status").toggleAttribute("data-bad", !!vault?.status?.bad);
 
@@ -533,24 +539,27 @@ function item({ title, favorite, origin, about, tags, password, value, problem, 
 	const lines = (sign: string, kind: string, all: Lines) =>
 		all.map(([label, now]) => h("p", { class: `change ${kind}` }, h("span", {}, sign), h("span", {}, label), h("span", {}, now)));
 	let section = "";
-	return [
-		rail(favorite ? `${title} ★` : title),
-		h("p", { class: "dim" }, origin),
-		about && h("p", { class: "dim" }, about),
-		tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
-		password && passwordBlock(value, problem),
-		...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
-		...settings.map(setting),
-		fields.length > 0 && settings.length + Number(password) > 0 && h("p", {}, "\u00a0"),
-		...fields.flatMap((field) => {
-			const head = field.section !== section && h("div", { class: "group" }, field.section);
-			section = field.section;
-			return [head, fieldRow(field)];
-		}),
-		referrers.length > 0 && h("div", { class: "group" }, "Referenced by"),
-		...referrers.map((linked) => h("div", { class: "f link" }, recordLink(linked), h("span", { class: "side dim" }, linked.side))),
-		actions.length > 0 && h("p", { class: "keys actions" }, ...actions.map(actionButton)),
-	];
+	return [h("div", { class: "record-layout" },
+		h("div", { class: "record-overview" },
+			rail(favorite ? `${title} ★` : title),
+			h("p", { class: "dim" }, origin),
+			about && h("p", { class: "dim" }, about),
+			tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
+			password && passwordBlock(value, problem)),
+		(settings.length > 0 || !!changes) && h("section", { class: "record-recipe", "aria-label": "Derivation recipe" },
+			h("h2", { class: "pane-title" }, changes ? "Recipe draft" : "Recipe"),
+			...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
+			...settings.map(setting)),
+		h("div", { class: "record-details" },
+			...fields.flatMap((field) => {
+				const head = field.section !== section && h("div", { class: "group" }, field.section);
+				section = field.section;
+				return [head, fieldRow(field)];
+			}),
+			referrers.length > 0 && h("div", { class: "group" }, "Referenced by"),
+			...referrers.map((linked) => h("div", { class: "f link" }, recordLink(linked), h("span", { class: "side dim" }, linked.side))),
+			actions.length > 0 && h("p", { class: "keys actions" }, ...actions.map(actionButton))),
+	)];
 }
 
 function recordLink({ id, title }: Linked) {
