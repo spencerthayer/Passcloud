@@ -211,14 +211,17 @@ impl RecordDraft {
 
     /// The definition of the value a path ends at.
     pub(crate) fn def_at(&self, key: &str) -> Option<FieldDef> {
-        let (def, path) = self.field_of(key)?;
-        match (shape::shape(&def), path.rsplit('/').next()) {
-            (Shape::Parts(parts) | Shape::Entries(parts), Some(last)) if !path.is_empty() => {
-                let value = self.values.get(&def.id).unwrap_or(&Value::Null);
-                Some(shape::all_parts(&parts, value).into_iter().find(|p| p.id == last).unwrap_or(def))
+        let (mut def, path) = self.field_of(key)?;
+        let mut held = self.values.get(&def.id).unwrap_or(&Value::Null);
+        for seg in path.split('/').filter(|s| !s.is_empty()) {
+            if let Some(entries) = held.as_array() {
+                held = entries.get(seg.parse::<usize>().ok()?)?;
+            } else if let Shape::Parts(parts) | Shape::Entries(parts) = shape::shape(&def) {
+                def = shape::all_parts(&parts, held).into_iter().find(|part| part.id == seg)?;
+                held = held.get(seg).unwrap_or(&Value::Null);
             }
-            _ => Some(def),
         }
+        Some(def)
     }
 
     pub(crate) fn restricted(&self, key: &str) -> bool {
@@ -286,10 +289,10 @@ impl RecordDraft {
             "favorite" => self.favorite = value == "true",
             "pinned" => self.pinned = value == "true",
             _ => {
-                let Some((def, path)) = self.field_of(key) else { return };
-                let whole = shape::shape(&def);
-                if let Some(choice) = path.strip_prefix('=') {
-                    let Some(slot) = self.slot(&def.id, "") else { return };
+                if let Some((parent, choice)) = key.split_once("/=") {
+                    let Some((root, path)) = self.field_of(parent) else { return };
+                    let Some(def) = self.def_at(parent) else { return };
+                    let Some(slot) = self.slot(&root.id, path) else { return };
                     let mut chosen = slot.as_array().cloned().unwrap_or_default();
                     chosen.retain(|c| c != choice);
                     if value == "true" {
@@ -300,25 +303,22 @@ impl RecordDraft {
                     *slot = chosen.into();
                     return;
                 }
-                if let Shape::Links { .. } = whole {
-                    if let Some(slot) = self.slot(&def.id, "") {
-                        *slot = value.split(',').filter(|s| !s.is_empty()).map(Value::from).collect();
-                    }
-                    return;
-                }
+                let Some((root, path)) = self.field_of(key) else { return };
                 let sub = if path.is_empty() {
-                    whole
+                    shape::shape(&root)
                 } else {
                     self.def_at(key).map_or(Shape::One(Scalar::Text), |d| shape::shape(&d))
                 };
-                let Some(slot) = self.slot(&def.id, path) else { return };
-                if let Value::Object(entry) = slot
+                let Some(slot) = self.slot(&root.id, path) else { return };
+                if matches!(sub, Shape::Checklist)
+                    && let Value::Object(entry) = slot
                     && entry.contains_key("done")
                 {
                     entry.insert("text".into(), value.into());
                     return;
                 }
                 *slot = match sub {
+                    Shape::Links { .. } => value.split(',').filter(|s| !s.is_empty()).map(Value::from).collect(),
                     Shape::Flag => Value::Bool(value == "true"),
                     // Choosing what is chosen puts it back to nothing.
                     Shape::Choice { radio: true } | Shape::Tristate if slot.as_str() == Some(value) => "".into(),
@@ -329,11 +329,14 @@ impl RecordDraft {
     }
 
     pub(crate) fn check(&mut self, key: &str) {
-        let Some((def, path)) = self.field_of(key) else { return };
-        if let Some(choice) = path.strip_prefix('=') {
-            let on = self.values.get(&def.id).and_then(Value::as_array).is_some_and(|a| a.iter().any(|v| v == choice));
+        if let Some((parent, choice)) = key.split_once("/=") {
+            let Some((root, path)) = self.field_of(parent) else { return };
+            let on = Self::get(&self.values, &root.id, path)
+                .and_then(Value::as_array)
+                .is_some_and(|a| a.iter().any(|v| v == choice));
             return self.set(key, if on { "false" } else { "true" });
         }
+        let Some((def, path)) = self.field_of(key) else { return };
         if let Some(Value::Object(entry)) = self.slot(&def.id, path) {
             let done = entry.get("done").and_then(Value::as_bool).unwrap_or(false);
             entry.insert("done".into(), (!done).into());
@@ -418,8 +421,8 @@ impl RecordDraft {
             }
             return;
         };
-        let Some((def, _)) = self.field_of(path) else { return };
-        if let Some(slot) = self.slot(&def.id, "") {
+        let Some((root, path)) = self.field_of(path) else { return };
+        if let Some(slot) = self.slot(&root.id, path) {
             let codes = made.iter().map(|code| json!({"text": code.as_str(), "done": false}));
             match slot {
                 Value::Array(all) => all.extend(codes),
@@ -483,22 +486,24 @@ impl RecordDraft {
             }
             return generator(app, path.to_owned(), Sort::of(&def.kind));
         }
-        if let Some(path) = key.strip_prefix("add/") {
-            if let Some((def, _)) = self.field_of(path) {
+        if let Some(key) = key.strip_prefix("add/") {
+            if let Some((root, path)) = self.field_of(key)
+                && let Some(def) = self.def_at(key)
+                && let Some(slot) = self.slot(&root.id, path)
+            {
                 let entry = blank(&shape::shape(&def));
-                if let Some(slot) = self.slot(&def.id, "") {
-                    match slot {
-                        Value::Array(all) => all.push(entry),
-                        other => *other = Value::Array(vec![entry]),
-                    }
+                match slot {
+                    Value::Array(all) => all.push(entry),
+                    other => *other = Value::Array(vec![entry]),
                 }
             }
             return Next::Stay;
         }
-        if let Some((def, "")) = self.field_of(key)
+        if let Some((root, path)) = self.field_of(key)
+            && let Some(def) = self.def_at(key)
             && let Shape::Links { many } = shape::shape(&def)
         {
-            let chosen = self.values.get(&def.id).and_then(Value::as_array).into_iter().flatten();
+            let chosen = Self::get(&self.values, &root.id, path).and_then(Value::as_array).into_iter().flatten();
             let chosen: Vec<Id> = chosen.filter_map(|v| v.as_str()?.parse().ok()).collect();
             let schemas = def.relation.map(|r| r.schemas).unwrap_or_default();
             let own = self.item.id.clone();
@@ -667,7 +672,7 @@ impl RecordDraft {
             }
             Shape::One(scalar) => {
                 let kind = match scalar {
-                    Scalar::Area | Scalar::Json => Kind::Area,
+                    Scalar::Area | Scalar::Json | Scalar::Data => Kind::Area,
                     Scalar::Number => Kind::Number,
                     Scalar::Date => Kind::Date,
                     Scalar::Time => Kind::Time,
@@ -687,6 +692,7 @@ impl RecordDraft {
                         Scalar::Duration => "90d",
                         Scalar::Color => "#5b40ec",
                         Scalar::Json => "JSON",
+                        Scalar::Data => "JSON or plain text",
                         _ => "",
                     }
                     .into();
@@ -801,9 +807,14 @@ impl RecordDraft {
         let number = (at + 1).to_string();
         match shape {
             Shape::Items(scalar) => {
-                let kind = if *scalar == Scalar::Area { Kind::Area } else { Kind::Text };
+                let kind =
+                    if matches!(scalar, Scalar::Area | Scalar::Json | Scalar::Data) { Kind::Area } else { Kind::Text };
                 let mut c = Control::new(key, kind, number).value(text(entry));
-                c.hint = def.placeholder.clone();
+                c.hint = if *scalar == Scalar::Data && def.placeholder.is_empty() {
+                    "JSON or plain text".into()
+                } else {
+                    def.placeholder.clone()
+                };
                 (c.secret, c.remove, c.depth) = (secret, true, depth);
                 build.out.push(c);
             }
@@ -826,7 +837,7 @@ impl RecordDraft {
                 let mut heading = Control::new(key, Kind::Heading, format!("{label} {number}"));
                 (heading.remove, heading.depth) = (true, depth);
                 build.out.push(heading);
-                self.part_controls(build, parts, key, entry, depth + 1, concealed(def) && def.fields.is_empty());
+                self.part_controls(build, parts, key, entry, depth + 1, secret);
             }
             _ => {}
         }
@@ -979,8 +990,6 @@ impl RecordDraft {
             let value = match (shape, held) {
                 (_, Value::Null) => None,
                 (_, Value::String(empty)) if empty.is_empty() => None,
-                // A switch that was never on says nothing.
-                (Shape::Flag, Value::Bool(false)) if self.new => None,
                 (Shape::Links { .. }, ids) => {
                     let ids = match ids {
                         Value::Array(all) => all,

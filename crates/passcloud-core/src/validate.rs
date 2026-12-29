@@ -42,7 +42,7 @@ fn is_empty(value: &Value) -> bool {
 /// [`validate`]'s. Empty values pass.
 pub fn check_value(def: &FieldDef, value: &Value, today: i64) -> Vec<String> {
     let mut out = Vec::new();
-    if is_empty(value) || def.storage() == Storage::Computed {
+    if is_empty(value) || def.formula.is_some() || def.storage() == Storage::Computed {
         return out;
     }
     if def.repeated {
@@ -68,18 +68,21 @@ fn check_one(def: &FieldDef, value: &Value, today: i64, out: &mut Vec<String>) {
         return;
     }
     // Choices and limits of the editor.
-    let selects = matches!(
-        def.interface(),
-        Interface::Dropdown | Interface::Radio | Interface::Checkboxes | Interface::Cards | Interface::MultiSelect
-    );
+    let storage = def.storage();
     let choices = &def.options.choices;
-    if selects && !choices.is_empty() && !items(value).filter_map(Value::as_str).all(|s| choices.iter().any(|c| c == s))
-    {
-        out.push("Not one of the choices.".into());
+    if !choices.is_empty() {
+        let selects = match def.interface() {
+            Interface::Dropdown | Interface::Radio | Interface::Checkboxes | Interface::Cards | Interface::MultiSelect => {
+                value.is_string() || (storage == Storage::List && def.fields.is_empty())
+            }
+            Interface::Tree => matches!(storage, Storage::Text | Storage::LongText),
+            _ => false,
+        };
+        if selects && !items(value).all(|v| v.as_str().is_some_and(|s| choices.iter().any(|c| c == s))) {
+            out.push("Not one of the choices.".into());
+        }
     }
-    if matches!(def.storage(), Storage::Integer | Storage::Decimal | Storage::Duration)
-        && let Some(n) = number(value)
-    {
+    if matches!(storage, Storage::Integer | Storage::Decimal | Storage::Duration) && let Some(n) = number(value) {
         if def.options.min.is_some_and(|min| n < min) {
             out.push("Too small.".into());
         }
@@ -110,7 +113,7 @@ fn shape(def: &FieldDef, value: &Value) -> Result<(), &'static str> {
         Storage::Decimal => require(value.is_number() || value.as_str().is_some_and(is_decimal), "Expected a number."),
         Storage::Boolean => require(value.is_boolean(), "Expected yes or no."),
         Storage::TriState => require(value.is_boolean() || value == "unknown", "Expected yes, no or unknown."),
-        Storage::Date => text(|s| !s.contains('T') && parse_date(s).is_some(), "Enter a date as YYYY-MM-DD."),
+        Storage::Date => text(|s| calendar_date(s).is_some(), "Enter a date as YYYY-MM-DD."),
         Storage::Time => text(|s| time(s).is_some(), "Enter a time as HH:MM."),
         Storage::DateTime => text(|s| date_time(s).is_some(), "Enter a date and time with a time zone."),
         Storage::Month => text(|s| month(s).is_some(), "Enter a month as YYYY-MM."),
@@ -145,7 +148,9 @@ fn format(format: Format, value: &Value, today: i64) -> Result<(), &'static str>
             return if ranged(1..=65_535) { Ok(()) } else { Err("Enter a port from 1 to 65535.") };
         }
         F::Year if !value.is_string() => return if ranged(1..=9999) { Ok(()) } else { Err("Enter a year.") },
-        F::DateRange => return range(value, parse_date, true).ok_or("Enter a start date and a later end date."),
+        F::DateRange => {
+            return range(value, calendar_date, true).ok_or("Enter valid dates with the end on or after the start.");
+        }
         F::TimeRange => return range(value, time, false).ok_or("Enter a start time and an end time."),
         _ => {}
     }
@@ -173,8 +178,11 @@ fn format(format: Format, value: &Value, today: i64) -> Result<(), &'static str>
         F::Cidr => (is_cidr(s), "Not a valid address range."),
         F::Mac => (is_mac(s), "Not a valid MAC address."),
         F::Port => (digits(s) && s.parse::<u16>().is_ok_and(|p| p > 0), "Enter a port from 1 to 65535."),
-        F::Year => (digits(s) && s.len() == 4, "Enter a year."),
-        F::PastDate => (parse_date(s).is_none_or(|day| day <= today), "Cannot be in the future."),
+        F::Year => (s.len() == 4 && digits(s) && s != "0000", "Enter a year."),
+        F::PastDate => {
+            let day = calendar_date(s).ok_or("Enter a date as YYYY-MM-DD.")?;
+            (day <= today, "Cannot be in the future.")
+        }
         F::Timezone => (is_timezone(s), "Enter a time zone such as Europe/Paris."),
         F::Currency => {
             (s.len() == 3 && s.bytes().all(|b| b.is_ascii_uppercase()), "Enter a three-letter currency code.")
@@ -186,6 +194,10 @@ fn format(format: Format, value: &Value, today: i64) -> Result<(), &'static str>
         F::Any | F::Null | F::Json | F::DateRange | F::TimeRange => (true, ""),
     };
     if ok { Ok(()) } else { Err(message) }
+}
+
+fn calendar_date(s: &str) -> Option<i64> {
+    (s.len() == 10).then(|| parse_date(s)).flatten()
 }
 
 /// `{start, end}`, either of which may be missing.
@@ -456,7 +468,7 @@ fn compile(pattern: &str) -> Option<regex_lite::Regex> {
 fn accepted(file: &Value, types: &[String]) -> bool {
     let Some(kind) = file.get("type").and_then(Value::as_str) else { return false };
     types.iter().any(|allowed| match allowed.strip_suffix('*') {
-        Some(prefix) => kind.starts_with(prefix),
+        Some(prefix) => kind.get(..prefix.len()).is_some_and(|s| s.eq_ignore_ascii_case(prefix)),
         None => kind.eq_ignore_ascii_case(allowed),
     })
 }
@@ -467,10 +479,20 @@ pub fn holds(condition: &Condition, lookup: &dyn Fn(&str) -> Option<Value>) -> b
 }
 
 fn same(a: &Value, b: &Value) -> bool {
-    match (a.as_f64(), b.as_f64()) {
-        (Some(x), Some(y)) => x == y,
-        _ => a == b,
+    if let (Value::Number(a), Value::Number(b)) = (a, b)
+        && a.is_f64() != b.is_f64()
+    {
+        // Compare 443 and 443.0 alike without rounding large integers onto their neighbors.
+        let (float, whole) = if a.is_f64() { (a, b) } else { (b, a) };
+        let Some(float) = float.as_f64() else { return false };
+        return float.fract() == 0.0
+            && if let Some(n) = whole.as_u64() {
+                (0.0..u64::MAX as f64).contains(&float) && float as u64 == n
+            } else {
+                float >= i64::MIN as f64 && whole.as_i64() == Some(float as i64)
+            };
     }
+    a == b
 }
 
 fn holds_within(condition: &Condition, lookup: &dyn Fn(&str) -> Option<Value>, depth: usize) -> bool {
@@ -501,14 +523,14 @@ fn ordinal(value: &Value) -> Option<(u8, f64)> {
     if let Some(seconds) = date_time(s) {
         return Some((1, seconds as f64));
     }
-    if let Some(day) = (!s.contains('T')).then(|| parse_date(s).or_else(|| month(s))).flatten() {
+    if let Some(day) = calendar_date(s).or_else(|| month(s)) {
         return Some((1, day as f64 * 86_400.0));
     }
     time(s).map(|seconds| (2, seconds as f64))
 }
 
 /// The message of a cross-field rule that fails. It passes while the other field is empty.
-fn compare(check: &Check, value: &Value, lookup: &dyn Fn(&str) -> Option<Value>) -> Option<String> {
+fn compare(check: &Check, value: &Value, repeated: bool, lookup: &dyn Fn(&str) -> Option<Value>) -> Option<String> {
     let (field, words) = match &check.rule {
         Rule::After { field } => (field, "Must be after"),
         Rule::Before { field } => (field, "Must be before"),
@@ -516,13 +538,26 @@ fn compare(check: &Check, value: &Value, lookup: &dyn Fn(&str) -> Option<Value>)
         _ => return None,
     };
     let other = lookup(field).filter(|v| !is_empty(v))?;
-    let pair = ordinal(value).zip(ordinal(&other)).filter(|(a, b)| a.0 == b.0);
+    let other_ordinal = ordinal(&other);
+    let pair = |value| ordinal(value).zip(other_ordinal).filter(|(a, b)| a.0 == b.0);
     let ok = match &check.rule {
-        // Text such as a repeated password compares exactly, so that `007` is not `7`.
-        Rule::Equals { .. } if value.is_string() && other.is_string() => *value == other,
-        Rule::Equals { .. } => pair.map_or_else(|| same(value, &other), |(a, b)| a.1 == b.1),
-        Rule::After { .. } => pair.is_none_or(|(a, b)| a.1 > b.1),
-        _ => pair.is_none_or(|(a, b)| a.1 < b.1),
+        // Confirmed text such as a password compares exactly, so that `007` is not `7`.
+        Rule::Equals { .. } if (value.is_string() && other.is_string()) || (value.is_number() && other.is_number()) => {
+            same(value, &other)
+        }
+        Rule::Equals { .. } => pair(value).map_or_else(|| same(value, &other), |(a, b)| a.1 == b.1),
+        _ => {
+            let ordered = |value| {
+                pair(value).is_none_or(|(a, b)| {
+                    if matches!(check.rule, Rule::After { .. }) { a.1 > b.1 } else { a.1 < b.1 }
+                })
+            };
+            if repeated {
+                value.as_array().filter(|list| list.len() <= MAX_ITEMS).is_none_or(|list| list.iter().all(ordered))
+            } else {
+                ordered(value)
+            }
+        }
     };
     (!ok).then(|| if check.message.is_empty() { format!("{words} {field}.") } else { check.message.clone() })
 }
@@ -543,12 +578,18 @@ fn validate_within(
     out: &mut Vec<Problem>,
 ) {
     for def in fields {
-        if def.storage() == Storage::Computed || def.visible_when.as_ref().is_some_and(|c| !holds(c, values)) {
+        if def.formula.is_some()
+            || def.storage() == Storage::Computed
+            || def.visible_when.as_ref().is_some_and(|c| !holds(c, values))
+        {
             continue;
         }
         let name = format!("{path}{}", def.id);
         let mut problem = |field: &str, message: String| out.push(Problem { field: field.into(), message });
-        let value = values(&def.id).filter(|v| !is_empty(v));
+        let value = values(&def.id).filter(|v| {
+            !is_empty(v)
+                && !(def.repeated && v.as_array().is_some_and(|a| a.len() <= MAX_ITEMS && a.iter().all(is_empty)))
+        });
         let Some(value) = value else {
             let required = def.required || def.required_when.as_ref().is_some_and(|c| holds(c, values));
             if required && !def.deprecated {
@@ -559,7 +600,7 @@ fn validate_within(
         for message in check_value(def, &value, today) {
             problem(&name, message);
         }
-        for message in def.checks.iter().filter_map(|c| compare(c, &value, values)) {
+        for message in def.checks.iter().filter_map(|c| compare(c, &value, def.repeated, values)) {
             problem(&name, message);
         }
         if def.fields.is_empty() {
@@ -570,23 +611,38 @@ fn validate_within(
             continue;
         }
         let mut entry = |object: &Map<String, Value>, path: String| {
-            // Sub-fields see their siblings first, then the fields around them.
-            let lookup = |id: &str| object.get(id).cloned().or_else(|| values(id));
+            // A declared sibling shadows the outer field even when its value is absent.
+            let lookup = |id: &str| match object.get(id) {
+                None if !def.fields.iter().any(|sibling| sibling.id == id) => values(id),
+                value => value.cloned(),
+            };
             validate_within(&def.fields, &lookup, today, &path, depth + 1, out);
         };
-        match &value {
-            Value::Object(object) if !def.repeated => entry(object, format!("{name}.")),
-            Value::Array(list) if def.repeated || def.storage() == Storage::List => {
-                for (i, item) in list.iter().take(MAX_ITEMS).enumerate() {
+        let mut children = |value: &Value, path: &str| match (def.storage(), value) {
+            (Storage::Object | Storage::Json, Value::Object(object)) => entry(object, format!("{path}.")),
+            (Storage::List, Value::Array(list)) if list.len() <= MAX_ITEMS => {
+                for (i, item) in list.iter().enumerate() {
                     if let Value::Object(object) = item {
-                        entry(object, format!("{name}[{i}]."));
+                        entry(object, format!("{path}[{i}]."));
                     }
                 }
             }
             _ => {}
+        };
+        if def.repeated {
+            if let Some(list) = value.as_array().filter(|list| list.len() <= MAX_ITEMS) {
+                for (i, item) in list.iter().enumerate() {
+                    children(item, &format!("{name}[{i}]"));
+                }
+            }
+        } else {
+            children(&value, &name);
         }
     }
 }
+
+#[cfg(test)]
+mod catalog_tests;
 
 #[cfg(test)]
 mod tests {
@@ -616,68 +672,13 @@ mod tests {
         }
     }
 
-    macro_rules! table {
-        ($($kind:literal: [$($good:tt)*] [$($bad:tt)*];)*) => {
-            $(cases($kind, json!([$($good)*]).as_array().unwrap(), json!([$($bad)*]).as_array().unwrap());)*
-        };
-    }
-
     #[test]
-    fn text_formats() {
-        table! {
-            "email-address": ["a.b+c@example.co.uk", "x@bücher.de"] ["a@localhost", "a b@x.com", ".a@x.com", "a@x..com", "x.com"];
-            "url": ["https://example.com/a?b=1", "ssh://host:22"] ["example.com", "mailto:a@b.co", "https://exa mple.com"];
-            "uri": ["mailto:a@b.co", "urn:isbn:1"] ["no-scheme", "a b:c"];
-            "domain": ["example.com", "xn--bcher-kva.de"] ["localhost", "1.2.3.4", "-a.com", "a_b.com", "a.com/x"];
-            "hostname": ["db-1", "a.b.local", "10.0.0.1"] ["a b", "-x", "a..b"];
-            "ipv4-address": ["192.168.0.1"] ["256.0.0.1", "1.2.3", "::1"];
-            "ipv6-address": ["::1", "2001:db8::2"] ["1.2.3.4", "2001:::1"];
-            "cidr-range": ["10.0.0.0/8", "2001:db8::/32"] ["10.0.0.0", "10.0.0.0/33", "::/129", "10.0.0.0/+8"];
-            "mac-address": ["aa:bb:cc:00:11:22", "AA-BB-CC-00-11-22", "aabb.cc00.1122"] ["aa:bb:cc:00:11", "aa:bb-cc:00:11:22", "gg:bb:cc:00:11:22"];
-            "uuid": ["123e4567-e89b-12d3-a456-426614174000"] ["123e4567e89b12d3a456426614174000", "123e4567-e89b-12d3-a456-42661417400g"];
-            "iban": ["GB82 WEST 1234 5698 7654 32", "de89370400440532013000"] ["GB82 WEST 1234 5698 7654 33", "GB82", "ü282WEST12345698765432"];
-            "swift-bic": ["DEUTDEFF", "DEUTDEFF500"] ["DEUTDEF", "deutdeff", "DEU1DEFF"];
-            "credit-card-number": ["4111 1111 1111 1111", "378282246310005"] ["4111111111111112", "411111", "4111x11111111111", "00000000000000000000"];
-            "timezone": ["UTC", "Europe/Paris", "America/Argentina/Ushuaia", "Etc/GMT+5"] ["Paris", "europe/paris", "Europe/"];
-            "color": ["#fff", "#A0B1C2D3", "rgb(0, 10, 255)", "hsla(360,50%,50%,0.5)"] ["red", "#ff", "rgb(1,2)", "rgb(a,b,c)"];
-            "json": ["{\"a\":[1]}", {"a": 1}] ["{a:1}", "[1,]"];
-            "pin": ["0042"] [42, "12a"];
-            "big-integer": ["-123456789012345678901234567890"] ["1.5", 5];
-            "otp-provisioning-uri": ["otpauth://totp/x?secret=AAAA"] ["https://x"];
-            "currency": ["EUR"] ["eur", "EURO"];
-        }
-        assert!(!ok(&def("json"), json!("[".repeat(100_000))));
-    }
-
-    #[test]
-    fn storage_shapes() {
-        table! {
-            "short-text": ["a", null, ""] [1, true, ["a"]];
-            "integer": [0, -3] [1.5, "1"];
-            "decimal": [1.5, "-10.250"] ["1e3", ".5", "abc", true];
-            "boolean": [true, false] ["true", 0];
-            "tri-state": [true, "unknown", null] ["maybe"];
-            "port": [1, 65535] [0, 65536, "22"];
-            "year": [2027] [0, 10000];
-            "date": ["2028-02-29"] ["2027-02-29", "2027-01-01T00:00:00Z"];
-            "time": ["00:00", "23:59:59"] ["24:00", "1:00", "10:00:", "10:00:00:00"];
-            "date-and-time": ["2027-03-01T13:45:00Z", "2027-03-01T13:45+02:00", "2027-03-01T13:45:00.5-05:30"]
-                ["2027-03-01T13:45:00", "2027-03-01", "2027-03-01T13:45+2", "2027-03-01Té+é"];
-            "month-and-year": ["2027-03"] ["2027-13", "2027-3", "2027-03-01"];
-            "duration": [0, 3600] [-1, 1.5];
-            "binary": ["aGVsbG8="] ["not base64!", 4];
-            "tags": [["a"], []] ["a"];
-            "object": [{"a": 1}] [[1]];
-            "record-reference": ["abc", ["a", "b"]] [5, [""], [1]];
-            "date-range": [{"start": "2027-01-01", "end": "2027-01-01"}, {"start": "2027-01-01"}]
-                [{"start": "2027-01-02", "end": "2027-01-01"}, {"start": "x"}];
-            "birth-date": ["2027-01-01"] ["2027-01-02"];
-            "null": [null] ["x", 0];
-            "formula": ["anything"] [];
-        }
-        let mut one = def("record-reference");
-        one.relation = Some(Relation::default());
-        assert!(ok(&one, json!("a")) && !ok(&one, json!(["a"])));
+    fn reference_cardinality_comes_from_the_definition() {
+        let mut link = def("one-to-many");
+        link.relation = Some(Relation::default());
+        assert!(ok(&link, json!("contact-1")) && !ok(&link, json!(["contact-1"])));
+        link.relation.as_mut().unwrap().many = true;
+        assert!(!ok(&link, json!("contact-1")) && ok(&link, json!(["contact-1"])));
     }
 
     #[test]
@@ -703,17 +704,67 @@ mod tests {
             checks: vec![Rule::MaxSize { bytes: 10 }.into(), Rule::Accept { types: vec!["image/*".into()] }.into()],
             ..def("file")
         };
-        assert!(ok(&file, json!({"type": "image/png", "size": 10})));
+        assert!(ok(&file, json!({"type": "IMAGE/PNG", "size": 10})));
         assert!(!ok(&file, json!({"type": "image/png", "size": 11})));
         assert!(!ok(&file, json!({"type": "text/plain", "size": 1})));
         assert!(!ok(&file, json!({"name": "x"})));
-        let mut choice = def("single-choice");
-        choice.options.choices = vec!["a".into()];
-        choice.options.max = Some(1.0);
-        assert!(ok(&choice, json!("a")) && !ok(&choice, json!("b")));
-        let mut many = def("port");
-        many.repeated = true;
-        assert!(ok(&many, json!([22, 80])) && !ok(&many, json!([22, 0])) && !ok(&many, json!(22)));
+        let mut rating = def("rating");
+        rating.options.min = Some(1.0);
+        rating.options.max = Some(5.0);
+        rating.options.step = Some(2.0);
+        assert!(ok(&rating, json!(2)) && !ok(&rating, json!(0)) && !ok(&rating, json!(6)));
+    }
+
+    #[test]
+    fn configured_choices_constrain_only_the_selectors() {
+        for kind in [
+            "single-choice",
+            "radio-selection",
+            "hierarchical-selection",
+            "single-choice-cards",
+            "status",
+            "priority",
+            "severity",
+            "risk-level",
+            "sign-in-method",
+            "wi-fi-authentication",
+        ] {
+            let mut field = def(kind);
+            field.options.choices = vec!["Manual".into()];
+            assert!(ok(&field, json!("Manual")), "{kind}");
+            assert!(!ok(&field, json!("manual")), "{kind}");
+        }
+        for kind in ["multiple-choice", "checkbox-selection", "multiple-choice-cards"] {
+            let mut field = def(kind);
+            field.options.choices = vec!["Manual".into(), "Automatic".into()];
+            assert!(ok(&field, json!(["Manual", "Automatic"])), "{kind}");
+            for entry in [json!("Other"), json!(42), json!(null), json!(["Manual"]), json!({"value": "Manual"})] {
+                assert!(!ok(&field, json!(["Manual", entry])), "{kind} accepted {entry}");
+            }
+            field.repeated = true;
+            assert!(ok(&field, json!([["Manual"], ["Automatic"]])) && !ok(&field, json!(["Manual"])));
+            assert!(!ok(&field, json!([["Manual"], ["Other"]])));
+        }
+        let mut suggestions = def("category");
+        suggestions.options.choices = vec!["Manual".into()];
+        assert!(ok(&suggestions, json!("Automatic")));
+    }
+
+    #[test]
+    fn storage_overrides_preserve_applicable_format_checks() {
+        let birth_date = FieldDef { storage: Some(Storage::Text), ..def("birth-date") };
+        assert!(ok(&birth_date, json!("2027-01-01")));
+        assert!(!ok(&birth_date, json!("2027-01-02")));
+        assert!(!ok(&birth_date, json!("2027-02-29")));
+        let year = FieldDef { storage: Some(Storage::Text), ..def("year") };
+        assert!(ok(&year, json!("0001")) && !ok(&year, json!("0000")));
+    }
+
+    #[test]
+    fn a_configured_formula_has_no_input_to_validate() {
+        let field = FieldDef { required: true, formula: Some("2 + 3".into()), ..def("integer") };
+        assert!(ok(&field, json!("old stored value")));
+        assert!(validate(&[field], &|_| None, 0).is_empty());
     }
 
     #[test]
@@ -746,6 +797,10 @@ mod tests {
         let yes = |c: Condition| holds(&c, &lookup);
         let equals = |field: &str, value| Condition::Equals { field: field.into(), value };
         assert!(yes(equals("port", json!(443.0))) && !yes(equals("missing", json!(1))));
+        let large = |_: &str| Some(json!(9_007_199_254_740_993_u64));
+        assert!(holds(&equals("large", json!(9_007_199_254_740_993_u64)), &large));
+        assert!(!holds(&equals("large", json!(9_007_199_254_740_992_u64)), &large));
+        assert!(!holds(&equals("large", json!(9_007_199_254_740_992.0)), &large));
         assert!(yes(Condition::NotEquals { field: "missing".into(), value: json!(1) }));
         assert!(yes(Condition::In { field: "port".into(), values: vec![json!(80), json!(443)] }));
         assert!(yes(Condition::Filled { field: "tls".into() }) && yes(Condition::Blank { field: "empty".into() }));
@@ -758,6 +813,63 @@ mod tests {
             deep = Condition::All { of: vec![deep] };
         }
         assert!(!yes(deep));
+    }
+
+    #[test]
+    fn repeated_fields_check_items_and_cross_field_ordering() {
+        let ports = FieldDef { repeated: true, required: true, ..FieldDef::new("ports", "Ports", "port") };
+        assert!(ok(&ports, json!([22, 80])) && !ok(&ports, json!([22, 0])) && !ok(&ports, json!(22)));
+        let ends = FieldDef {
+            repeated: true,
+            checks: vec![Rule::After { field: "start".into() }.into()],
+            ..FieldDef::new("ends", "Ends", "date")
+        };
+        let fields = [ports, ends];
+        let record = json!({"ports": [null, "", {}], "start": "2027-01-01", "ends": ["2027-01-02", "2027-01-01"]});
+        assert_eq!(
+            validate(&fields, &|id| record.get(id).cloned(), 0),
+            [
+                Problem { field: "ports".into(), message: "Required.".into() },
+                Problem { field: "ends".into(), message: "Must be after start.".into() },
+            ]
+        );
+        let record = json!({"ports": [null, 22], "start": "2027-01-01", "ends": ["2027-01-02", "2027-01-03"]});
+        assert!(validate(&fields, &|id| record.get(id).cloned(), 0).is_empty());
+    }
+
+    #[test]
+    fn repeated_lists_validate_inner_parts_in_their_own_scope() {
+        let named = |id: &str, kind: &str| FieldDef::new(id, id, kind);
+        let tls = Condition::Equals { field: "tls".into(), value: json!(true) };
+        let cert = FieldDef {
+            required_when: Some(Condition::Filled { field: "name".into() }),
+            visible_when: Some(tls),
+            ..named("certificate", "short-text")
+        };
+        let port = FieldDef { required: true, ..named("port", "port") };
+        let servers = FieldDef {
+            repeated: true,
+            fields: vec![named("tls", "boolean"), port, cert],
+            ..named("servers", "repeater")
+        };
+        let peer = FieldDef {
+            repeated: true,
+            fields: vec![FieldDef { required: true, ..named("name", "short-text") }],
+            ..named("peers", "field-group")
+        };
+        let fields = [named("tls", "boolean"), named("port", "port"), named("name", "short-text"), servers, peer];
+        let record = json!({
+            "tls": true,
+            "port": 443,
+            "name": "Mailbox",
+            "servers": [
+                [{"tls": true, "port": 443}, {"port": 80, "certificate": 42}],
+                [{"tls": false, "certificate": 42}, {"tls": true, "port": 65536, "certificate": "server.crt"}]
+            ],
+            "peers": [{"name": "Printer"}, {}]
+        });
+        let paths: Vec<_> = validate(&fields, &|id| record.get(id).cloned(), 0).into_iter().map(|p| p.field).collect();
+        assert_eq!(paths, ["servers[0][0].certificate", "servers[1][0].port", "servers[1][1].port", "peers[1].name"]);
     }
 
     #[test]

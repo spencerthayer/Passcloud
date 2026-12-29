@@ -2,9 +2,10 @@
 //! and bringing back an earlier version.
 
 use passcloud_core::{
-    Action as Verb, Attachment, Display, Factor, FieldDef, FieldValue, Id, Item, RecoverySecret, SecurityMode,
-    Sensitivity, holds, site_name,
+    Action as Verb, Attachment, Display, Factor, FieldDef, FieldValue, FieldVisibility, Id, Item, RecoverySecret,
+    SecurityMode, Sensitivity, holds, site_name,
 };
+use serde::Deserialize;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
@@ -20,6 +21,29 @@ use crate::{
     show::Look,
     transfer::Export,
 };
+
+const FIELD_VISIBILITY: &str = "fieldVisibility";
+
+pub(crate) const FIELD_VISIBILITIES: [(&str, FieldVisibility); 3] = [
+    ("Use default", FieldVisibility::Default),
+    ("Hide until shown", FieldVisibility::Hidden),
+    ("Always show", FieldVisibility::AlwaysShow),
+];
+
+fn visibility_override(item: &Item, field: &str) -> FieldVisibility {
+    item.extra
+        .get(FIELD_VISIBILITY)
+        .and_then(|m| m.get(field))
+        .and_then(|v| FieldVisibility::deserialize(v).ok())
+        .unwrap_or_default()
+}
+
+fn result_visibility(item: &Item, field: &FieldDef) -> FieldVisibility {
+    match visibility_override(item, &field.id) {
+        FieldVisibility::Default => field.visibility,
+        mode => mode,
+    }
+}
 
 /// What waits for the master password to be typed again.
 pub(crate) enum Pending {
@@ -87,7 +111,7 @@ impl App {
         let problems = session.problems(item, today);
         let lookup = |name: &str| stored(item, name).cloned();
         // With no password block, showing the record shows all of it.
-        let all_shown = self.shown && self.password().is_none();
+        let all_shown = self.shown && !self.has_password_block();
         self.listed(item)
             .into_iter()
             .filter(|(_, def)| !def.hidden && !self.has_own_place(item, def))
@@ -98,13 +122,13 @@ impl App {
                 if !has_value(item, &def) && problem.is_none() {
                     return None;
                 }
-                let restricted = def.highest() >= Sensitivity::Restricted;
-                let revealed = self.revealed.contains(&def.id) || all_shown && !restricted;
-                let mut view = field_view(&ctx, &def, revealed);
+                let visibility = result_visibility(item, &def);
+                let revealed = self.result_revealed(&def, visibility, all_shown);
+                let mut view = field_view(&ctx, &def, revealed, visibility != FieldVisibility::Default);
                 if matches!(shape::shape(&def), Shape::Files { .. }) {
                     let files = stored(item, &def.id).map(Attachment::all_in).unwrap_or_default();
                     view.copy = false;
-                    if !files.is_empty() && view.reveal != Some(false) {
+                    if !files.is_empty() && def.highest() < Sensitivity::OperationOnly && view.reveal != Some(false) {
                         view.files = files.iter().map(|file| self.file_view(file)).collect();
                         view.lines = view.files.iter().map(|file| file.about.clone()).collect();
                         (view.href, view.swatch, view.block, view.tone) = (None, None, false, "");
@@ -140,9 +164,79 @@ impl App {
     }
 
     /// The field of the open record and its definition.
-    fn field(&self, id: &str) -> Option<FieldDef> {
+    pub(crate) fn field(&self, id: &str) -> Option<FieldDef> {
         let (session, item) = (self.session.as_ref()?, self.item()?);
         session.defs(item).into_iter().find(|d| d.id == id)
+    }
+
+    fn result_revealed(&self, def: &FieldDef, mode: FieldVisibility, show_all: bool) -> bool {
+        let level = def.highest();
+        if level == Sensitivity::OperationOnly || level == Sensitivity::Restricted && !self.is_verified() {
+            return false;
+        }
+        self.revealed.get(&def.id).copied().unwrap_or_else(|| {
+            (show_all && level < Sensitivity::Restricted) || mode == FieldVisibility::AlwaysShow && !self.in_palette()
+        })
+    }
+
+    pub(crate) fn password_is_visible(&self) -> bool {
+        let Some((session, item)) = self.session.as_ref().zip(self.item()) else { return self.shown };
+        let def = session
+            .schema(&item.schema)
+            .and_then(|schema| schema.field("password"))
+            .or_else(|| item.custom.iter().find(|def| def.id == "password"));
+        def.is_some_and(|def| !def.hidden && self.result_revealed(def, result_visibility(item, def), self.shown))
+    }
+
+    /// The per-record setting; Default falls back to the definition (and then the field type).
+    pub(crate) fn visibility_override(&self, field: &str) -> FieldVisibility {
+        self.item().map(|item| visibility_override(item, field)).unwrap_or_default()
+    }
+
+    pub(crate) fn visibility_fields(&self) -> Vec<FieldDef> {
+        let Some(item) = self.item() else { return Vec::new() };
+        let lookup = |name: &str| stored(item, name).cloned();
+        self.listed(item)
+            .into_iter()
+            .map(|(_, def)| def)
+            .filter(|def| !def.hidden && def.highest() < Sensitivity::OperationOnly)
+            .filter(|def| def.visible_when.as_ref().is_none_or(|c| holds(c, &lookup)))
+            .filter(|def| !self.has_own_place(item, def) || def.id == "password")
+            .filter(|def| has_value(item, def))
+            .collect()
+    }
+
+    pub(crate) fn set_visibility(&mut self, field: &str, mode: FieldVisibility) {
+        if !self.visibility_fields().iter().any(|def| def.id == field) {
+            return;
+        }
+        let Some(item) = self.item() else { return };
+        if visibility_override(item, field) != mode {
+            let mut item = item.clone();
+            let mut map = item
+                .extra
+                .remove(FIELD_VISIBILITY)
+                .and_then(|value| match value {
+                    Value::Object(map) => Some(map),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            if mode == FieldVisibility::Default {
+                map.remove(field);
+            } else {
+                map.insert(field.into(), serde_json::to_value(mode).expect("field visibility is a string"));
+            }
+            if !map.is_empty() {
+                item.extra.insert(FIELD_VISIBILITY.into(), Value::Object(map));
+            }
+            if !self.store(item) {
+                return;
+            }
+        }
+        if field == "password" && self.has_password_block() {
+            self.shown = false;
+        }
+        self.revealed.remove(field);
     }
 
     pub(crate) fn is_verified(&self) -> bool {
@@ -171,9 +265,7 @@ impl App {
         }
         match then {
             Pending::Copy(field) => self.copy_field(&field),
-            Pending::Reveal(field) => {
-                self.revealed.insert(field);
-            }
+            Pending::Reveal(field) => self.show_field(&field),
             Pending::Sheet(key) => match self.dialog.take() {
                 Some(Dialog::Sheet(mut sheet)) => {
                     sheet.show(self, &key);
@@ -266,16 +358,31 @@ impl App {
         self.store(item);
     }
 
-    /// Shows a concealed field, or hides it again.
+    /// Toggles the open result for now, without changing its saved visibility.
     pub fn reveal_field(&mut self, id: &str) {
-        let Some(def) = self.field(id) else { return };
-        if self.revealed.remove(id) {
-            return;
+        let Some((item, def)) = self.item().zip(self.field(id)) else { return };
+        let show_all = self.shown && (id == "password" || !self.has_password_block());
+        if self.result_revealed(&def, result_visibility(item, &def), show_all) {
+            self.revealed.insert(id.to_owned(), false);
+            if id == "password" && self.has_password_block() {
+                self.shown = false;
+            }
+        } else {
+            self.show_field(id);
         }
-        if def.highest() >= Sensitivity::Restricted && !self.is_verified() {
-            return self.ask_again(Pending::Reveal(id.to_owned()));
+    }
+
+    pub(crate) fn show_field(&mut self, id: &str) {
+        let Some(def) = self.field(id).filter(|d| !d.hidden) else { return };
+        match def.highest() {
+            Sensitivity::OperationOnly => return,
+            Sensitivity::Restricted if !self.is_verified() => return self.ask_again(Pending::Reveal(id.to_owned())),
+            _ => {}
         }
-        self.revealed.insert(id.to_owned());
+        self.revealed.insert(id.to_owned(), true);
+        if id == "password" && self.has_password_block() {
+            self.shown = true;
+        }
         if let Some(record) = self.item().map(|item| item.id.clone()) {
             self.used(&record, Some(id), Verb::Reveal);
         }

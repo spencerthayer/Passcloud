@@ -1,1718 +1,852 @@
-<!-- Sections 1-19, pasted 2026-12-07. Verbatim. Not built unless docs/v4-spec.md says so. -->
-
-Personal password manager and extensible encrypted data vault
-
-The architecture should combine four concepts:
-
-* 1Password: Purpose-built record templates, credential management, passkeys, autofill and security monitoring.
-
-* LastPass: Form filling, secure notes, credential management and structured personal information.
-
-* Codebook: Arbitrary fields, reusable custom labels, configurable field behavior and flexible record structures.
-
-* Directus: Metadata-driven schemas, independent storage types, editing interfaces, display components, relationships, validation and conditional logic.
-
-The resulting application would be a schema-driven encrypted relational data vault, rather than a conventional password manager with a fixed set of record categories.
-
-Codebook already implements a limited version of this concept through its customizable labels and field modes. 1Password supports custom fields and sections, but provides a more predefined set of record categories. The proposed architecture would extend both approaches into a general-purpose data modeling system. 1Password Support +3
-
-1. Architectural hierarchy
-
-Entity	Responsibility
-Account	User identity and authentication
-Vault	Independent encryption and sharing boundary
-Collection	User-defined logical database table
-Schema	Definition of a collection’s structure
-Template	Reusable starting configuration for records
-Record	Individual stored item
-Section	Logical group of fields
-Field definition	Reusable type, validation and behavior configuration
-Field instance	Actual field belonging to a record
-Field value	Encrypted stored data
-Relationship	Association between records
-Attachment	Encrypted file or binary object
-Revision	Historical version of a record
-View	Saved presentation, filtering and sorting configuration
-Action	Controlled operation associated with a record or field
-
-Collections should not necessarily correspond to physical SQL tables. A fixed physical schema with dynamic logical schemas would make encryption, synchronization, migration and custom record definitions substantially easier to manage.
-
-2. Complete field type catalog
-
-The following is the proposed built-in field library. Every field should support configurable labels, validation, display behavior and security settings where applicable.
-
-2.1 Basic data fields
-
-Field	Logical storage	Editing interface
-Short text	String	Single-line input
-Long text	Text	Multiline input
-Rich text	Structured document	Rich-text editor
-Markdown	Text	Markdown editor
-Code	Text	Syntax-highlighted editor
-Integer	Integer	Numeric input
-Big integer	Big integer	Numeric input
-Decimal	Decimal	Precision-aware input
-Floating point	Float	Numeric input
-Boolean	Boolean	Toggle or checkbox
-Tri-state	Nullable Boolean	Yes, no, unknown
-UUID	UUID	Input or generator
-Identifier	String	Formatted identifier input
-JSON	JSON	Structured tree editor
-YAML	Text	YAML editor
-XML	Text	XML editor
-CSV	Text or array	Delimited data editor
-Array	Array	Editable list
-Object	Object	Nested fields
-Key-value pairs	Object or list	Key-value editor
-Binary	Bytes	Binary or hexadecimal editor
-Null	Null	Explicit empty value
-
-Identifiers such as account numbers, telephone numbers and PINs must be stored as strings rather than integers. Leading zeros and formatting can be significant.
-
-2.2 Credentials and authentication
-
-These should be first-class semantic field types, rather than variations of an ordinary password input.
-
-Field	Special behavior
-Username	Login autofill
-Email username	Email validation and autofill
-Password	Masking, generation, history, strength analysis
-Passphrase	Word-based generation
-PIN	Configurable length and numeric generation
-Security question	Question and secret answer
-Recovery code	Single-use recovery tracking
-Recovery code set	Multiple codes with individual usage states
-TOTP secret	Time-based OTP generation
-HOTP secret	Counter-based OTP generation
-OTP provisioning URI	Import from otpauth://
-Passkey	WebAuthn credential management
-Hardware security key	Registration and device metadata
-Application password	Separate application-specific credential
-API key	Masking, service identification and rotation metadata
-API secret	Concealed secret value
-Bearer token	Authorization header integration
-OAuth client ID	Application identifier
-OAuth client secret	Concealed OAuth credential
-OAuth access token	Expiration-aware token storage
-OAuth refresh token	Restricted long-lived token storage
-JWT	Local token decoding and expiry inspection
-Session token	Restricted temporary credential storage
-HTTP authentication	Authentication configuration
-Cookie	Secure cookie storage and metadata
-License key	Formatted key input
-Activation code	Formatted activation value
-Invitation code	Optional expiration and usage tracking
-SSO provider	Identity provider selection
-Sign-in method	Password, passkey, OAuth, SAML, hardware key, etc.
-Digital signature	Signature data and verification metadata
-
-Passkeys, OTP secrets and cryptographic keys require dedicated implementations. Their underlying representation may contain strings or binary data, but their use must be mediated by protocol-aware components.
-
-2.3 Cryptographic fields
-
-Field	Special behavior
-SSH private key	Import, generate and authorized signing
-SSH public key	Copy, fingerprint and export
-SSH key fingerprint	Algorithm-aware formatting
-PEM	Parse and validate PEM blocks
-PGP private key	Encrypted key storage
-PGP public key	Public key export
-X.509 certificate	Subject, issuer and expiration inspection
-Certificate chain	Ordered certificate collection
-Certificate signing request	CSR inspection and export
-PKCS#12 container	Encrypted binary credential bundle
-Symmetric encryption key	Secure key generation
-Asymmetric key pair	Public/private key association
-Cryptographic hash	Algorithm-aware validation
-Fingerprint	Hexadecimal or Base64 representation
-Cryptocurrency private key	Chain-specific key storage
-Cryptocurrency public key	Public key representation
-Wallet address	Network-specific validation
-Mnemonic recovery phrase	BIP-39 and other supported mnemonic formats
-Extended public key	Wallet derivation metadata
-Extended private key	Restricted private key handling
-Derivation path	HD wallet path validation
-
-Private keys should support operations such as signing without requiring the raw secret to be copied out of the vault.
-
-2.4 Network and infrastructure
-
-Field	Special behavior
-URL	Open, validate and associate with autofill
-URI	Configurable protocol handling
-Domain	Domain normalization
-Hostname	Host identification
-IPv4 address	Address validation
-IPv6 address	Address validation
-CIDR range	Subnet validation
-MAC address	Hardware address formatting
-Port	Range validation
-Protocol	Protocol selection
-Network endpoint	Host, port and protocol
-Connection string	Structured connection configuration
-Database connection	Driver-specific connection details
-SSH connection	SSH connection configuration
-VPN configuration	Profile storage and export
-Proxy configuration	Host, port and authentication
-DNS record	Record name, type, value and TTL
-HTTP header	Name-value pair
-HTTP headers	Repeatable header collection
-Environment variable	Variable name and value
-Environment variable set	Structured environment configuration
-File path	Operating system path
-Network share	SMB, NFS or other resource location
-Container image	Registry, image and tag
-Git repository	Repository URL and reference
-Cloud resource identifier	ARN, resource ID or equivalent
-Wi-Fi SSID	Network identifier
-Wi-Fi authentication	Security protocol selection
-Wi-Fi credential	Network password and QR generation
-
-These would make the vault useful for systems administration and software development without requiring infrastructure credentials to be forced into generic login records.
-
-2.5 Personal and identity information
-
-Field	Special behavior
-Full name	Identity autofill
-Given name	Form autofill
-Middle name	Form autofill
-Family name	Form autofill
-Preferred name	Identity presentation
-Name prefix	Title selection
-Name suffix	Suffix selection
-Email address	Validation and compose action
-Telephone number	International formatting and dial action
-Address	Structured postal address
-Street address	Form autofill
-City	Address component
-State or province	Regional selection
-Postal code	Country-aware validation
-Country	ISO country selection
-Nationality	Country selection
-Language	Language selection
-Birth date	Date picker
-Government identifier	Configurable masking and validation
-Social Security number	Masked identifier
-Tax identifier	Jurisdiction-specific formatting
-Passport number	Identifier
-Driver license number	Identifier
-Membership number	Identifier
-Employee number	Identifier
-Signature	Encrypted image or vector representation
-Photograph	Encrypted image
-Emergency contact	Related identity record
-
-2.6 Financial fields
-
-Field	Special behavior
-Currency amount	Decimal and ISO currency code
-Currency	ISO currency selection
-Credit card number	Masking and checksum validation
-Debit card number	Masking and checksum validation
-Cardholder name	Payment form autofill
-Card verification code	Restricted secret field
-Card expiration	Month/year input
-Card issuer	Text or relationship
-Bank account number	Masked identifier
-Routing number	Regional validation
-IBAN	IBAN validation
-SWIFT/BIC	Bank identifier validation
-Sort code	Regional formatting
-Cryptocurrency amount	High-precision decimal
-Percentage	Percentage input
-Interest rate	Percentage formatting
-Recurring cost	Currency amount and billing interval
-Financial institution	Related organization record
-
-2.7 Dates, durations and lifecycle
-
-Field	Editing interface
-Date	Calendar picker
-Time	Time picker
-Date and time	Combined picker
-Timestamp	Timezone-aware timestamp
-Month and year	Expiration-style picker
-Year	Numeric or dropdown selection
-Date range	Start and end date
-Time range	Start and end time
-Duration	Days, hours, minutes and seconds
-Timezone	IANA timezone picker
-Recurrence	Recurrence-rule builder
-Expiration date	Date picker with expiry alerts
-Renewal date	Date picker with reminders
-Rotation interval	Duration and scheduling controls
-Reminder	Scheduled notification configuration
-Countdown	Derived time-until-event display
-
-2.8 Selection, classification and measurement
-
-These fields draw most directly from Directus. They allow records to contain structured information beyond credentials.
-
-Field	Editing interface
-Single choice	Dropdown
-Multiple choice	Multi-select dropdown
-Radio selection	Radio buttons
-Checkbox selection	Checkbox group
-Hierarchical selection	Tree selector
-Single choice cards	Selectable visual cards
-Multiple choice cards	Multi-select visual cards
-Tags	Tokenized tag editor
-Status	Colored dropdown
-Priority	Ordered choice selector
-Category	Collection or taxonomy selector
-Slider	Numeric range slider
-Range	Dual-handle slider
-Rating	Stars or configurable symbols
-Score	Numeric score
-Percentage	Numeric input or slider
-Progress	Progress indicator with editable value
-Severity	Ordered severity scale
-Risk level	Configurable risk classification
-Measurement	Numeric value and unit
-Weight	Unit-aware numeric input
-Length	Unit-aware numeric input
-Temperature	Unit-aware numeric input
-Storage capacity	Byte-size input
-Bandwidth	Data-rate input
-Color	RGB, HSL, HEX or RGBA picker
-Icon	Searchable icon library
-Emoji	Emoji picker
-
-For example, an infrastructure collection could have a manually assigned risk rating, an environment classification, a maintenance status and a credential rotation interval.
-
-Example: infrastructure record
-
-Custom field interfacesEnvironment
-
-Dev
-
-Staging
-
-Production
-
-Risk rating
-
-Exposure score
-
-65/100
-
-Security remediation
-
-75
-
-%
-
-2.9 Geographic fields
-
-Field	Function
-Coordinates	Latitude and longitude
-Location	Map location picker
-Geographic point	Individual spatial point
-Geographic path	Ordered geographic coordinates
-Geographic polygon	Geographic boundary
-Geographic collection	Multiple spatial objects
-Geohash	Encoded geographic location
-Plus Code	Open Location Code
-Elevation	Numeric elevation with units
-
-These would be useful for storing information about properties, equipment, physical assets, travel and infrastructure.
-
-Mapping should support offline rendering or an explicitly authorized external map provider. Sensitive location data must not be sent to a third party automatically.
-
-2.10 Files and multimedia
-
-Field	Function
-File	Individual encrypted attachment
-Multiple files	Attachment collection
-Image	Image preview
-Image gallery	Multiple images
-Photograph	Camera capture and storage
-PDF	Local document viewer
-Document	General document storage
-Audio	Encrypted recording and playback
-Video	Encrypted video storage
-Voice note	Audio capture
-Drawing	Freehand drawing
-Signature	Signature capture
-Screenshot	Image capture and annotation
-Document scan	Camera-based document scanning
-OCR text	Locally extracted document text
-Barcode	Encoded barcode data
-QR code	Scan, decode and generate QR codes
-Digital certificate file	Certificate parsing and inspection
-Configuration file	Structured text preview
-Archive	Encrypted compressed attachment
-Binary object	Arbitrary binary data
-
-Each attachment should have independent encryption metadata, filename, content type, size, integrity information and revision history.
-
-2.11 Relational fields
-
-This is one of the most important additions relative to conventional password managers.
-
-Relationship	Example
-Record reference	Login references an identity
-One-to-one	Server references its primary SSH key
-Many-to-one	Multiple accounts belong to one organization
-One-to-many	Organization has multiple accounts
-Many-to-many	Servers use multiple credentials
-Polymorphic reference	Project references any record type
-Self-reference	Record references another record in its collection
-Parent-child	Hierarchical record organization
-Credential reference	Reusable secret referenced by multiple records
-Attachment reference	One document associated with multiple records
-Reverse relationship	Automatically show referencing records
-Field reference	Reference an individual value in another record
-Lookup	Display a value from a related record
-Rollup	Aggregate information from related records
-
-Instead of duplicating SSH private keys into every server record, one SSH key record could be associated with all applicable servers.
-
-One credential, multiple references. Rotating the stored credential updates its references, but changing the authorized keys on remote servers remains a separate operation.
-
-Relationships must respect vault encryption boundaries and must never implicitly grant access to a credential in another vault.
-
-2.12 Composite and repeatable fields
-
-Field	Function
-Field group	Nested collection of fields
-Repeater	Repeatable structured objects
-Repeating section	Repeatable form sections
-Dynamic object	User-defined nested schema
-Dictionary	Arbitrary named properties
-Content builder	Ordered heterogeneous components
-Table	Embedded editable data table
-Checklist	Items with completion states
-Ordered list	Rearrangeable items
-Unordered list	Arbitrary list
-Tree	Nested hierarchy
-Matrix	Rows and columns of structured values
-Variant	Different schemas based on a selected type
-
-For example, an email account record could contain a repeatable section for mail servers. Each server could have its own protocol, hostname, port, TLS configuration, username and credential reference.
-
-2.13 Calculated and virtual fields
-
-These are derived from other data rather than entered manually.
-
-Field	Function
-Formula	Evaluate a restricted expression
-Concatenation	Combine existing fields
-Conditional value	Value based on other fields
-Lookup	Retrieve related record value
-Count	Count related records
-Sum	Aggregate numeric fields
-Average	Average numeric values
-Minimum	Minimum value
-Maximum	Maximum value
-Age	Time since a date
-Days until expiry	Time remaining before expiration
-Password strength	Locally evaluated strength estimate
-Password reuse	Locally calculated reuse indicator
-Breach status	Known credential exposure status
-Credential age	Time since last rotation
-Security score	Configurable security assessment
-Completion percentage	Percentage of required fields completed
-Generated identifier	Automatically generated identifier
-Generated URL	URL assembled from configured fields
-Generated QR code	QR derived from stored data
-Record title	Title generated from a display template
-
-Formulas should use a restricted expression language, not arbitrary JavaScript, Python or shell execution.
-
-3. Field interfaces and display components
-
-Like Directus, the system should distinguish the stored value from its editing interface and its read-only display.
-
-For example, an integer could be edited with a number input or slider, then displayed as a rating, progress bar or colored status.
-
-Available editing interfaces
-
-Category	Interfaces
-Text	Input, textarea, autocomplete, masked input, rich text, Markdown, code editor
-Numbers	Numeric input, spinner, slider, dual slider, dial
-Selection	Dropdown, radio, checkbox, cards, multi-select, tree
-Credentials	Password editor, generator, OTP editor, passkey management, key import
-Date and time	Calendar, time picker, range picker, recurrence editor
-Media	Upload, drag-and-drop, camera, scanner, file browser
-Visual	Color picker, icon picker, emoji picker, signature canvas
-Geographic	Map picker, coordinate editor
-Structured	JSON editor, key-value editor, repeater, embedded table
-Relationships	Record picker, searchable dropdown, relation table, tree
-Read-only	Generated values, computed values, referenced values
-
-Available display components
-
-Display	Behavior
-Raw value	Unformatted data
-Formatted text	Customized textual representation
-Concealed value	Masked secret
-Password strength	Strength meter
-Large type	Enlarged credential with character positions
-Countdown OTP	OTP with remaining validity period
-Passkey status	Credential and relying-party information
-Hyperlink	Clickable URL
-Email link	Compose email action
-Telephone link	Dial action
-Badge	Colored status label
-Tag list	Multiple labels
-Boolean	True/false indicator
-Rating	Stars or symbols
-Progress bar	Numeric progress
-Gauge	Numeric range visualization
-Percentage	Formatted percentage
-Currency	Localized monetary value
-Relative date	Time relative to current date
-Countdown	Remaining time
-Expiry status	Active, approaching expiry or expired
-Color swatch	Visual color representation
-Avatar	Identity image
-Image thumbnail	Media preview
-Gallery	Multiple media previews
-QR code	Encoded value
-Barcode	Encoded identifier
-Map	Geographic visualization
-Related record	Linked record preview
-Related record count	Number of associated records
-JSON tree	Expandable structured data
-Code block	Syntax-highlighted text
-Certificate summary	Certificate issuer, subject and validity
-Fingerprint	Formatted cryptographic fingerprint
-Diff	Comparison of record revisions
-Sparkline	Small time-series chart
-Chart	Derived data visualization
-
-A display component must not be able to override the underlying field’s access policy. For instance, selecting a QR code display for a secret must not bypass its concealment or reauthentication requirements.
-
-4. Built-in record templates
-
-The application should ship with extensive templates while allowing every template to be modified, cloned or replaced. No record category should be hardcoded into the physical database.
-
-4.1 Authentication and access
-
-Template	Default fields
-Login	Username, password, websites, OTP, passkeys, recovery codes, security questions
-Password	Password, service, purpose, rotation date
-Passkey	Relying party, credential ID, user handle, key material, creation date
-Two-factor authentication	Account, issuer, secret, algorithm, digits, period or counter
-Security key	Manufacturer, model, device identifier, registration records
-Recovery credentials	Account, recovery codes, recovery instructions
-SSO account	Provider, account, tenant, login URL, identity reference
-Application password	Application, account, credential, scope, expiration
-API credential	Service, endpoint, key, secret, scopes, expiration
-OAuth application	Client ID, client secret, redirect URIs, scopes, token endpoint
-Access token	Token, issuer, audience, scopes, issued date, expiration
-Physical access	Location, access code, access instructions, expiration
-Digital access pass	Issuer, identifier, QR code, validity period
-
-4.2 Infrastructure and software development
-
-Template	Default fields
-Server	Hostname, IP addresses, OS, environment, SSH references, administrator credentials
-Database	Engine, hostname, port, database, username, credential, TLS options
-SSH key	Private key, public key, fingerprint, algorithm, passphrase
-SSH connection	Host, username, port, key reference, jump host
-SSL/TLS certificate	Certificate, private key, chain, issuer, domains, expiration
-GPG/PGP key	Public key, private key, fingerprint, identity, expiration
-Cloud account	Provider, account ID, credentials, console URL, associated resources
-IAM service account	Principal, credentials, permissions, scopes, expiration
-VPN	Provider, endpoint, profile, username, secret, certificates
-Wireless network	SSID, security protocol, password, router reference
-Router	Management URL, credentials, IP, MAC, firmware, network references
-DNS configuration	Domain, provider, nameservers, records, credentials
-Domain registration	Registrar, domain, account, renewal date, transfer code
-Hosting account	Provider, project, account, credentials, endpoints
-Git repository	Repository URL, account, deploy keys, access tokens
-Container registry	Registry URL, account, credential, namespace
-CI/CD configuration	Platform, project, credentials, deployment secrets
-Environment configuration	Environment, key-value pairs, secret references
-Software license	Product, version, license key, seats, purchaser, expiration
-Hardware license	Device, identifier, activation key, manufacturer
-Backup configuration	Destination, credentials, encryption key, retention
-Encryption key	Algorithm, key, fingerprint, usage, lifecycle metadata
-Webhook	Endpoint, signing secret, event types, authentication
-Infrastructure asset	Manufacturer, model, serial number, location, related credentials
-
-4.3 Financial and commercial
-
-Template	Default fields
-Credit card	Cardholder, number, expiration, verification code, PIN, issuer
-Debit card	Cardholder, number, expiration, verification code, PIN, account
-Bank account	Institution, account type, account number, routing number, IBAN, SWIFT
-Investment account	Institution, account number, beneficiaries, login reference
-Retirement account	Provider, account identifier, beneficiaries
-Cryptocurrency wallet	Network, addresses, private keys, recovery phrase, derivation paths
-Cryptocurrency exchange	Exchange, account, credentials, API credentials
-Insurance policy	Provider, policy number, coverage, premium, dates, documents
-Tax record	Jurisdiction, year, identifier, documents
-Invoice	Vendor, amount, date, due date, reference, attachments
-Receipt	Merchant, purchase date, amount, warranty reference
-Subscription	Provider, cost, interval, renewal date, account reference
-Gift card	Merchant, card number, PIN, balance, expiry
-Reward program	Program, membership number, PIN, points
-Financial agreement	Parties, reference, dates, amount, document
-
-4.4 Identity and personal documents
-
-Template	Default fields
-Identity	Names, addresses, telephone numbers, email addresses, birth date
-Contact	Name, organization, contact details, relationship
-Passport	Name, number, nationality, issuer, dates, document image
-Driver license	Name, identifier, jurisdiction, class, dates
-National identity card	Name, identifier, issuing authority, dates
-Social Security record	Name, identifier, document
-Tax identifier	Name, identifier, jurisdiction
-Birth certificate	Name, birth date, registration number, authority, document
-Marriage certificate	Parties, date, jurisdiction, document
-Immigration document	Document type, identifier, country, dates, attachments
-Visa	Country, visa type, identifier, validity, conditions
-Membership	Organization, member name, ID, PIN, expiration
-Professional license	Profession, issuing authority, license number, expiration
-Outdoor license	Jurisdiction, activity, restrictions, quotas, dates
-Educational record	Institution, qualification, dates, documents
-Employment record	Employer, employee number, contacts, documents
-Emergency contact	Identity reference, relationship, contact details
-Digital identity	Provider, identifier, verification documents
-
-4.5 Medical and household
-
-Template	Default fields
-Medical record	Provider, date, reason, notes, attachments
-Health insurance	Provider, policy, member ID, group number, contacts
-Prescription	Medication, dosage, provider, pharmacy, dates
-Vaccination record	Vaccine, date, provider, certificate
-Medical device	Manufacturer, model, serial number, documentation
-Pet record	Name, species, microchip ID, veterinarian, medical records
-Property	Address, ownership records, contacts, access records
-Vehicle	Manufacturer, model, VIN, registration, insurance, documents
-Appliance	Manufacturer, model, serial number, purchase date, warranty
-Warranty	Product, provider, coverage, purchase date, expiration
-Home security	System, management URL, codes, emergency contacts
-Utility account	Provider, account number, service address, login reference
-Travel reservation	Provider, booking reference, dates, traveler, documents
-Safe or lock	Location, combination, instructions
-Estate planning	Document, parties, relevant contacts, instructions
-
-4.6 General-purpose information
-
-Template	Default fields
-Secure note	Title, Markdown content, attachments
-Document	Title, file, description, dates
-Organization	Name, website, contacts, related records
-Project	Name, status, dates, notes, infrastructure references
-Asset	Name, category, serial number, value, location
-Inventory	Item, quantity, location, purchase information
-Bookmark	URL, title, description, tags
-Checklist	Repeatable tasks, completion status
-Journal entry	Date, content, attachments
-Knowledge entry	Structured content, references, tags
-Configuration	Named configuration values and files
-Custom record	User-defined fields and relationships
-
-Every template should be versioned and provided as a declarative schema. Users should be able to export a template without exporting the records created from it.
-
-Additional compatibility templates should include email accounts, instant messaging accounts, standalone addresses, form-fill profiles, telephone accounts, remote desktop connections and vendor records.
-
-LastPass has historically supported custom secure-note templates, so customizable templates alone would not differentiate this application. The meaningful improvements would be relational modeling, richer field interfaces, computed values, schema versioning and independently configurable field behavior. The LastPass Blog +3
-
-5. Directus-style schema builder
-
-The schema builder should be a primary application feature, not an obscure administrative setting.
-
-5.1 Field definition properties
-
-Every field definition should support the following configuration.
-
-Property	Purpose
-ID	Immutable internal identifier
-Key	Machine-readable field name
-Label	Human-readable field name
-Description	Explanation of the field
-Help text	Instructions for entering data
-Placeholder	Example input
-Storage type	Underlying logical representation
-Semantic type	Meaning and specialized behavior
-Interface	Editing component
-Interface options	Component-specific configuration
-Display	Read-only presentation
-Display options	Formatting configuration
-Default value	Initial value
-Default expression	Dynamically generated initial value
-Required	Whether a value must be supplied
-Nullable	Whether the field permits null
-Unique	Uniqueness within a configured scope
-Repeatable	Whether multiple instances are allowed
-Minimum occurrences	Minimum number of instances
-Maximum occurrences	Maximum number of instances
-Read-only	Prevent normal editing
-Hidden	Exclude from normal presentation
-Searchable	Include in authorized local search
-Sortable	Allow record sorting
-Filterable	Allow record filtering
-Exportable	Permit ordinary export
-Copyable	Permit clipboard access
-Autofill enabled	Permit platform autofill
-Autofill role	Username, password, address, etc.
-Generator	Associated value generator
-Sensitivity	Classification of the value
-Concealed	Mask the default display
-Reauthentication	Require additional authentication
-Clipboard timeout	Retention period for copied data
-History enabled	Preserve previous values
-History retention	Limit historical value retention
-Expiration policy	Credential expiration configuration
-Validation	Declarative validation rules
-Validation message	Custom validation failure message
-Conditions	Rules governing field behavior
-Width	Layout width
-Position	Ordering within a section
-Section	Parent field group
-Icon	Visual field identifier
-Color	Presentation color
-Actions	Allowed field operations
-Relationship	Associated collection or record
-Schema version	Definition revision
-Deprecated	Whether the field is being retired
-
-Settings such as copy restrictions and export restrictions are application-level controls. They cannot guarantee that someone authorized to read a secret will never reproduce it elsewhere.
-
-5.2 Example field builder
-
-Configure field
-
-Field label
-
-Storage typeInteger
-
-InterfaceSlider
-
-DisplayStar rating
-
-Required field
-
-Conceal stored value
-
-Require reauthentication
-
-Live display preview
-
-Credential risk *
-
-Copy field definition
-
-5.3 Validation rules
-
-The schema builder should support:
-
-Validation	Example
-Minimum length	Password must contain at least 16 characters
-Maximum length	Identifier cannot exceed 32 characters
-Minimum value	Port must be at least 1
-Maximum value	Port cannot exceed 65535
-Numeric precision	Currency uses two decimal places
-Regular expression	Custom license key format
-Allowed values	Production, staging, development
-Disallowed values	Reject known placeholder passwords
-Format validation	Email, URL, IP, UUID, IBAN
-Checksum validation	Credit card or identifier checksum
-Date comparison	Expiration must follow issuance
-Cross-field comparison	Confirmation values must match
-Conditional requirement	Require certificate when TLS is enabled
-Relationship constraint	Referenced record must exist
-Cardinality	Require at least one recovery method
-File size	Maximum attachment size
-File type	Restrict attachments to accepted formats
-JSON Schema	Validate nested structured objects
-Custom expression	Restricted local validation expression
-
-5.4 Conditional logic
-
-Fields and sections should support a declarative rules engine.
-
-Condition	Result
-Authentication method is password	Show password field
-Authentication method is SSH key	Show SSH key reference
-MFA is enabled	Require a second-factor configuration
-Database engine is PostgreSQL	Default port to 5432
-TLS is enabled	Show certificate configuration
-Credential has expired	Display an expiration warning
-Record is archived	Make selected fields read-only
-Account type is business	Display organization section
-Password has been reused	Display security warning
-
-Conditional presentation rules must never weaken mandatory security policies.
-
-5.5 Form layout components
-
-These are virtual fields that do not store credential values.
-
-Component	Function
-Header	Section heading
-Description	Explanatory text
-Divider	Visual separation
-Notice	Informational message
-Warning	Security or configuration warning
-Spacer	Layout spacing
-Accordion	Expandable section
-Tabs	Tabbed sections
-Columns	Multi-column layout
-Card	Group related fields
-Fieldset	Semantic field grouping
-Repeating section	Dynamically added sections
-Conditional section	Section displayed according to rules
-Action button	Authorized operation
-Related records panel	Display associated records
-History panel	Display available revisions
-Security panel	Display security findings
-
-6. Record organization and views
-
-Categories, collections, folders and tags should be distinct concepts.
-
-Concept	Purpose
-Vault	Encryption and access boundary
-Collection	Defines the logical structure of records
-Template	Reusable record-creation configuration
-Folder	Hierarchical organization
-Tag	Flexible many-to-many classification
-Smart folder	Saved dynamic filter
-Favorite	User-defined quick access
-Pin	Fixed placement in a view
-Archive	Inactive but retained records
-Trash	Recoverable deleted records
-Workspace	Group of related vaults and views
-
-A server record might belong to the Servers collection, be stored in the Infrastructure vault, appear in the Production folder and have AWS, Linux and Critical tags.
-
-Collection layouts
-
-Table
-
-Configurable rows and columns
-
-List
-
-Traditional password manager view
-
-Gallery
-
-Documents, identities and media
-
-Kanban
-
-Credential lifecycle and status
-
-Calendar
-
-Renewals, expiration and rotation
-
-Relationship graph
-
-Accounts, credentials and assets
-
-Tree
-
-Hierarchical relationships
-
-Map
-
-Properties and physical assets
-
-Timeline
-
-Record changes and lifecycle events
-
-Dashboard
-
-Custom metrics and security findings
-
-Every view should support configurable columns, filters, sorting, grouping, search and display templates. All processing involving sensitive data should occur within an authorized, unlocked client.
-
-7. Field actions and integrations
-
-Codebook’s Secret Agent Action provides a useful precedent for configurable sequences of credential-entry operations. This concept could be extended through a restricted action system. Using Your Passwords
-
-Action	Function
-Copy	Copy an authorized value
-Reveal	Temporarily reveal a concealed value
-Magnify	Display a credential in large characters
-Generate	Generate a replacement value
-Regenerate	Generate another candidate value
-Autofill	Insert into an authorized form
-Auto-type	Execute an approved input sequence
-Open URL	Launch an approved URL
-Open application	Launch an associated application
-Compose email	Open an email client
-Dial telephone	Open a telephone application
-Generate OTP	Calculate an authentication code
-Authenticate with passkey	Perform a WebAuthn operation
-SSH authenticate	Sign an SSH authentication challenge
-Sign data	Perform an approved cryptographic operation
-Verify signature	Verify cryptographic integrity
-Generate QR	Produce a local QR code
-Scan QR	Decode QR content locally
-Decode JWT	Inspect token claims locally
-Inspect certificate	Display certificate information
-Connect	Launch an approved connection profile
-Export configuration	Generate an authorized configuration file
-Rotate credential	Initiate an approved provider-specific rotation
-Mark recovery code used	Update recovery-code status
-Create related record	Create a new record from a relationship
-Duplicate record	Clone a record with configurable secret handling
-Restore revision	Restore a previous value
-Share	Create an encrypted share
-Schedule reminder	Configure a local notification
-
-External actions should be allowlisted, context-bound and subject to confirmation where appropriate. Imported templates must not silently acquire permission to execute commands or transmit secrets.
-
-8. Physical database architecture
-
-The most practical implementation would use a fixed relational database structure with dynamic, versioned record definitions.
-
-For local storage, SQLCipher is a reasonable candidate. Codebook already uses SQLCipher as its encrypted database engine. Zetetic
-
-8.1 Core data tables
-
-Table	Principal attributes
-accounts	ID, identity metadata, status
-devices	Account ID, device ID, public key, trust status
-vaults	ID, owner, encrypted metadata, key version
-vault_memberships	Vault ID, principal ID, role
-vault_keys	Vault ID, key version, wrapped key material
-key_envelopes	Recipient, key reference, wrapped key
-collections	ID, vault ID, encrypted metadata, current schema
-schemas	ID, collection ID, version, encrypted definition
-templates	ID, version, encrypted template definition
-field_types	Type identifier, codec version, capabilities
-field_definitions	ID, schema ID, encrypted field configuration
-section_definitions	ID, schema ID, encrypted layout configuration
-records	ID, vault ID, revision, encrypted payload
-record_revisions	Record ID, revision ID, encrypted snapshot
-relationships	ID, encrypted relationship payload
-attachments	ID, record reference, encrypted attachment metadata
-attachment_chunks	Attachment ID, sequence, encrypted content
-folders	ID, encrypted name and parent reference
-folder_records	Encrypted folder membership
-tags	ID, encrypted label and presentation
-record_tags	Encrypted record-tag association
-views	ID, encrypted view configuration
-favorites	Account and record preferences
-actions	Encrypted declarative action definitions
-automations	Encrypted rules and schedules
-
-These are logical attributes, not a requirement to expose every listed attribute in plaintext SQL columns. Relationship identifiers, record names and schema metadata can reveal sensitive information and should be encrypted where possible.
-
-8.2 Credential-specific entities
-
-Some credential types require specialized storage and behavior.
-
-Entity	Required information
-Password history	Previous encrypted values, change dates
-Passkey	Relying-party ID, credential ID, user handle, algorithm, key material, applicable authenticator state
-TOTP	Secret, algorithm, digit count, period, issuer
-HOTP	Secret, algorithm, digit count, synchronized counter
-Recovery code	Encrypted code, usage state
-Autofill binding	Record reference, origin, field role, form identifier
-SSH key	Key format, encrypted private key, public key, algorithm
-Certificate	Encoded certificate, parsed attributes, associated key reference
-Generator profile	Generation rules, exclusions, length
-Credential policy	Strength, lifecycle and access requirements
-
-These entities can be represented using typed encrypted payloads rather than separate physical SQL tables unless a specific implementation requires dedicated storage.
-
-8.3 Operational tables
-
-Table	Responsibility
-sync_operations	Encrypted synchronization events
-sync_cursors	Device synchronization progress
-conflicts	Unresolved concurrent changes
-tombstones	Deletion propagation
-schema_migrations	Schema revision transitions
-security_findings	Locally generated security findings
-security_exceptions	User-approved finding exceptions
-reminders	Expiration and renewal notifications
-audit_events	Security-relevant application events
-share_grants	Encrypted sharing configuration
-emergency_grants	Emergency access policies
-backup_manifests	Backup integrity and version metadata
-import_sessions	Import progress and validation
-import_mappings	External field and template mappings
-preferences	Application and device preferences
-extension_manifests	Approved extension capabilities
-
-8.4 Storage strategy
-
-There are three plausible strategies for dynamic fields.
-
-Architecture	Advantages	Disadvantages
-Dynamic SQL tables	Traditional SQL querying and typing	Complicated schema synchronization and migrations
-Entity-attribute-value (EAV)	Highly flexible individual fields	Complex queries and integrity constraints
-Encrypted structured documents	Flexible records, straightforward synchronization and confidentiality	Requires client-side filtering and schema validation
-
-Recommended: a hybrid relational and encrypted-document architecture.
-
-Use relational tables for object identity, encrypted payload management, key envelopes, synchronization and revision management. Store dynamic record values inside structured, authenticated encrypted documents.
-
-Avoid creating a new physical SQL table every time a user creates a collection.
-
-This gives the application Directus-like flexibility without requiring the database server to understand the contents of personal records.
-
-9. Example schema definition
-
-A custom Server collection could have a declarative definition resembling the following.
-
+# Passcloud data architecture
+
+Passcloud combines a local-first credential vault with a schema builder. A record can hold a password, a document, or structured data with links to other records. Use the full vault to define and manage data. Use [quick access](quick-access.md) to retrieve or act on it. The design takes its credential conventions from 1Password, LastPass and Codebook, and its separate storage, editor and display settings from Directus.
+
+**Status:** “Current” means there is a code path in v4, not that the capability is release-ready on every platform. Catalog entries describe defaults, not proof that a named editor, protocol, or security policy is implemented. “Decide” and “Open” identify product choices, not current behavior. The [field reference](../field-types.md) explains the exact formats and client behavior. The [record template reference](../record-types.md) lists every template field, relationship, choice, and conditional rule. [Cryptography](../cryptography.md) and the [threat model](../threat-model.md) define the security boundary.
+
+**Review order:** [Pick field types](#2-complete-field-type-catalog) → [Review template defaults](#4-built-in-record-templates) → [Set field rules](#5-directus-style-schema-builder) → [Review the decisions that block stronger guarantees](#18-open-decisions-and-release-gates).
+
+## 1. Architectural hierarchy
+
+| Entity | Current model | Design decision |
+| --- | --- | --- |
+| Account, device, membership | Local vaults do not require a Passcloud account. A vault does not have principals, roles, or a device trust registry. | Decide whether a hosted account or shared vault ever needs separate identities. |
+| Vault | Independent unlock and encryption boundary with a derivation profile, encrypted items and attachments. | Keep the core usable offline. Do not grant access as a side effect of adding a link. |
+| Collection and schema | A collection is a user-defined schema. Built-in templates are schemas with stable IDs and a version. | Decide how to migrate incompatible schema changes. No table per collection. |
+| Template | A reusable schema for creating records. Users can copy built-ins to make their own definitions. | Decide whether templates need their own lifecycle apart from schemas. |
+| Record | An item with a schema ID, its own stable ID, title, field values, extra field definitions, and organization metadata. | Keep record identity stable when a title, recipe or folder changes. |
+| Section | Groups field definitions for editing. It does not own or change the values. | Decide whether layouts need conditional sections or nested groups. |
+| Field definition | Stable field ID plus type, optional overrides and rules. A definition belongs to a schema or one record. | Choose how to deprecate, rename, or replace fields without losing values. |
+| Field value | `stored` JSON, a `derived` recipe, or a `reference`. A computed field has no persisted value. | Choose the least powerful representation that retains the required precision and disclosure controls. |
+| Relationship | One or more same-vault record IDs, optionally with a target field ID. | Decide cardinality, inverse links, and what happens when a target is removed. |
+| Attachment | Metadata in the record and separately encrypted file content. | Set media, size, retention, and preview rules independently of the field label. |
+| Revision | Prior title and field values, kept in the item. | Decide field-level retention before offering a no-history guarantee. |
+| View | Saved query, layout, columns, sort, and group. | Decide which field values can appear in summaries, including while concealed or filtered. |
+| Action | A built-in operation on a record or field with surface-specific support. | A definition can guide retrieval, but cannot grant permission to execute arbitrary code. |
+
+## 2. Complete field type catalog
+
+The [catalog source](../../crates/passcloud-core/src/field_types.rs) declares the ID, label, storage shape, editing interface, display, minimum sensitivity, format rule, and optional autofill role. A template field can override the first three behavioral defaults (storage, editor and display) and raise sensitivity. Its required status, choice values and any default value come from the definition, not from the field type.
+
+Read the defaults as **storage · editor → display**. These names identify intended components. Clients can fall back to a simpler editor or display. “Format” names an extra core check; storage checks still run when no format is listed. See [format details](../field-types.md#storage-and-validation) and [sensitivity](#103-sensitivity-and-disclosure).
+
+- Keep identifiers as strings. `"0042"` can be a PIN or account number. It is not the whole number `42`.
+- Missing, `null`, blank text, empty objects, and empty lists normally count as blank. Required fields reject blank values. `false`, `0`, and the tri-state value `"unknown"` are valid values, not blank.
+- Kept secrets are encrypted but cannot be regenerated after data loss. A derived password uses a self-contained recipe and the vault profile. Changing a label or a saved login does not silently rebind the recipe.
+- **Choose per field:** accept a sample value, specify what is required or repeated, choose validation, and decide what may be shown, copied, filled, searched, or exported. Treat a typed component as provisional until those behaviors are implemented on the required clients.
+- **Set result visibility:** on a saved record, open **Actions → Field visibility**, or right-click the field or password. Choose **Use default**, **Hide until shown**, or **Always show**. In the collection builder and custom field editor, **Result visibility** sets the field definition's default.
+
+### 2.1 Basic data
+
+Decimals can keep input as text, up to 100 characters excluding a leading minus. This preserves spelling such as `19.90`, but does not imply arbitrary-precision arithmetic in formulas. Signed or unsigned 64-bit whole numbers use `Integer`; larger whole numbers use `big-integer` text.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `short-text` | Short text | `Text` · `Input` → `Raw` | General | Use for short labels and unstructured metadata. Decide whether line breaks, trimming, a maximum length, or uniqueness matter for this field. |
+| `long-text` | Long text | `LongText` · `Textarea` → `Raw` | General | Keep multiline plain text. Decide whether to preserve trailing whitespace and whether paragraphs should be searchable or exportable. |
+| `rich-text` | Rich text | `LongText` · `Markdown` → `Formatted` | General | Currently shares Markdown defaults. Decide whether it stays an alias or needs a separate, sanitized document format with a round-trip migration. |
+| `markdown` | Markdown | `LongText` · `Markdown` → `Formatted` | General | Keep source text. Decide which Markdown features to render and whether previews should exist. Do not load remote images or execute embedded HTML by default. |
+| `code` | Code | `LongText` · `Code` → `CodeBlock` | General | Keep exact source, indentation and line breaks. Decide whether to store a language hint and whether copy should include the whole block. Never run the text. |
+| `integer` | Integer | `Integer` · `Number` → `Raw` | General | Use for counts or whole quantities, not identifiers. Set units and bounds. Decide whether negative values and increments other than one are valid. |
+| `big-integer` | Big integer | `Text` · `Number` → `Raw`; whole-number text | General | Keep digits as text so large numbers and leading zeros survive. Decide whether to compare numerically, preserve padding, or use a plain identifier instead. |
+| `decimal` | Decimal | `Decimal` · `Number` → `Raw` | General | Text input can preserve decimal places such as `19.90`. Set scale and rounding explicitly if used for money; reject silent conversion to float. |
+| `floating-point` | Floating point | `Decimal` · `Number` → `Raw` | General | Currently shares `Decimal`. Decide whether an approximate number is needed at all. If so, specify scale, exponent support, and how comparisons tolerate rounding. |
+| `boolean` | Boolean | `Boolean` · `Toggle` → `Boolean` | General | Use `true` or `false`. Decide whether a new record starts blank or with an explicit default. Treat `false` as filled, not as missing. |
+| `tri-state` | Tri-state | `TriState` · `Radio` → `Boolean` | General | Use `true`, `false`, or `"unknown"`. Decide whether an unanswered field should stay blank or default to Unknown. Do not map either to No. |
+| `uuid` | UUID | `Text` · `Input` → `Raw`; UUID spelling | General | The format check tests spelling, not version or uniqueness. Decide whether to allow imported identifiers, offer generation, or require a specific UUID version. |
+| `identifier` | Identifier | `Text` · `Input` → `Formatted` | General | Keep exact letters, digits and leading zeros. Set any normal form, uniqueness scope, case rules, and masking per issuer rather than globally. |
+| `json` | JSON | `Json` · `Json` → `JsonTree`; valid JSON | General | Keep structured JSON, or valid JSON entered as text. Decide on accepted shapes, depth, and whether an optional schema should restrict keys. Never run contents. |
+| `yaml` | YAML | `LongText` · `Code` → `CodeBlock` | General | Currently text. Decide whether to preserve comments or add local syntax checks. Disable object construction and automatic external includes if parsing is added. |
+| `xml` | XML | `LongText` · `Code` → `CodeBlock` | General | Currently text. Decide whether local well-formedness checks are useful. Disable external entity and network resolution if parsing is added. |
+| `csv` | CSV | `LongText` · `Table` → `CodeBlock` | General | Currently text even with `Table` editor metadata. Choose delimiter, header and quoting policy before adding a grid. Warn about formulas in spreadsheet exports. |
+| `array` | Array | `List` · `Repeater` → `Raw` | General | Store an ordered list of values. Decide whether to constrain element types, keep duplicates, and preserve order when editing or merging. |
+| `object` | Object | `Object` · `Repeater` → `Formatted` | General | A keyed JSON object. Decide whether only declared children are allowed, how to handle unknown keys, and when to conceal the whole value for a secret child. |
+| `key-value-pairs` | Key-value pairs | `Object` · `KeyValue` → `Formatted` | General | Current object form has one value per key. Decide case matching and how to handle duplicate names. Use a list of pairs when duplicates carry meaning. |
+| `binary` | Binary | `Binary` · `Textarea` → `Raw` | General | For small inline Base64 data. Decide size and permitted encodings. Use an attachment for files or data that could outgrow the editor. |
+| `null` | Null | `Json` · `ReadOnly` → `Raw`; blank only | General | Use for explicit absence; it is not the text `null`. The blank-value rules also accept other empty shapes. Decide whether null must be distinct from unset. |
+
+### 2.2 Credentials and authentication
+
+For OTP, the app can read either a supported setup URI or a Base32 seed. A URI carries its own parameters. For a bare seed with no parameters, the defaults are SHA-1, six digits and a 30-second TOTP period or zero HOTP counter. The app also supports SHA-256, SHA-512, six to eight digits, and TOTP periods from 1 to 3,600 seconds. Copy advances the HOTP counter; preview does not. [OTP details](../field-types.md#credentials) explain CLI delivery and counter differences.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `username` | Username | `Text` · `Input` → `Raw`; autofill `username` | General | Store the login as entered. Keep display and autofill casing separate from the normalized login in a derivation recipe. Decide which site or form may receive it. |
+| `email-username` | Email username | `Text` · `Input` → `Email`; email spelling; autofill `email` | Private | Use for a login that must look like email, not every username with `@`. Decide how aliases match without rewriting the mailbox or changing passwords. |
+| `password` | Password | `Text` · `Password` → `Concealed`; autofill `current-password` | Secret | Choose a kept secret or a supported recipe. Start concealed. Decide whether copy, explicit autofill, rotation and history fit the credential and policy. |
+| `passphrase` | Passphrase | `Text` · `Password` → `Concealed`; autofill `current-password` | Secret | Use for a word-based secret. Store exact spacing and separators. Decide generator word count and separator without rewriting an existing secret. |
+| `pin` | PIN | `Text` · `Masked` → `Concealed`; ASCII digits | Secret | Keep digits as text, including initial zeros. Set an allowed length per service. Use a different concealed text type if letters or punctuation are valid. |
+| `security-question` | Security question | `Object` · `Masked` → `Concealed`; autofill `security-answer` | Secret | The editor offers `question` and `answer` parts under the field's secret policy. Decide whether to show the question separately and how to gate answer autofill. |
+| `recovery-code` | Recovery code | `Text` · `Masked` → `Concealed` | Secret | Keep the issuer's exact text and conceal it. Decide whether single-code use state is required and whether copying or successful redemption marks it used. |
+| `recovery-code-set` | Recovery code set | `List` · `Checklist` → `Concealed` | Secret | The checklist can mark entries used locally. Decide whether used codes remain masked in history and how concurrent use or a replacement set merges. |
+| `totp-secret` | TOTP secret | `Text` · `Otp` → `Otp`; autofill `one-time-code` | Secret | Store the Base32 seed or setup URI, show or copy the current code. Decide whether to offer explicit seed export, and cap clipboard time at the code's remaining life where supported. |
+| `hotp-secret` | HOTP secret | `Text` · `Otp` → `Otp`; autofill `one-time-code` | Secret | Store a seed with a counter or a setup URI. Preview does not advance it. Decide the cross-device counter rule before treating it as reliably single-use across devices. |
+| `otp-provisioning-uri` | OTP provisioning URI | `Text` · `Otp` → `Otp`; `otpauth://` prefix | Secret | Store as a secret, not as a clickable link. Decide what to preserve on import and whether a record with both a seed and a URI chooses one or rejects ambiguity. |
+| `passkey` | Passkey | `Object` · `Passkey` → `Passkey` | Restricted | Stores an object, with no WebAuthn provider. Decide eligible relying-party and user metadata before adding enrollment, use, or supported credential exchange. Never treat CSV export as migration. |
+| `hardware-security-key` | Hardware security key | `Object` · `Passkey` → `Passkey` | Private | Record registration metadata. Decide how to identify a physical device and track its registrations. Its authenticator private key must not be asked for or stored. |
+| `application-password` | Application password | `Text` · `Password` → `Concealed` | Secret | Separate service-issued password with its own scope and expiry. Decide whether to link the primary account and whether this value should ever fill a browser form. |
+| `api-key` | API key | `Text` · `Masked` → `Concealed` | Secret | Keep the exact value concealed. Decide whether the provider supplies it or accepts generation, and which record owns scopes, environment, expiry and rotation. |
+| `api-secret` | API secret | `Text` · `Masked` → `Concealed` | Secret | Separate from an API identifier or key. Decide whether tools use it only for an approved operation or expose an explicit reveal/copy action. |
+| `bearer-token` | Bearer token | `Text` · `Masked` → `Concealed` | Secret | Anyone with the token can use it. Decide which origin, audience, and process may receive it. Do not send it just because a field is named Token. |
+| `oauth-client-id` | OAuth client ID | `Text` · `Input` → `Raw` | General | Public application identifier in most flows. Decide provider, tenant and redirect metadata separately from the client secret. Do not infer authorization from the ID. |
+| `oauth-client-secret` | OAuth client secret | `Text` · `Masked` → `Concealed` | Secret | Concealed client credential. Decide whether to limit export, record expiry and allow more than one active version during rotation. |
+| `oauth-access-token` | OAuth access token | `Text` · `Masked` → `Concealed` | Secret | Keep the issued token and any known expiry. Decide scopes and destination restrictions. Storing it does not refresh, introspect, or revoke it. |
+| `oauth-refresh-token` | OAuth refresh token | `Text` · `Masked` → `Concealed` | Restricted | Long-lived credential; restricted handling is the default. Decide whether raw export or copy is ever needed and whether rotation must discard earlier versions. |
+| `jwt` | JWT | `LongText` · `Masked` → `Concealed` | Secret | Opaque text today. Decide whether to add local claim inspection. Decoding is not verification, and the UI must distinguish claimed from verified issuer and expiry. |
+| `session-token` | Session token | `Text` · `Masked` → `Concealed` | Restricted | Restricted and temporary. Decide whether it should be synchronizable, exportable or retain history at all. Do not create a browser session implicitly. |
+| `http-authentication` | HTTP authentication | `Object` · `Masked` → `Concealed` | Secret | The editor offers `scheme`, `username`, and `password`. Decide allowed schemes and origins, and prefer a credential reference if the value is reused. |
+| `cookie` | Cookie | `LongText` · `Masked` → `Concealed` | Secret | Keep exact text today. If structured cookies are added, specify origin, domain, path, expiry and security flags. Do not auto-inject them into a browser. |
+| `license-key` | License key | `Text` · `Input` → `Concealed` | Confidential | Preserve provider formatting. Decide whether reveal should be partial, whether copying preserves separators, and whether to track seats or activation elsewhere. |
+| `activation-code` | Activation code | `Text` · `Input` → `Concealed` | Confidential | Keep code and product linkage separate. Decide expiry and single-use tracking. Do not claim the activation has happened because the code was copied. |
+| `invitation-code` | Invitation code | `Text` · `Input` → `Concealed` | Confidential | Decide if one use, expiry and inviter need to be separate fields. Mask the code if possession grants access; do not follow an embedded invitation automatically. |
+| `sso-provider` | SSO provider | `Text` · `Autocomplete` → `Badge` | General | A label or configured choice, not an SSO client. Decide whether providers have a managed list and whether the tenant belongs in a separate field. |
+| `sign-in-method` | Sign-in method | `Text` · `Dropdown` → `Badge` | General | Choose a configured label. Decide which controls are visible and required for each method. Keep stored alternatives when switching unless the user deletes them. |
+| `digital-signature` | Digital signature | `Object` · `ReadOnly` → `Fingerprint` | Confidential | Current object/read-only intent. Decide signature, algorithm, signer reference and what was signed. Distinguish a stored signature from an actual verified result. |
+
+### 2.3 Cryptographic material
+
+`KeyImport` commonly means text or Base64 input. It does not promise key generation, extraction from a keychain, protocol support, or safe non-exportable storage. SSH CLI/agent use is a separate integration. A certificate summary does not verify trust. Wallet fields hold existing material only.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `ssh-private-key` | SSH private key | `LongText` · `KeyImport` → `Concealed` | Restricted | Usually pasted key text. Authorized desktop CLI/agent use is separate. Decide allowed key formats, optional unlock passphrase location and whether raw export is permitted. |
+| `ssh-public-key` | SSH public key | `LongText` · `KeyImport` → `CodeBlock` | General | Keep the public key separate from its private key. Decide whether to parse, validate and copy canonical public-key text while retaining the comment. |
+| `ssh-key-fingerprint` | SSH key fingerprint | `Text` · `Input` → `Fingerprint` | General | Currently formatted text, not proof of identity. Decide whether it is derived from the key, which algorithm to label, and how mismatches are surfaced. |
+| `pem` | PEM | `LongText` · `KeyImport` → `Concealed` | Secret | Treat generic armored data as secret. Decide which block labels are allowed and whether a checked public certificate should be retyped rather than lowering sensitivity. |
+| `pgp-private-key` | PGP private key | `LongText` · `KeyImport` → `Concealed` | Restricted | Kept restricted key text. Decide permitted import formats and whether a future operation may use it without exporting it. No PGP agent from this type alone. |
+| `pgp-public-key` | PGP public key | `LongText` · `KeyImport` → `CodeBlock` | General | Public material may be copied as text. Decide how to show key IDs and expiry without implying trust in the owner. |
+| `x509-certificate` | X.509 certificate | `LongText` · `KeyImport` → `Certificate` | General | Parseable certificates can show a summary. Decide whether to store PEM, DER attachment, or both. A local summary is not trust or endpoint verification. |
+| `certificate-chain` | Certificate chain | `List` · `KeyImport` → `Certificate` | General | Store certificates in an ordered list. Decide whether to require leaf-first order and detect duplicate or missing intermediates. Do not infer trust from order. |
+| `certificate-signing-request` | Certificate signing request | `LongText` · `KeyImport` → `CodeBlock` | General | Store a request separately from the issued certificate and private key. Decide whether to parse subject and alternative names, and allow only deliberate export. |
+| `pkcs12-container` | PKCS#12 container | `Binary` · `KeyImport` → `Concealed` | Restricted | Inline Base64 bundle, not an automatically imported keychain item. Decide file-vs-inline representation and store its unlock secret separately if needed. |
+| `symmetric-encryption-key` | Symmetric encryption key | `Text` · `KeyImport` → `Concealed` | Restricted | Treat as restricted. A generator option is not an algorithm choice. Decide permitted encoding, byte length, purpose and whether raw copy/export is needed. |
+| `asymmetric-key-pair` | Asymmetric key pair | `Object` · `KeyImport` → `Concealed` | Restricted | Current object has no universal key layout. Decide whether to model separate linked public and private fields so access policy and rotation can differ. |
+| `cryptographic-hash` | Cryptographic hash | `Text` · `Input` → `Fingerprint` | General | Store the digest plus an explicit algorithm when interpretation matters. Decide binary-to-text encoding and case normalization; text alone does not validate it. |
+| `fingerprint` | Fingerprint | `Text` · `Input` → `Fingerprint` | General | Store a stable display identifier for a known format. Decide grouping, algorithm label and comparison behavior. A fingerprint by itself is not a trust decision. |
+| `cryptocurrency-private-key` | Cryptocurrency private key | `Text` · `KeyImport` → `Concealed` | Restricted | Keep only existing material if needed, restricted. Decide whether to allow export, which networks are supported and whether a wallet tool is intentionally out of scope. |
+| `cryptocurrency-public-key` | Cryptocurrency public key | `Text` · `Input` → `Fingerprint` | Private | Do not confuse it with a wallet address. Decide which network and encoding to record and whether privacy rules should restrict indexing. |
+| `wallet-address` | Wallet address | `Text` · `Input` → `Formatted` | Private | Store exact text and an explicit network. Decide whether to add local checksum validation and disambiguate the same address spelling on different networks. |
+| `mnemonic-recovery-phrase` | Mnemonic recovery phrase | `LongText` · `Masked` → `Concealed` | Restricted | Kept restricted text for an existing phrase only. Do not promise creation or deterministic derivation of BIP-39 seeds. Decide whether copy or export should be allowed. |
+| `extended-public-key` | Extended public key | `Text` · `Input` → `Fingerprint` | Confidential | Concealed by default. It may expose many wallet addresses. Decide whether export or search is justified and distinguish network and derivation context. |
+| `extended-private-key` | Extended private key | `Text` · `KeyImport` → `Concealed` | Restricted | Restricted text that can unlock a branch of keys. Decide if the vault should accept it and, if so, what reveal/export policy applies. No wallet derivation is implied. |
+| `derivation-path` | Derivation path | `Text` · `Input` → `Raw` | General | Currently exact text. Decide supported syntax, network context, and whether to link it to a key or wallet. Storing it does not derive a key. |
+
+### 2.4 Network and infrastructure
+
+Open actions use a scheme allowlist that is narrower than URI syntax validation. Named parts such as host, port, protocol, user, and TLS settings help the editor, but only explicitly declared child definitions get their own field validation.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `url` | URL | `Text` · `Input` → `Link`; absolute URL with host | General | Use HTTP(S) for website links. Decide whether it is an autofill association or only a link. Keep the stored URL separate from matching and recipe normalization. |
+| `uri` | URI | `Text` · `Input` → `Link`; URI spelling | General | Can represent other schemes. Decide accepted schemes per field; the open action must still use a safe allowlist. Never interpret it as a command. |
+| `domain` | Domain | `Text` · `Input` → `Link`; DNS name with a dot | General | Use for a DNS name, not a full URL. Decide handling of IDNs, aliases and suffix matching. Do not derive autofill permission from a domain label alone. |
+| `hostname` | Hostname | `Text` · `Input` → `Raw`; hostname or IP | General | Use for network hosts, including allowed single-label hosts. Decide whether IP literals, terminal aliases and environment-qualified names belong in separate fields. |
+| `ipv4-address` | IPv4 address | `Text` · `Input` → `Raw`; IPv4 | General | Validate an address without inferring reachability. Decide whether one record needs several addresses and keep any subnet mask in a CIDR field. |
+| `ipv6-address` | IPv6 address | `Text` · `Input` → `Raw`; IPv6 | General | Store the IPv6 address as text. Decide whether a scoped zone ID should be modeled separately. Display compression should not change meaning. |
+| `cidr-range` | CIDR range | `Text` · `Input` → `Raw`; address and prefix length | General | Use for an IP prefix with length. Decide whether to reject host bits or normalize to the network address. The prefix length check is not a routing check. |
+| `mac-address` | MAC address | `Text` · `Input` → `Formatted`; MAC address | General | Store a hardware address as text. Decide how to format separators and whether interface identity, randomization, or vendor metadata is a separate field. |
+| `port` | Port | `Integer` · `Number` → `Raw`; 1 to 65,535 | General | Accept a whole number `1` to `65535`. Leave unset for driver defaults. Decide whether an unset port may be inferred from the selected protocol. |
+| `protocol` | Protocol | `Text` · `Autocomplete` → `Badge` | General | Use a service-specific choice list where possible. Decide what defaults and fields follow its value. A stored protocol label never authorizes a connection. |
+| `network-endpoint` | Network endpoint | `Object` · `Repeater` → `Formatted` | General | Prefer typed host, port, and protocol parts. Decide whether TLS or SNI is separate and whether selecting an endpoint can ever open it. |
+| `connection-string` | Connection string | `Text` · `Masked` → `Concealed` | Secret | May embed a password; keep concealed. Decide whether to store a complete DSN or assemble one from typed fields and a linked credential for an approved call. |
+| `database-connection` | Database connection | `Object` · `Repeater` → `Concealed` | Secret | The object can hold several connection parts. Decide which driver fields are required and how transport trust is represented. Save does not connect. |
+| `ssh-connection` | SSH connection | `Object` · `Repeater` → `Formatted` | Confidential | Prefer host, user, port, key and jump-host references. Decide which approved command may connect and validate its arguments separately from display. |
+| `vpn-configuration` | VPN configuration | `LongText` · `Code` → `Concealed` | Secret | Store text as a secret or keep the actual profile as an attachment. Decide whether export must redact keys. No OS VPN installation from saving it. |
+| `proxy-configuration` | Proxy configuration | `Object` · `Repeater` → `Formatted` | Confidential | May include credentials despite the formatted object default. Use a secret child or credential reference. Decide protocol, default port and where credentials may be sent. |
+| `dns-record` | DNS record | `Object` · `Repeater` → `Formatted` | General | Model name, type, value and TTL separately. Decide multi-value ordering, units and type-specific validation. Saving it should not update DNS. |
+| `http-header` | HTTP header | `Object` · `KeyValue` → `Concealed` | Secret | Conceal a name/value pair by default. Decide allowed names per operation; do not interpolate raw newlines or forward authorization headers to an unapproved origin. |
+| `http-headers` | HTTP headers | `List` · `KeyValue` → `Concealed` | Secret | Use a list rather than a map when repeated names matter. Decide when order is preserved and which headers may be overridden or redacted. |
+| `environment-variable` | Environment variable | `Object` · `KeyValue` → `Concealed` | Secret | Keep the name separate from the concealed value. Decide variable-name rules, approved processes and whether the value comes from a related record. |
+| `environment-variable-set` | Environment variable set | `Object` · `KeyValue` → `Concealed` | Secret | A named map is useful for injection. Decide collision order, strict export escaping and whether any values must stay out of the child's environment. |
+| `file-path` | File path | `Text` · `Input` → `Raw` | General | Store OS-specific text. Decide absolute vs relative form and path base. Do not open or expand a path merely because it was imported. |
+| `network-share` | Network share | `Text` · `Input` → `Raw` | General | Keep the location, not an embedded password. Decide allowable schemes and target credentials before offering an explicitly approved open action. |
+| `container-image` | Container image | `Text` · `Input` → `Raw` | General | Keep registry, image, tag or digest as text. Decide whether reproducibility requires a digest. Saving must not pull or run the image. |
+| `git-repository` | Git repository | `Text` · `Input` → `Link` | General | Can represent HTTPS or SSH-style locations. Decide how to keep refs and credentials separate and which schemes can open. A record does not configure vault sync. |
+| `cloud-resource-identifier` | Cloud resource identifier | `Text` · `Input` → `Raw` | General | Keep provider, region and account context. Decide provider-specific shape checks if needed; do not treat an ARN or resource ID as a secret or authorization by itself. |
+| `wi-fi-ssid` | Wi-Fi SSID | `Text` · `Input` → `Raw` | General | Store case and spaces exactly. Decide how to handle hidden networks or nontext SSIDs; a label of the same spelling is not proof of network identity. |
+| `wi-fi-authentication` | Wi-Fi authentication | `Text` · `Dropdown` → `Badge` | General | Use explicit choices, including open networks. Decide method-specific requirements. Enterprise Wi-Fi may need identities and certificates, not just a shared password. |
+| `wi-fi-credential` | Wi-Fi credential | `Text` · `Password` → `Concealed` | Secret | Concealed network secret. Decide whether to allow a locally generated Wi-Fi QR only on request. A QR containing the password is a disclosure. |
+
+### 2.5 Personal and identity information
+
+Except for format checks such as email and birth date, most identifiers and names can be entered as text with no country-specific validation. Associating a role with a field does not authorize sharing it.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `full-name` | Full name | `Text` · `Input` → `Raw` | Private | Store the person's preferred full spelling. Decide whether a template needs structured name parts as well; do not split a full name at spaces for autofill. |
+| `given-name` | Given name | `Text` · `Input` → `Raw`; autofill `given-name` | Private | Keep exact spelling and diacritics. Leave optional where naming conventions do not provide a given name; do not substitute a title or nickname silently. |
+| `middle-name` | Middle name | `Text` · `Input` → `Raw` | Private | Allow blank and more than one name or initial. Decide whether to include it in a derived display name without treating it as required. |
+| `family-name` | Family name | `Text` · `Input` → `Raw`; autofill `family-name` | Private | Allow punctuation, multiple parts and missing surnames. Decide display ordering by locale or user preference, not by moving the stored value. |
+| `preferred-name` | Preferred name | `Text` · `Input` → `Raw` | Private | Use as a display preference. Decide when to use it in titles vs a separate legal name; avoid using it for forms that require a legal name. |
+| `name-prefix` | Name prefix | `Text` · `Autocomplete` → `Raw` | General | Offer titles as suggestions rather than a required global list. Decide whether professional or cultural titles belong to the same field. |
+| `name-suffix` | Name suffix | `Text` · `Autocomplete` → `Raw` | General | Keep suffixes such as a generation or degree separate from the surname. Decide whether multiple suffixes are supported and ordered. |
+| `email-address` | Email address | `Text` · `Input` → `Email`; email spelling; autofill `email` | Private | Use for correspondence, not necessarily an account login. Decide whether explicit Compose is enough and whether autofill may send the stored address to the current origin. |
+| `telephone-number` | Telephone number | `Text` · `Input` → `Telephone`; autofill `tel` | Private | Keep original punctuation, country prefix and leading zeros. Decide whether to save a separate normalized dialing value and extension. Keep Dial an explicit action. |
+| `address` | Address | `Object` · `Repeater` → `Formatted`; autofill `street-address` | Private | A structured object for one postal address. Decide when to use a separate related address record, and which parts are required for each country. |
+| `street-address` | Street address | `LongText` · `Textarea` → `Raw`; autofill `street-address` | Private | Keep address lines in the user's order. Decide whether to split house number, unit, or second lines for forms without losing the original text. |
+| `city` | City | `Text` · `Input` → `Raw`; autofill `address-level2` | Private | Keep local spelling and allow diacritics. Decide whether locality and suburb need separate fields for the target postal systems. |
+| `state-or-province` | State or province | `Text` · `Autocomplete` → `Raw`; autofill `address-level1` | Private | Offer country-scoped values or plain text. Decide whether to store a regional code, a label, or both; do not require this field for all countries. |
+| `postal-code` | Postal code | `Text` · `Input` → `Raw`; autofill `postal-code` | Private | Always text. Keep leading zeros, spacing and case unless country-specific rules say otherwise. Decide between strict validation and accepting imported text. |
+| `country` | Country | `Text` · `Autocomplete` → `Raw`; autofill `country` | General | Explicitly choose ISO code vs label and how autofill maps it. The current type does not validate ISO membership. |
+| `nationality` | Nationality | `Text` · `Autocomplete` → `Raw` | Private | Separate from current residence or issuing country. Decide if users may enter several nationalities and how to handle unknown or stateless cases. |
+| `language` | Language | `Text` · `Autocomplete` → `Raw` | General | Choose a language tag policy, such as BCP 47, and whether preferences may be multiple and ordered. Current text does not enforce a tag registry. |
+| `birth-date` | Birth date | `Date` · `Calendar` → `Formatted`; date not in the future; autofill `bday` | Private | Calendar date and no future dates. Decide whether to allow partial dates when a user does not know or want to store the full date. |
+| `government-identifier` | Government identifier | `Text` · `Masked` → `Concealed` | Confidential | Conceal as confidential text. Decide issuer, jurisdiction, whether last-four display is appropriate, and whether copying is necessary. |
+| `social-security-number` | Social Security number | `Text` · `Masked` → `Concealed` | Secret | A secret identifier, not a numeric value. Decide jurisdiction-specific checks, whether to preserve punctuation and whether export should be allowed at all. |
+| `tax-identifier` | Tax identifier | `Text` · `Masked` → `Concealed` | Confidential | Keep jurisdiction and entity type nearby. Decide format and masking per country; a checksum does not establish tax status. |
+| `passport-number` | Passport number | `Text` · `Masked` → `Concealed` | Confidential | Keep text with issuer and expiry elsewhere in the record. Decide whether to mask all digits in history/export and whether multiple passports need separate records. |
+| `driver-license-number` | Driver license number | `Text` · `Masked` → `Concealed` | Confidential | Use exact issuer formatting. Decide jurisdiction-specific validation, masking and how to track replacements without overwriting the wrong license. |
+| `membership-number` | Membership number | `Text` · `Input` → `Raw` | Private | Use text even for all digits. Decide uniqueness per organization and whether PINs or membership secrets are separate concealed fields. |
+| `employee-number` | Employee number | `Text` · `Input` → `Raw` | Private | Use text scoped to an employer. Decide whether it should be searchable or included in titles, and separate employment documents into attachments. |
+| `signature` | Signature | `Object` · `Drawing` → `Thumbnail` | Confidential | A file-backed representation in the current editor. Decide between image, vector and a captured mark. Do not confuse a handwritten image with a cryptographic signature. |
+| `photograph` | Photograph | `Object` · `Camera` → `Thumbnail` | Private | Use an existing image attachment today. Decide whether to strip location metadata on explicit import and how previews/export should protect the image. |
+| `emergency-contact` | Emergency contact | `Reference` · `RecordPicker` → `Related` | Private | Link an identity or contact in the same vault. Decide relationship and order separately. A contact record does not grant emergency vault access. |
+
+### 2.6 Financial data
+
+Concealment and exact text matter more than numeric editing for account identifiers. Currency or percentage formatting does not apply an exchange rate, process a payment or verify a financial institution.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `currency-amount` | Currency amount | `Decimal` · `Number` → `Currency` | General | Store decimal amount and a configured currency unit or separate currency field. Decide currency-specific scale and rounding, and whether negative values are allowed. |
+| `currency` | Currency | `Text` · `Dropdown` → `Raw`; three uppercase letters | General | Use uppercase currency codes. Current validation checks code shape, not membership in the currency list. Decide how to handle past or non-ISO units. |
+| `credit-card-number` | Credit card number | `Text` · `Masked` → `Concealed`; Luhn and length; autofill `cc-number` | Confidential | Store text and check the checksum. Preserve initial zeros if entered and mask by default. Decide autofill scope and whether full number can be copied. |
+| `debit-card-number` | Debit card number | `Text` · `Masked` → `Concealed`; Luhn and length; autofill `cc-number` | Confidential | Shares the card-number shape/check. Set its own form and disclosure policy as needed. Keep bank account links and PIN separate. |
+| `cardholder-name` | Cardholder name | `Text` · `Input` → `Raw`; autofill `cc-name` | Private | Use the name as printed, not the identity's platform display name by default. Decide whether to link or snapshot identity metadata. |
+| `card-verification-code` | Card verification code | `Text` · `Masked` → `Concealed`; ASCII digits; autofill `cc-csc` | Restricted | Restricted digits. Decide whether to store it at all and, if allowed, limit history, export and copy. Apply network-specific length only when known. |
+| `card-expiration` | Card expiration | `Month` · `Calendar` → `Expiry`; autofill `cc-exp` | Private | Store month and year, not an arbitrary day. The expiry display uses month end. Decide what past values mean for historical vs active cards. |
+| `card-issuer` | Card issuer | `Text` · `Autocomplete` → `Raw` | General | Use an issuer label or a separate institution link. Decide whether issuer and payment network should be distinct and never infer them solely from the number. |
+| `bank-account-number` | Bank account number | `Text` · `Masked` → `Concealed` | Confidential | Concealed text. Decide jurisdiction and account-type validation separately. Preserve leading zeros and distinguish an account number from the routing code. |
+| `routing-number` | Routing number | `Text` · `Input` → `Raw` | Private | Keep exact regional digits/text. Decide which country or clearing system supplies the format and checksum. No single length works globally. |
+| `iban` | IBAN | `Text` · `Input` → `Concealed`; IBAN checksum and length | Confidential | Checksum validation ignores spaces and case. Decide whether to preserve the user's spacing and add per-country lengths before using the value in a payment workflow. |
+| `swift-bic` | SWIFT/BIC | `Text` · `Input` → `Raw`; BIC shape | General | Validates the basic uppercase BIC shape. Decide canonical case on import and whether the optional branch is required. No directory or recipient verification. |
+| `sort-code` | Sort code | `Text` · `Input` → `Formatted` | Private | Keep separators and zeros. Decide whether this field is UK/Irish-specific or needs a separate regional routing type. Do not store it as an integer. |
+| `cryptocurrency-amount` | Cryptocurrency amount | `Decimal` · `Number` → `Raw` | Private | Keep decimal precision. Decide the asset, denomination and max scale separately. Do not infer fiat conversion or exchange rates. |
+| `percentage` | Percentage | `Decimal` · `Number` → `Percentage` | General | Use percentage points, such as `25` for 25%. Add `0..100` bounds only where valid and be explicit about fractions when importing. |
+| `interest-rate` | Interest rate | `Decimal` · `Number` → `Percentage` | General | Use the percentage convention. Decide whether the field represents nominal rate, APR or APY, and its compounding period. Some rates can be negative. |
+| `recurring-cost` | Recurring cost | `Object` · `Repeater` → `Currency` | General | Use structured amount, currency and billing interval. Decide how trials, variable bills and partial periods are represented. A stored interval does not charge anything. |
+| `financial-institution` | Financial institution | `Reference` · `RecordPicker` → `Related` | General | Link a same-vault organization or vendor. Decide allowed schemas and whether branch or account support contact belongs on the institution or account. |
+
+### 2.7 Dates, durations and lifecycle
+
+Use ISO-style dates and months and explicit offsets for date-times. Native editors exist for some values, while terminal users can type them. Typed durations such as `1d 2h` store integer seconds. Date display, reminders and recurrence do not start a scheduler.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `date` | Date | `Date` · `Calendar` → `Formatted` | General | A calendar day without a timezone. Decide how to render it locally and whether time or an offset matters for the associated action. |
+| `time` | Time | `Time` · `TimePicker` → `Formatted` | General | Wall-clock time, optionally with seconds. Decide what timezone applies if it later becomes a schedule; do not reinterpret it as a UTC instant. |
+| `date-and-time` | Date and time | `DateTime` · `Calendar` → `Formatted` | General | Store an offset-bearing instant. Decide whether a named zone must also be retained for daylight-saving rules or future recurring events. |
+| `timestamp` | Timestamp | `DateTime` · `Calendar` → `RelativeDate` | General | Same time shape as date-and-time with relative display intent. Decide whether it is user-editable or audit metadata and when to show the absolute timestamp. |
+| `month-and-year` | Month and year | `Month` · `Calendar` → `Formatted` | General | Use `YYYY-MM` where a day is unknown or irrelevant. Decide whether expiry uses the start or end of the month; card expiry has its own behavior. |
+| `year` | Year | `Integer` · `Number` → `Raw`; 1 to 9,999 | General | Use a year from 1 to 9,999. Decide whether a narrower business range is needed. Do not substitute January 1 for an unknown date. |
+| `date-range` | Date range | `Object` · `RangePicker` → `Formatted`; start/end dates, in order | General | Optional start and end; the end cannot precede the start. Decide if both endpoints are required and whether range boundaries are inclusive. |
+| `time-range` | Time range | `Object` · `RangePicker` → `Formatted`; start/end times, can cross midnight | General | Optional endpoints; overnight order is accepted. Decide whether equal endpoints mean zero or 24 hours and how to handle daylight-saving transitions. |
+| `duration` | Duration | `Duration` · `Number` → `Formatted` | General | Store unsigned whole seconds. Decide display units and bounds. Use recurrence for calendar months, which do not have a fixed duration. |
+| `timezone` | Timezone | `Text` · `Autocomplete` → `Raw`; zone name spelling | General | Shape check only. Decide whether to look up names in a local timezone database and whether to accept aliases or require a canonical zone. |
+| `recurrence` | Recurrence | `Text` · `Recurrence` → `Formatted` | General | Text today, not a scheduled task. Decide a restricted recurrence format, timezone, end condition, and behavior for nonexistent local times before scheduling. |
+| `expiration-date` | Expiration date | `Date` · `Calendar` → `Expiry` | General | Shows expiry and can feed local findings. Decide boundary/timezone and warnings. It does not revoke a credential or notify outside the app on its own. |
+| `renewal-date` | Renewal date | `Date` · `Calendar` → `Countdown` | General | Tracks the next renewal. Decide whether updating it is manual or derived from a schedule. Countdown display does not create a notification. |
+| `rotation-interval` | Rotation interval | `Duration` · `Number` → `Formatted` | General | An interval in seconds. Decide what counts as a rotation event and how to handle already-overdue credentials. Do not auto-replace a remote password. |
+| `reminder` | Reminder | `DateTime` · `Calendar` → `RelativeDate` | General | Store a timestamp. Before adding notifications, decide permission, which device fires, and whether the lock-screen text can name the record. |
+| `countdown` | Countdown | `Computed` · `ReadOnly` → `Countdown` | General | Read-only output. Bind it to an explicit target date or formula; decide units, past-due wording and behavior for missing input. |
+
+### 2.8 Selection, classification and measurement
+
+The app has working single and multiple selection controls. Specialized metadata can still fall back to text or a flat choice list. The default slider ranges are `0..100` for Slider and Progress and `1..5` for Rating. A schema can override those values; the visual control does not convert units or implement a workflow.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `single-choice` | Single choice | `Text` · `Dropdown` → `Badge` | General | Store one value from configured choices. Decide whether empty is permitted and how to handle renaming or removing a choice used by old records. |
+| `multiple-choice` | Multiple choice | `List` · `MultiSelect` → `Tags` | General | Store a list of selections. Decide min/max choices, deduplication and whether ordering matters to the app or just the user. |
+| `radio-selection` | Radio selection | `Text` · `Radio` → `Badge` | General | Use for a short single-choice list. Decide whether no option is a valid state; do not choose the first option just to satisfy required. |
+| `checkbox-selection` | Checkbox selection | `List` · `Checkboxes` → `Tags` | General | Use for independently selectable choices. Decide if selecting None is exclusive and whether an empty list is semantically distinct from unset. |
+| `hierarchical-selection` | Hierarchical selection | `Text` · `Tree` → `Formatted` | General | Store text, with tree intent. Decide stable node IDs and what happens when a node is moved, hidden, or deleted from the taxonomy. |
+| `single-choice-cards` | Single choice cards | `Text` · `Cards` → `Badge` | General | Same single-choice data as a dropdown. Decide what extra context each card shows. Keep keyboard and list alternatives and do not store the card artwork in the value. |
+| `multiple-choice-cards` | Multiple choice cards | `List` · `Cards` → `Tags` | General | Same list data as multiple choice. Decide order and selection limits; card visuals should not alter validation or search. |
+| `tags` | Tags | `List` · `Tags` → `Tags` | General | A list-valued field, separate from record tags. Decide case, stable labels, deduplication and whether users may add new values from the editor. |
+| `status` | Status | `Text` · `Dropdown` → `Badge` | General | A named choice, not a workflow engine. Decide allowed statuses, names and colors, and whether transitions need validation rather than simple selection. |
+| `priority` | Priority | `Text` · `Dropdown` → `Badge` | General | Use an ordered choice list. Decide what happens to existing records if priorities are reordered. Display labels independently of their order. |
+| `category` | Category | `Text` · `Autocomplete` → `Badge` | General | Currently text with suggestions. Decide between a controlled choice list and a record reference when categories need their own properties or hierarchy. |
+| `slider` | Slider | `Decimal` · `Slider` → `Gauge` | General | Set min, max and step and provide exact entry. Decide what happens to existing off-step values and whether limits should also be validation rules. |
+| `range` | Range | `Object` · `DualSlider` → `Formatted` | General | An object, not a distinct numeric primitive. Decide the two keys, units, allowed crossing and minimum span. Specify rules separately from the two-handle UI intent. |
+| `rating` | Rating | `Integer` · `Slider` → `Rating` | General | Usually a bounded integer with a symbol display. Decide scale, whether zero is valid, and whether fractional ratings require different storage. |
+| `score` | Score | `Decimal` · `Number` → `Gauge` | General | Choose units and bounds explicitly and distinguish a manual score from a calculated one. Define how an out-of-range or missing value is displayed. |
+| `progress` | Progress | `Decimal` · `Slider` → `Progress` | General | Decide manual vs computed progress, scale and rounding. Use explicit validation if the value must stay within `0..100`. |
+| `severity` | Severity | `Text` · `Dropdown` → `Badge` | General | Use ordered choices with labels that explain impact. Decide whether to map to external scores; do not make color the only severity indicator. |
+| `risk-level` | Risk level | `Text` · `Dropdown` → `Badge` | General | Use policy-defined categories. Decide whether manual ratings can override computed findings and how changes in a policy affect earlier records. |
+| `measurement` | Measurement | `Decimal` · `Number` → `Formatted` | General | Use a decimal and a configured unit. Decide base unit and conversion/rounding before any cross-unit comparisons; labels alone do not convert values. |
+| `weight` | Weight | `Decimal` · `Number` → `Formatted` | General | Set a mass unit such as `kg`. Decide whether conversion is supported and whether negative weight is invalid for this context. |
+| `length` | Length | `Decimal` · `Number` → `Formatted` | General | Set a unit and requested precision. Decide how to handle entered values in a different unit, instead of silently interpreting them as the default unit. |
+| `temperature` | Temperature | `Decimal` · `Number` → `Formatted` | General | Set the scale. Decide whether numeric conversion is supported, and do not reuse generic min/max limits across Celsius and Fahrenheit. |
+| `storage-capacity` | Storage capacity | `Decimal` · `Number` → `Formatted` | General | Distinguish decimal units (`GB`) from binary units (`GiB`). Decide whether to store bytes canonically and which unit to display. |
+| `bandwidth` | Bandwidth | `Decimal` · `Number` → `Formatted` | General | Distinguish bits from bytes and rate from a total transfer. Decide canonical unit and rounding for reporting. |
+| `color` | Color | `Text` · `Color` → `Swatch`; supported CSS color spelling | General | Stores text and shows a swatch where supported. Decide fixed palette vs arbitrary user colors and normalized syntax; the built-in format check is not a full CSS parser. |
+| `icon` | Icon | `Text` · `Icon` → `Raw` | General | Store a stable ID from a local allowlist if a picker is added. Decide how unknown IDs fall back and do not fetch an image URL from user data automatically. |
+| `emoji` | Emoji | `Text` · `Emoji` → `Raw` | General | Store Unicode text. Decide whether a field allows sequences, one grapheme, or multiple emoji. Do not truncate pieces of a composed character. |
+
+### 2.9 Geographic data
+
+The app offers coordinate inputs and a location list, not a map service. Do not assume the current type validates geometry or knows local place names.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `coordinates` | Coordinates | `Object` · `Map` → `Map` | Private | The editor takes latitude and longitude. Decide datum, decimal precision and valid numeric bounds. Keep location data local unless the user authorizes a provider. |
+| `location` | Location | `Object` · `Map` → `Map` | Private | Keep a label and coordinates. Decide whether a named place, street address and point are separate fields, and what gets displayed in results. |
+| `geographic-point` | Geographic point | `Object` · `Map` → `Map` | Private | Use one point. Decide a portable shape, coordinate order and support for altitude before introducing map import or export. |
+| `geographic-path` | Geographic path | `List` · `Map` → `Map` | Private | Use ordered points. Decide minimum length, whether duplicates matter, and how paths crossing the date line are rendered. |
+| `geographic-polygon` | Geographic polygon | `List` · `Map` → `Map` | Private | Current list does not enforce a valid polygon. Decide ring closure, minimum points, orientation, holes and boundaries before offering geometric queries. |
+| `geographic-collection` | Geographic collection | `List` · `Map` → `Map` | Private | Current list does not establish a geometry schema. Decide whether to support mixed shapes, and how each member declares its geometry type. |
+| `geohash` | Geohash | `Text` · `Input` → `Raw` | Private | Keep the original text. Decide allowed precision and local syntax checks; a longer code can expose a more precise location. |
+| `plus-code` | Plus Code | `Text` · `Input` → `Raw` | Private | Keep the original text. Decide whether short codes need a reference locality and when expansion should require user input rather than a network request. |
+| `elevation` | Elevation | `Decimal` · `Number` → `Formatted` | General | Use a decimal with a unit. Decide reference level and precision. Allow below-reference values where valid. |
+
+### 2.10 Files and multimedia
+
+Attachments support explicit pick, save copy, removal, and supported image previews. App previews are limited to supported images up to 8 MiB. Camera, scanner, drawing, OCR, audio recording, PDF viewing and video playback are not implied by the field names.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `file` | File | `Object` · `Upload` → `Raw` | General | One encrypted attachment reference. Decide accepted media, max size and whether replacing it keeps an earlier revision. Do not use inline Base64 for general files. |
+| `multiple-files` | Multiple files | `List` · `Upload` → `Gallery` | General | A list of attachments. Decide order, duplicates and count limits per field. Removing an entry should not silently remove another record's reference. |
+| `image` | Image | `Object` · `Upload` → `Thumbnail` | General | An attachment with image preview intent. Decide MIME validation, size and whether import preserves or strips metadata. Keep an explicit Save Copy action. |
+| `image-gallery` | Image gallery | `List` · `Upload` → `Gallery` | General | Several image attachments. Decide order, captions and whether a primary image is needed. Keep previews lazy and local. |
+| `pdf` | PDF | `Object` · `Upload` → `Thumbnail` | General | An uploaded file today. Decide whether to enforce MIME and offer a local viewer. Do not run active content or fetch links from an automatic preview. |
+| `document` | Document | `Object` · `Upload` → `Raw` | General | Generic uploaded file. Decide preview vs save-copy based on supported MIME, and which metadata helps identify the document without revealing contents. |
+| `audio` | Audio | `Object` · `Upload` → `Raw` | General | Audio-file attachment. Decide supported codecs, playback controls and how to avoid automatic playback or creating a plaintext temporary file. |
+| `video` | Video | `Object` · `Upload` → `Thumbnail` | General | Video-file attachment. Decide preview and playback limits. A thumbnail intent does not guarantee decoding video or extracting a thumbnail. |
+| `voice-note` | Voice note | `Object` · `Upload` → `Raw` | General | Currently attached audio. Decide whether capture is needed and, if so, when microphone consent, trimming, and metadata deletion happen. |
+| `drawing` | Drawing | `Object` · `Drawing` → `Thumbnail` | General | Currently an attachment. Decide pen/canvas input vs imported image and whether to keep vector source or a preview render. Do not introduce a new format without a migration path. |
+| `screenshot` | Screenshot | `Object` · `Camera` → `Thumbnail` | General | Currently an attachment, not a capture tool. Decide source and redaction workflow before any new screen-capture permission. Keep captured pixels local. |
+| `document-scan` | Document scan | `Object` · `Camera` → `Thumbnail` | Private | Currently an attachment, not a scanner. Decide multi-page order, local cropping/rotation, and whether OCR should be separate and opt-in. |
+| `ocr-text` | OCR text | `LongText` · `Textarea` → `Raw` | Private | Stores entered or imported text. Decide whether it is editable, searchable, or regenerated from an attachment. Treat extracted account numbers as confidential. |
+| `barcode` | Barcode | `Text` · `Camera` → `Barcode` | General | Text rendered locally as a barcode where supported. Decide allowed symbols and scanner behavior; displaying a barcode discloses its contents. |
+| `qr-code` | QR code | `Text` · `Camera` → `QrCode` | Confidential | Stores the underlying text, not a QR image. Decide when to render or scan and never open a link or expose a secret automatically. |
+| `digital-certificate-file` | Digital certificate file | `Object` · `Upload` → `Certificate` | General | An attached file separate from a parsed certificate field. Decide if supported formats get local summary metadata and whether to check for embedded private material. |
+| `configuration-file` | Configuration file | `Object` · `Upload` → `CodeBlock` | Confidential | May contain secrets. Decide whether to require Secret handling, what text may be previewed, and whether an export should be redacted by default. |
+| `archive` | Archive | `Object` · `Upload` → `Raw` | General | Store the file opaque unless explicitly extracted. Decide limits and handling for nested or untrusted archives. A saved archive is not an import instruction. |
+| `binary-object` | Binary object | `Object` · `Upload` → `Raw` | General | An attached file, unlike `binary` inline Base64. Decide size/media limits and whether the file should be saved as-is rather than rendered. |
+
+### 2.11 Relationships
+
+The picker selects records. `relation.schemas` constrains allowed target schemas, and `relation.many` selects one vs many. Relationship type names do not enforce inverse cardinality, exclusivity or record permissions by themselves.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `record-reference` | Record reference | `Reference` · `RecordPicker` → `Related` | General | Use a record ID from the same vault. Decide allowed target schemas and single vs multiple selection. Links do not copy or grant access to target values. |
+| `one-to-one` | One-to-one | `Reference` · `RecordPicker` → `Related` | General | Use a single target. Decide whether to enforce exclusivity across source records and how to reconcile duplicate claims after sync. The label alone does neither. |
+| `many-to-one` | Many-to-one | `Reference` · `RecordPicker` → `Related` | General | Each source can store a single target. Decide whether to display an inverse list and what happens if a target is removed. Do not duplicate the inverse relation as independent data. |
+| `one-to-many` | One-to-many | `Reference` · `RecordPicker` → `Related` | General | Use multiple links if the source owns the list. Decide which side is canonical and whether one target may appear under more than one parent. |
+| `many-to-many` | Many-to-many | `Reference` · `RecordPicker` → `Related` | General | Use multiple links where needed. Decide ordering and uniqueness. If links need roles or dates, use a separate linking record with its own fields. |
+| `polymorphic-reference` | Polymorphic reference | `Reference` · `RecordPicker` → `Related` | General | Allow a defined set of schemas or any record. Decide which actions common targets share. Do not assume every target has the same field IDs. |
+| `self-reference` | Self-reference | `Reference` · `RecordPicker` → `Related` | General | Restrict to the same collection if appropriate. Decide if links within cycles are valid. A same-collection link is not automatically a parent. |
+| `parent-child` | Parent-child | `Reference` · `RecordPicker` → `Related` | General | Model the parent as one link. Decide cycle prevention, root handling, and delete/move behavior. Arbitrary reference fields do not have folder-tree rules. |
+| `credential-reference` | Credential reference | `Reference` · `RecordPicker` → `Related` | General | Share a vault record reference, not its secret value. Decide who can use or materialize it. Rotating the vault value does not rotate the remote credential. |
+| `attachment-reference` | Attachment reference | `Reference` · `RecordPicker` → `Related` | General | Current reference points to a record, not raw file bytes. Decide if reusable attachments should point to a specific field or immutable content revision. |
+| `reverse-relationship` | Reverse relationship | `Computed` · `ReadOnly` → `RelatedCount` | General | The app can already list referrers. A field with this type has no automatic inverse. Decide whether it should show titles, count, or both and which backlinks are eligible. |
+| `field-reference` | Field reference | `Reference` · `RecordPicker` → `Related` | General | The value model can carry a field ID; the picker creates whole-record links. Decide how field-level selection, deletion, and sensitivity propagate to consumers. |
+| `lookup` | Lookup | `Computed` · `ReadOnly` → `Related` | General | Use an explicit formula today. Decide handling of missing targets, one vs many values, and the source's visibility policy before showing a result. |
+| `rollup` | Rollup | `Computed` · `ReadOnly` → `Formatted` | General | Uses an explicit formula rather than automatic aggregation. Decide aggregation, blank handling and whether related records must be deduplicated. |
+
+### 2.12 Composite and repeatable values
+
+Declare child fields to give a composite repeatable parts, labels and validation. Generic objects and lists often use simple key/value or text controls. Building a new visual editor does not automatically add a new value shape.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `field-group` | Field group | `Object` · `Repeater` → `Formatted` | General | One object with named parts. Decide which child values are required and whether a secret child hides the whole group or needs a separately handled field. |
+| `repeater` | Repeater | `List` · `Repeater` → `Formatted` | General | A list of entries with the same part definitions. Decide ordering, item IDs, item limits and whether list edits merge as a whole or per item. |
+| `repeating-section` | Repeating section | `List` · `Repeater` → `Formatted` | General | Use a repeater when the values repeat. Decide whether the UI should show collapsible groups and what labels identify each group without revealing secrets. |
+| `dynamic-object` | Dynamic object | `Object` · `KeyValue` → `Formatted` | General | Use named values when the shape can change. Decide who can add or rename keys and what to do with extra keys on import or schema change. |
+| `dictionary` | Dictionary | `Object` · `KeyValue` → `Formatted` | General | One value per key. Decide key validity, case handling and any default value type. Use a list of pairs if duplicate keys are meaningful. |
+| `content-builder` | Content builder | `List` · `Repeater` → `Formatted` | General | List without typed blocks today. Decide block types and stable identities before a mixed-component editor. Unknown blocks must round-trip without running code. |
+| `table` | Table | `List` · `Table` → `Formatted` | General | List of row objects when parts define columns. Without parts, enter a JSON array. Decide columns, row keys and empty-table handling. |
+| `checklist` | Checklist | `List` · `Checklist` → `Formatted` | General | List of items with completion states. Decide if reorder, timestamps and per-item identities matter. Recovery-code sets need separate concurrency rules. |
+| `ordered-list` | Ordered list | `List` · `Repeater` → `Formatted` | General | Preserve order. Decide whether values are simple text or defined parts, and what duplicate values mean when moving or deleting one entry. |
+| `unordered-list` | Unordered list | `List` · `Repeater` → `Formatted` | General | List storage still keeps order. Decide whether set semantics should deduplicate, normalize or sort values, instead of silently changing stored order. |
+| `tree` | Tree | `Json` · `Tree` → `JsonTree` | General | JSON-shaped with tree intent. Decide stable node IDs, depth, allowed moves and cycle checks before offering a tree editor. |
+| `matrix` | Matrix | `Json` · `Table` → `Formatted` | General | JSON-shaped. Decide fixed vs variable dimensions, cell types, and row/column identifiers. Do not assume a table renderer validates its shape. |
+| `variant` | Variant | `Object` · `Repeater` → `Formatted` | General | Object without branch enforcement. Decide a discriminator, schemas per branch and whether switching type preserves or clears fields from the old branch. |
+
+### 2.13 Calculated and virtual values
+
+A `Computed` type does not install its own formula. Set an expression explicitly. Outputs are not persisted to the record. Local dashboard figures and record title templates exist as separate features.
+
+| Type ID | Field | Current defaults and format | Minimum sensitivity | Behavior to decide |
+| --- | --- | --- | --- | --- |
+| `formula` | Formula | `Computed` · `ReadOnly` → `Formatted` | General | Write a restricted expression. Decide missing-value and error display. Require bounded evaluation and prevent results from disclosing protected input. |
+| `concatenation` | Concatenation | `Computed` · `ReadOnly` → `Formatted` | General | Use an explicit formula. Decide separator, empty-part handling and whether the source is safe to show together, search, or copy. |
+| `conditional-value` | Conditional value | `Computed` · `ReadOnly` → `Formatted` | General | Choose a result without saving it. Specify fallback when no rule matches and how conflicting conditions are ordered. |
+| `count` | Count | `Computed` · `ReadOnly` → `Raw` | General | Bind to an explicit list or set of links. Decide whether to count valid values only, duplicates, and any inaccessible or removed targets. |
+| `sum` | Sum | `Computed` · `ReadOnly` → `Formatted` | General | Add an explicit set of numeric inputs with matching units. Decide precision, missing-value handling and how to signal inconsistent units. |
+| `average` | Average | `Computed` · `ReadOnly` → `Formatted` | General | Define which values contribute and exact rounding. An empty input should produce no result unless a schema names a different default. |
+| `minimum` | Minimum | `Computed` · `ReadOnly` → `Formatted` | General | Define the source and units. Decide what to show when all values are blank. Do not use zero as an implicit missing value. |
+| `maximum` | Maximum | `Computed` · `ReadOnly` → `Formatted` | General | Use an explicit source. Decide date/number meaning and default on no values; missing should not silently become the largest value. |
+| `age` | Age | `Computed` · `ReadOnly` → `RelativeDate` | General | Compute from a date, not a birthday inferred from an identifier. Decide whether to display full years or elapsed time and how leap days are handled. |
+| `days-until-expiry` | Days until expiry | `Computed` · `ReadOnly` → `Countdown` | General | Bind to an expiry field. Decide the time basis and whether negative values show days overdue. Missing expiry is not expired. |
+| `password-strength` | Password strength | `Computed` · `ReadOnly` → `Strength` | General | The catalog type alone produces no score. Use the local health/strength feature; decide whether to expose only a safe summary, never the secret to a formula. |
+| `password-reuse` | Password reuse | `Computed` · `ReadOnly` → `Badge` | General | Local dashboard finding, not an automatic field. Decide whether a computed summary should reveal related account names or only the existence of reuse. |
+| `breach-status` | Breach status | `Computed` · `ReadOnly` → `Badge` | General | No breach lookup is built. Define Unknown separately from Not found. Require explicit consent and a privacy design before using any external source. |
+| `credential-age` | Credential age | `Computed` · `ReadOnly` → `RelativeDate` | General | Choose creation or last credential change as the source, not the latest title edit. Decide behavior when imports do not have a trustworthy date. |
+| `security-score` | Security score | `Computed` · `ReadOnly` → `Gauge` | General | A local dashboard score exists, not an auto-bound field formula. Decide what scope, policy version and missing checks accompany the displayed score. |
+| `completion-percentage` | Completion percentage | `Computed` · `ReadOnly` → `Percentage` | General | Choose which currently applicable required fields count. Decide whether hidden or computed fields and empty groups change the denominator. |
+| `generated-identifier` | Generated identifier | `Computed` · `ReadOnly` → `Raw` | General | Computed value is not a permanent record ID. Decide when a stable identifier should be generated once and stored instead of recomputed. |
+| `generated-url` | Generated URL | `Computed` · `ReadOnly` → `Link` | General | Choose trusted scheme and host. Escape components and do not put secrets in URLs. A displayed URL should not open itself. |
+| `generated-qr-code` | Generated QR code | `Computed` · `ReadOnly` → `QrCode` | Secret | Define an allowed source and require explicit reveal/preview for sensitive data. A QR image exposes exactly the same content as text. |
+| `record-title` | Record title | `Computed` · `ReadOnly` → `Raw` | General | Use the schema's title template for the actual record title. Decide which private/confidential sources should be excluded even when technically readable. |
+
+## 3. Field interfaces and display components
+
+| Family | Current behavior | Decide before extending |
+| --- | --- | --- |
+| Text, Markdown, code and structured text | Inputs, multiline text, and formatted blocks. JSON can be checked and displayed as structured text. Rich-text/Markdown editing and syntax-highlighted code are not guaranteed by the label. | Choose whether source or rendered output is canonical. Escape or sanitize previews. Do not load remote content without consent. |
+| Numeric, choices and dates | Number inputs, sliders, toggles, labeled choices, date/time/month controls where supported. Some controls become typed input in the terminal. A display can show a rating, progress, gauge, currency, percentage, or expiry. | Confirm units, scale, precision, keyboard/touch support and whether valid ranges should be enforced separately from the control. |
+| Credentials | Masked input, explicit reveal or copy, password/code generators, OTP display and large-type views for supported fields. Passkey metadata is not a working authenticator. | Set stricter defaults for credentials that should be operation-only. Decide where re-verification is required. |
+| Visual and media | Color swatch, attachment summary, image preview, local QR or barcode rendering, and chart/summary displays where supported. `Camera`, `Drawing`, `Color`, `Icon` and `Map` metadata does not supply those specialized pickers. | Choose preview/capture formats. Require an explicit action before exposing any secret as a code, preview, or file. |
+| Relationships and composites | Searchable record picker, linked and referring records, editable lists and named parts. A tree-shaped editor, card grid, mixed block editor or row grid is not guaranteed by a type's name. | Decide stable entry identities, cardinality, ordering, and what to reveal from related values. |
+| Computed and virtual | Read-only formula results, schema title formatting, and separate health findings. Date displays do not schedule reminders. | Verify that all summaries preserve source disclosure rules. Add no execution capability to a layout or display component. |
+
+## 4. Built-in record templates
+
+The [template source](../../crates/passcloud-core/src/templates.txt) defines the inventory below. These are schema defaults, not requirements to fill every value. `*` means required by the template. Optional Notes is appended automatically except on Secure note and Custom record. The [record template reference](../record-types.md) gives the actual field IDs, sections, order, choices, repeat flags and targets. Change a collection's schema if the workflow needs different required fields or conditions.
+
+### 4.1 Authentication and access
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Login | `login` | Username, Password, Websites, Sign-in method, SSO provider, One-time password, Passkeys, Recovery codes, Security questions |
+| Password | `password` | Password\*, Service, Purpose, Rotation date |
+| Passkey | `passkey` | Relying party\*, Credential ID, User handle, Key material, Created |
+| Two-factor authentication | `two-factor-authentication` | Account, Issuer, Type, Secret, Secret, Setup URI, Algorithm, Digits, Period (seconds), Counter |
+| Security key | `security-key` | Manufacturer, Model, Device identifier, Registration records, PIN, Registered with |
+| Recovery credentials | `recovery-credentials` | Account, Account record, Recovery codes, Recovery instructions |
+| SSO account | `sso-account` | Provider, Account, Tenant, Login URL, Identity |
+| Application password | `application-password` | Application, Account, Credential\*, Account record, Scope, Expiration |
+| API credential | `api-credential` | Service\*, Endpoint, API key, API secret, Scopes, Expiration |
+| OAuth application | `oauth-application` | Name, Client ID, Client secret, Redirect URIs, Scopes, Token endpoint |
+| Access token | `access-token` | Token\*, Issuer, Audience, Scopes, Issued, Expiration |
+| Physical access | `physical-access` | Location, Access code, Access instructions, Expiration |
+| Digital access pass | `digital-access-pass` | Issuer, Identifier, QR code, Valid from, Valid until |
+
+### 4.2 Infrastructure and software development
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Server | `server` | Hostname\*, IPv4 addresses, IPv6 addresses, Operating system, Environment, SSH keys, SSH connections, Administrator credentials |
+| Database | `database` | Engine, Hostname, Port, Database, Username, Password, Shared credential, Connection string, TLS, CA certificate, Server |
+| SSH key | `ssh-key` | Comment, Private key, Public key, Fingerprint, Algorithm, Passphrase |
+| SSH connection | `ssh-connection` | Host\*, Username, Port, Key, Jump host, Server |
+| SSL/TLS certificate | `ssl-tls-certificate` | Certificate, Private key, Passphrase, Chain, Issuer, Domains, Expiration, Installed on |
+| GPG/PGP key | `gpg-pgp-key` | Public key, Private key, Passphrase, Fingerprint, Identity, Expiration |
+| Cloud account | `cloud-account` | Provider, Account ID, Credentials, Console URL, Associated resources |
+| IAM service account | `iam-service-account` | Principal, Key ID, Secret key, Key file, Permissions, Scopes, Expiration, Cloud account |
+| VPN | `vpn` | Provider, Endpoint, Profile, Username, Secret, Certificates |
+| Wireless network | `wireless-network` | SSID\*, Security protocol, Username, Password, Router |
+| Router | `router` | Name, Management URL, Username, Password, IP address, MAC address, Firmware, Networks |
+| DNS configuration | `dns-configuration` | Domain\*, Provider, Nameservers, Records, Credentials |
+| Domain registration | `domain-registration` | Domain\*, Registrar, Account, Renewal date, Transfer code |
+| Hosting account | `hosting-account` | Provider, Project, Account, Credentials, Endpoints |
+| Git repository | `git-repository` | Repository URL\*, Account, Deploy keys, Access tokens |
+| Container registry | `container-registry` | Registry URL, Account, Credential, Shared credential, Namespace |
+| CI/CD configuration | `ci-cd-configuration` | Platform, Project, Credentials, Deployment secrets |
+| Environment configuration | `environment-configuration` | Environment, Variables, Key-value pairs, Secret references |
+| Software license | `software-license` | Product\*, Version, License key, Seats, Purchaser, Expiration |
+| Hardware license | `hardware-license` | Device, Identifier, Activation key, Manufacturer |
+| Backup configuration | `backup-configuration` | Destination, Credentials, Encryption key, Retention |
+| Encryption key | `encryption-key` | Name, Algorithm, Key, Fingerprint, Usage, Status, Created, Rotation interval, Expiration |
+| Webhook | `webhook` | Endpoint\*, Signing secret, Event types, Authentication, Headers |
+| Infrastructure asset | `infrastructure-asset` | Manufacturer, Model, Serial number, Location, Related credentials |
+
+### 4.3 Financial and commercial
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Credit card | `credit-card` | Cardholder, Number, Expiration, Verification code, PIN, Issuer |
+| Debit card | `debit-card` | Cardholder, Number, Expiration, Verification code, PIN, Account |
+| Bank account | `bank-account` | Institution, Account type, Account number, Routing number, Sort code, IBAN, SWIFT/BIC, Online banking |
+| Investment account | `investment-account` | Institution, Account number, Beneficiaries, Login |
+| Retirement account | `retirement-account` | Provider, Account identifier, Beneficiaries |
+| Cryptocurrency wallet | `cryptocurrency-wallet` | Network, Addresses, Private keys, Recovery phrase, Derivation paths, Extended public key, Extended private key |
+| Cryptocurrency exchange | `cryptocurrency-exchange` | Exchange, Account, Password, Login, API credentials |
+| Insurance policy | `insurance-policy` | Provider, Policy number, Coverage, Premium, Start date, Renewal date, Documents |
+| Tax record | `tax-record` | Jurisdiction, Year, Identifier, Documents |
+| Invoice | `invoice` | Vendor, Vendor record, Amount, Date, Due date, Reference, Attachments |
+| Receipt | `receipt` | Merchant, Purchase date, Amount, Warranty, Attachments |
+| Subscription | `subscription` | Provider\*, Cost, Billing interval, Renewal date, Account |
+| Gift card | `gift-card` | Merchant, Card number, PIN, Balance, Expiry |
+| Reward program | `reward-program` | Program, Membership number, PIN, Points, Login |
+| Financial agreement | `financial-agreement` | Parties, Reference, Start date, End date, Amount, Document |
+
+### 4.4 Identity and personal documents
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Identity | `identity` | Prefix, Given name, Middle name, Family name, Suffix, Preferred name, Telephone numbers, Email addresses, Addresses, Birth date, Nationality |
+| Contact | `contact` | Name\*, Organization, Email addresses, Telephone numbers, Addresses, Relationship |
+| Passport | `passport` | Name, Number, Nationality, Issuer, Birth date, Issued, Expiration, Document image |
+| Driver license | `driver-license` | Name, Identifier, Jurisdiction, Country, Class, Issued, Expiration, Document image |
+| National identity card | `national-identity-card` | Name, Identifier, Issuing authority, Issued, Expiration, Document image |
+| Social Security record | `social-security-record` | Name, Identifier, Document |
+| Tax identifier | `tax-identifier` | Name, Identifier, Jurisdiction |
+| Birth certificate | `birth-certificate` | Name, Birth date, Registration number, Authority, Document |
+| Marriage certificate | `marriage-certificate` | Parties, Date, Jurisdiction, Document |
+| Immigration document | `immigration-document` | Document type, Identifier, Country, Issued, Expiration, Attachments |
+| Visa | `visa` | Country, Visa type, Identifier, Valid from, Valid until, Conditions, Passport |
+| Membership | `membership` | Organization, Member name, Member ID, PIN, Expiration |
+| Professional license | `professional-license` | Profession, Issuing authority, License number, Expiration |
+| Outdoor license | `outdoor-license` | Jurisdiction, Activity, License number, Restrictions, Quotas, Valid from, Valid until |
+| Educational record | `educational-record` | Institution, Qualification, Start date, End date, Documents |
+| Employment record | `employment-record` | Employer, Employee number, Contacts, Start date, End date, Documents |
+| Emergency contact | `emergency-contact` | Identity, Relationship, Telephone numbers, Email addresses |
+| Digital identity | `digital-identity` | Provider, Identifier, Verification documents |
+
+### 4.5 Medical and household
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Medical record | `medical-record` | Provider, Date, Reason, Attachments |
+| Health insurance | `health-insurance` | Provider, Policy, Member ID, Group number, Contacts |
+| Prescription | `prescription` | Medication\*, Dosage, Provider, Pharmacy, Prescribed, Refill date, Expiration |
+| Vaccination record | `vaccination-record` | Vaccine\*, Date, Provider, Certificate |
+| Medical device | `medical-device` | Manufacturer, Model, Serial number, Documentation |
+| Pet record | `pet-record` | Name\*, Species, Microchip ID, Veterinarian, Medical records, Photograph |
+| Property | `property` | Address, Ownership records, Contacts, Access records |
+| Vehicle | `vehicle` | Manufacturer, Model, VIN, Registration, Insurance, Documents |
+| Appliance | `appliance` | Manufacturer, Model, Serial number, Purchase date, Warranty |
+| Warranty | `warranty` | Product, Provider, Coverage, Purchase date, Expiration, Documents |
+| Home security | `home-security` | System, Management URL, Username, Password, Codes, Emergency contacts |
+| Utility account | `utility-account` | Provider, Account number, Service address, Login |
+| Travel reservation | `travel-reservation` | Provider, Booking reference, Dates, Travelers, Documents |
+| Safe or lock | `safe-or-lock` | Location, Combination, Instructions |
+| Estate planning | `estate-planning` | Document name, Document, Parties, Relevant contacts, Instructions |
+
+### 4.6 General-purpose information
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Secure note | `secure-note` | Title, Content, Attachments |
+| Document | `document` | Title, File, Description, Created, Expiration |
+| Organization | `organization` | Name\*, Website, Contacts, Related records |
+| Project | `project` | Name\*, Status, Start date, End date, Infrastructure |
+| Asset | `asset` | Name\*, Category, Serial number, Value, Location |
+| Inventory | `inventory` | Item\*, Quantity, Location, Purchase date, Price, Supplier |
+| Bookmark | `bookmark` | URL\*, Title, Description, Tags |
+| Checklist | `checklist` | Title, Tasks |
+| Journal entry | `journal-entry` | Date, Content, Attachments |
+| Knowledge entry | `knowledge-entry` | Title, Content, References, Tags |
+| Configuration | `configuration` | Name\*, Values, Files |
+| Custom record | `custom` | No predefined fields. Add fields to the record. |
+
+### 4.7 Compatibility
+
+| Template | Schema ID | Fields supplied by the template |
+| --- | --- | --- |
+| Email account | `email-account` | Email address\*, Username, Password, Webmail URL, One-time password, Mail servers |
+| Instant messaging account | `instant-messaging-account` | Service, Username, Password, Telephone number, Server, One-time password |
+| Standalone address | `standalone-address` | Recipient, Address |
+| Form-fill profile | `form-fill-profile` | Profile name, Given name, Middle name, Family name, Email address, Telephone number, Organization, Street address, City, State or province, Postal code, Country, Birth date, Payment card |
+| Telephone account | `telephone-account` | Provider, Telephone number, Account number, Account PIN, SIM PIN, PUK, Online account |
+| Remote desktop connection | `remote-desktop-connection` | Protocol, Host\*, Port, Windows domain, Username, Password, Gateway, Server |
+| Vendor | `vendor` | Name\*, Website, Customer number, Email address, Telephone number, Address, Contacts, Login |
+
+### Template decisions that change real workflows
+
+| Template and field | Current | Decide |
+| --- | --- | --- |
+| Login: username, password, websites | Separate username and password. Websites is repeatable. A new Login with a website and no entered password can receive a derived password. | Choose whether to require a username, distinguish accounts without websites, and keep website matching separate from recipe identity. |
+| Login: sign-in method, SSO provider, passkeys | Only the SSO provider field depends on the sign-in method. Passkeys can represent metadata, not usable enrollments. | Decide whether a non-password method hides the password or keeps optional recovery credentials visible. Do not delete saved alternatives automatically. |
+| Login and Recovery credentials: recovery codes and questions | The set is a local checklist. Questions hold a concealed question/answer pair. | Decide how to mark a code used across devices and how to keep the prompt visible without exposing the answer. |
+| Two-factor authentication: type, secret, setup URI, algorithm, digits, period, counter | The choice changes which secret and timing fields appear; it does not require them. URI and bare seed can both be present. A supported URI carries its own recipe parameters. | Choose whether to require exactly one source, show effective parameters read-only, and warn if HOTP will be used on more than one device. |
+| Server and SSH connection: hostname, port, administrator credential, key, jump host | Server hostname and SSH connection host are required. SSH keys and credentials can be related records. | Choose shareable key links instead of duplicating keys, document port defaults, and treat opening a connection as separate authorization. |
+| Database: credential, password, connection string, TLS, CA certificate | Inline values and a related credential can coexist. The CA certificate field is visible for `Verify CA`, not `Verify full`. | Set precedence or make inline and linked credentials exclusive. Decide if both verification modes should require a CA field or use the platform store. |
+| Credit and debit card: number, expiry, verification code, PIN | Separate concealed fields, with stronger sensitivity for the verification code. A valid number's checksum is not issuer validation. | Decide whether to store verification code/PIN, require a current expiration for filling, and exclude them from routine export or history. |
+| Identity and Form-fill profile: name and address | Identity contains structured and repeatable personal data. Form-fill profile has explicit name and address slots. | Decide whether to reference an identity or keep copies for specific billing/shipping profiles, and which web origins may receive them. |
+| Cryptocurrency wallet: recovery phrase, private key, derivation path | The template can hold existing material as kept data. Passcloud does not generate or derive BIP-39 seeds. | Decide whether to include these fields in a vault at all, and what restricted handling is necessary if retained. |
+| Email account: mail servers | Repeater with protocol, hostname, port, TLS, username, password and a related credential option. | Decide per-entry required fields and whether inbound and outbound entries are needed. A saved record never proves a connection works. |
+| Safe or lock: combination | Uses `pin`: digits only, with leading zeros intact. | Use a concealed text field for locks with letters, directions or punctuation. Decide whether to keep location and opening code in the same vault. |
+| Document and Secure note: file, content, attachments | Files are encrypted attachments and note text is stored. | Decide if previews reveal private content, whether notes should be searchable, and how replacement or export should handle history. |
+
+## 5. Directus-style schema builder
+
+The builder edits user collections. A built-in template can be copied before editing. A record can also carry its own fields without changing the collection. See the [schema model](../../crates/passcloud-core/src/schema.rs) and [builder](../../crates/passcloud-app/src/builder.rs) for the exact controls and JSON names.
+
+### 5.1 Field definition properties
+
+| Property | Current | Decide or verify |
+| --- | --- | --- |
+| `id`, `label`, `help`, `placeholder` | IDs connect values and references. A rename updates the label without replacing the ID. Help and placeholder are separate strings. | Treat a new semantic meaning as a new field ID. Do not recycle an old field ID without checking existing values and links. |
+| `type`, `storage`, `interface`, `display` | Type supplies defaults. JSON can override storage, editor and display. The builder exposes a subset, including compatible display overrides. | Choose these independently. Treat a change to value shape as a migration, not as a cosmetic editor setting. |
+| `options.choices`, `min`, `max`, `step`, `unit` | Choices are editable for supported controls. Other options are in schema JSON. Numeric bounds apply to supported numeric storage. Step and units also guide the UI. | Set an explicit validation rule if correctness depends on a bound. A step that moves a slider does not enforce multiples. |
+| `default` | Literal JSON used by record creation in supported clients. Not a formula and not a backfill for existing or imported records. | Default only values that are safe across a whole collection. Do not put secrets in a schema default: definition exports would carry them. |
+| `required`, `requiredWhen` | The editor validates required fields when saving. Blank values normally pass other checks. A conditional required rule applies when its condition is true. | Decide what evidence is required to use the record and what can stay blank. Avoid hidden, implicitly required fields. |
+| `unique` | An exact-value check against other live records of the same schema at validation time. Distributed writes can still produce duplicates. | Decide casing, normalization and conflict handling before promising uniqueness across devices. |
+| `repeated`, `fields` | Repeated values are a list. `fields` defines typed parts of an object or list element. Multi-target links use `relation.many` instead. | Decide ordering, identity, and bounds. Built-in suggested parts do not all have validation rules. |
+| `hidden`, `readOnly`, `deprecated` | These guide editor/reporting behavior. Hidden and read-only are not permission checks on every storage, search or export path. Deprecated values may remain in existing records. | Decide what to do with legacy values, and verify each surface before promising that a field cannot be read or changed. |
+| `sensitivity` | A definition can raise its type's minimum, never lower it. Composite fields take children into account for secret classification and re-verification. | Choose levels by consequence, not by their color or label. See [sensitivity and disclosure](#103-sensitivity-and-disclosure). |
+| `visibility` | A field definition's starting result visibility. A saved record can override it for a top-level field. The choice travels with the encrypted definition or record. | Opt into Always show only when an unlocked detail view can safely display the value. It does not change formatting, sensitivity, search eligibility, or copy/export policy. |
+| `searchable`, `copyable`, `exportable` | Opt-out flags on supported paths. Secrets are excluded from value search. Copy/fill, exports and selected sharing enforce specific flags, but support varies by path and by whole field vs nested part. | Validate each channel separately. Do not treat an application flag as a key boundary or a ban across every client. |
+| `autofill` | Uses a declared role or the type default. `off` can disable it. The extension supports selected standard and `custom:name` bindings. | Name the permitted origin and form role separately. Leave autofill off for fields whose role does not fit a real form. |
+| `clipboardSeconds`, `history` | Present in schema JSON, but they do **not** set per-field retention today. The app uses a common clipboard timeout and whole-record revisions. | Decide enforcement, sync semantics and what existing history is allowed to retain before exposing either as a protection switch. |
+| `checks`, `visibleWhen`, `requiredWhen` | Declarative validations and conditions. The builder offers common condition forms. Schema JSON can represent more. | Keep conditions local and deterministic. Visibility never grants permission or deletes a value. |
+| `section`, array order | Sections and order group fields. They do not change IDs or access policy. | Keep the edit order clear without relying on a particular screen width. |
+| `relation`, `formula` | Relation specifies allowed schema IDs and single or many. Formulas are read-only, bounded and use field IDs. | Set failure behavior for missing targets and arithmetic. Decide which results can safely expose confidential data. |
+| Schema `version` and extra JSON | Versions describe changes to the definition. Records do not pin a schema version. Unknown definition keys can round-trip. | A type change is not an automatic migration. Decide how to preserve old values and custom rules before changing types or removing fields. |
+
+Not separate field properties today: nullability independent of required, occurrence limits, default expressions, per-field generator/action configuration, filter/sort permissions, domain-specific expiry policies, icon/color/layout widths, per-field schema versions, or a migration script. Sections exist today. Nested fieldsets, tabs, accordions, notices, custom action panels and conditional sections remain layout proposals.
+
+### 5.2 Example workflow
+
+For a manually assigned server risk, use `integer` storage, a `slider` editor, and a `rating` display. Add a `1..5` range on the definition, not just a visual slider. Decide whether the rating is required and whether a missing value differs from the lowest score. The [schema example](#9-example-schema-and-record) shows the JSON. Use the same process for a currency amount: choose decimal storage, units, input precision, display, and whether the value is needed to save a record.
+
+### 5.3 Validation
+
+| Rule | Current behavior | Decision examples |
+| --- | --- | --- |
+| Type and format | Checks storage shape and supported semantic formats. Format names do not verify a website, provider, issuer or identity. | Card checksum vs real card validity. IPv4 spelling vs server reachability. |
+| Length, numeric bounds and precision | `minLength`, `maxLength`, `min`, `max`, `precision`, with optional options bounds for applicable storage. | Set explicit lengths for PINs and an appropriate scale for funding amounts. |
+| Pattern, allowed/denied choices | Bounded regex pattern and value lists (`pattern`, `oneOf`, `noneOf`). Choice enforcement depends on the interface. | Reject placeholder values where sensible. Decide whether issuer-specific license formats are known. |
+| Comparisons | `after`, `before` and `equals` compare with another field. `visibleWhen` and `requiredWhen` accept declarative predicates. | Expiry after issuance, or require a certificate when a particular TLS mode is chosen. Test what happens if the compared field is blank. |
+| Relationships and attachments | Checks reference shape and valid targets on record validation. File definitions can specify `maxSize` and `accept`; limits also apply at the storage layer. | Require a target schema, restrict accepted image/PDF types, or choose explicit behavior for a missing attachment. |
+| Advanced validation | No general JSON Schema engine, arbitrary expressions, standalone cardinality validation, or cross-device uniqueness guarantee. | Decide whether existing checks suffice before adding an engine. |
+
+### 5.4 Conditions and computed fields
+
+Conditions compare with another field by ID. They can test equality, membership, blank/filled state, numeric comparisons, or combinations. A field hidden by a condition is skipped during core validation, but its saved value is **not** cleared. A conditional required rule does not automatically turn on a field. For password vs SSH authentication, test both branches, a switch back to an earlier choice, and importing older values. A conditional field is not a separate security boundary.
+
+The [formula language](../../crates/passcloud-core/src/formula.rs) has no I/O, loops, or user code. It provides arithmetic, conditionals, text, dates, related-record counts and aggregates. A missing value normally yields null; `count` and `sum` of no values are zero, while `avg` is null. It cannot read Secret or stronger input, directly or through a relation. Private and confidential values can still be formula inputs. A display should not make a confidential value public merely because the formula can read it.
+
+## 6. Record organization and views
+
+| Concept | Current behavior | Open decision |
+| --- | --- | --- |
+| Folder | Hierarchy inside a vault. The UI accepts slash-separated paths such as `Work/Infrastructure`; the vault represents them as folder items with parent IDs. | When moving or renaming a folder, preserve descendant links and decide how duplicate names and conflicting edits should surface. |
+| Tags, favorites and pins | Tags classify across folder boundaries. Favorite marks one record for reuse; pin keeps it at the top where supported. Tags on a record are separate from tag-valued fields. | Decide if views need their own pins and tag vocabularies. |
+| Archive, trash, permanent deletion | Archive hides inactive records from routine use. Trash is recoverable. Permanent deletion erases current contents and history in the live vault and leaves a tombstone. | Explain that older backups, device copies and Git history can retain the contents. |
+| Saved view | A stored query and layout, with columns, sort and group. This is the equivalent of a smart folder. | Decide whether views need custom layout templates or multiple vaults. No workspace object today. |
+
+List, table, gallery, board, calendar, tree, timeline, relationship graph and coordinate-style map views exist. Their scope differs: the map view lists locations rather than fetching tiles, boards need suitable choice fields, and calendars use supported lifecycle dates. The health dashboard is separate from saved views. Search and layout use local unlocked data.
+
+## 7. Field actions and integrations
+
+| Action family | Current behavior | Open or constrained |
+| --- | --- | --- |
+| Copy, reveal, large type, show a code | Actions in the shared app for supported fields. Concealed and restricted values have separate handling. The display can provide a current OTP instead of its setup secret. | Verify limits for each surface and nested part. Keep QR reveal and clipboard output explicit. |
+| Generate, regenerate, restore | Generate candidate values for supported types and restore retained revisions. Site recipes can produce a new version. | Generating a local replacement does not change a remote login. Keep external rotation, confirmation and version history separate. |
+| Open, compose, dial, preview | Safe link actions for supported schemes and local attachment previews where available. | Do not auto-open paths, applications, embedded links or imported code. |
+| Autofill and auto-type | Browser autofill works on supported fields. Action sequences can be stored and inspected via CLI. | The app does not execute sequences or inject keystrokes into other apps. |
+| Connect, authenticate, inject | Explicit CLI connection and process actions and a local SSH agent support specific workflows. [MCP grants](../integrations.md#ai-agents-passcloud-mcp) limit an agent to approved operations. | Passkey authentication, arbitrary signing and signature verification as field actions, and blanket access to vault secrets are not implemented. |
+| Share, export, reminders | Selected-field shares, approved exports, and lifecycle dates. | Provider-side rotation, automatic reminders and calling arbitrary code from templates are not built. |
+
+Set defaults at the supported record or collection level. Per-field and per-context default actions are product decisions. Creating, duplicating, or linking a record must not give an external client permission to operate on its secrets. See [quick access](quick-access.md) and [integrations](../integrations.md).
+
+## 8. Physical storage
+
+Passcloud uses a fixed set of encrypted item formats, not SQLCipher, dynamic SQL tables, or a separate table for each type. JSON values sit inside authenticated encrypted documents. The same logical model runs on folder storage and the browser's local store.
+
+| Object | Current representation | Consequence |
+| --- | --- | --- |
+| Vault header | `vault.json` contains the public derivation profile and the wrapped vault data key. | It is needed to open, recover or derive for the same profile. Never describe a profile alone as a backup of all records. |
+| Records, custom schemas, folders, views and preferences | `items/<id>.pc` holds encrypted items. Each record holds its own field values and organization attributes. | Server-side search cannot read these values. An unlocked client does search and validation. |
+| Links, tags and record attributes | IDs and values inside encrypted items, rather than separate plaintext join tables. | A sync provider can see file information such as counts and timing, not plaintext titles and values. |
+| Attachments | `attachments/` holds separately encrypted chunks. File names, MIME types, content revision and other metadata are in the record value. Current limits: 32 MiB per file, 256 MiB and 10,000 attachments including retained history. | A file can be referenced before its bytes arrive. Removing a field does not remove bytes still needed by history. |
+| History and tombstones | Up to 20 prior title/field snapshots, plus markers for permanent deletion. | Tags, folder and favorite are not restored by ordinary retained field history. Git and historic backups are separate copies. |
+| Settings | One encrypted item merges settings by individual choice. It includes normalization options, lock settings, health policy/exception choices and theme/variant. | Palette and mode sync independently and apply after unlock. Local device credentials and grants are not shared vault settings. |
+
+Accounts, devices, wrapped recipient keys, role membership, sync cursors, audit events, reminders and emergency grants have no physical tables today. Add logical entities only when a supported workflow needs them. See [Data model](../data-model.md) and [Sync](../sync.md).
+
+## 9. Example schema and record
+
+This schema definition uses current v4 property names. It is a custom lab server, not an override of the built-in `server` template. It contains no record values or secrets. The schema import limits are 256 KiB, 500 fields including parts, and four levels of field nesting. Its ID, name, field IDs and type names have bounded lengths. Sharing a definition does not automatically share records, but any literal listed in a definition can appear in plaintext schema JSON.
+
+```json
 {
-
-  "schema_id": "server",
-
+  "id": "lab-server",
+  "name": "Lab server",
   "version": 1,
-
-  "name": "Server",
-
-  "icon": "server",
-
-  "display_template": "{hostname}",
-
-  "sections": [
-
-    {
-
-      "key": "general",
-
-      "label": "General"
-
-    },
-
-    {
-
-      "key": "authentication",
-
-      "label": "Authentication"
-
-    }
-
-  ],
-
+  "title": "{hostname}",
+  "sections": [{"id": "access", "label": "Access"}],
   "fields": [
-
-    {
-
-      "key": "hostname",
-
-      "type": "string",
-
-      "semantic_type": "hostname",
-
-      "interface": "input",
-
-      "required": true,
-
-      "section": "general"
-
-    },
-
-    {
-
-      "key": "environment",
-
-      "type": "string",
-
-      "interface": "select",
-
-      "display": "badge",
-
-      "options": {
-
-        "choices": [
-
-          "development",
-
-          "staging",
-
-          "production"
-
-        ]
-
-      }
-
-    },
-
-    {
-
-      "key": "port",
-
-      "type": "integer",
-
-      "default": 22,
-
-      "validation": {
-
-        "min": 1,
-
-        "max": 65535
-
-      }
-
-    },
-
-    {
-
-      "key": "authentication_method",
-
-      "type": "string",
-
-      "interface": "radio",
-
-      "options": {
-
-        "choices": [
-
-          "password",
-
-          "ssh_key"
-
-        ]
-
-      }
-
-    },
-
-    {
-
-      "key": "password",
-
-      "type": "string",
-
-      "semantic_type": "password",
-
-      "interface": "password",
-
-      "display": "concealed",
-
-      "sensitivity": "secret",
-
-      "reauthentication": true,
-
-      "conditions": {
-
-        "visible_when": {
-
-          "authentication_method": "password"
-
-        },
-
-        "required_when": {
-
-          "authentication_method": "password"
-
-        }
-
-      }
-
-    },
-
-    {
-
-      "key": "ssh_key",
-
-      "type": "reference",
-
-      "interface": "record_picker",
-
-      "relationship": {
-
-        "collection": "ssh_keys",
-
-        "cardinality": "many_to_one"
-
-      },
-
-      "conditions": {
-
-        "visible_when": {
-
-          "authentication_method": "ssh_key"
-
-        }
-
-      }
-
-    },
-
-    {
-
-      "key": "risk",
-
-      "type": "integer",
-
-      "interface": "slider",
-
-      "display": "rating",
-
-      "options": {
-
-        "min": 1,
-
-        "max": 5
-
-      }
-
-    },
-
-    {
-
-      "key": "rotation_due",
-
-      "type": "date",
-
-      "interface": "date_picker",
-
-      "display": "countdown"
-
-    }
-
+    {"id": "hostname", "label": "Hostname", "type": "hostname", "required": true},
+    {"id": "environment", "label": "Environment", "type": "single-choice", "options": {"choices": ["Development", "Staging", "Production"]}},
+    {"id": "port", "label": "Port", "type": "port", "default": 22, "section": "access"},
+    {"id": "method", "label": "Authentication", "type": "radio-selection", "section": "access", "required": true,
+      "options": {"choices": ["Password", "SSH key"]}},
+    {"id": "password", "label": "Password", "type": "password", "sensitivity": "restricted", "section": "access",
+      "visibleWhen": {"op": "equals", "field": "method", "value": "Password"},
+      "requiredWhen": {"op": "equals", "field": "method", "value": "Password"}},
+    {"id": "key", "label": "SSH key", "type": "record-reference", "section": "access",
+      "relation": {"schemas": ["ssh-key"], "many": false},
+      "visibleWhen": {"op": "equals", "field": "method", "value": "SSH key"},
+      "requiredWhen": {"op": "equals", "field": "method", "value": "SSH key"}},
+    {"id": "risk", "label": "Risk", "type": "integer", "interface": "slider", "display": "rating",
+      "options": {"min": 1, "max": 5, "step": 1}}
   ]
-
 }
+```
 
-A record created from this schema would store field values associated with stable field identifiers.
+A fictional decrypted item. It assumes the SSH key ID already exists in the same vault. This is an item shape for illustration, not a plaintext storage or backup format.
 
-The following illustrates its decrypted logical representation, not the format that should be persisted unencrypted.
-
+```json
 {
-
-  "id": "record-uuid",
-
-  "schema_id": "server",
-
-  "schema_version": 1,
-
-  "revision": 7,
-
-  "values": {
-
-    "hostname": "web-01.example.com",
-
-    "environment": "production",
-
-    "port": 22,
-
-    "authentication_method": "ssh_key",
-
-    "ssh_key": {
-
-      "record_id": "ssh-key-record-uuid"
-
-    },
-
-    "risk": 4,
-
-    "rotation_due": "2027-03-01"
-
-  },
-
-  "custom_fields": [],
-
-  "attachments": [],
-
-  "tags": [
-
-    "production",
-
-    "linux"
-
+  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schema": "lab-server",
+  "title": "lab-01.example.com",
+  "tags": ["staging"],
+  "created": "1798761600000:0:1",
+  "updated": "1798761600000:0:1",
+  "fields": [
+    {"id": "hostname", "value": {"mode": "stored", "value": "lab-01.example.com"}},
+    {"id": "environment", "value": {"mode": "stored", "value": "Staging"}},
+    {"id": "port", "value": {"mode": "stored", "value": 22}},
+    {"id": "method", "value": {"mode": "stored", "value": "SSH key"}},
+    {"id": "key", "value": {"mode": "reference", "to": [{"item": "baaaaaaaaaaaaaaaaaaaaaaaaa"}]}},
+    {"id": "risk", "value": {"mode": "stored", "value": 4}}
   ]
-
 }
+```
 
-The actual persistence layer would store an authenticated encrypted representation of this payload.
-
-10. Encryption and security architecture
-
-The flexible data modeling system must be designed around encryption from the beginning. Implementing a normal database application and adding encryption afterward would expose too many data paths.
-
-10.1 Key hierarchy
-
-Conceptual key hierarchy. Shared vaults receive separately wrapped keys for authorized recipients.
-
-10.2 Cryptographic requirements
-
-Component	Recommended approach
-Master passphrase derivation	Argon2id with device-benchmarked parameters
-Vault encryption	AES-256-GCM or XChaCha20-Poly1305
-Root key	Cryptographically random 256-bit key
-Vault keys	Independent randomly generated keys
-Record encryption	Authenticated encryption with domain separation
-File encryption	Authenticated chunked encryption
-Key derivation	HKDF with explicit domain separation
-Local database	SQLCipher or equivalent audited implementation
-Device key storage	Keychain, Secure Enclave, TPM or Android Keystore where supported
-Sharing	Reviewed public-key encryption protocol
-Random generation	Operating-system cryptographic RNG
-Algorithm migration	Versioned encryption envelopes
-Key rotation	Versioned keys and managed re-encryption
-Integrity	Authenticated ciphertext and validated object context
-Memory protection	Minimize decrypted secret lifetime and copies
-
-The master passphrase used to unlock the vault is different from the passwords stored inside it. The former participates in a password-based key derivation process; the latter must be reversibly encrypted because the application needs to retrieve them for autofill. OWASP Cheat Sheet Series +1
-
-SQLCipher alone would not provide end-to-end encrypted synchronization. Application-level encryption is still necessary for records and attachments transmitted to or stored on a synchronization server.
-
-10.3 Field sensitivity classifications
-
-Classification	Example	Default behavior
-General	Record description	Visible while unlocked
-Private	Email or personal address	Restricted external transmission
-Confidential	Financial account number	Partially masked
-Secret	Password or API key	Concealed
-Highly restricted	Cryptocurrency recovery phrase	Reauthentication before reveal
-Operation-only	Non-exportable signing key	Authorized signing without raw-key export
-
-All classifications should be encrypted at rest, including General.
-
-Sensitivity classification governs handling after decryption. It does not automatically create a separate cryptographic access boundary. Actual isolation requires separate keys or a protected signing mechanism.
-
-10.4 Application security controls
-
-Feature	Requirement
-Automatic locking	Configurable inactivity timeout
-Device locking	Lock vault when OS session locks
-Biometric unlocking	Use platform-protected key material
-Reauthentication	Before sensitive operations
-Clipboard protection	Clear copied secrets after configurable interval
-Screen capture protection	Where the operating system supports it
-Memory cleanup	Best-effort clearing of sensitive buffers
-Secure logging	Never log credential values
-Crash reporting	Exclude decrypted records and keys
-Offline access	Fully functional local vault
-Domain verification	Strict credential-origin matching
-Autofill protection	Prevent filling into unrelated or unauthorized origins
-External requests	No implicit transmission of vault contents
-Update integrity	Signed application updates
-Backup encryption	Client-side encrypted backups
-Recovery	Explicit recovery keys or trusted recovery arrangements
-Device revocation	Prevent future authorized synchronization
-Tamper detection	Reject invalid encrypted records
-Rollback detection	Detect unauthorized replay of older revisions
-Dependency security	Audit cryptographic and parsing dependencies
+## 10. Encryption and security architecture
 
-Device revocation cannot erase secrets already copied or decrypted on a revoked device. Sharing and permission changes have the same limitation.
+### 10.1 Keys and recovery
 
-11. Autofill and credential intelligence
+The vault and password derivation use separate key material. The master password and immutable profile drive generation. A distinct key protects the wrapped random vault data key. High Security also requires a recovery secret. Where supported, the device's secret store can keep it unless the user opts to type it each time. No recovery secret belongs in a backup, exported profile, record, or plaintext note. An exported profile is enough to restore generation inputs, not stored secrets, attachments, or all history. See [Recovery and migration](../crypto-migration.md).
 
-A conventional password manager often relies on predefined record categories to determine what can be filled. A schema-driven password manager should instead use semantic field roles.
+### 10.2 Storage and device controls
 
-Autofill roles
+| Control | Current behavior and limit |
+| --- | --- |
+| Encryption and integrity | Argon2id for unlocking, KMAC-based derivation, AES-256-GCM for encrypted writes. See [the normative specification](../cryptography.md) for suites, versioning, and exact parameters. An independent review and device measurements remain release work. |
+| Session locking | Idle locking defaults to 15 minutes. macOS can lock on device lock or sleep separately. Target mobile/native provider and biometric workflows are separate, not implied by the lock control. |
+| Clipboard | Copy has a common timeout, shortened for expiring codes where supported. Clipboard clearing and history exclusion depend on the OS/client. Per-field `clipboardSeconds` does not control it today. |
+| Local memory and logs | Keep plaintext local and short-lived. Native secret buffers have best-effort cleanup; browser input and string copies do not have the same guarantees. Never deliberately log decrypted values. |
+| Rollback and tampering | Invalid ciphertext is rejected. A device with a mirror of a newer state can handle older copies. A fresh clone with no checkpoint cannot establish freshness. See [sync limits](../sync.md#what-this-does-not-protect-against). |
+| Mobile, updates and revocation | Do not claim biometric unlock, generalized screenshot prevention, signed public releases, or revocable per-device grants. Shared passwords and previously opened copies cannot be taken back remotely. |
 
-Role	Example
-username	Account username
-email	Login email address
-current-password	Existing password
-new-password	Generated replacement password
-one-time-code	TOTP code
-security-answer	Recovery question answer
-given-name	First name
-family-name	Last name
-organization	Company name
-street-address	Postal address
-address-level1	State or province
-address-level2	City
-postal-code	ZIP or postal code
-country	Country
-tel	Telephone
-bday	Birth date
-cc-name	Cardholder name
-cc-number	Card number
-cc-exp	Card expiration
-cc-csc	Card verification code
-custom	Explicitly bound form field
+### 10.3 Sensitivity and disclosure
 
-URL matching rules
+All levels are encrypted at rest. Classification affects handling **after unlock**. Unknown field types fall back to concealed secret text. A level is not an independent key or a guarantee that an authorized user cannot reproduce data.
 
-A credential should support several independently configured website associations.
+**Always show is opt-in for the active, unlocked record detail.** It can display saved or derived passwords. It does not show previous passwords automatically, add secrets to list views, or lift a field's re-verification requirement. Restricted results still require verification for the selected record. A manual Show or Hide changes the current display without rewriting the preference. Nested parts use their parent result and sensitivity rules. Configuring visibility is not a protection against screenshots or shoulder-surfing.
 
-Match mode	Behavior
-Exact URL	Match complete URL
-Exact origin	Match scheme, hostname and port
-Exact hostname	Match specific hostname
-Registered domain	Match approved domain and eligible subdomains
-Path prefix	Match configured URL path within an approved origin
-Custom pattern	Restricted matching expression
-Application identifier	Match native application identity
-Never autofill	Store without automatic filling
+| Minimum level | Examples | Current behavior and limit |
+| --- | --- | --- |
+| General | Title, description, website | Usually readable while unlocked. A display selection or hidden flag can still change ordinary presentation. |
+| Private | Identity data and contact details | A classification for personal data. It does not automatically mask or exclude values from search or formulas. |
+| Confidential | Card number, IBAN, passport number | Masked in ordinary presentation; some scalar strings show the last four characters. Value search and formulas can still use eligible fields. |
+| Secret | Password, OTP seed, bearer token | Concealed, excluded from value search, automatic title insertion and formulas. An explicit action can disclose it where the client and policy allow. |
+| Restricted | SSH private key, refresh token, verification code | Interactive actions can require the master password again. CLI workflows unlock per run. Do not assume identical per-action re-verification across every surface. |
+| Operation-only | Proposed use: non-exportable signing key | The model can block field copying. No built-in type defaults to it. Reveal/export and composite handling are not consistently blocked, so do not use it as a non-exportability guarantee. |
 
-Passkeys must follow their protocol-defined relying-party restrictions independently of password URL matching rules.
+Known gaps to close before exposing stronger access controls: channel-specific handling of `hidden`, `copyable` and `exportable`; export of parts inside a whole value; formulas and titles that use confidential data; and stored-only retention fields. Enable only the disclosures necessary for a workflow. A new preview, formula, import, export or action must not bypass the minimum policy.
 
-Custom autofill patterns must not override mandatory phishing protections.
+## 11. Autofill and credential intelligence
 
-Credential integrations
+The browser extension can explicitly fill supported page fields in the current HTTP(S) tab. It rechecks the origin before injection and does not fill subframes. It uses semantic roles, so a custom schema can supply them. A catalog role alone does not guarantee a useful target: the extension does not match security-answer roles, and HOTP is not sent to the browser. Passkeys and OS-wide iOS, Android, and desktop autofill are not implemented. The macOS quick-access window is a separate interaction.
 
-Integration	Function
-Browser extension	Credential saving and form filling
-iOS credential provider	Native password and passkey autofill
-Android Credential Manager	Native credential integration
-macOS desktop integration	Quick access and supported autofill
-Windows desktop integration	Quick access and supported autofill
-Linux desktop integration	Quick access and authorized auto-type
-SSH agent	Authentication without exposing private keys
-CLI	Authorized local credential retrieval
-Local SDK	Programmatic credential access
-Secret references	Resolve placeholders at runtime
-Environment injection	Supply secrets to an authorized child process
-IDE integration	Controlled access to development credentials
-MCP integration	Restricted agent-mediated operations
+| Association mode | Current behavior |
+| --- | --- |
+| Host (default) | Same hostname, applying the saved matching preference for `www.` where relevant. |
+| Registered domain | Same registrable domain and its subdomains, or host matching when needed. Use only when explicitly intended. |
+| Origin | Scheme, host and port must match. |
+| Exact URL | Match the address excluding the fragment. |
+| Path | Match the same origin and path prefix on a path segment boundary. |
+| Never | A matching Never association is ineligible for fill unless another eligible association matches. |
 
-For MCP and other LLM integrations, the default should be operation-based access rather than unrestricted vault retrieval. An agent could request an authorized API operation without receiving the API key in its prompt context.
+An explicitly HTTPS association does not match an HTTP page for the ordinary fill path. Other mismatches can require confirmation. Do not infer support for custom URL expressions or application identifiers from the stored URL. Authorization for WebAuthn relying parties would be independent of these options.
 
-12. Security dashboard
+| Role family | Decide |
+| --- | --- |
+| Username, email, current password and OTP | Match websites separately from recipes. Distinguish one-time code from setup secret. Define whether and where a generated replacement should fill; do not repurpose the current-password role silently. |
+| Name, address, organization, phone and birth date | Match visible fields on an approved page. Identify which source identity is intended, and do not fill every private field just because the schema has values. |
+| Payment | Use scoped roles for cardholder, number, expiration and verification code. Decide whether high-sensitivity fields need their own confirmation or re-verification. |
+| Custom mapping and future native autofill | Require the user to bind the field and authorize the target. Preserve origin and platform restrictions even when a custom role matches. |
 
-A dashboard should incorporate the security monitoring available in existing password managers while allowing rules to be extended across custom schemas. LastPass already provides weak-password, reuse and breach-related assessments. LastPass +1
+## 12. Security dashboard
 
-Vault security overview
+Current findings are local. They include weak, reused or old passwords; missing MFA or passkey for known sites; credential and certificate expiry; overdue rotation; weak keys; insecure URLs; duplicates; unused credentials; orphaned secrets; broken links; invalid fields; missing recovery information; unsupported schemas; and excessive scopes. Heuristics reflect available metadata, not proof of a breach or a compromised credential. Older does not always mean unsafe. The dashboard excludes archived or trashed records, applies an editable policy, and stores dismissals in vault settings.
 
-Illustrative dashboard using fictional data
+Decide which date measures actual rotation, how scores and exceptions are explained, and what confidence is required before recommending a change. Compromised-password, compromised-email and device-trust monitoring are not built. Any external check needs an opt-in privacy design before it can inspect vault data.
 
-87%
+## 13. Synchronization, sharing and recovery
 
-Security assessment score
+| Capability | Current | Open decision or limit |
+| --- | --- | --- |
+| Folder or Git sync | Manually sync an eligible desktop vault. Git can connect an existing repository. The app can create a private GitHub repository using GitHub CLI. | No hosted sync service, direct WebDAV/S3 transport, or direct sync on iPhone/web/extension. Use encrypted backup transfer where sync is unavailable. |
+| Merge and revisions | Encrypted files merge locally per item. Newer conflicting record edit wins. The earlier title and fields can go to history. Settings merge by choice. | No field-by-field record merge. HOTP counters and recovery-code checklists do not have a special concurrent-use merge. |
+| Attachment sync and removal | Transfers encrypted chunks through the selected transport. A client can tell the file has not arrived. Deletion markers protect known state. | No independent resumable transfer service. A new device has no trusted rollback checkpoint. |
+| Field-selective sharing | A separately encrypted file contains the chosen fields, not a hidden view of the full record. It uses a separate passphrase. | No recipient key exchange, automatic revocation, or link-based access. Expiry is advisory; a copy already opened cannot be recalled. |
+| Shared team vault | A separate vault can be shared by sharing unlock information and a transport. Everyone with access can read and change it. | No roles, individual revocation, emergency grants, inheritance, or audited access history. |
+| Recovery | Encrypted backups, recovery profiles, and High Security setup. A new independent vault, even with the same entered secret, is not a restored copy with the same profile. | Specify how users verify usable backups, store recovery material separately, and heal stale copies. Git history and old backups retain prior data. |
 
-Based on configured local security rules
+See [Sync](../sync.md) for transports, setup and failure recovery. See [threat model release requirements](../threat-model.md#requirements-for-synchronization-backends) before claiming rollback protection on a fresh device.
 
-Compromised credentials
+## 14. Import, export and interoperability
 
-2
+An imported password is kept as given, not silently regenerated. Where a source field has no matching destination, import can retain it as a concealed custom field instead of discarding it. Review warnings because not every source preserves sections, files, semantics or history. Do not assume imported content has granted action permissions.
 
-Reused passwords
+| Source or format | Current handling |
+| --- | --- |
+| 1Password item JSON, 1PUX, CSV | The app can paste one item JSON record and can import supported files. 1PUX preserves supported structured content and attachments; CSV is a flat export. |
+| LastPass, Codebook, Bitwarden, KeePass | LastPass/Codebook CSV, Bitwarden JSON, KDBX 4 and KeePass XML. Field and attachment coverage depends on the format. |
+| Apple Passwords, Chrome/Google, Firefox | Supported CSV imports for saved logins. Not passkey transfer. |
+| Dashlane, Proton Pass, Enpass, generic items | Supported vendor exports plus mapped CSV/JSON. Check source format and mapping before bulk import. |
+| OTP URI, SSH, PEM, PKCS#12, environment files and Unix password stores | Supported secret and configuration imports. The read-only [`pass` adapter](../integrations.md#pass-stores) can also operate against existing stores without moving them first. |
+| Credential Exchange | No supported passkey migration through Credential Exchange, CSV or generic JSON today. |
 
-8
+| Export | Current limits and user decision |
+| --- | --- |
+| Encrypted `.passcloud` backup | Native backup for restore. Use this for vault history and attachments rather than relying on a plaintext interchange file. |
+| Plaintext JSON, CSV, KDBX | JSON and CSV are plaintext after export. KDBX has a distinct supported subset and protection. These formats are not full vault round-trips. JSON omits history and attached bytes. Review where these files will be written. |
+| Schema JSON | One definition without records. Review literal defaults and metadata before sharing. |
+| `.env`, SSH config, OTP URI | Formats for an explicit selection or supported record fields. Generated configuration is unencrypted and may disclose secrets. Exporting SSH config does not export private keys. |
+| Attachment, recovery profile and emergency kit | Save attachments individually. Profile and backup serve different recovery purposes. An emergency kit may contain recovery information the user deliberately includes. |
+| Not built | Separate encrypted JSON interchange bundle, bulk decrypted attachment export, and a package format beyond the schema definition. |
 
-Weak passwords
+## 15. Extensibility
 
-5
+Schemas, formulas, field rules and collection layouts offer declarative customization today. There is no executable plugin system or general capability manifest. Proposed extensions include field types, editors/displays, validators, generators, layouts, actions, import and export adapters, sync providers, autofill providers and security rules.
 
-Missing MFA
+Keep declarations separate from execution. A future executable extension needs reviewed capabilities, isolation and explicit consent for filesystem, network, clipboard, process and credential operations. Deny raw secret access by default. A copied schema must never carry an executable grant.
 
-14
+## 16. Product scope and parity
 
-Expiring certificates
+| Area | Current | Still open |
+| --- | --- | --- |
+| Manage | Templates, custom fields, collections, local validation, links, computed values, organization, attachments and local health. | Richer editors, granular history, schema migrations, per-view templates and policy consistency. |
+| Retrieve | Shared command UI, desktop quick access where supported, terminal app, CLI, and browser Fill. | OS-wide providers, passkeys, device-backed access and safe automation of typed sequences. |
+| Move data | Multi-format imports, native backup, separate definition export, folder/Git sync, field-selective shares. | Hosted sync, true recipient permissions, emergency access and consistent encrypted portability across all surfaces. |
 
-3
+These describe Passcloud, not a feature-by-feature audit of other products.
 
-Expired API tokens
+## 17. Implementation stack
 
-4
+| Layer | Current choice |
+| --- | --- |
+| Model, cryptography, local search and validation | Rust core and its own bounded validation and formula engines. Web builds use WebAssembly. |
+| Storage and sync | Encrypted JSON items and file chunks over folder or browser storage. External folder transport or system Git moves encrypted data. No required database server. |
+| Client state | Shared Rust app for interactive workflows, field editing, policies, and `Screen` state. |
+| Graphical UI | Plain TypeScript, HTML and CSS. Tauri wraps the native apps. The PWA and extension use the same UI. |
+| Terminal and automation | Rust CLI and Ratatui for full-screen terminal rendering. The SSH agent and authorized MCP operations are separate CLI surfaces. |
 
-Overdue key rotation
+## 18. Open decisions and release gates
 
-7
+Use these as decisions, not as shipped requirements or a release schedule.
 
-Security finding types
+| Priority | Decide | Evidence needed |
+| --- | --- | --- |
+| Field disclosure | Which fields are visible, partially masked, excluded from search, copyable, exportable, or use-only. | Verify reveal, formulas, title generation, search, structured children, CLI, autofill and export against one policy. |
+| Credential lifecycle | Which items retain histories, when use advances counters, how codes and passwords rotate, and which actions require re-verification. | Two-device HOTP/recovery-code conflict cases, per-field retention design, and platform clipboard behavior. |
+| Schema migration | Rules for adding, retiring or changing a field type and merging concurrent schema edits. | Older clients and existing data round-trip without silent retyping, disclosure, or value loss. |
+| Device and external access | Passkeys, native autofill, scoped access, secure storage and team permissions. | Protocol and platform testing, trusted origin matching, device memory measurements and explicit authorization flows. |
+| Sync and sharing | Which transports and recovery guarantees are acceptable for a public release. | Fresh-device rollback limits, interrupted transfers, stale schema and tombstone behavior, backups, and clear disclosure of retained copies. |
+| Security verification | Independent review prior to recommending real credentials in a public release. | Review derivation/storage, parser limits, privileged operations, and cross-client enforcement. Development builds need not imply signed public distribution. |
 
-Finding	Detection
-Weak password	Local password strength estimation
-Reused password	Authorized local comparison
-Compromised password	Privacy-preserving breach lookup
-Compromised email	Explicitly enabled breach monitoring
-Old password	Age compared with configured policy
-Missing MFA	Known capability or recorded configuration
-Missing passkey	Known capability or recorded configuration
-Expiring credential	Expiration date approaching
-Expired credential	Expiration date passed
-Overdue rotation	User-defined rotation policy
-Expiring certificate	Certificate validity period
-Weak cryptographic key	Algorithm and key-size assessment
-Insecure URL	Plain HTTP or another prohibited scheme
-Duplicate record	Locally identified probable duplicate
-Unused credential	Available local usage history
-Orphaned secret	No active record references
-Broken relationship	Referenced record missing
-Invalid field	Schema validation failure
-Excessive token scope	Known scope-policy violation
-Missing recovery information	Required recovery information absent
-Unsupported schema version	Record requires migration
-Untrusted device	Device trust-policy violation
+## 19. Non-negotiable principles
 
-Password age should be evaluated against an explicit policy, not treated as proof that a password has become insecure merely because it is old.
-
-13. Synchronization, sharing and recovery
-
-Synchronization
-
-The synchronization engine should support both hosted and self-hosted operation.
-
-Feature	Requirement
-Local-first	Local storage is fully usable offline
-End-to-end encryption	Server cannot decrypt vault contents
-Incremental sync	Transfer changed encrypted objects
-Multi-device sync	Support concurrent authorized clients
-Manual sync	User-initiated synchronization
-Conflict detection	Detect concurrent record modifications
-Conflict resolution	Preserve and reconcile competing changes
-Schema synchronization	Synchronize custom types and templates
-Attachment synchronization	Resume interrupted encrypted transfers
-Deletion propagation	Use authenticated tombstones
-Revision history	Preserve configurable previous versions
-Integrity checking	Validate received ciphertext
-Recovery	Restore encrypted backups
-
-Potential synchronization transports include a dedicated hosted service, a self-hosted server, WebDAV, S3-compatible storage or direct device synchronization. All transports should operate on encrypted objects.
-
-HOTP counter updates and single-use recovery-code states require special conflict handling because ordinary last-write-wins synchronization could produce incorrect results.
-
-Sharing and emergency access
-
-Feature	Requirement
-Shared vaults	Independent shared encryption keys
-Record sharing	Separately encrypted record grants
-Temporary sharing	Expiration-aware share access
-Recipient-specific sharing	Encrypt for identified recipients
-Link sharing	Separately encrypted, revocable shares
-Read-only sharing	Application-level editing restrictions
-Field-selective sharing	Share only explicitly selected fields
-Emergency access	Trusted recipient with approval or delay policy
-Digital inheritance	Designated records and recipients
-Access revocation	Prevent subsequent authorized retrieval
-Access history	Record supported sharing events
-Key rotation	Update shared keys where required
-
-Field-selective sharing should create a distinct encrypted projection containing only authorized fields. Merely hiding fields in the recipient’s interface would be insufficient.
-
-14. Import, export and interoperability
-
-A competing password manager should minimize migration friction.
-
-Import formats and sources
-
-Source	Import target
-1Password 1PUX	Records, sections, custom fields and supported attachments
-1Password CSV	Supported flat credential data
-LastPass CSV	Logins, notes and supported custom fields
-Codebook exports	Entries, categories, labels and supported values
-Bitwarden JSON	Logins, custom fields and structured items
-KeePass KDBX	Groups, credentials and supported custom attributes
-Apple Passwords exports	Supported credentials and metadata
-Google Password Manager CSV	Login credentials
-Firefox CSV	Login credentials
-Chrome CSV	Login credentials
-Dashlane exports	Supported structured records
-Proton Pass exports	Supported records and aliases
-Enpass exports	Supported records and templates
-Generic CSV	User-defined field mapping
-Generic JSON	User-defined structural mapping
-TOTP provisioning URI	OTP configuration
-SSH key files	Key records
-PEM/PKCS#12	Certificate and key records
-Environment files	Environment variable records
-Credential Exchange	Supported interoperable credential exchange formats
-
-Imports should preserve unknown fields as custom fields rather than discarding them.
-
-Passkey migration must use supported credential exchange mechanisms. Ordinary CSV or generic JSON imports should not be assumed to preserve passkeys.
-
-Export formats
-
-Format	Purpose
-Native encrypted archive	Complete backup and restoration
-Encrypted JSON bundle	Portable records with schemas and metadata
-Plaintext JSON	Explicitly authorized interoperability export
-CSV	Flat credential migration
-Schema JSON	Definitions without record values
-Template package	Reusable template distribution
-KDBX	Compatible subset of vault records
-Environment file	Explicitly selected configuration values
-SSH configuration	Approved connection profiles
-OTP provisioning URI	Individual OTP configuration
-File archive	Explicitly selected decrypted attachments
-Printable emergency kit	Selected recovery information
-
-Plaintext exports should require explicit authorization and a clear warning that the resulting data is no longer protected by the vault.
-
-15. Extensibility and plugin architecture
-
-The application should support extension points similar to Directus without giving extensions unrestricted access to decrypted data.
-
-Extension type	Purpose
-Field type	New semantic value type
-Interface	New editing component
-Display	New presentation component
-Validator	Additional validation behavior
-Generator	Specialized value generation
-Template	New predefined collection schema
-Layout	Additional collection view
-Action	Controlled record operation
-Autofill adapter	Additional form or application integration
-Importer	New migration format
-Exporter	New portable format
-Sync provider	Additional encrypted storage transport
-Security rule	Additional security assessment
-Dashboard widget	Local metric visualization
-Credential provider	Protocol-specific credential operations
-Integration	Connection to an authorized external service
-
-Each extension should declare a capability manifest that specifies its access to fields, network connections, filesystem, clipboard, credential operations and application APIs.
-
-Prefer declarative extensions. Executable extensions should be isolated, explicitly approved and denied raw secret access by default.
-
-16. Feature parity and competitive differentiation
-
-The following is a proposed capability matrix, not an exhaustive audit of each competitor’s current release.
-
-Capability	Required parity	Proposed advancement
-Password storage	Yes	Arbitrary semantic credential types
-Custom fields	Yes	Reusable, versioned field definitions
-Custom templates	Yes	Full schema builder
-Secure notes	Yes	Structured documents and repeaters
-Folders and categories	Yes	Collections, folders, tags and smart views
-Attachments	Yes	Typed encrypted attachments and relationships
-Password generation	Yes	Configurable generators per field
-Autofill	Yes	Semantic roles across arbitrary schemas
-Passkeys	Yes	Structured credential lifecycle management
-OTP generation	Yes	TOTP, HOTP and recovery-code management
-SSH agent	Yes	Related keys, servers and connection profiles
-Password history	Yes	Field-level and record-level revisions
-Security monitoring	Yes	Extensible schema-aware security rules
-Sharing	Yes	Cryptographically separated field projections
-Emergency access	Yes	Configurable inheritance policies
-Synchronization	Yes	Pluggable encrypted synchronization transports
-Record relationships	Varies	Full relational modeling
-Computed fields	No baseline requirement	Formulas, lookups and rollups
-Conditional fields	No baseline requirement	Declarative conditional logic
-Collection views	Basic	Tables, graphs, galleries, calendars and dashboards
-Schema migration	No baseline requirement	Versioned schema evolution
-Custom interfaces	Limited baseline	Independent field editing components
-Custom displays	Limited baseline	Independent field display components
-Extension ecosystem	Varies	Capability-restricted plugins
-Infrastructure management	Partial	Related accounts, keys, servers and environments
-
-17. Recommended implementation stack
-
-For an open, cross-platform application, the following stack would be a reasonable starting point.
-
-Layer	Technology
-Core application	Rust
-Local database	SQLCipher
-Record representation	Versioned JSON or CBOR
-Schema validation	JSON Schema plus semantic validators
-Desktop application	Tauri
-Desktop UI	React and TypeScript
-UI components	Schema-driven component registry
-Mobile UI	Native platform integrations with shared core
-Browser extension	WebExtensions and TypeScript
-Cryptography	Established, audited cryptographic libraries
-Key derivation	Argon2id
-Local IPC	Authenticated platform-specific IPC
-CLI	Rust
-Synchronization server	Rust or Go
-Server metadata database	PostgreSQL
-Encrypted object storage	S3-compatible storage
-Local search	In-memory or encrypted local index
-Formula engine	Restricted, deterministic expression evaluator
-Extension isolation	WebAssembly or appropriately isolated processes
-
-The user-facing vault should not require a running PostgreSQL server. PostgreSQL could be used by an optional synchronization service that handles encrypted records and synchronization metadata.
-
-A Rust core would allow substantial portions of the schema engine, cryptographic handling, synchronization and credential parsing to be shared between desktop, mobile and CLI implementations.
-
-18. Development milestones
-
-01
-
-Secure vault core
-
-Encryption, key management, local database, locking and backup.
-
-02
-
-Dynamic data model
-
-Collections, schemas, templates, custom fields, sections and validation.
-
-03
-
-Password manager parity
-
-Login records, password generation, OTP, search, history and imports.
-
-04
-
-Advanced interfaces
-
-Repeaters, relationships, conditional fields, computed values and custom views.
-
-05
-
-Platform integrations
-
-Browser autofill, native credential providers, passkeys and SSH agent.
-
-06
-
-Encrypted synchronization
-
-Multi-device sync, attachments, conflict resolution and schema migration.
-
-07
-
-Sharing and recovery
-
-Shared vaults, emergency access, recovery and encrypted sharing.
-
-08
-
-Extensibility and automation
-
-Restricted extensions, custom actions, integrations and security rules.
-
-09
-
-Security verification
-
-Independent review, penetration testing, cryptographic review and adversarial testing.
-
-Security verification should occur throughout development. The final milestone represents an additional independent review before recommending the application for real credentials.
-
-19. Non-negotiable architectural principles
-
-The following decisions are particularly important to preserve as the application evolves.
-
-1. No hardcoded record categories. Built-in record types are versioned schemas using the same modeling system available to users.
-
-2. Storage, semantics, interface and display are independent. An integer can be a rating, a slider, a score or a progress indicator without changing its storage representation.
-
-3. Every record can have custom fields. Adding a field to an individual record does not require modifying its entire collection.
-
-4. Every field has a stable identity. Renaming or moving fields does not destroy values or relationships.
-
-5. Templates and schemas are portable. Users can distribute definitions without distributing private records.
-
-6. All user-defined content is encrypted. This includes titles, URLs, tags, notes, field labels, relationships, attachments and historical values.
-
-7. The synchronization service cannot decrypt records. Search, filtering, validation and computed fields operate locally.
-
-8. Secrets can be referenced instead of duplicated. Credential relationships are first-class entities.
-
-9. Security policies override presentation settings. A custom display, formula or extension cannot circumvent access restrictions.
-
-10. External access is explicitly authorized. Browser extensions, scripts, plugins and AI agents receive only the capabilities required for their approved operations.
-
-11. Data portability is fundamental. Users retain the ability to export their records, schemas, attachments and supported history.
-
-12. Cloud connectivity is optional. The core password manager functions without an external account or network connection.
-
-Reference documentation
-
-* 1Password item categories⁠￼
-
-* 1Password custom fields⁠￼
-
-* Codebook customizable labels⁠￼
-
-* Codebook data structure⁠￼
-
-* LastPass features⁠￼
-
-* LastPass custom secure-note templates⁠￼
-
-* Directus field interfaces⁠￼
-
-* OWASP cryptographic storage guidelines⁠￼
+1. Use the same declarative schema model for built-ins and custom records. Treat specialized integrations as code with explicit permissions, not effects of a template name.
+2. Keep storage, semantics, editing and display independent. A cosmetic control change must not corrupt recorded values or relax access.
+3. Give records and fields stable identities. Keep custom fields local to a record when they do not belong in the entire collection.
+4. Keep definitions portable without including record contents. Make backup, restore, and plaintext export distinct, intentional operations.
+5. Encrypt user content and historical values. Process search, validation and computed values in an authorized, unlocked client. Do not promise secrecy for public headers or transport metadata.
+6. Reference credentials rather than duplicating them. A link does not grant access across vault boundaries or rotate a remote credential.
+7. Keep execution, network access and secret disclosures explicit and scoped. A display, derived field, integration or import cannot weaken policy.
+8. Keep the vault usable without a cloud account. Distinguish future requirements from what has been implemented and verified.

@@ -29,6 +29,8 @@ Contents: [Basic](#basic) · [Credentials](#credentials) · [Cryptography](#cryp
 
 All values stored in the vault are encrypted at rest, including `General`. Sensitivity controls handling after unlocking, not which encryption is applied.
 
+**Result visibility** sets the initial display of a field in the unlocked record detail: Use default, Hide until shown, or Always show. The record's Field visibility menu can override the definition, including for a saved or derived password. It does not change sensitivity or the rules for copy, search, autofill, export, or re-verification.
+
 - `General` and `Private` are not automatically masked or excluded from search by sensitivity alone; `Private` marks personal data. Read the whole row: a display default can still conceal a value.
 - `Confidential` is concealed in the interactive record detail. Some scalar strings expose their last four characters in a partial mask; other values receive a full mask. This level alone does not make a field unsearchable.
 - `Secret` fields are concealed and excluded from value search. `Restricted` adds master-password re-verification for actions such as revealing and copying in the interactive app. Composite fields are handled with their declared children in mind: a secret child excludes the parent from search and the highest sensitivity is used for re-verification.
@@ -248,7 +250,7 @@ Use a date for a calendar day and a date and time when an offset matters. `date-
 
 ## Selection
 
-The field definition supplies choices; using `status`, `priority`, or `category` does not install a standard list. With a choice list, the core checks text choices for dropdown, radio, checkbox, card, and multi-select interfaces. Autocomplete suggests values without enforcing them as choices. In the interactive editor, several choice intents share basic controls; without choices, many-value selectors can fall back to comma-separated text. Slider and rating controls can suggest bounds, but core numeric limits require explicit options or rules. Measurement fields store a number; put units in the field definition rather than assuming, for example, grams or Celsius.
+The field definition supplies choices; using `status`, `priority`, or `category` does not install a standard list. With a choice list, the core checks dropdown, radio, checkbox, card, multi-select and hierarchical selection values. Choice lists reject nontext entries. Autocomplete suggests values without enforcing them as choices. In the interactive editor, several choice intents share basic controls; without choices, many-value selectors can fall back to comma-separated text. Slider and rating controls can suggest bounds, but core numeric limits require explicit options or rules. Measurement fields store a number; put units in the field definition rather than assuming, for example, grams or Celsius.
 
 - **Single choice** (`single-choice`): `Text`; No extra format check; `Dropdown` → `Badge`; `General`.
 - **Multiple choice** (`multiple-choice`): `List`; No extra format check; `MultiSelect` → `Tags`; `General`.

@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{HashMap, HashSet},
 };
 
 use passcloud_core::{
@@ -89,8 +89,8 @@ pub struct App {
     pub view: Option<Id>,
     /// The field of the open record that the keys act on, past the recipe.
     pub line: Option<String>,
-    /// Concealed fields of the open record that are on show.
-    pub(crate) revealed: BTreeSet<String>,
+    /// Temporary show/hide overrides on the open record, cleared when it changes.
+    pub(crate) revealed: HashMap<String, bool>,
     /// The record the master password was typed again for.
     pub(crate) verified: Option<Id>,
     /// What was typed to check, until it is.
@@ -331,7 +331,7 @@ impl App {
             scope: Scope::All,
             view: None,
             line: None,
-            revealed: BTreeSet::new(),
+            revealed: HashMap::new(),
             verified: None,
             reauth: None,
             export: None,
@@ -716,6 +716,10 @@ impl App {
         }
     }
 
+    pub(crate) fn has_password_block(&self) -> bool {
+        self.recipe().is_some() || self.item().is_some_and(|item| item.schema == "login" && item.password().is_some())
+    }
+
     /// The password on screen.
     pub fn password(&self) -> Option<Result<Zeroizing<String>, GenerateError>> {
         match self.recipe() {
@@ -1081,6 +1085,7 @@ impl App {
             }
             Action::Reveal => match &self.line {
                 Some(line) if self.focus == Focus::Recipe => self.reveal_field(&line.clone()),
+                _ if self.item().is_some() && self.has_password_block() => self.reveal_field("password"),
                 _ => self.shown ^= true,
             },
             Action::Fill => self.request_fill(),

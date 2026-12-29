@@ -1,8 +1,8 @@
 //! The schema builder: a collection, and one field of a collection or of a single record.
 
 use passcloud_core::{
-    Condition, Display, FieldDef, Id, Item, ItemKind, Options, Relation, Schema, Section, Sensitivity, Storage,
-    export_schema, field_type, parse_schema, references,
+    Condition, Display, FieldDef, FieldVisibility, Id, Item, ItemKind, Options, Relation, Schema, Section, Sensitivity,
+    Storage, export_schema, field_type, parse_schema, references,
 };
 use serde_json::Value;
 
@@ -10,6 +10,7 @@ use crate::{
     App,
     dialogs::Dialog,
     pick::{Pick, Purpose},
+    records::FIELD_VISIBILITIES,
     shape::{self, Shape},
     sheet::{Body, Control, Failed, Kind, Next, Sheet},
 };
@@ -207,6 +208,7 @@ pub(crate) struct FieldDraft {
     /// As it was, so that what the form does not show stays.
     def: FieldDef,
     new: bool,
+    part: bool,
     taken: Vec<String>,
     around: Option<Around>,
     /// Built-in and own collections, by ID and name, for what a link may point at.
@@ -217,6 +219,7 @@ pub(crate) struct FieldDraft {
     repeated: bool,
     sensitivity: Option<Sensitivity>,
     display: Option<Display>,
+    visibility: FieldVisibility,
     autofill: Option<String>,
     section: String,
     choices: String,
@@ -260,6 +263,7 @@ impl FieldDraft {
             repeated: def.repeated,
             sensitivity: def.sensitivity,
             display: def.display,
+            visibility: def.visibility,
             autofill: def.autofill.clone(),
             section: def.section.clone(),
             choices: def.options.choices.join("\n"),
@@ -271,6 +275,7 @@ impl FieldDraft {
             needed: When::of(def.required_when.as_ref()),
             parts: def.fields.clone(),
             new: def.id.is_empty(),
+            part: false,
             def,
             taken,
             around: None,
@@ -282,6 +287,11 @@ impl FieldDraft {
         let mut draft = Self::of(app, FieldDef::new("", "", kind), taken);
         draft.around = around;
         draft
+    }
+
+    pub(crate) fn part(mut self) -> Self {
+        self.part = true;
+        self
     }
 
     pub(crate) fn around(mut self, around: Around) -> Self {
@@ -330,14 +340,21 @@ impl FieldDraft {
             all.push(toggle("required", "Required", self.required));
         }
         let concealment = CONCEALMENT.iter().find(|(_, s)| *s == self.sensitivity).map_or("secret", |(n, _)| n);
-        all.push(select("sensitivity", "Concealment", concealment, CONCEALMENT.iter().map(|c| c.0.into()).collect()));
+        all.push(select("sensitivity", "Sensitivity", concealment, CONCEALMENT.iter().map(|c| c.0.into()).collect()));
+        if !self.part {
+            let options = FIELD_VISIBILITIES.iter().map(|(label, _)| (*label).into()).collect();
+            let visibility = FIELD_VISIBILITIES.iter().find(|(_, mode)| *mode == self.visibility).unwrap().0;
+            let mut c = select("visibility", "Result visibility", visibility, options);
+            c.help = "Always show displays even secret values in open, unlocked records. Restricted fields still ask for the master password.".into();
+            all.push(c);
+        }
         let choices = displays(storage);
         if !choices.is_empty() {
             // A choice made for another type does not carry over, so it shows as the type's own.
             let chosen = def.display.and_then(|d| choices.iter().find(|(_, one)| *one == d));
             let options = std::iter::once(AS_ITS_TYPE).chain(choices.iter().map(|c| c.0)).map(str::to_owned);
             let mut c = select("display", "Shown as", chosen.map_or(AS_ITS_TYPE, |c| c.0), options.collect());
-            c.help = "How the value reads. It never shows what concealment hides.".into();
+            c.help = "How the result is formatted, not whether it is visible.".into();
             all.push(c);
         }
         if !formula && !matches!(storage, Storage::List | Storage::Reference) {
@@ -459,6 +476,11 @@ impl FieldDraft {
                 let choices = displays(self.shaped().storage());
                 self.display = choices.iter().find(|(name, _)| *name == value).map(|(_, display)| *display);
             }
+            "visibility" => {
+                if let Some((_, mode)) = FIELD_VISIBILITIES.iter().find(|(label, _)| *label == value) {
+                    self.visibility = *mode;
+                }
+            }
             "autofill" => {
                 self.autofill = match value {
                     AS_ITS_TYPE => None,
@@ -522,7 +544,7 @@ impl FieldDraft {
         let Some(part) = key.strip_prefix("part/").and_then(|at| self.parts.get(at.parse::<usize>().ok()?)) else {
             return Next::Stay;
         };
-        let draft = FieldDraft::of(app, part.clone(), self.taken_parts());
+        let draft = FieldDraft::of(app, part.clone(), self.taken_parts()).part();
         Next::over(Dialog::Sheet(Sheet::new(app, Body::Field(Box::new(draft)))))
     }
 
@@ -552,6 +574,7 @@ impl FieldDraft {
         def.required = self.required && storage != Storage::Computed;
         def.repeated = self.repeated && !matches!(storage, Storage::List | Storage::Reference | Storage::Computed);
         def.sensitivity = self.sensitivity;
+        def.visibility = self.visibility;
         // A field bound to no name is bound to nothing.
         def.autofill = self.autofill.clone().filter(|role| role != "custom:");
         def.section.clone_from(&self.section);

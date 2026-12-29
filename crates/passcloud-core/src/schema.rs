@@ -131,6 +131,23 @@ pub enum Display {
     Chart,
 }
 
+/// How the unlocked record detail starts. Does not change the field's sensitivity.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FieldVisibility {
+    Hidden,
+    AlwaysShow,
+    #[default]
+    #[serde(other)]
+    Default,
+}
+
+impl FieldVisibility {
+    fn is_default(&self) -> bool {
+        *self == Self::Default
+    }
+}
+
 /// How a value is handled after decryption. Everything is encrypted at rest, `General` too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -288,6 +305,8 @@ pub struct FieldDef {
     pub interface: Option<Interface>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<Display>,
+    #[serde(default, skip_serializing_if = "FieldVisibility::is_default")]
+    pub visibility: FieldVisibility,
     #[serde(default, skip_serializing_if = "Options::is_default")]
     pub options: Options,
     #[serde(default, skip_serializing_if = "String::is_empty")]

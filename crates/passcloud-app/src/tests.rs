@@ -290,6 +290,52 @@ fn every_template_opens_and_every_control_is_reachable() {
 }
 
 #[test]
+fn nested_lists_and_choices_save_without_replacing_sibling_values() {
+    use passcloud_core::Schema;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = ui(tmp.path());
+    let group = FieldDef {
+        fields: vec![
+            FieldDef::new("name", "Name", "short-text"),
+            FieldDef {
+                fields: vec![
+                    FieldDef::new("labels", "Labels", "ordered-list"),
+                    FieldDef {
+                        options: passcloud_core::Options {
+                            choices: vec!["Read".into(), "Write".into()],
+                            ..Default::default()
+                        },
+                        ..FieldDef::new("rights", "Rights", "multiple-choice")
+                    },
+                    FieldDef::new("enabled", "Enabled", "boolean"),
+                ],
+                ..FieldDef::new("details", "Details", "field-group")
+            },
+        ],
+        ..FieldDef::new("profile", "Profile", "field-group")
+    };
+    let mut collection = Item::of_kind(ItemKind::Schema, "Nested values");
+    collection.definition = Some(Box::new(Schema {
+        id: "nested-values".into(),
+        name: "Nested values".into(),
+        version: 1,
+        fields: vec![group],
+        ..Default::default()
+    }));
+    app.put(collection);
+    app.app.new_record("nested-values");
+    app.fill("title", "Fixture").fill("f/profile/name", "Kept").go("add/f/profile/details/labels").press("enter");
+    app.fill("f/profile/details/labels/0", "blue").go("f/profile/details/rights/=Write").typed(" ");
+    app.go("f/profile/details/enabled").typed("  ").press("ctrl+s");
+
+    assert_eq!(
+        app.value("Fixture", "profile"),
+        json!({"name": "Kept", "details": {"labels": ["blue"], "rights": ["Write"], "enabled": false}})
+    );
+}
+
+#[test]
 fn problems_are_shown_beside_their_fields() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());
@@ -591,6 +637,95 @@ fn record_and_field_context_actions_use_the_clicked_record() {
     ui.app.apply(Did::Context { target: ContextTarget::Field { id: "username".into() } });
     choose(&mut ui, "Copy field");
     assert_eq!(ui.copied(), "alice");
+}
+
+#[test]
+fn a_login_password_can_stay_visible_and_be_hidden_without_changing_the_setting() {
+    use crate::did::ContextTarget;
+
+    const VALUE: &str = "cobalt-meadow-test-secret";
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = ui(tmp.path());
+    app.keep("Always visible", "some-user", VALUE);
+    let record = app.find("Always visible").id;
+    app.app.show_record(&record);
+    assert!(!app.shows(VALUE));
+
+    app.app.apply(Did::Context { target: ContextTarget::Password });
+    let at = app.lines().iter().position(|(label, ..)| label == "Field visibility…").unwrap();
+    app.app.apply(Did::Point { at });
+    app.press("enter").pick("always show");
+    assert_eq!(app.json()["vault"]["item"]["value"], VALUE);
+    app.app.apply(Did::Context { target: ContextTarget::Password });
+    let at = app.lines().iter().position(|(label, ..)| label == "Hide password").unwrap();
+    app.app.apply(Did::Point { at });
+    app.press("enter");
+    assert!(!app.shows(VALUE));
+    app.app.act(Action::Reveal);
+    assert!(app.shows(VALUE));
+    assert!(!app.search(VALUE).iter().any(|title| title == "Always visible"));
+
+    let mut reopened = ui(tmp.path());
+    reopened.app.show_record(&record);
+    assert_eq!(reopened.json()["vault"]["item"]["value"], VALUE);
+    reopened.app.act(Action::Actions);
+    reopened.pick("field visibility").pick("password").pick("use default");
+    assert!(!reopened.shows(VALUE));
+    reopened.app.lock_now();
+    assert!(reopened.json()["vault"].is_null());
+}
+
+#[test]
+fn visibility_overrides_a_custom_fields_display_without_changing_its_permissions() {
+    use passcloud_core::{FieldVisibility, Sensitivity};
+
+    const VALUE: &str = "fictional-shared-secret-42";
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = ui(tmp.path());
+    app.make("server", &[("f/hostname", "host.example.com")]);
+    app.command("add a field").pick("password");
+    app.fill("label", "Service secret").go("visibility").press("enter").pick("always show");
+    app.press("ctrl+s").fill("f/service-secret", VALUE).press("ctrl+s");
+    assert!(app.shows(VALUE));
+    app.app.act(Action::Actions);
+    app.pick("field visibility").pick("service secret").pick("hide until shown");
+    assert!(!app.shows(VALUE));
+    app.app.reveal_field("service-secret");
+    assert!(app.shows(VALUE));
+    app.app.act(Action::Actions);
+    app.pick("field visibility").pick("service secret").pick("use default");
+    assert!(app.shows(VALUE));
+    let mut record = app.find("host.example.com");
+    let def = record.custom.iter_mut().find(|def| def.id == "service-secret").unwrap();
+    assert_eq!(def.visibility, FieldVisibility::AlwaysShow);
+    assert!(def.is_secret() && !def.searchable());
+
+    def.copyable = Some(false);
+    def.sensitivity = Some(Sensitivity::Restricted);
+    assert!(app.app.store(record));
+    assert!(!app.shows(VALUE));
+    app.app.reveal_field("service-secret");
+    assert!(app.shows("Unlock again") && !app.shows(VALUE));
+    app.press("esc");
+    app.app.copy_field("service-secret");
+    assert!(app.copied().is_empty());
+}
+
+#[test]
+fn a_derived_password_is_shown_without_saving_its_value() {
+    const SITE: &str = "example.com";
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = ui(tmp.path());
+    app.typed(SITE).press("ctrl+s");
+    let record = app.find(SITE);
+    assert!(matches!(record.password(), Some(FieldValue::Derived { .. })));
+    app.app.show_record(&record.id);
+    app.app.act(Action::Actions);
+    app.pick("field visibility").pick("password").pick("always show");
+    let made = app.app.password().unwrap().unwrap();
+    assert_eq!(app.json()["vault"]["item"]["value"], made.as_str());
+    assert!(matches!(app.find(SITE).password(), Some(FieldValue::Derived { .. })));
+    assert!(!serde_json::to_string(&app.find(SITE)).unwrap().contains(made.as_str()));
 }
 
 #[test]

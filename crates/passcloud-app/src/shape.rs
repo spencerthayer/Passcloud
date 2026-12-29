@@ -62,8 +62,10 @@ pub enum Scalar {
     Month,
     Duration,
     Color,
-    /// Typed as JSON.
+    /// JSON source kept as typed.
     Json,
+    /// Untyped data, entered as JSON or plain text.
+    Data,
 }
 
 fn part(id: &str, label: &str, kind: &str) -> FieldDef {
@@ -162,8 +164,11 @@ fn single(def: &FieldDef) -> Shape {
             I::KeyValue => Shape::Pairs { list: true },
             I::Table => Shape::One(Scalar::Json),
             I::KeyImport => Shape::Items(Scalar::Area),
-            I::Map => Shape::Entries(parts(&def.kind)),
-            _ => Shape::Items(Scalar::Text),
+            I::Map => {
+                let parts = parts(&def.kind);
+                if parts.is_empty() { Shape::Items(Scalar::Data) } else { Shape::Entries(parts) }
+            }
+            _ => Shape::Items(Scalar::Data),
         },
         Storage::Object => {
             let parts = parts(&def.kind);
@@ -197,6 +202,15 @@ pub fn shape(def: &FieldDef) -> Shape {
     if storage == Storage::Reference {
         return single(def);
     }
+    if interface == Interface::Passkey {
+        return Shape::Kept("Passkeys are registered with their site. This version can't do that.");
+    }
+    if interface == Interface::ReadOnly {
+        return Shape::Kept("Set by other programs.");
+    }
+    if def.repeated && storage == Storage::List {
+        return Shape::Items(Scalar::Data);
+    }
     if !def.fields.is_empty() {
         return if def.repeated || storage == Storage::List {
             Shape::Entries(def.fields.clone())
@@ -209,28 +223,20 @@ pub fn shape(def: &FieldDef) -> Shape {
     {
         return Shape::Files { many: def.repeated || storage == Storage::List };
     }
-    if interface == Interface::Passkey {
-        return Shape::Kept("Passkeys are registered with their site. This version can't do that.");
-    }
-    if interface == Interface::ReadOnly {
-        return Shape::Kept("Set by other programs.");
-    }
     match single(def) {
         one if !def.repeated => one,
         Shape::Parts(parts) => Shape::Entries(parts),
         Shape::One(scalar) => Shape::Items(scalar),
         Shape::Choice { .. } => Shape::Many,
-        Shape::Pairs { .. } => {
-            Shape::Entries(vec![part("name", "Name", "short-text"), part("value", "Value", "short-text")])
-        }
-        already @ (Shape::Many | Shape::Words | Shape::Items(_) | Shape::Checklist | Shape::Entries(_)) => already,
+        Shape::Pairs { .. } => Shape::Items(Scalar::Data),
+        Shape::Slider { .. } => Shape::Items(Scalar::Number),
         _ => Shape::Items(Scalar::Text),
     }
 }
 
 /// `90d`, `1d 2h 30m`, or seconds.
 pub fn parse_duration(text: &str) -> Option<u64> {
-    let text = text.trim();
+    let mut text = text.trim();
     if text.is_empty() {
         return None;
     }
@@ -238,26 +244,23 @@ pub fn parse_duration(text: &str) -> Option<u64> {
         return Some(seconds);
     }
     let mut total: u64 = 0;
-    let mut number = String::new();
-    for c in text.chars() {
-        match c {
-            '0'..='9' => number.push(c),
-            ' ' | ',' => {}
-            unit => {
-                let each = match unit.to_ascii_lowercase() {
-                    'w' => 604_800,
-                    'd' => 86_400,
-                    'h' => 3600,
-                    'm' => 60,
-                    's' => 1,
-                    _ => return None,
-                };
-                total = total.checked_add(number.parse::<u64>().ok()?.checked_mul(each)?)?;
-                number.clear();
-            }
-        }
+    while !text.is_empty() {
+        let digits = text.bytes().take_while(u8::is_ascii_digit).count();
+        let number = text[..digits].parse::<u64>().ok()?;
+        let rest = text[digits..].trim_start();
+        let unit = rest.chars().next()?.to_ascii_lowercase();
+        let each = match unit {
+            'w' => 604_800,
+            'd' => 86_400,
+            'h' => 3600,
+            'm' => 60,
+            's' => 1,
+            _ => return None,
+        };
+        total = total.checked_add(number.checked_mul(each)?)?;
+        text = rest[1..].trim_start_matches(|c: char| c == ',' || c.is_whitespace());
     }
-    number.is_empty().then_some(total)
+    Some(total)
 }
 
 pub fn format_duration(mut seconds: u64) -> String {
@@ -280,7 +283,34 @@ fn text(value: &Value) -> String {
     }
 }
 
+/// Untyped parts and entries accept JSON, or plain text as a shortcut.
+fn data_to_draft(value: &Value) -> Value {
+    match value {
+        Value::String(s) if !s.trim().is_empty() && serde_json::from_str::<serde::de::IgnoredAny>(s).is_err() => {
+            value.clone()
+        }
+        _ => value.to_string().into(),
+    }
+}
+
+fn data_from_draft(draft: &Value) -> Option<Value> {
+    let typed = draft.as_str()?;
+    (!typed.trim().is_empty()).then(|| serde_json::from_str(typed).unwrap_or_else(|_| typed.into()))
+}
+
+fn container_from_draft(storage: Storage, typed: &str) -> Value {
+    let value = if storage == Storage::List {
+        serde_json::from_str::<Vec<Value>>(typed).map(Value::Array)
+    } else {
+        serde_json::from_str::<Map<String, Value>>(typed).map(Value::Object)
+    };
+    value.unwrap_or_else(|_| typed.into())
+}
+
 fn scalar_to_draft(scalar: Scalar, value: &Value) -> Value {
+    if scalar == Scalar::Data {
+        return data_to_draft(value);
+    }
     Value::String(match (scalar, value) {
         (_, Value::Null) => String::new(),
         (Scalar::Duration, value) => value.as_u64().map_or_else(|| text(value), format_duration),
@@ -304,10 +334,19 @@ fn scalar_from_draft(scalar: Scalar, storage: Storage, draft: &Value) -> Value {
             .or_else(|_| trimmed.parse::<u64>().map(Value::from))
             .unwrap_or_else(|_| typed.into()),
         Scalar::Duration => parse_duration(trimmed).map_or_else(|| typed.into(), Value::from),
+        Scalar::Data | Scalar::Json if matches!(storage, Storage::List | Storage::Object) => {
+            container_from_draft(storage, typed)
+        }
+        Scalar::Text if matches!(storage, Storage::Boolean | Storage::TriState) => match trimmed {
+            "true" | "yes" => true.into(),
+            "false" | "no" => false.into(),
+            "unknown" if storage == Storage::TriState => "unknown".into(),
+            _ => typed.into(),
+        },
         Scalar::Number | Scalar::Date | Scalar::Time | Scalar::DateTime | Scalar::Month | Scalar::Color => {
             trimmed.into()
         }
-        Scalar::Text | Scalar::Area | Scalar::Json => typed.into(),
+        Scalar::Text | Scalar::Area | Scalar::Json | Scalar::Data => typed.into(),
     }
 }
 
@@ -327,7 +366,7 @@ pub fn all_parts(parts: &[FieldDef], value: &Value) -> Vec<FieldDef> {
     for object in objects {
         for name in object.keys() {
             if !all.iter().any(|p| p.id == *name) {
-                all.push(part(name, name, "short-text"));
+                all.push(part(name, name, "json"));
             }
         }
     }
@@ -337,15 +376,22 @@ pub fn all_parts(parts: &[FieldDef], value: &Value) -> Vec<FieldDef> {
 /// A stored value, or `Null` for none, as the editor holds it.
 pub fn to_draft(shape: &Shape, value: &Value) -> Value {
     let list = || match value {
-        Value::Array(all) => all.clone(),
-        Value::Null => Vec::new(),
-        one => vec![one.clone()],
+        Value::Array(all) => all.as_slice(),
+        Value::Null => &[],
+        one => std::slice::from_ref(one),
     };
     let parts_draft = |parts: &[FieldDef], value: &Value| {
         let mut draft = Map::new();
-        for def in all_parts(parts, value) {
+        for def in parts {
             let held = value.get(&def.id).unwrap_or(&Value::Null);
-            draft.insert(def.id.clone(), to_draft(&self::shape(&def), held));
+            draft.insert(def.id.clone(), to_draft(&self::shape(def), held));
+        }
+        if let Value::Object(object) = value {
+            for (id, held) in object {
+                if !draft.contains_key(id) {
+                    draft.insert(id.clone(), data_to_draft(held));
+                }
+            }
         }
         Value::Object(draft)
     };
@@ -353,9 +399,8 @@ pub fn to_draft(shape: &Shape, value: &Value) -> Value {
         Shape::Computed => Value::Null,
         // Several files are a list, also where one was kept on its own.
         Shape::Files { many: true } if value.is_object() => Value::Array(vec![value.clone()]),
-        Shape::Kept(_) | Shape::Files { .. } => value.clone(),
-        Shape::Links { .. } => list().into(),
-        Shape::Flag => value.as_bool().unwrap_or(false).into(),
+        Shape::Kept(_) | Shape::Files { .. } | Shape::Flag => value.clone(),
+        Shape::Links { .. } => list().to_vec().into(),
         Shape::Tristate => match value {
             Value::Bool(true) => "yes",
             Value::Bool(false) => "no",
@@ -365,8 +410,18 @@ pub fn to_draft(shape: &Shape, value: &Value) -> Value {
         .into(),
         Shape::Slider { .. } | Shape::Choice { .. } => text(value).into(),
         Shape::One(scalar) => scalar_to_draft(*scalar, value),
-        Shape::Many => list().into(),
-        Shape::Words => list().iter().map(text).collect::<Vec<_>>().join(", ").into(),
+        Shape::Many => list().to_vec().into(),
+        Shape::Words => {
+            if let Some(all) = value.as_array()
+                && all.iter().any(|v| {
+                    v.as_str().is_none_or(|s| s.is_empty() || s.trim() != s || s.contains(',') || s.starts_with('['))
+                })
+            {
+                value.to_string().into()
+            } else {
+                list().iter().map(text).collect::<Vec<_>>().join(", ").into()
+            }
+        }
         Shape::Items(scalar) => list().iter().map(|v| scalar_to_draft(*scalar, v)).collect::<Vec<_>>().into(),
         Shape::Checklist => list()
             .iter()
@@ -382,21 +437,30 @@ pub fn to_draft(shape: &Shape, value: &Value) -> Value {
             .into(),
         Shape::Pairs { list: true } => list()
             .iter()
-            .map(|entry| {
-                let part = |name: &str| entry.get(name).map(text).unwrap_or_default();
-                json!({"name": part("name"), "value": part("value")})
+            .cloned()
+            .map(|mut entry| {
+                if let Some(value) = entry.as_object_mut().and_then(|entry| entry.get_mut("value")) {
+                    *value = data_to_draft(value);
+                }
+                entry
             })
             .collect::<Vec<_>>()
             .into(),
         Shape::Pairs { list: false } => match value {
-            Value::Object(object) => {
-                object.iter().map(|(name, v)| json!({"name": name, "value": text(v)})).collect::<Vec<_>>().into()
-            }
+            Value::Object(object) => object
+                .iter()
+                .map(|(name, v)| json!({"name": name, "value": data_to_draft(v)}))
+                .collect::<Vec<_>>()
+                .into(),
             Value::Null => Value::Array(Vec::new()),
-            other => json!([{"name": "value", "value": text(other)}]),
+            other => json!([{"name": "value", "value": data_to_draft(other)}]),
         },
         Shape::Parts(parts) => parts_draft(parts, value),
-        Shape::Entries(parts) => list().iter().map(|entry| parts_draft(parts, entry)).collect::<Vec<_>>().into(),
+        Shape::Entries(parts) => list()
+            .iter()
+            .map(|entry| if entry.is_object() { parts_draft(parts, entry) } else { entry.clone() })
+            .collect::<Vec<_>>()
+            .into(),
     }
 }
 
@@ -408,11 +472,17 @@ pub fn from_draft(shape: &Shape, def: &FieldDef, draft: &Value) -> Value {
     let typed = |value: &Value| value.as_str().unwrap_or_default().to_owned();
     let parts_value = |parts: &[FieldDef], draft: &Value| {
         let mut object = Map::new();
-        for part in all_parts(parts, draft) {
-            let held = from_draft(&self::shape(&part), &part, draft.get(&part.id).unwrap_or(&Value::Null));
-            // A part that is merely off says nothing.
-            if !held.is_null() && held != Value::Bool(false) {
-                object.insert(part.id, held);
+        if let Value::Object(draft) = draft {
+            for (id, typed) in draft {
+                let held = if let Some(def) = parts.iter().find(|p| &p.id == id) {
+                    let held = from_draft(&self::shape(def), def, typed);
+                    (!held.is_null()).then_some(held)
+                } else {
+                    data_from_draft(typed)
+                };
+                if let Some(held) = held {
+                    object.insert(id.clone(), held);
+                }
             }
         }
         if object.is_empty() { Value::Null } else { Value::Object(object) }
@@ -420,13 +490,12 @@ pub fn from_draft(shape: &Shape, def: &FieldDef, draft: &Value) -> Value {
     match shape {
         Shape::Computed => Value::Null,
         Shape::Files { .. } if draft.as_array().is_some_and(Vec::is_empty) => Value::Null,
-        Shape::Kept(_) | Shape::Files { .. } => draft.clone(),
+        Shape::Kept(_) | Shape::Files { .. } | Shape::Flag => draft.clone(),
         Shape::Links { many } => match entries() {
             [] => Value::Null,
             [one] if !many => one.clone(),
             all => Value::Array(all.to_vec()),
         },
-        Shape::Flag => draft.clone(),
         Shape::Tristate => match draft.as_str() {
             Some("yes") => true.into(),
             Some("no") => false.into(),
@@ -438,7 +507,14 @@ pub fn from_draft(shape: &Shape, def: &FieldDef, draft: &Value) -> Value {
         Shape::One(scalar) => scalar_from_draft(*scalar, storage, draft),
         Shape::Many => list(entries().to_vec()),
         Shape::Words => {
-            list(typed(draft).split(',').map(str::trim).filter(|word| !word.is_empty()).map(Value::from).collect())
+            let words = draft.as_str().unwrap_or_default();
+            let all = serde_json::from_str(words).unwrap_or_else(|_| {
+                words.split(',').map(str::trim).filter(|word| !word.is_empty()).map(Value::from).collect()
+            });
+            list(all)
+        }
+        Shape::Items(Scalar::Data) if storage == Storage::List && !def.repeated => {
+            list(entries().iter().filter_map(data_from_draft).collect())
         }
         Shape::Items(scalar) => {
             list(entries().iter().map(|v| scalar_from_draft(*scalar, storage, v)).filter(|v| !v.is_null()).collect())
@@ -455,78 +531,53 @@ pub fn from_draft(shape: &Shape, def: &FieldDef, draft: &Value) -> Value {
                 })
                 .collect(),
         ),
-        Shape::Pairs { list: as_list } => {
-            let pairs = entries().iter().filter_map(|entry| {
-                let name = typed(entry.get("name")?);
-                let value = typed(entry.get("value").unwrap_or(&Value::Null));
-                (!name.is_empty() || !value.is_empty()).then_some((name, value))
-            });
-            if *as_list {
-                list(pairs.map(|(name, value)| json!({"name": name, "value": value})).collect())
-            } else {
-                let object: Map<String, Value> = pairs.map(|(name, value)| (name, value.into())).collect();
-                if object.is_empty() { Value::Null } else { Value::Object(object) }
-            }
+        Shape::Pairs { list: true } => list(
+            entries()
+                .iter()
+                .filter_map(|entry| {
+                    let Some(parts) = entry.as_object() else { return Some(entry.clone()) };
+                    let value = parts.get("value").and_then(data_from_draft);
+                    if parts.len() == 2 && parts.get("name").and_then(Value::as_str) == Some("") && value.is_none() {
+                        return None;
+                    }
+                    let mut parts = parts.clone();
+                    if let Some(value) = value {
+                        parts.insert("value".into(), value);
+                    }
+                    Some(Value::Object(parts))
+                })
+                .collect(),
+        ),
+        Shape::Pairs { list: false } => {
+            let object: Map<String, Value> = entries()
+                .iter()
+                .filter_map(|entry| {
+                    let name = entry.get("name")?.as_str()?;
+                    let value = entry.get("value").and_then(data_from_draft);
+                    if name.is_empty() && value.is_none() {
+                        return None;
+                    }
+                    Some((name.to_owned(), value.unwrap_or_else(|| "".into())))
+                })
+                .collect();
+            if object.is_empty() { Value::Null } else { Value::Object(object) }
         }
         Shape::Parts(parts) => parts_value(parts, draft),
-        Shape::Entries(parts) => {
-            list(entries().iter().map(|entry| parts_value(parts, entry)).filter(|v| !v.is_null()).collect())
-        }
+        Shape::Entries(parts) => list(
+            entries()
+                .iter()
+                .filter_map(|entry| {
+                    if !entry.is_object() {
+                        return Some(entry.clone());
+                    }
+                    let value = parts_value(parts, entry);
+                    (!value.is_null()).then_some(value)
+                })
+                .collect(),
+        ),
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn durations_are_typed_in_days_and_hours() {
-        assert_eq!(parse_duration("90d"), Some(7_776_000));
-        assert_eq!(parse_duration("1d 2h, 3m 4s"), Some(93_784));
-        assert_eq!(parse_duration("45"), Some(45));
-        for bad in ["", "d", "1x", "1d2", "99999999999999999999d"] {
-            assert_eq!(parse_duration(bad), None, "{bad}");
-        }
-        assert_eq!(format_duration(93_784), "1d 2h 3m 4s");
-        assert_eq!(format_duration(0), "0s");
-    }
-
-    /// Editing and saving without a change keeps the value as it was, for every built-in field.
-    #[test]
-    fn a_value_survives_the_editor() {
-        for (kind, value) in [
-            ("short-text", json!("a")),
-            ("integer", json!(5)),
-            ("decimal", json!("1.50")),
-            ("boolean", json!(true)),
-            ("tri-state", json!("unknown")),
-            ("date", json!("2027-01-02")),
-            ("duration", json!(3600)),
-            ("tags", json!(["a", "b"])),
-            ("recovery-code-set", json!(["abc", {"text": "def", "done": true}])),
-            ("checklist", json!([{"text": "x", "done": false}])),
-            ("key-value-pairs", json!({"a": "1", "b": "2"})),
-            ("http-headers", json!([{"name": "a", "value": "1"}])),
-            ("date-range", json!({"start": "2027-01-01"})),
-            ("geographic-path", json!([{"latitude": "1", "longitude": "2"}])),
-            ("record-reference", json!("abc")),
-            ("json", json!("{\"a\": 1}")),
-            ("file", json!({"name": "x", "size": 3})),
-            ("address", json!({"city": "Bend", "planet": "Earth"})),
-        ] {
-            let def = FieldDef::new("f", "F", kind);
-            let shape = shape(&def);
-            assert_eq!(from_draft(&shape, &def, &to_draft(&shape, &value)), value, "{kind}");
-        }
-    }
-
-    #[test]
-    fn every_built_in_field_has_an_editor() {
-        for schema in passcloud_core::builtins() {
-            for def in &schema.fields {
-                let shape = shape(def);
-                assert_eq!(from_draft(&shape, def, &to_draft(&shape, &Value::Null)).is_null(), shape != Shape::Flag);
-            }
-        }
-    }
-}
+#[path = "shape_tests.rs"]
+pub(crate) mod tests;

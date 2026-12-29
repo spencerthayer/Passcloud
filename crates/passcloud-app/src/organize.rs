@@ -572,7 +572,7 @@ impl App {
                     return readable(value);
                 }
                 let ctx = Ctx { session, item, today: self.today(), now_ms: self.now_ms(), this_year: self.this_year };
-                field_view(&ctx, def, false).lines.join(" ")
+                field_view(&ctx, def, false, false).lines.join(" ")
             }
         }
     }

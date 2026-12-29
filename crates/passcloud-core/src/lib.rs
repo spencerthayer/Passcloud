@@ -58,7 +58,8 @@ pub use otp::{Algorithm, Code, Factor, Otp, OtpError, decode_secret};
 pub use profile::{Argon2Settings, Memory, Profile, ProfileFile, RecoverySecret, Salt, SecurityMode, Suite};
 pub use random::{Characters, Encoding, RandomError, passphrase, password, pin, recovery_codes, token, uuid};
 pub use schema::{
-    Check, Condition, Display, FieldDef, Interface, Options, Relation, Rule, Schema, Section, Sensitivity, Storage,
+    Check, Condition, Display, FieldDef, FieldVisibility, Interface, Options, Relation, Rule, Schema, Section,
+    Sensitivity, Storage,
 };
 pub use seal::Header;
 pub use search::{Compare, Filter, Hit, Query, RecordAction, SearchContext, State, Surface};

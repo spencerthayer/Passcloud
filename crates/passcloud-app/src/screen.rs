@@ -649,7 +649,7 @@ impl App {
             favorite,
             password: password.is_some(),
             value: match &password {
-                Some(Ok(secret)) if self.shown => Some(secret.to_string()),
+                Some(Ok(secret)) if self.password_is_visible() => Some(secret.to_string()),
                 _ => None,
             },
             problem: match &password {
@@ -674,7 +674,8 @@ impl App {
         }
         all.push((Action::New, "new"));
         all.extend([(Action::Fill, "fill"), (Action::Copy, "copy")]);
-        all.push((Action::Reveal, if self.shown { "hide" } else { "show" }));
+        let shown = if self.has_password_block() { self.password_is_visible() } else { self.shown };
+        all.push((Action::Reveal, if shown { "hide" } else { "show" }));
         all.extend([(Action::Save, "save"), (Action::CopyOld, "copy old"), (Action::Undo, "undo")]);
         if self.all_hints {
             all.extend([(Action::NewVersion, "new version"), (Action::Focus, "change focus"), (Action::Lock, "lock")]);

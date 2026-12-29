@@ -561,11 +561,16 @@ pub(crate) fn has_value(item: &Item, def: &FieldDef) -> bool {
 }
 
 /// A field of the record, concealed unless `revealed`.
-pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView {
+pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool, force_mask: bool) -> FieldView {
     let Ctx { session, item, today, .. } = *ctx;
     let mut view =
         FieldView { id: def.id.clone(), label: def.label.clone(), copy: def.copyable(), ..FieldView::default() };
-    let hidden = concealed(def);
+    if def.highest() == Sensitivity::OperationOnly {
+        view.lines.push(MASK.into());
+        view.copy = false;
+        return view;
+    }
+    let hidden = force_mask || concealed(def);
     let shape = shape::shape(def);
     if shape == Shape::Computed {
         match def.formula.as_deref() {
@@ -630,8 +635,11 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool) -> FieldView
                 Shape::Parts(parts) | Shape::Entries(parts) => show_parts(parts, value, hidden, revealed, &mut view),
                 _ if hidden && !revealed => {
                     view.reveal = Some(false);
-                    view.lines =
-                        vec![if def.sensitivity() == Sensitivity::Confidential { partly(value) } else { MASK.into() }];
+                    view.lines = vec![if !force_mask && def.sensitivity() == Sensitivity::Confidential {
+                        partly(value)
+                    } else {
+                        MASK.into()
+                    }];
                     if let Some(text) = value.as_str() {
                         measure(ctx, def, text, false, &mut view);
                     }
@@ -768,6 +776,55 @@ mod tests {
         assert_eq!(view("tags", json!(["a", "b"])), ["a · b"]);
         assert_eq!(view("url", json!(["https://a.com", "https://b.com"])), ["https://a.com", "https://b.com"]);
         assert_eq!(view("coordinates", json!({"latitude": "1", "longitude": "2"}))[0], "1, 2");
+    }
+
+    #[test]
+    fn catalog_results_have_a_rendered_and_a_concealed_form() {
+        use crate::shape::tests::catalog_sample;
+        use passcloud_core::{Keys, Link, Memory, ProfileFile, SecurityMode, field_types};
+
+        let profile = ProfileFile::new(SecurityMode::Standard, Memory::Mib64);
+        let keys = Keys::from_bytes(profile.profile.profile_id.clone(), [7; 64], [7; 32]);
+        let mut session = Session::create_with(keys, &profile).unwrap();
+        let target = Item::record("custom", "Fixture reference target");
+        let target_id = target.id.clone();
+        session.put(target, 1).unwrap();
+
+        for kind in field_types() {
+            let mut item = Item::record("custom", "Fixture");
+            let mut def = FieldDef::new("sample", kind.label, kind.id);
+            let value = catalog_sample(kind);
+            match def.storage() {
+                Storage::Computed => def.formula = Some("'Calculated example'".into()),
+                Storage::Reference => item.set_value(
+                    &def.id,
+                    Some(FieldValue::Reference { to: vec![Link { item: target_id.clone(), field: None }] }),
+                ),
+                _ if value.is_null() => {
+                    assert!(!has_value(&item, &def), "{}", kind.id);
+                    continue;
+                }
+                _ => item.set_value(&def.id, Some(FieldValue::stored(value))),
+            }
+            let ctx = Ctx {
+                session: &session,
+                item: &item,
+                today: day("2027-01-01").unwrap(),
+                now_ms: 1_800_000_000_000,
+                this_year: 2027,
+            };
+            let shown = field_view(&ctx, &def, true, true);
+            assert!(
+                shown.lines.iter().any(|line| !line.trim().is_empty()) && shown.reveal != Some(false),
+                "{} did not render an available result: {:?}",
+                kind.id,
+                shown.lines,
+            );
+            let hidden = field_view(&ctx, &def, false, true);
+            assert_eq!(hidden.reveal, Some(false), "{}", kind.id);
+            assert_ne!(hidden.lines, shown.lines, "{}", kind.id);
+            assert!(hidden.href.is_none() && hidden.code.is_none() && hidden.links.is_empty(), "{}", kind.id);
+        }
     }
 
     #[test]

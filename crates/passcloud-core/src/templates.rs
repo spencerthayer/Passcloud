@@ -190,15 +190,15 @@ mod tests {
 
     const REQUIREMENTS: &str = include_str!("../../../docs/requirements/data-architecture.md");
 
-    /// The first column of every table between two headings.
+    /// Tables in the requirements use leading and trailing pipes.
     fn first_column(from: &str, to: &str) -> Vec<&'static str> {
         REQUIREMENTS
             .lines()
-            .skip_while(|l| l.trim() != from)
-            .take_while(|l| l.trim() != to)
-            .filter_map(|l| l.split_once('\t'))
-            .map(|(first, _)| first.trim())
-            .filter(|first| !["Field", "Relationship", "Template"].contains(first))
+            .skip_while(|l| *l != from)
+            .take_while(|l| *l != to)
+            .filter_map(|l| l.strip_prefix("| ")?.split_once(" |"))
+            .map(|(first, _)| first.trim_matches('`'))
+            .filter(|first| !["Type ID", "Template", "---"].contains(first))
             .collect()
     }
 
@@ -208,16 +208,8 @@ mod tests {
 
     #[test]
     fn every_template_of_the_requirements_is_built_in() {
-        let mut names = first_column("4. Built-in record templates", "5. Directus-style schema builder");
-        names.extend([
-            "Email account",
-            "Instant messaging account",
-            "Standalone address",
-            "Form-fill profile",
-            "Telephone account",
-            "Remote desktop connection",
-            "Vendor",
-        ]);
+        let names =
+            first_column("## 4. Built-in record templates", "### Template decisions that change real workflows");
         assert_eq!(names.len(), 104);
         assert_eq!(builtins().iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), names);
     }
@@ -259,19 +251,13 @@ mod tests {
 
     #[test]
     fn fields_are_consistent() {
-        let kinds: HashSet<String> =
-            first_column("2. Complete field type catalog", "3. Field interfaces and display components")
-                .into_iter()
-                .map(|name| slug(&name.replace(['.', '#'], "")))
-                .collect();
-        for known in ["x509-certificate", "pkcs12-container", "swift-bic", "record-reference"] {
-            assert!(kinds.contains(known), "{known}");
-        }
+        let kinds = first_column("## 2. Complete field type catalog", "## 3. Field interfaces and display components");
+        assert_eq!(kinds, crate::field_types().iter().map(|kind| kind.id).collect::<Vec<_>>());
         for schema in builtins() {
             parse_schema(&export_schema(schema)).unwrap_or_else(|e| panic!("{}: {e}", schema.id));
             for field in all_fields(&schema.fields) {
                 let at = format!("{}.{}", schema.id, field.id);
-                assert!(kinds.contains(&field.kind), "{at}: {}", field.kind);
+                assert!(kinds.contains(&field.kind.as_str()), "{at}: {}", field.kind);
                 assert_eq!(field.kind == "record-reference", field.relation.is_some(), "{at}");
                 for target in field.relation.iter().flat_map(|r| &r.schemas) {
                     assert!(builtin(target).is_some(), "{at}: {target}");
@@ -287,6 +273,29 @@ mod tests {
                 assert!(schema.field(id).is_some(), "{}: {{{id}}}", schema.id);
             }
         }
+    }
+
+    #[test]
+    fn documented_record_passes_its_schema_checks() {
+        let section =
+            REQUIREMENTS.split_once("## 9. Example schema and record\n").unwrap().1.split_once("\n## 10.").unwrap().0;
+        let mut json = section.split("```json\n").skip(1).map(|block| block.split_once("\n```").unwrap().0);
+        let schema = parse_schema(json.next().unwrap()).unwrap();
+        let record: crate::Item = serde_json::from_str(json.next().unwrap()).unwrap();
+        assert_eq!(record.schema, schema.id);
+        for field in &record.fields {
+            assert!(schema.field(&field.id).is_some(), "undefined field {}", field.id);
+        }
+        let value = |id: &str| match record.value(id)? {
+            crate::FieldValue::Stored { value } => Some(value.reveal().clone()),
+            crate::FieldValue::Reference { to } => to.first().map(|link| link.item.as_str().into()),
+            crate::FieldValue::Derived { .. } => None,
+        };
+        assert!(crate::validate(&schema.fields, &value, 0).is_empty());
+        let without_key = |id: &str| if id == "key" { None } else { value(id) };
+        let problems = crate::validate(&schema.fields, &without_key, 0);
+        assert_eq!(problems.len(), 1);
+        assert_eq!(problems[0].field, "key");
     }
 
     #[test]

@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use passcloud_core::{
-    ColorMode, ColorTheme, Finding, FindingKind, Id, RecordAction, Report, builtin, builtins, field_types,
+    ColorMode, ColorTheme, FieldVisibility, Finding, FindingKind, Id, RecordAction, Report, builtin, builtins,
+    field_types,
 };
 
 use crate::{
@@ -20,6 +21,7 @@ use crate::{
     layout::TAG_COLORS,
     organize::{FolderDraft, Scope, folder_tree},
     present::Linked,
+    records::FIELD_VISIBILITIES,
     sharing::Job,
     sheet::{Body, Control, Sheet},
     show::{Look, kind_of},
@@ -75,6 +77,8 @@ pub(crate) enum Purpose {
         label: String,
     },
     PasswordContext,
+    VisibilityFields,
+    Visibility(String),
     /// What enter does with the open record.
     Default,
     /// The fields of the open record, to copy one.
@@ -174,6 +178,9 @@ enum Does {
     /// Sets the default action, of the record or of every one of its collection.
     SetDefault(Option<RecordAction>, bool),
     CopyField(String),
+    VisibilityFields,
+    Visibility(String),
+    SetVisibility(String, FieldVisibility),
     Vault(String),
     NewVault,
     Export(Export),
@@ -315,6 +322,10 @@ impl Pick {
             Purpose::RecordContext => app.title(),
             Purpose::FieldContext { label, .. } => label.clone(),
             Purpose::PasswordContext => "Password".into(),
+            Purpose::VisibilityFields => "Field visibility".into(),
+            Purpose::Visibility(id) => {
+                app.field(id).map_or_else(|| "Field visibility".into(), |def| format!("Visibility · {}", def.label))
+            }
             Purpose::Default => "What enter does".into(),
             Purpose::Fields => "Copy a field".into(),
             Purpose::Vaults => "Vaults".into(),
@@ -339,6 +350,9 @@ impl Pick {
             Purpose::Health(report) => report,
             Purpose::Sync { note, .. } => return note.clone(),
             Purpose::Shortcuts => return "Pick one to change its keys.".into(),
+            Purpose::Visibility(_) => {
+                return "Always show displays the value when this unlocked record is open. Restricted fields still ask for the master password.".into();
+            }
             Purpose::AutoLock if app.system_lock_available => {
                 return "The timer uses Mac activity. Never turns off just this timer. System events only turns off \
                         the timer and turns on device locking. Set either separately in Settings."
@@ -564,14 +578,20 @@ impl Pick {
                     ],
                 )
             }
-            Purpose::PasswordContext => action_lines(
-                app,
-                &[
-                    (Action::CopyPassword, "Copy password"),
-                    (Action::Reveal, if app.shown { "Hide password" } else { "Show password" }),
-                    (Action::Magnify, "Show in large type"),
-                ],
-            ),
+            Purpose::PasswordContext => {
+                let mut all = action_lines(
+                    app,
+                    &[
+                        (Action::CopyPassword, "Copy password"),
+                        (Action::Reveal, if app.password_is_visible() { "Hide password" } else { "Show password" }),
+                        (Action::Magnify, "Show in large type"),
+                    ],
+                );
+                if app.visibility_fields().iter().any(|def| def.id == "password") {
+                    all.push(line("Field visibility…", "", "", Does::Visibility("password".into())));
+                }
+                all
+            }
             Purpose::FieldContext { id, .. } => {
                 let Some(field) = app.fields().into_iter().find(|field| field.id == *id) else { return Vec::new() };
                 let mut all = Vec::new();
@@ -592,7 +612,29 @@ impl Pick {
                 all.extend(field.files.into_iter().filter(|file| !file.missing).map(|file| {
                     line(format!("Save a copy of {}", file.about), "", "", Does::SaveFile(id.clone(), file.id))
                 }));
+                if app.visibility_fields().iter().any(|def| def.id == *id) {
+                    all.push(line("Field visibility…", "", "", Does::Visibility(id.clone())));
+                }
                 all
+            }
+            Purpose::VisibilityFields => app
+                .visibility_fields()
+                .into_iter()
+                .map(|def| line(def.label, "", "", Does::Visibility(def.id)))
+                .collect(),
+            Purpose::Visibility(id) => {
+                let current = app.visibility_override(id);
+                FIELD_VISIBILITIES
+                    .into_iter()
+                    .map(|(label, mode)| {
+                        line(
+                            label,
+                            if current == mode { "current" } else { "" },
+                            "",
+                            Does::SetVisibility(id.clone(), mode),
+                        )
+                    })
+                    .collect()
             }
             Purpose::Actions => {
                 let mut all: Vec<PickLine> = app
@@ -607,6 +649,9 @@ impl Pick {
                     })
                     .collect();
                 all.push(line("Choose what enter does…", "", "", Does::Act(Action::SelectDefault)));
+                if !app.in_palette() && !app.visibility_fields().is_empty() {
+                    all.push(line("Field visibility…", "", "", Does::VisibilityFields));
+                }
                 all
             }
             Purpose::Default => {
@@ -1032,6 +1077,14 @@ impl Pick {
             (_, Does::Perform(choice)) => app.perform(&choice),
             (_, Does::SetDefault(choice, collection)) => app.set_default(choice.as_ref(), collection),
             (_, Does::CopyField(id)) => app.copy_listed(&id),
+            (_, Does::VisibilityFields) => app.dialog = Some(Dialog::Pick(Pick::new(Purpose::VisibilityFields))),
+            (_, Does::Visibility(id)) => {
+                let mode = app.visibility_override(&id);
+                let mut picker = Pick::new(Purpose::Visibility(id));
+                picker.pick = FIELD_VISIBILITIES.iter().position(|(_, value)| *value == mode).unwrap_or_default();
+                app.dialog = Some(Dialog::Pick(picker));
+            }
+            (_, Does::SetVisibility(id, mode)) => app.set_visibility(&id, mode),
             (_, Does::Vault(name)) => app.switch_vault(&name),
             (_, Does::NewVault) => app.open_sheet(Body::Vault(VaultDraft::default())),
             (_, Does::Export(what)) => app.begin_export(what),
@@ -1225,7 +1278,7 @@ fn new_field(app: &mut App, kind: &str) {
         Some(Dialog::Sheet(sheet)) => match &sheet.body {
             Body::Record(record) => FieldDraft::new(app, kind, record.taken(), None),
             Body::Collection(schema) => schema.new_field(app, kind),
-            Body::Field(field) => FieldDraft::new(app, kind, field.taken_parts(), None),
+            Body::Field(field) => FieldDraft::new(app, kind, field.taken_parts(), None).part(),
             _ => return,
         },
         _ => return,

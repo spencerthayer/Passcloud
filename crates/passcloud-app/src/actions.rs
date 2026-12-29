@@ -204,17 +204,14 @@ impl App {
             (Verb::Copy, Some("username")) => self.copy_username(),
             (Verb::Copy | Verb::CopyCode, Some(field)) => self.copy_field(field),
             (Verb::CopyCode, None) => self.copy_code(),
-            (Verb::Reveal, Some("password")) if self.password().is_some() => {
+            (Verb::Reveal, Some("password")) if self.has_password_block() => {
                 self.enter_record();
-                self.shown = true;
-                self.used(&id, field, Verb::Reveal);
+                self.show_field("password");
             }
             (Verb::Reveal | Verb::Inspect, Some(line)) => {
                 self.enter_record();
                 self.line = Some(line.to_owned());
-                if !self.revealed.contains(line) {
-                    self.reveal_field(line);
-                }
+                self.show_field(line);
             }
             (Verb::Regenerate, _) => {
                 self.enter_record();
