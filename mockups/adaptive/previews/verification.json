@@ -1,0 +1,208 @@
+{
+  "layouts": 32,
+  "checks": [
+    "no horizontal overflow",
+    "single-pane mobile",
+    "wide panes span the viewport",
+    "44px primary touch targets",
+    "square controls",
+    "self-hosted app font",
+    "disabled mock actions",
+    "NumberFlow nonsecret counts",
+    "reduced motion"
+  ],
+  "results": [
+    {
+      "width": 320,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 2560,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 3440,
+      "mode": "browse",
+      "screen": "records",
+      "passed": true
+    },
+    {
+      "width": 3440,
+      "mode": "browse",
+      "screen": "detail",
+      "passed": true
+    },
+    {
+      "width": 3440,
+      "mode": "browse",
+      "screen": "recipe",
+      "passed": true
+    },
+    {
+      "width": 3440,
+      "mode": "edit",
+      "screen": "recipe",
+      "passed": true
+    }
+  ]
+}
