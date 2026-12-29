@@ -72,9 +72,11 @@ fn check_one(def: &FieldDef, value: &Value, today: i64, out: &mut Vec<String>) {
     let choices = &def.options.choices;
     if !choices.is_empty() {
         let selects = match def.interface() {
-            Interface::Dropdown | Interface::Radio | Interface::Checkboxes | Interface::Cards | Interface::MultiSelect => {
-                value.is_string() || (storage == Storage::List && def.fields.is_empty())
-            }
+            Interface::Dropdown
+            | Interface::Radio
+            | Interface::Checkboxes
+            | Interface::Cards
+            | Interface::MultiSelect => value.is_string() || (storage == Storage::List && def.fields.is_empty()),
             Interface::Tree => matches!(storage, Storage::Text | Storage::LongText),
             _ => false,
         };
@@ -82,7 +84,9 @@ fn check_one(def: &FieldDef, value: &Value, today: i64, out: &mut Vec<String>) {
             out.push("Not one of the choices.".into());
         }
     }
-    if matches!(storage, Storage::Integer | Storage::Decimal | Storage::Duration) && let Some(n) = number(value) {
+    if matches!(storage, Storage::Integer | Storage::Decimal | Storage::Duration)
+        && let Some(n) = number(value)
+    {
         if def.options.min.is_some_and(|min| n < min) {
             out.push("Too small.".into());
         }
@@ -548,9 +552,11 @@ fn compare(check: &Check, value: &Value, repeated: bool, lookup: &dyn Fn(&str) -
         Rule::Equals { .. } => pair(value).map_or_else(|| same(value, &other), |(a, b)| a.1 == b.1),
         _ => {
             let ordered = |value| {
-                pair(value).is_none_or(|(a, b)| {
-                    if matches!(check.rule, Rule::After { .. }) { a.1 > b.1 } else { a.1 < b.1 }
-                })
+                pair(value).is_none_or(
+                    |(a, b)| {
+                        if matches!(check.rule, Rule::After { .. }) { a.1 > b.1 } else { a.1 < b.1 }
+                    },
+                )
             };
             if repeated {
                 value.as_array().filter(|list| list.len() <= MAX_ITEMS).is_none_or(|list| list.iter().all(ordered))

@@ -60,7 +60,9 @@ pub(crate) fn catalog_sample(kind: &FieldType) -> Value {
         "totp-secret" | "hotp-secret" => json!("JBSWY3DPEHPK3PXP"),
         "otp-provisioning-uri" => json!("otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP"),
         "passkey" => json!({"rpId": "example.com", "credentialId": "AQID", "transports": ["internal"]}),
-        "hardware-security-key" => json!({"manufacturer": "Example", "serial": "0042", "registrations": ["example.com"]}),
+        "hardware-security-key" => {
+            json!({"manufacturer": "Example", "serial": "0042", "registrations": ["example.com"]})
+        }
         "api-key" => json!("test_api_key"),
         "api-secret" => json!("test_api_secret"),
         "bearer-token" | "oauth-access-token" | "oauth-refresh-token" | "session-token" => json!("test-only-token"),
@@ -74,14 +76,22 @@ pub(crate) fn catalog_sample(kind: &FieldType) -> Value {
         "sign-in-method" => json!("Password"),
         "digital-signature" => json!({"algorithm": "Ed25519", "signature": "AQID"}),
         // Opaque key material. These fixtures do not contain usable private keys.
-        "ssh-private-key" => json!("-----BEGIN OPENSSH PRIVATE KEY-----\nZXhhbXBsZQ==\n-----END OPENSSH PRIVATE KEY-----"),
+        "ssh-private-key" => {
+            json!("-----BEGIN OPENSSH PRIVATE KEY-----\nZXhhbXBsZQ==\n-----END OPENSSH PRIVATE KEY-----")
+        }
         "ssh-public-key" => json!("ssh-ed25519 ZXhhbXBsZQ== sample@example.com"),
         "ssh-key-fingerprint" => json!("SHA256:ZXhhbXBsZQ"),
         "pem" | "x509-certificate" => json!(pem),
-        "pgp-private-key" => json!("-----BEGIN PGP PRIVATE KEY BLOCK-----\nZXhhbXBsZQ==\n-----END PGP PRIVATE KEY BLOCK-----"),
-        "pgp-public-key" => json!("-----BEGIN PGP PUBLIC KEY BLOCK-----\nZXhhbXBsZQ==\n-----END PGP PUBLIC KEY BLOCK-----"),
+        "pgp-private-key" => {
+            json!("-----BEGIN PGP PRIVATE KEY BLOCK-----\nZXhhbXBsZQ==\n-----END PGP PRIVATE KEY BLOCK-----")
+        }
+        "pgp-public-key" => {
+            json!("-----BEGIN PGP PUBLIC KEY BLOCK-----\nZXhhbXBsZQ==\n-----END PGP PUBLIC KEY BLOCK-----")
+        }
         "certificate-chain" => json!([pem, pem.replace("ZXhhbXBsZQ==", "aXNzdWVy")]),
-        "certificate-signing-request" => json!("-----BEGIN CERTIFICATE REQUEST-----\nZXhhbXBsZQ==\n-----END CERTIFICATE REQUEST-----"),
+        "certificate-signing-request" => {
+            json!("-----BEGIN CERTIFICATE REQUEST-----\nZXhhbXBsZQ==\n-----END CERTIFICATE REQUEST-----")
+        }
         "symmetric-encryption-key" => json!("ZXhhbXBsZQ=="),
         "asymmetric-key-pair" => json!({"public": "example public material", "private": "example private material"}),
         "cryptographic-hash" => json!("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
@@ -105,7 +115,9 @@ pub(crate) fn catalog_sample(kind: &FieldType) -> Value {
         "protocol" => json!("HTTPS"),
         "network-endpoint" => json!({"host":"example.com","port":443,"protocol":"HTTPS","tls":{"alpn":["h2"]}}),
         "connection-string" => json!("postgresql://sample:test@example.com:5432/example"),
-        "database-connection" => json!({"host":"example.com","port":5432,"database":"sample","username":"user","password":"test"}),
+        "database-connection" => {
+            json!({"host":"example.com","port":5432,"database":"sample","username":"user","password":"test"})
+        }
         "ssh-connection" => json!({"host":"example.com","port":22,"username":"sample"}),
         "vpn-configuration" => json!("[Interface]\nAddress = 192.0.2.42/32"),
         "proxy-configuration" => json!({"host":"example.com","port":3128,"username":"sample","password":"test"}),
@@ -130,7 +142,9 @@ pub(crate) fn catalog_sample(kind: &FieldType) -> Value {
         "name-prefix" => json!("Dr."),
         "name-suffix" => json!("Jr."),
         "telephone-number" => json!("+1 (202) 555-0100"),
-        "address" => json!({"street":"10 Example St\nUnit 2","city":"Boston","region":"MA","postalCode":"02108","country":"US"}),
+        "address" => {
+            json!({"street":"10 Example St\nUnit 2","city":"Boston","region":"MA","postalCode":"02108","country":"US"})
+        }
         "street-address" => json!("10 Example St\nUnit 2"),
         "city" => json!("Montréal"),
         "state-or-province" => json!("Québec"),
@@ -212,13 +226,23 @@ pub(crate) fn catalog_sample(kind: &FieldType) -> Value {
         "configuration-file" => attachment("sample.toml", "text/plain"),
         "archive" => attachment("sample.zip", "application/zip"),
         // References use the picker payload. Field targets are retained by RecordDraft.
-        "emergency-contact" | "financial-institution" | "record-reference" | "one-to-one" | "many-to-one"
-        | "polymorphic-reference" | "self-reference" | "parent-child" | "credential-reference"
-        | "attachment-reference" | "field-reference" => json!(RECORD),
+        "emergency-contact"
+        | "financial-institution"
+        | "record-reference"
+        | "one-to-one"
+        | "many-to-one"
+        | "polymorphic-reference"
+        | "self-reference"
+        | "parent-child"
+        | "credential-reference"
+        | "attachment-reference"
+        | "field-reference" => json!(RECORD),
         "one-to-many" | "many-to-many" => json!([RECORD, OTHER]),
         // Composites
         "field-group" => json!({"name":"Primary","enabled":false}),
-        "repeater" | "repeating-section" => json!([{"name":"Primary","enabled":false},{"name":"Backup","enabled":true}]),
+        "repeater" | "repeating-section" => {
+            json!([{"name":"Primary","enabled":false},{"name":"Backup","enabled":true}])
+        }
         "dynamic-object" => json!({"enabled":false,"details":{"revision":2}}),
         "dictionary" => json!({"a":"first","b":["second","alternate"]}),
         "content-builder" => json!([{"type":"text","body":"Sample"},{"type":"unsupported","values":[2,false]}]),
@@ -244,9 +268,14 @@ fn catalog_values_can_be_edited_or_are_explicitly_kept_or_virtual() {
         }
         match kind.id {
             "field-group" | "repeater" | "repeating-section" => {
-                def.fields = vec![FieldDef::new("name", "Name", "short-text"), FieldDef::new("enabled", "Enabled", "boolean")];
+                def.fields =
+                    vec![FieldDef::new("name", "Name", "short-text"), FieldDef::new("enabled", "Enabled", "boolean")];
             }
-            "single-choice" | "radio-selection" | "single-choice-cards" | "multiple-choice" | "checkbox-selection"
+            "single-choice"
+            | "radio-selection"
+            | "single-choice-cards"
+            | "multiple-choice"
+            | "checkbox-selection"
             | "multiple-choice-cards" => def.options.choices = vec!["red".into(), "blue".into()],
             _ => {}
         }
@@ -368,7 +397,9 @@ fn untyped_inputs_preserve_json_and_literal_text_without_coercion() {
 
 #[test]
 fn json_source_and_decimal_precision_remain_editable_text() {
-    for (kind, typed) in [("json", " { \"count\": 2 } "), ("decimal", "19.90"), ("big-integer", "00018446744073709551616")] {
+    for (kind, typed) in
+        [("json", " { \"count\": 2 } "), ("decimal", "19.90"), ("big-integer", "00018446744073709551616")]
+    {
         let def = FieldDef::new("sample", "Sample", kind);
         assert_eq!(from_draft(&shape(&def), &def, &json!(typed)), json!(typed));
     }

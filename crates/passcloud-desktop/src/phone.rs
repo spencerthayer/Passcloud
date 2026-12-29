@@ -107,7 +107,7 @@ fn away(handle: &AppHandle, away: bool) {
         let mut app = locked(handle);
         app.tick(now_ms(), this_year());
         let epoch = FOREGROUND.load(Ordering::Relaxed);
-        if epoch % 2 != 0 {
+        if !epoch.is_multiple_of(2) {
             FOREGROUND.store(epoch + 1, Ordering::Relaxed);
         }
     }
@@ -116,7 +116,7 @@ fn away(handle: &AppHandle, away: bool) {
 
 pub(crate) fn foreground_frame() -> Option<u64> {
     let epoch = FOREGROUND.load(Ordering::Relaxed);
-    (epoch != 0 && epoch % 2 == 0).then_some(epoch)
+    (epoch != 0 && epoch.is_multiple_of(2)).then_some(epoch)
 }
 
 pub(crate) fn frame_painted(handle: &AppHandle, epoch: u64) {

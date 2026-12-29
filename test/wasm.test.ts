@@ -118,14 +118,23 @@ describe("a vault in the browser's storage", { timeout: 30_000 }, () => {
 
 	test("keeps its settings", () => {
 		const app = create();
+		const loginSetting = "Logins ignore capitals";
 		send(app, { do: "act", action: "settings" });
+		const dialog = screen(app).vault!.dialog;
+		if (dialog?.kind !== "settings") throw new Error("Settings did not open");
+		const at = dialog.rows.findIndex((row) => row.label === loginSetting);
+		expect(at).toBeGreaterThanOrEqual(0);
+		send(app, { do: "point", at });
 		key(app, "enter", "esc");
 
 		const reloaded = unlock();
 		send(reloaded, { do: "act", action: "settings" });
 		expect(screen(reloaded).vault!.dialog).toMatchObject({
 			kind: "settings",
-			rows: [{ on: false }, { on: true }, { label: "Keyboard shortcuts" }],
+			rows: expect.arrayContaining([
+				expect.objectContaining({ label: loginSetting, on: false }),
+				expect.objectContaining({ label: "Ignore www. in site names", on: true }),
+			]),
 		});
 	});
 

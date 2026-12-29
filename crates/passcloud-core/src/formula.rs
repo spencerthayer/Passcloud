@@ -611,7 +611,8 @@ impl Node {
                                 '+' => Some(a + b),
                                 '-' => Some(a - b),
                                 '*' => Some(a * b),
-                                _ => (b != 0.0).then(|| a / b),
+                                _ if b != 0.0 => Some(a / b),
+                                _ => None,
                             };
                             if result.is_some_and(|r| !r.is_finite()) {
                                 return Err(FormulaError::Overflow);

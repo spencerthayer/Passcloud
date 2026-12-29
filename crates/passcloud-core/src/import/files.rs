@@ -116,14 +116,13 @@ fn public_blob(pem: &str) -> Option<Vec<u8>> {
 pub(super) fn ssh(out: &mut Builder, bytes: &[u8], filename: &str) -> Result<()> {
     let text = text(bytes)?.trim();
     let mut r;
-    let blob;
-    if text.starts_with("-----BEGIN ") {
+    let blob = if text.starts_with("-----BEGIN ") {
         if !text.lines().next().is_some_and(|l| l.contains("PRIVATE KEY")) {
             return Err(invalid("This is not an SSH key."));
         }
         r = Record::new("ssh-key", stem(filename));
         r.put("private-key", &format!("{text}\n"));
-        blob = public_blob(text);
+        public_blob(text)
     } else {
         let mut parts = text.splitn(3, ' ');
         let (kind, key) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
@@ -135,8 +134,8 @@ pub(super) fn ssh(out: &mut Builder, bytes: &[u8], filename: &str) -> Result<()>
         r = Record::new("ssh-key", if comment.is_empty() { stem(filename) } else { comment });
         r.put("comment", comment);
         r.put("public-key", text);
-        blob = Some(decoded);
-    }
+        Some(decoded)
+    };
     if let Some((algorithm, fingerprint)) = blob.as_deref().and_then(describe) {
         r.put("algorithm", algorithm);
         r.put("fingerprint", &fingerprint);
