@@ -29,14 +29,15 @@ use crate::{
     recipe::Setting,
     records::Reauth,
     search::{Found, Words},
-    sharing::{Job, Master},
+    sharing::{GithubLogin, Job, Master},
     sheet::Body,
     show::Look,
     transfer::Export,
     vaults::Parked,
 };
 
-const IDLE_MS: u64 = 5 * 60 * 1000;
+const MINUTE_MS: u64 = 60 * 1000;
+const ENTRY_IDLE_MS: u64 = 5 * MINUTE_MS;
 const STATUS_MS: u64 = 3000;
 /// A list longer than this puts the records used most on top.
 const LONG_LIST: usize = 8;
@@ -134,10 +135,13 @@ pub struct App {
     pub shortcut: String,
     /// Set by an app that can watch for it.
     pub palette_available: bool,
+    /// The host can report screen lock, screen saver and sleep.
+    pub system_lock_available: bool,
     /// `shortcut` changed. The host takes it and watches for the new one.
     pub wants_shortcut: bool,
     /// Sync work to run once the screen says it is busy.
     pub(crate) job: Option<(Job, Option<Master>)>,
+    pub(crate) github_login: Option<GithubLogin>,
     /// What the header calls the place the vault is in.
     pub place: String,
     status: Option<Status>,
@@ -306,8 +310,10 @@ impl App {
             pending: Vec::new(),
             shortcut: QUICK_ACCESS.into(),
             palette_available: false,
+            system_lock_available: false,
             wants_shortcut: false,
             job: None,
+            github_login: None,
             lock: Lock::default(),
             session: None,
             prompt: Input::default(),
@@ -347,29 +353,41 @@ impl App {
 
     /// Call this about twice a second. Says whether anything on screen changed.
     pub fn tick(&mut self, now_ms: u64, this_year: i32) -> bool {
-        let before = (self.session.is_some(), self.status().is_some(), self.this_year);
+        self.tick_with_device_idle(now_ms, this_year, None)
+    }
+
+    pub fn tick_with_device_idle(&mut self, now_ms: u64, this_year: i32, device_idle_ms: Option<u64>) -> bool {
+        let before = (self.status().is_some(), self.this_year);
         self.now_ms = now_ms;
         self.this_year = this_year;
         if self.last_key_ms == 0 {
             self.last_key_ms = now_ms;
         }
-        let mut restarted = false;
         // Also when the clock jumps, as it does when a laptop wakes up.
-        if now_ms.abs_diff(self.last_key_ms) >= IDLE_MS {
+        let idle = now_ms.abs_diff(self.last_key_ms);
+        // The shortest enabled timeout wins when several vaults share an unlocked session.
+        let minutes = self
+            .unlocked_sessions()
+            .map(|session| self.idle_lock_minutes(session))
+            .filter(|&minutes| minutes != 0)
+            .min();
+        let session_idle = idle.min(device_idle_ms.unwrap_or(idle));
+        let lock = minutes.filter(|&minutes| session_idle >= u64::from(minutes) * MINUTE_MS);
+        let restarted = if let Some(minutes) = lock {
             self.last_key_ms = now_ms;
-            if self.session.is_some() || !self.parked.is_empty() {
-                self.lock_now();
-                self.lock.problem = Some("Locked after 5 minutes without use.".into());
-            } else {
-                restarted = self.restart_entry();
-            }
-        }
+            self.lock_now();
+            self.lock.problem = Some(format!("Locked after {minutes} minutes without use."));
+            true
+        } else {
+            self.session.is_none() && idle >= ENTRY_IDLE_MS && self.restart_entry()
+        };
         let read = self.read_changes();
         // A one-time code on screen counts down.
         let second = now_ms / 1000;
         let counting = second != self.second && self.shows_code();
         self.second = second;
-        counting || read || restarted || before != (self.session.is_some(), self.status().is_some(), self.this_year)
+        let auth_changed = self.poll_github_login();
+        counting || read || restarted || auth_changed || before != (self.status().is_some(), self.this_year)
     }
 
     /// Takes in what another program saved to this vault. Unsaved changes here stay.
@@ -436,6 +454,30 @@ impl App {
 
     // ── Lock ────────────────────────────────────────────────────────────────────────────
 
+    fn unlocked_sessions(&self) -> impl Iterator<Item = &Session> {
+        self.session.iter().chain(self.parked.iter().map(|p| &p.session))
+    }
+
+    /// Fall back to the default timer if the configured system-only policy is unsupported on this client.
+    pub(crate) fn idle_lock_minutes(&self, session: &Session) -> u32 {
+        let minutes = session.auto_lock_minutes();
+        if minutes == 0 && !self.system_lock_available && session.locks_on_system_event() {
+            passcloud_core::Settings::default().auto_lock_minutes
+        } else {
+            minutes
+        }
+    }
+
+    /// Called by the host on a system event. One vault requesting it locks all open vaults.
+    pub fn lock_on_system_event(&mut self) -> bool {
+        if !self.system_lock_available || !self.unlocked_sessions().any(Session::locks_on_system_event) {
+            return false;
+        }
+        self.lock_now();
+        self.lock.problem = Some("Locked by a system event.".into());
+        true
+    }
+
     /// Forgets the keys of every vault and everything that came from them.
     pub fn lock_now(&mut self) {
         self.session = None;
@@ -471,6 +513,7 @@ impl App {
     // ── What is on screen ───────────────────────────────────────────────────────────────
 
     pub(crate) fn close_dialogs(&mut self) {
+        self.github_login = None;
         self.dialog = None;
         self.below.clear();
     }

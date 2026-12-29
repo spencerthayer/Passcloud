@@ -23,9 +23,12 @@ tauri-plugin-opener = "2"
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
 
-# Which application is in front when it does, to rank what belongs to it.
+# macOS session events and the application in front of the quick-access palette.
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSRunningApplication", "NSWorkspace"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGEventSource", "CGEventTypes"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSDistributedNotificationCenter", "NSNotification", "NSOperation", "NSString"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 passcloud-core.workspace = true
@@ -40,6 +43,6 @@ tauri-build = { version = "2", features = [] }
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 
-# The workspace forbids this. Here it is only allowed in src/phone.rs.
+# Allow unsafe only at the Apple framework boundary.
 [lints.rust]
 unsafe_code = "deny"

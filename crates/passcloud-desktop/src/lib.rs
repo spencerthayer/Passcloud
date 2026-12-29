@@ -11,6 +11,8 @@ mod menu;
 mod palette;
 #[cfg(target_os = "ios")]
 mod phone;
+#[cfg(target_os = "macos")]
+mod system_lock;
 
 use std::{
     error::Error,
@@ -56,7 +58,11 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
             thread::spawn(move || {
                 loop {
                     thread::sleep(Duration::from_millis(500));
-                    if locked(&handle).tick(now_ms(), this_year()) {
+                    #[cfg(target_os = "macos")]
+                    let device_idle = system_lock::device_idle_ms();
+                    #[cfg(not(target_os = "macos"))]
+                    let device_idle = None;
+                    if locked(&handle).tick_with_device_idle(now_ms(), this_year(), device_idle) {
                         let _ = handle.emit(CHANGED, ());
                     }
                 }

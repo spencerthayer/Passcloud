@@ -264,17 +264,43 @@ fn a_wrong_master_password_stays_locked() {
 }
 
 #[test]
-fn locks_itself_after_five_idle_minutes() {
+fn locks_itself_after_fifteen_idle_minutes() {
     let mut ui = Ui::new();
     ui.press("gith<ctrl+o>").press("<tab><tab>v");
     assert_eq!(ui.app.unsaved(), 1);
     let now = ui.app.now_ms();
-    ui.app.tick(now + 299_000, 2026);
-    assert!(ui.app.session.is_some());
     ui.app.tick(now + 300_000, 2026);
+    assert!(ui.app.session.is_some());
+    ui.app.tick(now + 899_999, 2026);
+    assert!(ui.app.session.is_some());
+    ui.app.tick(now + 900_000, 2026);
     assert!(ui.app.session.is_none() && ui.app.unsaved() == 0 && ui.app.prompt.text().is_empty());
     let screen = ui.screen(120, 40);
-    assert!(!screen.contains("GitHub") && screen.contains("Locked after 5 minutes"));
+    assert!(!screen.contains("GitHub") && screen.contains("Locked after 15 minutes"));
+}
+
+#[test]
+fn idle_lock_uses_the_saved_timeout_and_never_does_not_block_manual_lock() {
+    let mut ui = Ui::new();
+    ui.command("settings");
+    ui.press("<down><down><enter>30<enter><esc>");
+    assert_eq!(ui.on_disk().auto_lock_minutes(), 30);
+    ui.press(&format!("<ctrl+l>{MASTER}<enter>"));
+    let now = ui.app.now_ms();
+    ui.app.tick(now + 900_000, 2026);
+    assert!(ui.app.session.is_some());
+    ui.app.tick(now + 1_800_000, 2026);
+    assert!(ui.app.session.is_none());
+
+    ui.press(&format!("{MASTER}<enter>"));
+    ui.command("settings");
+    ui.press("<down><down><enter>Never<enter><esc>");
+    assert_eq!(ui.on_disk().auto_lock_minutes(), 0);
+    let now = ui.app.now_ms();
+    ui.app.tick(now + 86_400_000, 2026);
+    assert!(ui.app.session.is_some());
+    ui.press("<ctrl+l>");
+    assert!(ui.app.session.is_none());
 }
 
 /// Left half done and walked away from: the choices stay, and the window is told to repaint.

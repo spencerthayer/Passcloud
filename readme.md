@@ -61,6 +61,8 @@ To set up another device, choose *I already use Passcloud* on its first screen a
 
 Besides site passwords, a vault keeps records: logins, cards, identities, servers, licences, passports, medical notes and more, from about a hundred built-in **templates**. A template is only the starting shape of a record. You can add fields to one record, or build your own collection with your own fields, and share its definition without sharing any record. Records can link to each other, sit in folders, carry tags, and be pinned, archived or put in the trash. Earlier versions are kept.
 
+See the [built-in record templates](docs/record-types.md) for all record types and their fields, and the [field type reference](docs/field-types.md) for entry formats, validation, editor behavior, and sensitivity.
+
 ### Search
 
 Type to find. Search looks at titles, other names, websites, tags, field names and values that are not secret; it never reads a secret value. A word after a name asks for one thing, such as `github otp`, and filters narrow it, such as `type:server`, `tag:work`, `expires:30d`, `has:attachment` or `risk:>=4`.
@@ -110,6 +112,8 @@ On the Mac, `⌥⇧Space` in any program opens a small window on top of it while
 | Logins ignore capitals | on | `Spencer` and `spencer` make one password |
 | Ignore `www.` in site names | on | `www.github.com` and `github.com` are one site |
 | Ask for the recovery secret every time | off | High Security only |
+
+In the app, **Auto-lock when idle** offers 1 minute to 8 hours or **Never** (default: 15 minutes). On macOS, **Lock when device locks or sleeps** is a separate switch; it also covers the screen saver and user switching. **System events only** selects that switch with no idle timer. On clients that cannot watch system events, that combination falls back to a 15-minute idle timer. Quitting or restarting Passcloud still locks it.
 
 Settings are kept in the vault, so backups, imports and the recovery profile carry them to every device. Each saved account records the rule it was saved with: changing a setting never changes a saved password.
 

@@ -8,6 +8,8 @@ use crate::{Exception, Hlc, Policy, Session};
 /// Names in [`Settings::changed`].
 const POLICY: &str = "policy";
 const EXCEPTION: &str = "exception:";
+const AUTO_LOCK: &str = "autoLockMinutes";
+pub(crate) const DEFAULT_AUTO_LOCK_MINUTES: u32 = 15;
 
 /// The user's choices. They live in the vault, so they reach every device the vault does.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,6 +21,12 @@ pub struct Settings {
     pub ignore_www: bool,
     /// Never keep the recovery secret on a device.
     pub ask_for_secret: bool,
+    /// Minutes without activity before locking; zero disables idle locking.
+    pub auto_lock_minutes: u32,
+    /// The original system-only preset, retained when reading older vaults.
+    pub auto_lock_on_system: bool,
+    /// Independently lock when the operating system locks or sleeps.
+    pub lock_on_device_events: bool,
     /// The recovery profile or a backup has been saved somewhere.
     pub profile_saved: bool,
     /// The health thresholds the user chose, without exceptions. `None` is the default policy.
@@ -41,6 +49,9 @@ impl Default for Settings {
             login_ignores_case: true,
             ignore_www: true,
             ask_for_secret: false,
+            auto_lock_minutes: DEFAULT_AUTO_LOCK_MINUTES,
+            auto_lock_on_system: false,
+            lock_on_device_events: false,
             profile_saved: false,
             policy: None,
             exceptions: BTreeMap::new(),
@@ -51,12 +62,31 @@ impl Default for Settings {
 }
 
 impl Settings {
+    pub fn set_idle_lock(&mut self, minutes: u32) {
+        self.normalize_system_only();
+        self.auto_lock_minutes = minutes;
+    }
+
+    pub fn set_device_lock(&mut self, on: bool) {
+        self.normalize_system_only();
+        self.lock_on_device_events = on;
+    }
+
+    fn normalize_system_only(&mut self) {
+        if self.auto_lock_on_system {
+            self.auto_lock_on_system = false;
+            self.auto_lock_minutes = 0;
+            self.lock_on_device_events = true;
+        }
+    }
+
     /// The choices by name, as recorded in [`Settings::changed`].
-    fn choices(&mut self) -> [(&'static str, &mut bool); 3] {
+    fn choices(&mut self) -> [(&'static str, &mut bool); 4] {
         [
             ("loginIgnoresCase", &mut self.login_ignores_case),
             ("ignoreWww", &mut self.ignore_www),
             ("askForSecret", &mut self.ask_for_secret),
+            ("lockOnDeviceEvents", &mut self.lock_on_device_events),
         ]
     }
 
@@ -71,6 +101,10 @@ impl Settings {
             .collect();
         for name in changed {
             self.changed.insert(name.to_owned(), at.clone());
+        }
+        if (self.auto_lock_minutes, self.auto_lock_on_system) != (before.auto_lock_minutes, before.auto_lock_on_system)
+        {
+            self.changed.insert(AUTO_LOCK.into(), at.clone());
         }
         if self.policy != before.policy {
             self.changed.insert(POLICY.to_owned(), at.clone());
@@ -115,6 +149,9 @@ impl Settings {
             changed.insert(name, at.clone());
             true
         };
+        if later(AUTO_LOCK.into()) {
+            (self.auto_lock_minutes, self.auto_lock_on_system) = (older.auto_lock_minutes, older.auto_lock_on_system);
+        }
         if later(POLICY.to_owned()) {
             self.policy = older.policy.take();
         }

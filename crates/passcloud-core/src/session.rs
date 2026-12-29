@@ -170,8 +170,22 @@ impl Session {
         SiteRecipe::new(self.header.profile.profile_id.clone(), config)
     }
 
+    fn saved_settings(&self) -> Option<&Settings> {
+        self.items.get(&Item::settings_id()).and_then(|item| item.settings.as_ref())
+    }
+
     pub fn settings(&self) -> Settings {
-        self.items.get(&Item::settings_id()).and_then(|item| item.settings.clone()).unwrap_or_default()
+        self.saved_settings().cloned().unwrap_or_default()
+    }
+
+    pub fn auto_lock_minutes(&self) -> u32 {
+        self.saved_settings().map_or(crate::settings::DEFAULT_AUTO_LOCK_MINUTES, |s| {
+            if s.auto_lock_on_system { 0 } else { s.auto_lock_minutes }
+        })
+    }
+
+    pub fn locks_on_system_event(&self) -> bool {
+        self.saved_settings().is_some_and(|s| s.auto_lock_on_system || s.lock_on_device_events)
     }
 
     pub fn set_settings(&mut self, settings: Settings, now_ms: u64) -> Result<VaultFile> {

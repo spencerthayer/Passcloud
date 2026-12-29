@@ -697,14 +697,51 @@ fn settings_changes_made_apart_both_hold() {
     let base = dir.open(keys(7)).unwrap().export();
     let mut here = Session::restore(Source::parse(&base).unwrap(), keys(7)).unwrap();
     let mut there = Session::restore(Source::parse(&base).unwrap(), keys(7)).unwrap();
-    let a = here.set_settings(Settings { ignore_www: false, ..here.settings() }, NOW + 10).unwrap();
+    let a =
+        here.set_settings(Settings { ignore_www: false, auto_lock_minutes: 0, ..here.settings() }, NOW + 10).unwrap();
     let b = there.set_settings(Settings { login_ignores_case: false, ..there.settings() }, NOW + 20).unwrap();
     here.absorb(id.clone(), &b.text).unwrap();
     there.absorb(id, &a.text).unwrap();
     for merged in [here.settings(), there.settings()] {
         assert!(!merged.ignore_www && !merged.login_ignores_case && merged.ask_for_secret);
+        assert_eq!(merged.auto_lock_minutes, 0, "the independently changed timeout is preserved");
     }
     assert_eq!(here.settings(), there.settings());
+}
+
+#[test]
+fn changing_the_timer_can_replace_a_legacy_system_only_preset() {
+    let setup = setup();
+    let mut mac = Session::create_with(keys(7), &setup).unwrap();
+    let mut other = Session::restore(Source::parse(&mac.export()).unwrap(), keys(7)).unwrap();
+    let system = mac.set_settings(Settings { auto_lock_on_system: true, ..mac.settings() }, NOW + 10).unwrap();
+    let timed = other.set_settings(Settings { auto_lock_minutes: 60, ..other.settings() }, NOW + 20).unwrap();
+    let id = Item::settings_id();
+    mac.absorb(id.clone(), &timed.text).unwrap();
+    other.absorb(id, &system.text).unwrap();
+    for device in [mac, other] {
+        assert!(!device.locks_on_system_event());
+        assert_eq!(device.auto_lock_minutes(), 60);
+    }
+}
+
+#[test]
+fn independently_changed_timer_and_device_lock_merge() {
+    let mut one = Session::create_with(keys(7), &setup()).unwrap();
+    let mut two = Session::restore(Source::parse(&one.export()).unwrap(), keys(7)).unwrap();
+    let mut settings = one.settings();
+    settings.set_device_lock(true);
+    let device = one.set_settings(settings, NOW + 10).unwrap();
+    let mut settings = two.settings();
+    settings.set_idle_lock(120);
+    let timer = two.set_settings(settings, NOW + 20).unwrap();
+    let id = Item::settings_id();
+    one.absorb(id.clone(), &timer.text).unwrap();
+    two.absorb(id, &device.text).unwrap();
+    for session in [one, two] {
+        assert!(session.locks_on_system_event());
+        assert_eq!(session.auto_lock_minutes(), 120);
+    }
 }
 
 /// A sync tool puts another device's settings file over this one: the choices made here go back into it.

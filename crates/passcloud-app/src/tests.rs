@@ -1187,7 +1187,19 @@ fn vaults_are_made_switched_searched_together_and_locked_together() {
     // The unlocked one is still open behind the new one, until the idle lock.
     ui.press("ctrl+o");
     assert!(ui.app.session.is_some() && ui.app.vault_name() == "default");
-    ui.app.tick(NOW + 6 * 60 * 1000, 2027);
+    // Default never locks on its own; the parked work vault's shorter timeout still locks both.
+    for (name, minutes) in [("default", 0), ("work", 5)] {
+        ui.app.activate(name);
+        if name == "work" {
+            ui.app.unlock(keys());
+        }
+        let session = ui.app.session.as_mut().unwrap();
+        ui.app.dir.save_settings(session, |s| s.auto_lock_minutes = minutes, NOW).unwrap();
+    }
+    ui.app.activate("default");
+    ui.app.tick(NOW + 299_999, 2027);
+    assert!(ui.app.session.is_some());
+    ui.app.tick(NOW + 300_000, 2027);
     assert!(ui.app.session.is_none());
     ui.press("ctrl+o");
     assert!(ui.app.session.is_none(), "every vault was locked");
@@ -1475,6 +1487,61 @@ fn shortcuts_are_changed_to_sequences_and_kept_on_the_device() {
     again.search("github");
     again.press("ctrl+k u");
     assert_eq!(again.copied(), "spencer");
+}
+
+#[test]
+fn system_only_lock_waits_for_a_system_event_and_has_a_timed_fallback() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut mac = ui(tmp.path());
+    mac.app.system_lock_available = true;
+    assert!(!mac.app.lock_on_system_event(), "the timed default is unchanged");
+    mac.command("settings").press("down down down enter").pick("system events only").press("esc");
+    mac.app.tick(NOW + 24 * 60 * 60 * 1000, 2027);
+    assert!(mac.app.session.is_some());
+    assert!(mac.app.lock_on_system_event());
+    assert!(mac.app.session.is_none() && mac.shows("Locked by a system event."));
+    assert!(!mac.app.lock_on_system_event());
+
+    let mut other = ui(tmp.path());
+    other.command("settings").press("down down enter");
+    assert!(!other.shows("System events only"), "the host cannot offer system events");
+    other.press("esc esc");
+    assert!(!other.app.lock_on_system_event());
+    other.app.tick(NOW + 899_999, 2027);
+    assert!(other.app.session.is_some());
+    other.app.tick(NOW + 900_000, 2027);
+    assert!(other.app.session.is_none());
+}
+
+#[test]
+fn the_timer_and_device_lock_can_both_be_on_and_mac_activity_delays_only_the_timer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.app.system_lock_available = true;
+    ui.command("settings").press("down down enter down enter").pick("1 minute").press("esc");
+    let session = ui.app.session.as_ref().unwrap();
+    assert_eq!(session.auto_lock_minutes(), 1);
+    assert!(session.locks_on_system_event());
+
+    ui.app.tick_with_device_idle(NOW + 120_000, 2027, Some(3_000));
+    assert!(ui.app.session.is_some(), "activity in another Mac app counts");
+    assert!(ui.app.lock_on_system_event(), "the system lock does not wait for the timer");
+    ui.app.unlock(keys());
+    ui.app.tick_with_device_idle(NOW + 180_000, 2027, Some(60_000));
+    assert!(ui.app.session.is_none(), "both triggers still apply");
+}
+
+#[test]
+fn github_device_confirmation_copies_the_code_and_only_opens_github() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.app.dialog = Some(Dialog::github_device("ABCD-EFGH".into()));
+    assert!(ui.app.wants_open.is_none());
+    ui.press("enter");
+    assert_eq!(ui.copied(), "ABCD-EFGH");
+    assert_eq!(ui.app.wants_open.as_deref(), Some("https://github.com/login/device"));
+    ui.press("esc");
+    assert!(ui.app.dialog.is_none());
 }
 
 #[test]

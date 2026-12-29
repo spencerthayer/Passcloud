@@ -13,7 +13,7 @@ use crate::{
     key::Key,
     keymap, name,
     organize::date_of,
-    pick::Pick,
+    pick::{Pick, Purpose},
     records::{Pending, Reauth},
     sharing::Job,
     sheet::Sheet,
@@ -101,6 +101,8 @@ enum ConfirmDoes {
     },
     Fill,
     Nothing,
+    GithubWaiting,
+    GithubDevice(String),
     /// The passphrase of a share just made.
     CopySecret(Zeroizing<String>),
     AddShared(Vec<Item>),
@@ -251,12 +253,35 @@ pub fn toggles(app: &App) -> Vec<Toggle> {
     if session.header().profile.security_mode == SecurityMode::HighSecurity {
         all.push(Toggle { label: "Ask for the recovery secret every time", on: settings.ask_for_secret });
     }
+    if app.system_lock_available {
+        all.push(Toggle { label: "Lock when device locks or sleeps", on: session.locks_on_system_event() });
+    }
     all
+}
+
+pub(crate) const AUTO_LOCK_LABEL: &str = "Auto-lock when idle";
+pub(crate) fn auto_lock_choices(app: &App) -> impl Iterator<Item = Option<u32>> + use<> {
+    [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 120, 240, 480, 0]
+        .into_iter()
+        .map(Some)
+        .chain(app.system_lock_available.then_some(None))
+}
+
+pub(crate) fn auto_lock_label(minutes: Option<u32>) -> String {
+    match minutes {
+        None => "System events only".into(),
+        Some(0) => "Never".into(),
+        Some(1) => "1 minute".into(),
+        Some(60) => "1 hour".into(),
+        Some(minutes) if minutes.is_multiple_of(60) => format!("{} hours", minutes / 60),
+        Some(minutes) => format!("{minutes} minutes"),
+    }
 }
 
 /// A line of the settings that leads somewhere rather than turning on or off: its label and what it is now.
 pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
-    let mut all = Vec::new();
+    let Some(session) = &app.session else { return Vec::new() };
+    let mut all = vec![(AUTO_LOCK_LABEL, auto_lock_label(Some(app.idle_lock_minutes(session))))];
     // Where the app paints the settings itself; the terminal has these as commands.
     if app.file_panels {
         if app.palette_available {
@@ -278,6 +303,13 @@ fn follow_setting(app: &mut App, at: usize) {
     let Some((label, _)) = setting_links(app).into_iter().nth(at) else { return };
     app.below.push(Dialog::Settings { pick: toggles(app).len() + at });
     match label {
+        AUTO_LOCK_LABEL => {
+            let Some(session) = &app.session else { return };
+            let minutes = Some(app.idle_lock_minutes(session));
+            let mut picker = Pick::new(Purpose::AutoLock);
+            picker.pick = auto_lock_choices(app).position(|choice| choice == minutes).unwrap_or(0);
+            app.dialog = Some(Dialog::Pick(picker));
+        }
         "Quick access from any app" => app.dialog = Some(Dialog::quick_access(&app.shortcut)),
         "Sync" => app.open_sync(),
         _ => app.act(Action::Shortcuts),
@@ -288,6 +320,14 @@ fn follow_setting(app: &mut App, at: usize) {
 fn toggle(app: &mut App, at: usize) {
     let now = app.now_ms();
     let Some(session) = &mut app.session else { return };
+    let high = session.header().profile.security_mode == SecurityMode::HighSecurity;
+    if app.system_lock_available && at == 2 + usize::from(high) {
+        let on = !session.locks_on_system_event();
+        if let Err(e) = app.dir.save_settings(session, |settings| settings.set_device_lock(on), now) {
+            app.complain(e.to_string());
+        }
+        return;
+    }
     fn choice(settings: &mut Settings, at: usize) -> &mut bool {
         match at {
             0 => &mut settings.login_ignores_case,
@@ -446,15 +486,34 @@ impl Dialog {
     }
 
     pub(crate) fn create_github() -> Self {
-        let note = "Install GitHub CLI (cli.github.com), then run `gh auth login --hostname github.com \
-                    --git-protocol https --web` and `gh auth setup-git --hostname github.com`. Passcloud never \
-                    asks for your GitHub password or token.";
+        let note = "Use Sign in to GitHub in Sync first if this device is not signed in. Enter your GitHub user \
+                    or organization and a new repository name. Passcloud creates it private and asks before uploading.";
         Self::form(
             "Create a private GitHub repository",
             note,
             vec![field("repository", "alice/passcloud-vault", "")],
             FormDoes::CreateGithub,
         )
+    }
+
+    pub(crate) fn github_waiting() -> Self {
+        Self::Confirm(Confirm {
+            title: "Sign in to GitHub",
+            question: "Requesting a one-time code from GitHub…".into(),
+            verb: "cancel",
+            cancel: "cancel",
+            does: ConfirmDoes::GithubWaiting,
+        })
+    }
+
+    pub(crate) fn github_device(code: String) -> Self {
+        Self::Confirm(Confirm {
+            title: "Sign in to GitHub",
+            question: format!("Enter {code} on GitHub's device sign-in page. After approving GitHub CLI, return here."),
+            verb: "copy code and open GitHub",
+            cancel: "cancel sign-in",
+            does: ConfirmDoes::GithubDevice(code),
+        })
     }
 
     pub(crate) fn clone_vault() -> Self {
@@ -603,6 +662,12 @@ impl Dialog {
             _ => {}
         }
         if key == Key::Esc {
+            if matches!(
+                &self,
+                Self::Confirm(Confirm { does: ConfirmDoes::GithubWaiting | ConfirmDoes::GithubDevice(_), .. })
+            ) {
+                app.github_login = None;
+            }
             app.dialog = app.below.pop();
             return;
         }
@@ -902,6 +967,12 @@ impl Confirm {
             ConfirmDoes::Fill => app.fill(),
             ConfirmDoes::SaveProfile => app.act(Action::ExportProfile),
             ConfirmDoes::CreateGithub { name } => app.queue(Job::CreateGithub { name: name.clone() }),
+            ConfirmDoes::GithubWaiting => app.github_login = None,
+            ConfirmDoes::GithubDevice(code) => {
+                app.copy_text(code, "the GitHub device code");
+                app.wants_open = Some(crate::sharing::GITHUB_DEVICE_URL.into());
+                app.dialog = Some(Dialog::github_device(code.clone()));
+            }
             ConfirmDoes::Leave(action) => {
                 app.lock_now();
                 app.quit = *action == Action::Quit;

@@ -36,6 +36,8 @@ pub fn opened(window: &WebviewWindow) -> tauri::Result<()> {
     palette::build(handle, ground)?;
     let shortcut = locked(handle).shortcut.clone();
     watch(handle, &shortcut);
+    #[cfg(target_os = "macos")]
+    crate::system_lock::watch(handle);
     Ok(())
 }
 

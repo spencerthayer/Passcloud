@@ -37,8 +37,17 @@ Keep the folder available offline in the service's settings, so that files are r
 
 On the first computer, open **Commands → Sync**:
 
-- **Create a private GitHub repository** creates a repository and syncs the current vault after confirmation. Install [GitHub CLI](https://cli.github.com/), run `gh auth login --hostname github.com --git-protocol https --web` and `gh auth setup-git --hostname github.com`, then enter `owner/repository` in Passcloud. If creation succeeds but the first sync fails, use **Sync now**, or connect using the URL shown if the vault is not connected yet.
-- **Connect a git repository** uses an existing empty private repository or one that already holds this vault. This works with GitHub, other Git hosts, and bare repositories on disk.
+### Create a private GitHub repository in the app
+
+1. Install [GitHub CLI](https://cli.github.com/) (`brew install gh` on macOS with Homebrew). If Passcloud cannot find it, reopen Passcloud after installing.
+2. Choose **Sign in to GitHub…**. Copy the one-time code and open [GitHub's device sign-in page](https://github.com/login/device) from the app. Enter the code on GitHub and approve GitHub CLI access for the account you intend to use. Passcloud shows when sign-in finishes. Press Esc to cancel a pending sign-in. Skip this step if GitHub CLI is already signed in to the right account.
+3. Return to **Sync** and choose **Create a private GitHub repository…**. Enter `owner/repository` and confirm the name. Passcloud creates an empty private repository on `github.com` and syncs the current vault. It sets up GitHub CLI as the HTTPS credential helper for this repository in the vault's local git configuration. No terminal sign-in or global git configuration is required.
+
+If the repository was created and connected but the first sync failed, check the network and sign-in, then choose **Sync now**. If local setup failed before connecting, use **Connect a git repository** with the private URL shown after fixing the local error.
+
+### Use an existing repository
+
+**Connect a git repository** uses an existing empty private repository or one that already holds this vault. This works with GitHub, other Git hosts, and bare repositories on disk.
 
 To connect an existing repository from the command line:
 
@@ -64,9 +73,9 @@ Day to day:
 | `passcloud sync push` | Sends, if the repository has nothing new |
 | `passcloud sync status` | What is not committed, to send, or to take in. No network, no password |
 
-Nothing syncs by itself: run `passcloud sync`, or in an app open the commands and choose **Sync**. Apps never ask git for a password, so set up an SSH agent or a credential helper first.
+Nothing syncs by itself: run `passcloud sync`, or in an app open the commands and choose **Sync**. Apps never ask git for a password. For a manually connected or cloned repository, set up an SSH agent or a credential helper on that device first.
 
-**Credentials are git's own.** Use an SSH key, or git's credential helper (`gh auth setup-git` for GitHub). Passcloud stores no password or token, and refuses an HTTPS address that contains one.
+**Credentials belong to git and its helpers.** GitHub CLI handles browser authorization and stores its own credential. It prefers the system credential store and may fall back to its own config file if secure storage is unavailable. Passcloud does not read or store the token, and refuses an HTTPS address that contains one.
 
 **What the repository holds:** `vault.json`, `items/*.pc`, `attachments/*.pc` and a `.gitignore` that keeps everything else out. Commits are named "Passcloud sync", by "Passcloud". Git never merges a vault file: Passcloud merges them, then commits the result. If a file in the repository does not open, nothing is changed and you are told.
 

@@ -6,7 +6,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fmt, fs,
+    env, fmt, fs,
     io::Write,
     path::{Path, PathBuf},
     process::{Command, Output, Stdio},
@@ -302,47 +302,102 @@ pub(crate) fn github_repository(name: &str) -> Result<()> {
     if valid { Ok(()) } else { Err(failed("Enter a GitHub owner and repository name, like alice/passcloud-vault.")) }
 }
 
-/// Creates an empty private repository. No local files or credentials are passed to `gh`.
+/// Resolve an absolute path so Git can use the same executable even without the shell's PATH.
+pub(crate) fn github_cli() -> Result<PathBuf> {
+    git_support().map_err(Error::Unavailable)?;
+    let name = if cfg!(windows) { "gh.exe" } else { "gh" };
+    // Finder-launched apps may not inherit the shell's Homebrew PATH.
+    let homebrew: &[&str] =
+        if cfg!(target_os = "macos") { &["/opt/homebrew/bin/gh", "/usr/local/bin/gh"] } else { &[] };
+    let path = env::var_os("PATH");
+    let candidates = path.iter().flat_map(env::split_paths).map(|dir| dir.join(name));
+    for program in candidates.chain(homebrew.iter().map(PathBuf::from)) {
+        let Ok(info) = program.metadata() else { continue };
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if info.permissions().mode() & 0o111 == 0 {
+                continue;
+            }
+        }
+        if info.is_file() {
+            return std::path::absolute(program).map_err(|e| failed(format!("Could not locate GitHub CLI: {e}")));
+        }
+    }
+    Err(failed(
+        "Install GitHub CLI from https://cli.github.com/ (on macOS with Homebrew: brew install gh). \
+         Reopen Passcloud and choose Sign in to GitHub… in Sync.",
+    ))
+}
+
+pub(crate) fn github_command(program: &Path) -> Command {
+    let mut command = Command::new(program);
+    command
+        .env("GH_HOST", "github.com")
+        .env("GH_PROMPT_DISABLED", "1")
+        .env("NO_COLOR", "1")
+        .env_remove("CLICOLOR_FORCE")
+        .env_remove("GH_FORCE_TTY")
+        .env_remove("GH_DEBUG")
+        .env_remove("GH_REPO")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    command
+}
+
+fn github_git_helper(program: &Path) -> Result<String> {
+    let path =
+        program.to_str().ok_or_else(|| failed("Install GitHub CLI in a folder whose path can be written as UTF-8."))?;
+    #[cfg(windows)]
+    let path = path.replace('\\', "/");
+    // Git executes a ! helper through its shell. Quote the executable as one argument.
+    Ok(format!("!'{}' auth git-credential", path.replace('\'', "'\\''")))
+}
+
+/// Creates an empty private GitHub repository, then configures a local vault repository for it.
 pub(crate) fn create_github_repository(folder: &Path, name: &str) -> Result<String> {
     git_support().map_err(Error::Unavailable)?;
     github_repository(name)?;
     if folder.join(".git").exists() {
         return Err(failed("This vault already has a git repository. Use Change the repository instead."));
     }
+    let program = github_cli()?;
+    let helper = github_git_helper(&program)?;
     let version = run(git(false).arg("--version"), None)?;
     if !version.status.success() {
         return Err(git_failed(&version));
     }
-    // Finder-launched apps may not inherit the shell's Homebrew PATH.
-    let programs: &[&str] =
-        if cfg!(target_os = "macos") { &["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh"] } else { &["gh"] };
-    for program in programs {
-        let output = Command::new(program)
-            .args(["repo", "create", name, "--private"])
-            .env("GH_HOST", "github.com")
-            .env("GH_PROMPT_DISABLED", "1")
-            .env_remove("GH_DEBUG")
-            .env_remove("GH_REPO")
-            .stdin(Stdio::null())
-            .output();
-        match output {
-            Ok(output) if output.status.success() => return Ok(format!("https://github.com/{name}.git")),
-            Ok(output) if output.status.code() == Some(4) => {
-                return Err(failed(
-                    "Sign in with `gh auth login --hostname github.com --git-protocol https --web`, then try again.",
-                ));
-            }
-            Ok(_) => {
-                return Err(failed(format!(
-                    "GitHub could not create {name}. Check `gh auth status`, the account's permissions, and whether \
-                     the name is taken. If the private repository already exists, use Connect a git repository."
-                )));
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(failed(format!("Could not start GitHub CLI: {e}"))),
-        }
+
+    // No vault paths, files or credentials are passed to the creation command.
+    let created = github_command(&program)
+        .args(["repo", "create", name, "--private"])
+        .stderr(Stdio::null())
+        .status()
+        .map_err(|e| failed(format!("Could not start GitHub CLI: {e}")))?;
+    if created.code() == Some(4) {
+        return Err(failed("Choose Sign in to GitHub… in Sync, then try again."));
     }
-    Err(failed("Install GitHub CLI from cli.github.com and sign in before creating a repository."))
+    if !created.success() {
+        return Err(failed(format!(
+            "GitHub could not create {name}. Check the account's permissions and whether the name is taken. \
+             Try Sign in to GitHub… again if your sign-in expired. If the private repository already exists, \
+             use Connect a git repository."
+        )));
+    }
+
+    let url = format!("https://github.com/{name}.git");
+    let setup = || {
+        let repository = Git::initialize(folder, "main", false)?;
+        repository.set_github_helper(&url, &helper)?;
+        repository.run(&["remote", "add", "origin", &url])
+    };
+    setup().map_err(|e| {
+        failed(format!(
+            "Created {url}, but could not set up the vault's local git repository. \
+             Fix the local git error and use Connect a git repository with this URL.\n\n{e}"
+        ))
+    })?;
+    Ok(url)
 }
 
 /// Makes the vault folder a repository that syncs with `url`, and syncs. A repository that already holds a
@@ -358,18 +413,11 @@ pub fn connect(
     git_support().map_err(Error::Unavailable)?;
     check_url(url)?;
     store.reload(session)?;
-    if !folder.join(".git").exists() {
-        let checked = run(git(access.prompt).args(["check-ref-format", "--branch", branch]), None)?;
-        if !checked.status.success() {
-            return Err(failed(format!("{branch} is not a branch name.")));
-        }
-        let made = run(git(access.prompt).args(["init", "-q", "--"]).arg(folder), None)?;
-        if !made.status.success() {
-            return Err(git_failed(&made));
-        }
-        Git::open(folder, access.prompt)?.run(&["symbolic-ref", "HEAD", &format!("refs/heads/{branch}")])?;
-    }
-    let repository = Git::open(folder, access.prompt)?;
+    let repository = if folder.join(".git").exists() {
+        Git::open(folder, access.prompt)?
+    } else {
+        Git::initialize(folder, branch, access.prompt)?
+    };
     let known = repository.output(&["remote", "get-url", "origin"], None)?.status.success();
     repository.run(&["remote", if known { "set-url" } else { "add" }, "origin", url])?;
     sync(store, session, folder, access, Direction::Both)
@@ -807,6 +855,8 @@ fn git(prompt: bool) -> Command {
         command.env_remove(name);
     }
     command.env("GIT_TERMINAL_PROMPT", if prompt { "1" } else { "0" });
+    // A credential helper may be GitHub CLI. Never enable its HTTP debug logging from here.
+    command.env_remove("GH_DEBUG");
     // Paths come from the repository: a file named `*` must mean only itself.
     command.env("GIT_LITERAL_PATHSPECS", "1");
     // Commits name no one and nothing.
@@ -859,6 +909,20 @@ struct Git<'a> {
 }
 
 impl<'a> Git<'a> {
+    fn initialize(folder: &'a Path, branch: &str, prompt: bool) -> Result<Self> {
+        let checked = run(git(prompt).args(["check-ref-format", "--branch", branch]), None)?;
+        if !checked.status.success() {
+            return Err(failed(format!("{branch} is not a branch name.")));
+        }
+        let made = run(git(prompt).args(["init", "-q", "--"]).arg(folder), None)?;
+        if !made.status.success() {
+            return Err(git_failed(&made));
+        }
+        let repository = Self::open(folder, prompt)?;
+        repository.run(&["symbolic-ref", "HEAD", &format!("refs/heads/{branch}")])?;
+        Ok(repository)
+    }
+
     fn open(folder: &'a Path, prompt: bool) -> Result<Self> {
         if !folder.join(".git").exists() {
             return Err(failed("This vault is not in a git repository yet."));
@@ -894,6 +958,14 @@ impl<'a> Git<'a> {
 
     fn branch(&self) -> Result<String> {
         self.line(&["symbolic-ref", "--short", "HEAD"])
+    }
+
+    fn set_github_helper(&self, url: &str, helper: &str) -> Result<()> {
+        let key = format!("credential.{url}.helper");
+        // The empty entry resets inherited helpers for this URL; nothing is set globally.
+        self.run(&["config", "--local", "--replace-all", &key, ""])?;
+        self.run(&["config", "--local", "--add", &key, helper])?;
+        Ok(())
     }
 
     fn commit_of(&self, name: &str) -> Result<Option<String>> {
@@ -1142,6 +1214,42 @@ fn referenced(session: &mut Session, files: &Folder) -> BTreeMap<Id, Attachment>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(all(unix, not(target_os = "ios")))]
+    #[test]
+    fn github_helper_only_handles_the_created_repository() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Git::initialize(dir.path(), "main", false).unwrap();
+        let gh = dir.path().join("GitHub's CLI");
+        fs::write(&gh, "#!/bin/sh\nprintf 'username=local\\npassword=test\\n'\n").unwrap();
+        fs::set_permissions(&gh, fs::Permissions::from_mode(0o700)).unwrap();
+        let created = "https://github.com/alice/vault.git";
+        let other = "https://github.com/alice/other.git";
+        repo.set_github_helper(created, &github_git_helper(&gh).unwrap()).unwrap();
+
+        let global = dir.path().join("global-config");
+        fs::write(
+            &global,
+            "[credential]\n\thelper = \"!f() { printf 'username=global\\\\npassword=test\\\\n'; }; f\"\n",
+        )
+        .unwrap();
+        for (url, expected) in [(created, "local"), (other, "global")] {
+            let output = run(
+                git(false)
+                    .current_dir(dir.path())
+                    .env("GIT_CONFIG_NOSYSTEM", "1")
+                    .env("GIT_CONFIG_GLOBAL", &global)
+                    .args(["credential", "fill"]),
+                Some(format!("url={url}\n\n").as_bytes()),
+            )
+            .unwrap();
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            let credentials = String::from_utf8_lossy(&output.stdout);
+            assert!(credentials.lines().any(|line| line.strip_prefix("username=") == Some(expected)));
+        }
+    }
 
     #[test]
     fn addresses_that_run_programs_or_hold_passwords_are_refused() {

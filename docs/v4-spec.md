@@ -235,7 +235,7 @@ Sync moves opaque files; merging happens in the core.
 - **Tauri 2** wraps the same UI and calls the core natively. Extras: a global shortcut that opens a quick prompt window, screenshot blocking on phones (`FLAG_SECURE`, iOS app-switcher blur), folder and git access.
 - **Browser extension** (Chrome and Firefox MV3, Safari via the Web Extension converter): the one-pane layout, filtered by the tab's site, with Fill for username and password. Permissions stay `activeTab` + `scripting`.
 - **OS autofill.** An iOS Credential Provider extension and an Android AutofillService in Swift and Kotlin, calling the core through UniFFI. They unlock with the master password inside the extension. iOS limits extension memory, so 64 MiB Argon2id (run twice) must be measured on a real device before autofill is designed; a profile with more may not open there.
-- **Session.** The key lives only in memory. Interactive apps lock after 5 minutes idle. On a phone the time in other apps counts, checked on return, before anything is shown; locking as soon as you leave would mean typing the master password after every paste. The iPhone app hides its screen whenever it is not in front, so the app switcher's picture is blank. Locking wipes the key and drops decrypted items. Rust buffers are zeroed; copies held by browser text fields and JavaScript strings cannot be.
+- **Session.** The key lives only in memory. Interactive apps default to locking after 15 minutes idle; the timer and the macOS device-event switch are independent synced vault settings. On macOS, the timer counts activity across the device. The shortest enabled timeout or any enabled device event locks all open vaults. On a phone, time in other apps counts and is checked on return; the iPhone app hides its screen while it is not in front so the app switcher's picture is blank. Locking wipes the key and drops decrypted items. Rust buffers are zeroed; copies held by browser text fields and JavaScript strings cannot be.
 - **Clipboard.** Cleared after 30 seconds, only if it still holds the copied value. Native apps mark it as concealed so clipboard history tools skip it. iOS does the clearing itself, and keeps it off other devices.
 - **Logs and crashes.** Secret types print as `[hidden]`. The terminal is restored after a crash.
 
@@ -324,7 +324,7 @@ Not built:
 1. Rebrand name (see §10).
 2. Should the CLI get an optional unlock agent, so several commands in a row need the master password once? Currently no: it would keep the key in a background process.
 3. Should the git backend also allow readable paths for users who want `pass`-style grep? Currently no.
-4. Default lock for the web app: 5 minutes idle, or also when the tab is hidden?
+4. Should the web app also lock when the tab is hidden?
 5. ~~Should the derived `seed` kind ship at all?~~ No (2026-12-27).
 6. ~~Should a device be allowed to keep the High Security recovery secret?~~ Yes, by default, with a setting to ask every time (2026-12-28).
 7. Should reading the kept recovery secret need Touch ID or Face ID? Currently the device login is enough.

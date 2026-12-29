@@ -1,6 +1,12 @@
 //! Setting up and running sync, and saying what it did. The work itself is in [`crate::sync`].
 
-use std::path::PathBuf;
+use std::{
+    io::{BufRead, BufReader},
+    path::PathBuf,
+    process::{Child, Stdio},
+    sync::mpsc::{self, Receiver},
+    thread,
+};
 
 use passcloud_core::{RecoverySecret, SecurityMode};
 use zeroize::Zeroizing;
@@ -23,6 +29,88 @@ pub(crate) enum Job {
 
 /// The master password, typed to take keys that another device changed.
 pub(crate) type Master = (Zeroizing<String>, Option<RecoverySecret>);
+
+pub(crate) const GITHUB_DEVICE_URL: &str = "https://github.com/login/device";
+
+/// `gh` owns the sign-in and credentials. Passcloud keeps only the device code while the dialog is open.
+pub(crate) struct GithubLogin {
+    child: Child,
+    code: Receiver<String>,
+}
+
+enum LoginUpdate {
+    Code(String),
+    Finished(Result<(), Error>),
+}
+
+impl GithubLogin {
+    fn start() -> Result<Self, Error> {
+        let program = sync::github_cli()?;
+        let child = sync::github_command(&program)
+            .args([
+                "auth",
+                "login",
+                "--web",
+                "--hostname",
+                "github.com",
+                "--git-protocol",
+                "https",
+                "--clipboard=false",
+            ])
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| Error::Failed(format!("Could not start GitHub CLI: {e}")))?;
+        let (send, code) = mpsc::channel();
+        let mut login = Self { child, code };
+        let stderr = login.child.stderr.take().expect("piped GitHub CLI stderr");
+        thread::Builder::new()
+            .spawn(move || {
+                let mut stderr = BufReader::new(stderr);
+                let mut line = Vec::new();
+                while stderr.read_until(b'\n', &mut line).is_ok_and(|n| n != 0) {
+                    if let Some(code) = std::str::from_utf8(&line).ok().and_then(github_code) {
+                        let _ = send.send(code.into());
+                        break;
+                    }
+                    line.clear();
+                }
+                // Discard all remaining output, so it cannot block gh or appear in Passcloud.
+                let _ = std::io::copy(&mut stderr, &mut std::io::sink());
+            })
+            .map_err(|e| Error::Failed(format!("Could not read the GitHub sign-in code: {e}")))?;
+        Ok(login)
+    }
+
+    fn poll(&mut self) -> Option<LoginUpdate> {
+        match self.child.try_wait() {
+            Ok(None) => self.code.try_recv().ok().map(LoginUpdate::Code),
+            Ok(Some(status)) if status.success() => Some(LoginUpdate::Finished(Ok(()))),
+            Ok(Some(_)) => Some(LoginUpdate::Finished(Err(Error::Failed(
+                "GitHub CLI could not finish signing in. Use the latest GitHub CLI from https://cli.github.com/ \
+                 and try again with a fresh code. If Passcloud was launched with GH_TOKEN or GITHUB_TOKEN set, \
+                 GitHub CLI uses that credential instead of browser sign-in."
+                    .into(),
+            )))),
+            Err(e) => Some(LoginUpdate::Finished(Err(Error::Failed(format!("Could not wait for GitHub CLI: {e}"))))),
+        }
+    }
+}
+
+impl Drop for GithubLogin {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn github_code(line: &str) -> Option<&str> {
+    let code = line.trim().strip_prefix("! First copy your one-time code: ")?;
+    let (first, second) = code.split_once('-')?;
+    (first.len() == 4
+        && second.len() == 4
+        && first.bytes().chain(second.bytes()).all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()))
+    .then_some(code)
+}
 
 impl App {
     /// The folder of the vault on screen, where it is one.
@@ -66,6 +154,39 @@ impl App {
             Some(Dialog::Pick(Pick::new(Purpose::Sync { note, folder: folder.is_some(), git, repository, can_clone })));
     }
 
+    pub(crate) fn start_github_login(&mut self) {
+        self.close_dialogs();
+        match GithubLogin::start() {
+            Ok(login) => {
+                self.github_login = Some(login);
+                self.dialog = Some(Dialog::github_waiting());
+            }
+            Err(e) => self.dialog = Some(Dialog::notice("GitHub sign-in did not start", e.to_string())),
+        }
+    }
+
+    /// Returns true when a sign-in dialog changed and needs painting.
+    pub(crate) fn poll_github_login(&mut self) -> bool {
+        match self.github_login.as_mut().and_then(GithubLogin::poll) {
+            None => false,
+            Some(LoginUpdate::Code(code)) => {
+                self.dialog = Some(Dialog::github_device(code));
+                true
+            }
+            Some(LoginUpdate::Finished(result)) => {
+                self.github_login = None;
+                self.dialog = Some(match result {
+                    Ok(()) => Dialog::notice(
+                        "Signed in to GitHub",
+                        "Return to Sync to create a private GitHub repository or resume syncing.".into(),
+                    ),
+                    Err(e) => Dialog::notice("GitHub sign-in did not finish", e.to_string()),
+                });
+                true
+            }
+        }
+    }
+
     /// Runs a job once the screen says it is busy.
     pub(crate) fn queue(&mut self, job: Job) {
         self.close_dialogs();
@@ -84,14 +205,14 @@ impl App {
                     })
                     .and_then(|folder| sync::create_github_repository(&folder, &name));
                 match result {
-                    Ok(url) => (Job::Connect { url, branch: "main".into() }, true),
+                    Ok(url) => (Job::Sync(Direction::Both), Some(url)),
                     Err(e) => {
                         self.dialog = Some(Dialog::notice("Repository setup did not finish", e.to_string()));
                         return;
                     }
                 }
             }
-            job => (job, false),
+            job => (job, None),
         };
         let done = match &job {
             Job::Clone { url, vault } => self.clone_vault(url, vault),
@@ -108,10 +229,10 @@ impl App {
                 self.dialog = Some(Dialog::sync_master(job, needs_secret));
             }
             Err(e) => {
-                let message = match job {
-                    Job::Connect { url, .. } if created => format!(
-                        "Created {url}, but the first sync did not finish. Check your Git credentials and retry from \
-                         Sync. If the vault is not connected yet, connect it using that URL.\n\n{e}"
+                let message = match created {
+                    Some(url) => format!(
+                        "Created {url}, but the first sync did not finish. Check your network and GitHub sign-in, \
+                         then choose Sync now.\n\n{e}"
                     ),
                     _ => e.to_string(),
                 };
@@ -180,5 +301,25 @@ impl App {
         self.switch_vault(vault);
         self.say(format!("Cloned {vault}. Unlock it with its master password."));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::github_code;
+
+    #[test]
+    fn accepts_only_the_github_cli_device_code_line() {
+        assert_eq!(github_code("! First copy your one-time code: W7X8-Y9Z1\r\n"), Some("W7X8-Y9Z1"));
+        for line in [
+            "W7X8-Y9Z1",
+            "Open this URL to continue in your web browser: https://example.com/W7X8-Y9Z1",
+            "! First copy your one-time code: W7X8-Y9Z1 EXTRA",
+            "! First copy your one-time code: W7X8-Y9z1",
+            "! First copy your one-time code: W7X8-Y9Z12",
+            "! First copy your one-time code: W7X8–Y9Z1",
+        ] {
+            assert_eq!(github_code(line), None);
+        }
     }
 }

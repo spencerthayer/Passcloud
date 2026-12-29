@@ -24,6 +24,8 @@ A field's storage (`Storage`), meaning (field type), editor (`Interface`) and pr
 
 Built-in templates are declared in `src/templates.txt` in the same model users have. A custom schema cannot take a built-in ID. Definitions are exported and imported without records.
 
+See the [record template catalog](record-types.md) and [field type catalog](field-types.md) for the built-in definitions, formats, and supported behavior.
+
 Checks and conditions are data (`Rule`, `Condition`); there is no code in a schema. Computed fields use the language documented in `src/formula.rs`. A formula may not read a secret field, directly or through a link.
 
 ## Not enforced here

@@ -109,7 +109,7 @@ Locked or switched off: the attacker has the vault folder and can guess offline,
 
 **The kept recovery secret.** So that it is typed once, High Security keeps the secret on each device by default, as 1Password does with its Secret Key: in the Keychain (Mac, iPhone), Credential Manager (Windows), the Secret Service (Linux), or, in the web app and extension, the browser's storage. It is never in the vault, a backup or a profile file. It therefore still protects against whoever gets a backup, a synced folder or a leaked password. It does **not** protect against someone who can get into the user's account on that device, and in a browser the secret is stored as it is: a copy of the browser profile has it next to the vault. Turning on *Ask for the recovery secret every time* (a vault setting, so it reaches every device) keeps it nowhere and removes what was kept.
 
-Unlocked: everything is readable. Apps lock after 5 minutes without use, which limits the window and nothing more.
+Unlocked: everything is readable. **Settings → Auto-lock when idle** defaults to 15 minutes. On macOS, the timer uses device-wide activity, and **Lock when device locks or sleeps** can be enabled independently to cover screen lock, screen saver, sleep and user switching. **System events only** enables device locking and disables the idle timer; clients that cannot watch system events fall back to 15 minutes in that case. If multiple vaults are open, any enabled system lock or the shortest enabled timer locks them all. Use manual lock before stepping away, especially with auto-lock off.
 
 ### Compromised host
 

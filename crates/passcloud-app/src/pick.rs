@@ -7,7 +7,7 @@ use passcloud_core::{Finding, FindingKind, Id, RecordAction, Report, builtin, bu
 use crate::{
     Action, App, Choice, Focus,
     builder::{FieldDraft, SchemaDraft},
-    dialogs::{Confirm, Dialog},
+    dialogs::{AUTO_LOCK_LABEL, Confirm, Dialog, auto_lock_choices, auto_lock_label},
     did::{ContextTarget, Did, FieldOp},
     input::Input,
     key::Key,
@@ -89,6 +89,7 @@ pub(crate) enum Purpose {
     TagColor(String),
     /// Another record for a share, besides these.
     ShareRecord(Vec<Id>),
+    AutoLock,
     Sync {
         note: String,
         /// The vault is a folder, so what a sync service delivers can be merged.
@@ -172,11 +173,13 @@ enum Does {
     Finding(Finding, bool),
     Shortcut(Action),
     QuickAccess,
+    AutoLock(Option<u32>),
     ResetShortcuts,
     Job(Direction),
     Settle,
     Connect,
     CreateGithub,
+    SignInGithub,
     Clone,
     /// A line that only says something.
     Nothing,
@@ -309,6 +312,7 @@ impl Pick {
             Purpose::Export => "Export".into(),
             Purpose::Health(report) => format!("Security score {} of 100", report.score),
             Purpose::Shortcuts => "Keyboard shortcuts".into(),
+            Purpose::AutoLock => AUTO_LOCK_LABEL.into(),
             Purpose::Sync { .. } => "Sync".into(),
             Purpose::Look(look, _) => look.title().into(),
             Purpose::Compare(at) => format!("Changes since {}", app.version_day(*at)),
@@ -324,6 +328,18 @@ impl Pick {
             Purpose::Health(report) => report,
             Purpose::Sync { note, .. } => return note.clone(),
             Purpose::Shortcuts => return "Pick one to change its keys.".into(),
+            Purpose::AutoLock if app.system_lock_available => {
+                return "The timer uses Mac activity. Never turns off just this timer. System events only turns off \
+                        the timer and turns on device locking. Set either separately in Settings."
+                    .into();
+            }
+            Purpose::AutoLock if app.session.as_ref().is_some_and(passcloud_core::Session::locks_on_system_event) => {
+                return "This client cannot watch device events. With no idle timer, it uses 15 minutes instead."
+                    .into();
+            }
+            Purpose::AutoLock => {
+                return "Never keeps this vault unlocked while idle. Use Lock before stepping away.".into();
+            }
             Purpose::Look(look, field) => {
                 let name = app.looked_at(*look, field.as_deref()).map(|(name, _)| name).unwrap_or_default();
                 return match look {
@@ -736,6 +752,9 @@ impl Pick {
                     line(&item.title, kind, "", Does::Record(item.id.clone()))
                 })
                 .collect(),
+            Purpose::AutoLock => auto_lock_choices(app)
+                .map(|minutes| line(auto_lock_label(minutes), "", "", Does::AutoLock(minutes)))
+                .collect(),
             &Purpose::Sync { folder, git, repository, can_clone, .. } => {
                 let mut all = Vec::new();
                 if repository {
@@ -749,6 +768,7 @@ impl Pick {
                 if git {
                     let label = if repository { "Change the repository…" } else { "Connect a git repository…" };
                     all.push(line(label, "git", "", Does::Connect));
+                    all.push(line("Sign in to GitHub…", "git", "", Does::SignInGithub));
                     if !repository {
                         all.push(line("Create a private GitHub repository…", "git", "", Does::CreateGithub));
                     }
@@ -1000,10 +1020,29 @@ impl Pick {
                 Ok(()) => app.say("The shortcuts are the usual ones again."),
                 Err(problem) => app.complain(problem),
             },
+            (_, Does::AutoLock(minutes)) => {
+                let now = app.now_ms();
+                if let Some(session) = &mut app.session
+                    && let Err(e) = app.dir.save_settings(
+                        session,
+                        |s| match minutes {
+                            Some(minutes) => s.set_idle_lock(minutes),
+                            None => {
+                                s.set_idle_lock(0);
+                                s.set_device_lock(true);
+                            }
+                        },
+                        now,
+                    )
+                {
+                    app.complain(e.to_string());
+                }
+            }
             (_, Does::Job(direction)) => app.queue(Job::Sync(direction)),
             (_, Does::Settle) => app.queue(Job::Settle),
             (_, Does::Connect) => app.dialog = Some(Dialog::connect()),
             (_, Does::CreateGithub) => app.dialog = Some(Dialog::create_github()),
+            (_, Does::SignInGithub) => app.start_github_login(),
             (_, Does::Clone) => app.dialog = Some(Dialog::clone_vault()),
             (_, Does::View(id)) => app.open_view(&id),
             (Purpose::Collections, Does::Collection(id)) => {

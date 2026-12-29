@@ -359,7 +359,7 @@ camelCase. `{id, template: "login" | "settings", title, site?, tags[], favorite,
 
 ### 7.4 Settings
 
-One item with `template: "settings"` and the fixed ID `settingsaaaaaaaaaaaaaaaaaa` holds `settings: {loginIgnoresCase, ignoreWww, askForSecret, profileSaved}`. It is encrypted, merged, synced and backed up like any item, the newer edit winning, and is never listed as an account. A profile file carries the same object, so a device set up from it alone reads names the same way; applied from a profile file it is dated before every edit, so a backup's copy wins.
+One item with `template: "settings"` and the fixed ID `settingsaaaaaaaaaaaaaaaaaa` holds vault settings, including `loginIgnoresCase`, `ignoreWww`, `askForSecret`, `profileSaved`, `autoLockMinutes` (defaults to 15; zero disables the timer) and `lockOnDeviceEvents`. The timer and the device switch merge independently. Older `autoLockOnSystem: true` is read as device locking with no timer. The item is encrypted, synced and backed up, and is never listed as an account. A profile file carries the same object, so a device set up from it alone uses the same settings; applied from a profile file it is dated before every edit, so a backup's copy wins.
 
 ### 7.5 This device's mirror
 
