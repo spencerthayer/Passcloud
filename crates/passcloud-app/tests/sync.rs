@@ -8,7 +8,8 @@ use std::{
 
 use passcloud_app::sync::{self, Access, Clash, Direction, Error, Report};
 use passcloud_core::{
-    Attachment, Field, FieldValue, Folder, Id, Item, Keys, Memory, ProfileFile, SecurityMode, Session, VaultStore,
+    Appearance, Attachment, ColorMode, ColorTheme, Field, FieldValue, Folder, Id, Item, Keys, Memory, ProfileFile,
+    SecurityMode, Session, VaultStore,
 };
 
 const NOW: u64 = 1_798_000_000_000;
@@ -144,6 +145,28 @@ fn pair<T>(root: &Path, first: impl FnOnce(&mut Device) -> T) -> (Device, Device
     assert!(connect(&mut a, &url).unwrap().sent);
     let b = clone(&url, &root.join("b"));
     (a, b, made)
+}
+
+#[test]
+fn appearance_syncs_across_two_clones() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut a, mut b, ()) = pair(tmp.path(), |_| ());
+    assert_eq!(a.session.appearance(), Appearance::default());
+
+    a.store.save_settings(&mut a.session, |s| s.theme = ColorTheme::C64, NOW + 1).unwrap();
+    b.store.save_settings(&mut b.session, |s| s.color_mode = ColorMode::Light, NOW + 2).unwrap();
+    a.sync();
+    b.sync();
+    a.sync();
+    let chosen = Appearance { theme: ColorTheme::C64, mode: ColorMode::Light };
+    assert_eq!(a.session.appearance(), chosen);
+    assert_eq!(open(&b.folder).session.appearance(), chosen);
+
+    // A reset must sync just as a non-default choice does.
+    b.store.save_settings(&mut b.session, |s| s.theme = ColorTheme::Passcloud, NOW + 3).unwrap();
+    b.sync();
+    a.sync();
+    assert_eq!(a.session.appearance(), Appearance { theme: ColorTheme::Passcloud, ..chosen });
 }
 
 #[test]

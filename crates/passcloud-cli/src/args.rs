@@ -13,9 +13,9 @@ pub struct Args {
     #[command(subcommand)]
     pub command: Option<Command>,
 
-    /// Colors of the full-screen app
-    #[arg(long, value_enum, default_value_t)]
-    pub theme: Mode,
+    /// Override the full-screen app's light or dark setting for this run
+    #[arg(long, value_enum)]
+    pub theme: Option<Mode>,
 
     /// The vault folder to use
     #[arg(long, global = true, value_name = "FOLDER")]

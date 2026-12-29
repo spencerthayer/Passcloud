@@ -40,8 +40,8 @@ export async function browserHost(front?: Front): Promise<Host> {
 	// ── Clipboard ──
 
 	/**
-	 * Safari only lets a page write the clipboard while it handles a click or key, and the app answers a moment
-	 * later. So each one starts a write, which is given the secret if the app then copies one.
+	 * Some browsers require the clipboard write to start synchronously in a gesture (Safari).
+	 * Browsers with clipboard permissions can wait until the app actually asks to copy.
 	 */
 	let offer: ((secret: string) => Promise<void>) | undefined;
 	let abandon = () => {};
@@ -63,7 +63,13 @@ export async function browserHost(front?: Front): Promise<Host> {
 			offer = undefined;
 		}
 	};
-	for (const type of ["keydown", "click"]) document.addEventListener(type, offerClipboard, { capture: true });
+	if (typeof navigator.clipboard?.write === "function" && typeof ClipboardItem !== "undefined") {
+		try {
+			await navigator.permissions.query({ name: "clipboard-write" as PermissionName });
+		} catch {
+			for (const type of ["keydown", "click"]) document.addEventListener(type, offerClipboard, { capture: true });
+		}
+	}
 
 	let clearing: number | undefined;
 	let due = false;

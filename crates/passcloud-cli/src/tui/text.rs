@@ -68,7 +68,7 @@ fn cells(text: &[char], cursor: Option<usize>, hint: bool, t: &Theme, width: usi
             break;
         }
         let style = if cursor == Some(i) {
-            t.on(t.on_bright, t.pink)
+            t.on(t.on_caret, t.pink)
         } else if hint {
             Style::new().fg(t.ink3)
         } else {

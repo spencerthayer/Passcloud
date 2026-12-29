@@ -107,7 +107,7 @@ impl Ui {
 
     fn screen(&self, width: u16, height: u16) -> String {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        let theme = Theme::new(Mode::Dark, Depth::Full);
+        let theme = Theme::new(Mode::Dark, Depth::Full, Default::default());
         terminal.draw(|frame| draw(&self.app, &theme, frame)).unwrap();
         terminal.backend().to_string()
     }
@@ -246,6 +246,13 @@ fn settings_are_switched_and_saved_in_the_vault() {
     insta::assert_snapshot!("settings", ui.screen(100, 30));
     ui.press("<down> <esc>");
     assert!(!ui.on_disk().settings().ignore_www && ui.on_disk().settings().login_ignores_case);
+    ui.command("settings");
+    ui.press("<down><down><down><enter>commodore<enter><down><enter>light<enter>");
+    let saved = ui.on_disk().appearance();
+    assert_eq!((saved.theme, saved.mode), (passcloud_core::ColorTheme::C64, passcloud_core::ColorMode::Light));
+    let theme = Theme::new(saved.mode.into(), Depth::Full, saved.theme);
+    assert_eq!(theme.ground, ratatui::style::Color::Rgb(196, 192, 255));
+    ui.press("<esc>");
     // Now www. names a site of its own.
     ui.press("www.example.org<ctrl+s>");
     assert_eq!(ui.on_disk().find("www.example.org", None)[0].site.as_deref(), Some("www.example.org"));
@@ -877,7 +884,7 @@ fn works_without_color() {
     let mut ui = Ui::new();
     ui.press("git<tab><tab>v");
     let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
-    terminal.draw(|frame| draw(&ui.app, &Theme::new(Mode::Light, Depth::None), frame)).unwrap();
+    terminal.draw(|frame| draw(&ui.app, &Theme::new(Mode::Light, Depth::None, Default::default()), frame)).unwrap();
     use ratatui::style::{Color, Modifier};
     let cells = &terminal.backend().buffer().content;
     assert!(cells.iter().all(|cell| cell.fg == Color::Reset && cell.bg == Color::Reset));
@@ -888,7 +895,7 @@ fn works_without_color() {
 fn old_and_new_look_different_with_256_colors() {
     use ratatui::style::Color;
     for mode in [Mode::Dark, Mode::Light] {
-        let theme = Theme::new(mode, Depth::Indexed);
+        let theme = Theme::new(mode, Depth::Indexed, Default::default());
         let seen = [theme.del, theme.add, theme.ground, theme.block];
         for (i, a) in seen.iter().enumerate() {
             assert!(matches!(a, Color::Indexed(_)) && !seen[..i].contains(a));

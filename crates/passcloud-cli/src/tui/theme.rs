@@ -1,4 +1,6 @@
-use std::env;
+use std::{collections::BTreeMap, env, sync::LazyLock};
+
+use passcloud_core::{ColorMode, ColorTheme};
 
 use ratatui::style::{Color, Modifier, Style};
 
@@ -8,6 +10,20 @@ pub enum Mode {
     Dark,
     Light,
 }
+
+impl From<ColorMode> for Mode {
+    fn from(mode: ColorMode) -> Self {
+        match mode {
+            ColorMode::Light => Self::Light,
+            ColorMode::Dark | ColorMode::System => Self::Dark,
+        }
+    }
+}
+
+type Palette = BTreeMap<String, [String; 2]>;
+static PALETTES: LazyLock<BTreeMap<ColorTheme, Palette>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../ui/palettes.json")).expect("invalid bundled color palettes")
+});
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Depth {
@@ -37,54 +53,64 @@ pub struct Theme {
     pub okay_tag: Color,
     pub bad: Color,
     pub on_bright: Color,
+    pub on_caret: Color,
     pub del: Color,
     pub add: Color,
     ends: [u32; 3],
 }
 
 impl Theme {
-    pub fn detect(mode: Mode) -> Self {
+    pub fn detect_depth() -> Depth {
         let set = |name| env::var_os(name).is_some_and(|value| !value.is_empty());
         let full = env::var("COLORTERM").is_ok_and(|value| value == "truecolor" || value == "24bit")
             // Windows Terminal and modern consoles do not say so.
             || cfg!(windows);
-        let depth = if set("NO_COLOR") {
+        if set("NO_COLOR") {
             Depth::None
         } else if full {
             Depth::Full
         } else {
             Depth::Indexed
-        };
-        Self::new(mode, depth)
+        }
     }
 
-    pub fn new(mode: Mode, depth: Depth) -> Self {
-        let pick = |light: u32, dark: u32| if mode == Mode::Light { light } else { dark };
-        let c = |light, dark| color(pick(light, dark), depth);
-        let indexed = depth == Depth::Indexed;
+    pub fn new(mode: Mode, depth: Depth, theme: ColorTheme) -> Self {
+        let at = usize::from(mode == Mode::Dark);
+        let palette = (theme != ColorTheme::Passcloud).then(|| &PALETTES[&theme]);
+        let rgb = |name: &str, light, dark| {
+            palette.and_then(|p| p.get(name)).map_or([light, dark][at], |choices| {
+                u32::from_str_radix(&choices[at][1..], 16).expect("invalid bundled color")
+            })
+        };
+        let c = |name, light, dark| color(rgb(name, light, dark), depth);
+        let indexed_default = depth == Depth::Indexed && palette.is_none();
+        let pink = rgb("pink", 0xb3209a, 0xff60ff);
+        let violet = rgb("violet", 0x5b40ec, 0x8b75ff);
+        let select = rgb("select", 0x5b40ec, 0x6b50ff);
         Self {
             depth,
-            ground: c(0xf7f6fb, 0x201f26),
-            block: c(0xe6e4ee, 0x2d2c36),
-            iron: c(0xbfbcc8, 0x4d4c57),
-            ink: c(0x201f26, 0xecebf0),
-            ink2: c(0x55535f, 0xa2a0ad),
-            ink3: c(0x696774, 0x8f8d9c),
-            violet: c(0x5b40ec, 0x8b75ff),
-            select: c(0x5b40ec, 0x6b50ff),
-            on_select: c(0xfbfbfb, 0xfbfbfb),
-            pink: c(0xb3209a, 0xff60ff),
-            green: c(0x087a57, 0x12c78f),
-            blue: c(0x0068a8, 0x4fbefe),
-            amber: c(0x8a5300, 0xffb587),
-            okay: c(0x12c78f, 0x12c78f),
-            okay_tag: c(0x00ffb2, 0x00ffb2),
-            bad: c(0xff577d, 0xff577d),
-            on_bright: c(0x201f26, 0x201f26),
-            // So dark or pale that the closest of 256 colors is gray, so those are chosen by hand.
-            del: if indexed { Color::Indexed(pick(224, 52) as u8) } else { c(0xfbdde4, 0x46242f) },
-            add: if indexed { Color::Indexed(pick(194, 22) as u8) } else { c(0xd0f1e3, 0x1d3a35) },
-            ends: [pick(0xb3209a, 0xff60ff), pick(0x5b40ec, 0x6b50ff), pick(0x5b40ec, 0x8b75ff)],
+            ground: c("ground", 0xf7f6fb, 0x201f26),
+            block: c("block", 0xe6e4ee, 0x2d2c36),
+            iron: c("iron", 0xbfbcc8, 0x4d4c57),
+            ink: c("ink", 0x201f26, 0xecebf0),
+            ink2: c("ink-2", 0x55535f, 0xa2a0ad),
+            ink3: c("ink-3", 0x696774, 0x8f8d9c),
+            violet: color(violet, depth),
+            select: color(select, depth),
+            on_select: c("on-select", 0xfbfbfb, 0xfbfbfb),
+            pink: color(pink, depth),
+            green: c("green", 0x087a57, 0x12c78f),
+            blue: c("blue", 0x0068a8, 0x4fbefe),
+            amber: c("amber", 0x8a5300, 0xffb587),
+            okay: color(0x12c78f, depth),
+            okay_tag: color(0x00ffb2, depth),
+            bad: color(0xff577d, depth),
+            on_bright: color(0x201f26, depth),
+            on_caret: c("on-caret", 0x201f26, 0x201f26),
+            // So pale or dark that the closest of 256 default colors is gray.
+            del: if indexed_default { Color::Indexed([224, 52][at]) } else { c("del", 0xfbdde4, 0x46242f) },
+            add: if indexed_default { Color::Indexed([194, 22][at]) } else { c("add", 0xd0f1e3, 0x1d3a35) },
+            ends: [pink, select, violet],
         }
     }
 

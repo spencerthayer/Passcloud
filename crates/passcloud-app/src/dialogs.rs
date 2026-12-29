@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use passcloud_core::{
-    Credentials, Error, FieldValue, Id, Item, RecoverySecret, Secret, SecurityMode, Settings, read_backup,
-    write_private,
+    ColorMode, ColorTheme, Credentials, Error, FieldValue, Id, Item, RecoverySecret, Secret, SecurityMode, Settings,
+    read_backup, write_private,
 };
 use zeroize::Zeroizing;
 
@@ -278,10 +278,31 @@ pub(crate) fn auto_lock_label(minutes: Option<u32>) -> String {
     }
 }
 
+pub(crate) const COLOR_THEME_LABEL: &str = "Color theme";
+pub(crate) const COLOR_MODE_LABEL: &str = "Light / dark";
+pub(crate) const COLOR_THEMES: [(ColorTheme, &str); 7] = [
+    (ColorTheme::Passcloud, "Passcloud"),
+    (ColorTheme::VsCode, "VS Code"),
+    (ColorTheme::Solarized, "Solarized"),
+    (ColorTheme::Gruvbox, "Gruvbox"),
+    (ColorTheme::Nord, "Nord"),
+    (ColorTheme::DosBios, "DOS / BIOS"),
+    (ColorTheme::C64, "Commodore 64"),
+];
+pub(crate) const COLOR_MODES: [(ColorMode, &str); 3] =
+    [(ColorMode::System, "System"), (ColorMode::Light, "Light"), (ColorMode::Dark, "Dark")];
+
 /// A line of the settings that leads somewhere rather than turning on or off: its label and what it is now.
 pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
     let Some(session) = &app.session else { return Vec::new() };
-    let mut all = vec![(AUTO_LOCK_LABEL, auto_lock_label(Some(app.idle_lock_minutes(session))))];
+    let appearance = session.appearance();
+    let theme = COLOR_THEMES.iter().find(|(theme, _)| *theme == appearance.theme).unwrap().1;
+    let mode = COLOR_MODES.iter().find(|(mode, _)| *mode == appearance.mode).unwrap().1;
+    let mut all = vec![
+        (AUTO_LOCK_LABEL, auto_lock_label(Some(app.idle_lock_minutes(session)))),
+        (COLOR_THEME_LABEL, theme.into()),
+        (COLOR_MODE_LABEL, mode.into()),
+    ];
     // Where the app paints the settings itself; the terminal has these as commands.
     if app.file_panels {
         if app.palette_available {
@@ -308,6 +329,18 @@ fn follow_setting(app: &mut App, at: usize) {
             let minutes = Some(app.idle_lock_minutes(session));
             let mut picker = Pick::new(Purpose::AutoLock);
             picker.pick = auto_lock_choices(app).position(|choice| choice == minutes).unwrap_or(0);
+            app.dialog = Some(Dialog::Pick(picker));
+        }
+        COLOR_THEME_LABEL | COLOR_MODE_LABEL => {
+            let Some(session) = &app.session else { return };
+            let appearance = session.appearance();
+            let (purpose, pick) = if label == COLOR_THEME_LABEL {
+                (Purpose::ColorTheme, COLOR_THEMES.iter().position(|(theme, _)| *theme == appearance.theme))
+            } else {
+                (Purpose::ColorMode, COLOR_MODES.iter().position(|(mode, _)| *mode == appearance.mode))
+            };
+            let mut picker = Pick::new(purpose);
+            picker.pick = pick.unwrap_or(0);
             app.dialog = Some(Dialog::Pick(picker));
         }
         "Quick access from any app" => app.dialog = Some(Dialog::quick_access(&app.shortcut)),

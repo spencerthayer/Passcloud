@@ -22,7 +22,7 @@
 
 use std::borrow::Cow;
 
-use passcloud_core::{Item, SiteRecipe};
+use passcloud_core::{Appearance, Item, Session, SiteRecipe};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
@@ -164,6 +164,7 @@ pub struct Screen {
     /// This is the quick-access palette rather than the window.
     pub palette: bool,
     pub lock: Option<LockScreen>,
+    pub appearance: Appearance,
     pub vault: Option<VaultScreen>,
 }
 
@@ -447,6 +448,7 @@ impl App {
             touch: self.touch,
             palette: self.in_palette(),
             lock: self.session.is_none().then(|| self.lock_screen()),
+            appearance: self.session.as_ref().map(Session::appearance).unwrap_or_default(),
             vault: self.vault_screen(keys),
         }
     }

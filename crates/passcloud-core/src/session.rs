@@ -178,6 +178,10 @@ impl Session {
         self.saved_settings().cloned().unwrap_or_default()
     }
 
+    pub fn appearance(&self) -> crate::Appearance {
+        self.saved_settings().map(|s| crate::Appearance { theme: s.theme, mode: s.color_mode }).unwrap_or_default()
+    }
+
     pub fn auto_lock_minutes(&self) -> u32 {
         self.saved_settings().map_or(crate::settings::DEFAULT_AUTO_LOCK_MINUTES, |s| {
             if s.auto_lock_on_system { 0 } else { s.auto_lock_minutes }

@@ -63,7 +63,7 @@ pub use schema::{
 pub use seal::Header;
 pub use search::{Compare, Filter, Hit, Query, RecordAction, SearchContext, State, Surface};
 pub use session::{Session, VaultFile, Version};
-pub use settings::Settings;
+pub use settings::{Appearance, ColorMode, ColorTheme, Settings};
 pub use share::{Chosen, MIN_SHARE_PASSPHRASE, Share, ShareError, SharedField, SharedRecord, is_share, open_share};
 pub use site::{is_site_like, login_name, normalize_login, normalize_site, site_name};
 pub use store::VaultStore;

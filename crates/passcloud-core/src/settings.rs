@@ -9,7 +9,39 @@ use crate::{Exception, Hlc, Policy, Session};
 const POLICY: &str = "policy";
 const EXCEPTION: &str = "exception:";
 const AUTO_LOCK: &str = "autoLockMinutes";
+const THEME: &str = "theme";
+const COLOR_MODE: &str = "colorMode";
 pub(crate) const DEFAULT_AUTO_LOCK_MINUTES: u32 = 15;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ColorTheme {
+    VsCode,
+    Solarized,
+    Gruvbox,
+    Nord,
+    DosBios,
+    C64,
+    #[default]
+    #[serde(other)]
+    Passcloud,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ColorMode {
+    Light,
+    Dark,
+    #[default]
+    #[serde(other)]
+    System,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct Appearance {
+    pub theme: ColorTheme,
+    pub mode: ColorMode,
+}
 
 /// The user's choices. They live in the vault, so they reach every device the vault does.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,6 +61,9 @@ pub struct Settings {
     pub lock_on_device_events: bool,
     /// The recovery profile or a backup has been saved somewhere.
     pub profile_saved: bool,
+    /// The color palette, independently of its light or dark variant.
+    pub theme: ColorTheme,
+    pub color_mode: ColorMode,
     /// The health thresholds the user chose, without exceptions. `None` is the default policy.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub policy: Option<Policy>,
@@ -53,6 +88,8 @@ impl Default for Settings {
             auto_lock_on_system: false,
             lock_on_device_events: false,
             profile_saved: false,
+            theme: ColorTheme::default(),
+            color_mode: ColorMode::default(),
             policy: None,
             exceptions: BTreeMap::new(),
             changed: BTreeMap::new(),
@@ -106,6 +143,12 @@ impl Settings {
         {
             self.changed.insert(AUTO_LOCK.into(), at.clone());
         }
+        if self.theme != before.theme {
+            self.changed.insert(THEME.into(), at.clone());
+        }
+        if self.color_mode != before.color_mode {
+            self.changed.insert(COLOR_MODE.into(), at.clone());
+        }
         if self.policy != before.policy {
             self.changed.insert(POLICY.to_owned(), at.clone());
         }
@@ -151,6 +194,12 @@ impl Settings {
         };
         if later(AUTO_LOCK.into()) {
             (self.auto_lock_minutes, self.auto_lock_on_system) = (older.auto_lock_minutes, older.auto_lock_on_system);
+        }
+        if later(THEME.into()) {
+            self.theme = older.theme;
+        }
+        if later(COLOR_MODE.into()) {
+            self.color_mode = older.color_mode;
         }
         if later(POLICY.to_owned()) {
             self.policy = older.policy.take();

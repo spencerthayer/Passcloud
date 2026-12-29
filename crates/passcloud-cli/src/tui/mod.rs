@@ -16,7 +16,7 @@ use std::{
 };
 
 use passcloud_app::{App, Folders, Key, clipboard, now_ms, system_keeper, this_year};
-use passcloud_core::VaultStore;
+use passcloud_core::{Session, VaultStore};
 use ratatui::{
     DefaultTerminal,
     crossterm::{
@@ -33,7 +33,7 @@ use crate::Outcome;
 pub use theme::Mode;
 use theme::Theme;
 
-pub fn run(dir: VaultStore, mode: Mode) -> Outcome {
+pub fn run(dir: VaultStore, mode: Option<Mode>) -> Outcome {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("The full-screen app needs a terminal. For the commands, see passcloud --help.".into());
     }
@@ -47,7 +47,7 @@ pub fn run(dir: VaultStore, mode: Mode) -> Outcome {
     execute!(io::stdout(), EnableBracketedPaste)?;
     // So that shift+enter is not just enter, where the terminal can tell. Others ignore it.
     let _ = execute!(io::stdout(), PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES));
-    event_loop(&mut terminal, &mut app, &Theme::detect(mode))
+    event_loop(&mut terminal, &mut app, mode)
 }
 
 struct Restore;
@@ -60,12 +60,20 @@ impl Drop for Restore {
     }
 }
 
-fn event_loop(terminal: &mut DefaultTerminal, app: &mut App, theme: &Theme) -> Outcome {
+fn event_loop(terminal: &mut DefaultTerminal, app: &mut App, override_mode: Option<Mode>) -> Outcome {
     app.tick(now_ms(), this_year());
+    let depth = Theme::detect_depth();
+    let mut appearance = app.session.as_ref().map(Session::appearance).unwrap_or_default();
+    let mut theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme);
     let mut stale = true;
     while !app.quit {
         if stale {
-            terminal.draw(|frame| draw::draw(app, theme, frame))?;
+            let next = app.session.as_ref().map(Session::appearance).unwrap_or_default();
+            if next != appearance {
+                appearance = next;
+                theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme);
+            }
+            terminal.draw(|frame| draw::draw(app, &theme, frame))?;
         }
         // "Deriving key…" is on screen now. Nothing else can happen until the key is ready.
         if app.is_deriving() {

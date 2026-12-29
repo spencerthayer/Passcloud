@@ -8,6 +8,7 @@ import { type Child, dot, h, tool } from "./dom";
 import { type Chart, type Character, type Code, type Meter, characters as largeType, chart as drawChart, code as drawCode, meter as drawMeter } from "./draw";
 import { type Actions, type Layout, type Row, layout as drawLayout } from "./layouts";
 import shell from "./shell.html?raw";
+import palettes from "./palettes.json";
 import "./style.css";
 
 // ── What Rust sends and gets: crates/passcloud-app/src/screen.rs ────────────────────────
@@ -73,7 +74,8 @@ interface Vault {
 	/** The first keys of shortcuts the user changed, and whether one of several keys is half typed. */
 	shortcuts: string[]; pending: boolean;
 }
-export interface Screen { version: string; place: string; touch: boolean; palette: boolean; lock: Lock | null; vault: Vault | null }
+interface Appearance { theme: "passcloud" | keyof typeof palettes; mode: "system" | "light" | "dark" }
+export interface Screen { version: string; place: string; touch: boolean; palette: boolean; appearance: Appearance; lock: Lock | null; vault: Vault | null }
 
 type ContextTarget = { kind: "row" | "field"; id: string } | { kind: "folder"; at: number }
 	| { kind: "password" | "activeFolder" };
@@ -181,13 +183,25 @@ function replace(old: Element, made: Element) {
 }
 
 const DIALOG_NAMES = { commands: "Commands", history: "Earlier versions", settings: "Settings" };
-const symbols = (key: string) => (/[⌘⇧⌥]/.test(key) ? "mac" : "");
+function keyCap(key: string) {
+	const text = key.replaceAll("⌃", "Ctrl+").replaceAll("⌥", "Alt+")
+		.replaceAll("⇧", "Shift+").replaceAll("⌘", "Cmd+").toUpperCase();
+	return h("kbd", { class: "keycap" }, text);
+}
+function actionFace(key: string, label: string) {
+	return [
+		h("span", { class: "bracket", "aria-hidden": "true" }, "["),
+		key && keyCap(key),
+		h("span", { class: "action-label" }, label),
+		h("span", { class: "bracket", "aria-hidden": "true" }, "]"),
+	];
+}
 const HATCH = "╱".repeat(400);
 const rail = (title: string) => h("h2", { class: "rail" }, h("span", {}, title), h("i", { class: "hatch", "aria-hidden": "true" }, HATCH));
 
 const keysLine = (...keys: [name: string, shown: string, label: string][]) =>
 	h("p", { class: "keys" }, ...keys.map(([name, shown, label]) => {
-		const button = h("button", { "data-key": name, tabindex: "-1" }, h("kbd", {}, shown), ` ${label}`);
+		const button = h("button", { class: "action", "data-key": name, tabindex: "-1" }, ...actionFace(shown, label));
 		button.addEventListener("click", () => (name === "unlock" ? unlock() : key(name)));
 		return button;
 	}));
@@ -223,7 +237,16 @@ function slot(name: string, { label, hint, value, hidden, area, type, rev, typed
 	if (!input || input.tagName !== tag) {
 		const attributes = { autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: area ? null : "go" };
 		const made: TextInput = area ? h("textarea", attributes) : h("input", attributes);
-		const send = () => (made as TextInput & { typed?: (value: string) => void }).typed?.(made.value);
+		const send = () => {
+			if (made.hasAttribute("data-range-value")) {
+				if (!/^\d*$/.test(made.value)) {
+					made.value = made.dataset.wholeValue ?? "";
+					return;
+				}
+				made.dataset.wholeValue = made.value;
+			}
+			(made as TextInput & { typed?: (value: string) => void }).typed?.(made.value);
+		};
 		made.addEventListener("input", (e) => { if (!(e as InputEvent).isComposing) send(); });
 		made.addEventListener("compositionend", send);
 		made.addEventListener("focus", () => { if (!painting) (made as TextInput & { picked?: () => void }).picked?.(); });
@@ -265,13 +288,31 @@ let bound = new Set<string>();
 let pending = false;
 let dialogName = "";
 let contextPoint: { x: number; y: number } | null = null;
-let liveControl = "";
+let liveLine: string | null = null;
+let listSelection = "";
+let itemSelection: string | undefined;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let dialogArrival: Animation | undefined;
 
-function paint({ version, place, touch, lock, vault }: Screen) {
+function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 	painting = true;
 	const before = document.activeElement;
 	const cursor = isText(before) ? ([before.selectionStart, before.selectionEnd] as const) : null;
 
+	const root = document.documentElement;
+	if (root.dataset.theme !== appearance.theme) {
+		const previous = root.dataset.theme as keyof typeof palettes | undefined;
+		if (previous && palettes[previous]) {
+			for (const name of Object.keys(palettes[previous])) root.style.removeProperty(`--${name}`);
+		}
+		if (appearance.theme !== "passcloud") {
+			for (const [name, [light, dark]] of Object.entries(palettes[appearance.theme])) {
+				root.style.setProperty(`--${name}`, `light-dark(${light}, ${dark})`);
+			}
+		}
+		root.dataset.theme = appearance.theme;
+	}
+	if (root.dataset.colorMode !== appearance.mode) root.dataset.colorMode = appearance.mode;
 	document.body.toggleAttribute("data-touch", touch);
 	bound = new Set(vault?.shortcuts);
 	pending = !!vault?.pending;
@@ -297,11 +338,21 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 	part("list", vault && [vault.rows, vault.empty, vault.columns, vault.layout], () => (vault ? list(vault) : []));
 	$("list").style.setProperty("--columns", String(vault?.columns.length ?? 0));
 	const selected = $("list").querySelector('[aria-selected="true"]');
-	selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	const selection = selected?.id ?? "";
+	if (selection !== listSelection) arriveAt(selected);
+	listSelection = selection;
 	if (selected) $("list").setAttribute("aria-activedescendant", selected.id);
 	else $("list").removeAttribute("aria-activedescendant");
 	part("item", vault?.item, () => (vault?.item ? item(vault.item) : []));
-	$("item").querySelector("[data-live]")?.scrollIntoView({ block: "nearest" });
+	const itemPane = $("item");
+	const liveField = itemPane.querySelector<HTMLElement>("[data-live]");
+	const liveItem = liveField?.dataset.fieldId ?? liveField?.ariaLabel ?? undefined;
+	if (itemSelection !== liveItem && selection === itemPane.dataset.selection) {
+		arriveAt(liveField);
+	}
+	if (itemPane.dataset.selection !== selection) itemPane.scrollTop = 0;
+	itemPane.dataset.selection = selection;
+	itemSelection = liveItem;
 	const hint = innerWidth < 736 ? "Find or type any site" : "Find an account, or type any site";
 	part("prompt", hint, () => [text("prompt", "prompt", "Find an account or type a site", hint, "", false, () => send({ do: "focus", focus: "prompt" }))]);
 	const prompt = inputs.get("prompt")!;
@@ -315,7 +366,8 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 	const context = open?.kind === "pick" && open.context;
 	const kind = context ? "context" : open?.kind ?? "lock";
 	const name = lock ? `lock ${lock.vault} ${lock.title} ${lock.hint}` : open ? `${kind} ${"title" in open ? open.title.replace(/\d+/g, "") : ""}` : "";
-	if (name !== dialogName) {
+	const newDialog = name !== dialogName;
+	if (newDialog) {
 		// A new dialog starts with empty fields, and secrets do not outlive theirs.
 		for (const [field, input] of inputs) {
 			if (field === "master" || field === "filter" || field.startsWith("form") || field.startsWith("control:")) {
@@ -325,37 +377,68 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 		}
 		painted.delete("dialog");
 		dialogName = name;
-		liveControl = "";
+		liveLine = null;
 	}
 	$("cover").hidden = !name;
+	document.querySelector<HTMLElement>(".term")!.inert = !!name;
 	const panel = $("dialog");
+	const previousBody = panel.querySelector<HTMLElement>(".dialog-body");
+	const scrollTop = newDialog ? 0 : previousBody?.scrollTop ?? 0;
 	panel.dataset.kind = kind;
 	panel.ariaLabel = lock?.title ?? (!open ? null : "title" in open ? open.title : DIALOG_NAMES[open.kind]);
-	part("dialog", lock ?? open, () => (lock ? lockScreen(lock) : open ? dialog(open) : []));
-	if (context && contextPoint) {
-		const { width, height } = panel.getBoundingClientRect();
-		panel.style.left = `${Math.max(4, Math.min(contextPoint.x, innerWidth - width - 4))}px`;
-		panel.style.top = `${Math.max(4, Math.min(contextPoint.y, innerHeight - height - 4))}px`;
-	} else {
-		panel.style.removeProperty("left");
-		panel.style.removeProperty("top");
-	}
-	const picked = $("dialog").querySelector('[aria-selected="true"], [data-live]');
-	// A sheet scrolls to its live line only when that moves, not under a finger that is scrolling.
-	const live = open?.kind === "sheet" ? (open.controls.find((c) => c.live)?.key ?? "") : "";
-	if (open?.kind !== "sheet" || live !== liveControl) picked?.scrollIntoView({ block: "nearest" });
-	liveControl = live;
+	part("dialog", lock ?? open, () => lock ? dialogFrame(lockScreen(lock)) : open ? dialogFrame(dialog(open)) : []);
+	const body = panel.querySelector<HTMLElement>(".dialog-body");
+	if (body && body.scrollTop !== scrollTop) body.scrollTop = scrollTop;
+	positionContext();
+	const picked = panel.querySelector<HTMLElement>('[aria-selected="true"], [data-live]');
+	// Updates to values and the clock must not snap a list back while the user is scrolling.
+	const live = picked?.id || picked?.dataset.control || null;
+	if (live !== liveLine) arriveAt(picked);
+	liveLine = live;
 	// The dialog keeps the focus while its lines are picked with the keys.
 	if (picked?.id) $("dialog").setAttribute("aria-activedescendant", picked.id);
 	else $("dialog").removeAttribute("aria-activedescendant");
 
 	const target = lock ? (inputs.get("master") ?? $("dialog")) : open ? dialogFocus(open) : vaultFocus(vault);
 	// On a phone, focusing a field opens the keyboard. Only a tap does that, or moving on from one field to the next.
-	const opens = touch && isText(target) && !(name && isText(before));
-	if (target && !opens && document.activeElement !== target) target.focus({ preventScroll: true });
+	const opens = touch && isText(target) && !(name && !newDialog && isText(before));
+	if (opens && name && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+	else if (target && !opens && document.activeElement !== target) target.focus({ preventScroll: true });
 	if (target === before && isText(target) && cursor && cursor[0] !== null) target.setSelectionRange(...cursor);
 	painting = false;
 	moveCaret();
+	if (newDialog) {
+		dialogArrival?.cancel();
+		if (name && !reducedMotion.matches) {
+			dialogArrival = panel.animate(
+				context
+					? [{ opacity: 0.65, scale: "0.975" }, { opacity: 1, scale: "1" }]
+					: [{ opacity: 0.7, transform: "translateY(5px) scale(.992)" }, { opacity: 1, transform: "none" }],
+				{ duration: 200, easing: "cubic-bezier(.22, 1.45, .42, 1)" },
+			);
+		}
+	}
+}
+
+function arriveAt(row: Element | null | undefined) {
+	row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	row?.setAttribute("data-arrived", "");
+}
+
+function dialogFrame(children: Child[]): Child[] {
+	const title = children.shift();
+	const last = children.at(-1);
+	const keys = last instanceof HTMLElement && last.classList.contains("keys") ? children.pop() : null;
+	return [title ?? false, h("div", { class: "dialog-body" }, ...children), keys ?? false];
+}
+
+function positionContext() {
+	const panel = $("dialog");
+	if (panel.dataset.kind !== "context" || !contextPoint) return;
+	const { offsetWidth: width, offsetHeight: height } = panel;
+	const viewportHeight = document.body.clientHeight;
+	panel.style.left = `${Math.max(4, Math.min(contextPoint.x, innerWidth - width - 4))}px`;
+	panel.style.top = `${Math.max(4, Math.min(contextPoint.y, viewportHeight - height - 4))}px`;
 }
 
 function vaultFocus(vault: Vault | null): HTMLElement | undefined {
@@ -366,7 +449,7 @@ function vaultFocus(vault: Vault | null): HTMLElement | undefined {
 }
 
 function actionButton({ key, label, action }: Hint) {
-	const button = h("button", { "data-act": action, tabindex: "-1" }, h("kbd", { class: symbols(key) }, key), key && " ", label);
+	const button = h("button", { class: "action", "data-act": action, tabindex: "-1" }, ...actionFace(key, label));
 	button.addEventListener("click", () => send({ do: "act", action }));
 	return button;
 }
@@ -492,7 +575,7 @@ function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, c
 	let open: Node | false = false;
 	if (href && host.opensLinks) open = tool("open", () => go("follow"), `Open ${label}`);
 	else if (href) open = h("a", { class: "tool", href, target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-label": `Open ${label}` }, "open");
-	const el = h("div", { class: "f field", "data-live": live, "data-field-id": id },
+	const el = h("div", { class: "f field", tabindex: "-1", "data-live": live, "data-field-id": id },
 		h("span", { class: "k" }, label),
 		h("div", { class: `v ${tone}${block ? " code" : ""}${large ? " big-type" : ""}` }, swatch(color), ...shown,
 			code && drawCode(code), chart && drawChart(chart), meter && drawMeter(meter),
@@ -597,10 +680,11 @@ function control(c: Control): Node {
 			const sized = c.kind === "number" && c.range !== null;
 			made.inputMode = sized ? "numeric" : c.kind === "number" ? "decimal" : "text";
 			made.toggleAttribute("data-range-value", sized);
+			if (sized) made.dataset.wholeValue = made.value;
 			const list = c.options.length ? `list-${c.key}` : null;
 			if (list) made.setAttribute("list", list);
 			else made.removeAttribute("list");
-			shown = [swatch(c.swatch), sized ? h("span", { class: "range-field" }, slider((next) => { made.value = next; }), input) : input,
+			shown = [swatch(c.swatch), sized ? h("span", { class: "range-field" }, slider((next) => { made.value = made.dataset.wholeValue = next; }), input) : input,
 				list && h("datalist", { id: list }, ...c.options.map((value) => h("option", { value })))];
 			break;
 		}
@@ -701,7 +785,7 @@ function menu(rows: PickRow[], pick: number, none: string) {
 	return h("div", { class: "menu", role: "listbox" }, ...(rows.length ? rows.flatMap((row, at) => {
 		const el = h("div", { class: `opt ${row.tone}`, role: "option", id: `line-${at}`, "data-context-folder": row.folderContext ? String(at) : null, "aria-selected": String(at === pick) },
 			h("span", {}, row.on !== null && h("i", { "aria-hidden": "true" }, row.on ? "● " : "○ "), dot(row.color), row.label),
-			h("span", { class: `side ${symbols(row.side)}` }, row.side),
+			h("span", { class: "side" }, /[⌘⇧⌥⌃]/.test(row.side) ? keyCap(row.side) : row.side),
 			// A finding of the dashboard can be dismissed without being opened.
 			row.tool !== null && tool(row.tool, () => { send({ do: "point", at }); key("ctrl+d"); }, `${row.tool} ${row.label}`));
 		if (row.on !== null) el.setAttribute("aria-checked", String(row.on));
@@ -773,7 +857,7 @@ function dialog(open: Dialog): Child[] {
 				rail(open.title),
 				h("p", { class: "dim" }, open.note),
 				h("div", { class: "form" }, ...open.fields.map(({ label, hint, text: value, hidden }, at) =>
-					h("div", { class: "line" }, h("label", {}, label), h("span", { class: "gt", "aria-hidden": "true" }, ">"),
+					h("div", { class: "line", id: `form-line-${at}`, "data-live": at === open.at }, h("label", {}, label), h("span", { class: "gt", "aria-hidden": "true" }, ">"),
 						text(`form${at}`, { form: at }, label, hint, value, hidden, () => send({ do: "point", at }))))),
 				open.problem && h("p", { class: "problem", role: "alert" }, open.problem),
 				keysLine(["enter", "enter", open.at + 1 === open.fields.length ? "confirm" : "next"], ["esc", "esc", "cancel"]),
@@ -810,6 +894,7 @@ function shortcutName(e: KeyboardEvent) {
 function pressed(e: KeyboardEvent) {
 	// Shortcuts with the command key belong to the menu bar or the browser.
 	if (e.metaKey || e.isComposing) return;
+	if ((e.key === "Enter" || e.key === " ") && e.target instanceof Element && e.target.matches("button, a[href]")) return;
 	if (e.target instanceof HTMLInputElement && e.target.type === "range"
 		&& /^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/.test(e.key)) return;
 	const typed = e.key.length === 1;
@@ -878,9 +963,13 @@ function logo() {
 
 /** A phone's keyboard covers the page instead of shrinking it, so the page has to make room itself. */
 function fit() {
-	const { height } = visualViewport!;
+	// Pinch zoom is not an on-screen keyboard; don't resize the document under a zoom gesture.
+	if (visualViewport && visualViewport.scale !== 1) return;
+	const height = visualViewport?.height ?? innerHeight;
 	document.documentElement.style.setProperty("--height", `${height}px`);
 	document.body.toggleAttribute("data-keyboard", height < innerHeight - 100);
+	document.body.toggleAttribute("data-short", height <= 360);
+	positionContext();
 	scrollTo(0, 0);
 }
 /** Puts the app into the page and shows what the host says. */
@@ -922,8 +1011,11 @@ export async function start(to: Host) {
 	for (const type of ["selectionchange", "focusin", "focusout", "input", "keyup", "scroll"]) {
 		document.addEventListener(type, () => requestAnimationFrame(moveCaret), true);
 	}
-	visualViewport!.addEventListener("resize", fit);
-	visualViewport!.addEventListener("scroll", fit);
+	window.addEventListener("resize", fit);
+	reducedMotion.addEventListener("change", () => { if (reducedMotion.matches) dialogArrival?.cancel(); });
+	visualViewport?.addEventListener("resize", fit);
+	visualViewport?.addEventListener("scroll", fit);
+	fit();
 
 	await host.onChanged(() => send({ do: "look" }));
 	send({ do: "look" });

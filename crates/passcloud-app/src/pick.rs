@@ -2,12 +2,17 @@
 
 use std::collections::BTreeSet;
 
-use passcloud_core::{Finding, FindingKind, Id, RecordAction, Report, builtin, builtins, field_types};
+use passcloud_core::{
+    ColorMode, ColorTheme, Finding, FindingKind, Id, RecordAction, Report, builtin, builtins, field_types,
+};
 
 use crate::{
     Action, App, Choice, Focus,
     builder::{FieldDraft, SchemaDraft},
-    dialogs::{AUTO_LOCK_LABEL, Confirm, Dialog, auto_lock_choices, auto_lock_label},
+    dialogs::{
+        AUTO_LOCK_LABEL, COLOR_MODE_LABEL, COLOR_MODES, COLOR_THEME_LABEL, COLOR_THEMES, Confirm, Dialog,
+        auto_lock_choices, auto_lock_label,
+    },
     did::{ContextTarget, Did, FieldOp},
     input::Input,
     key::Key,
@@ -90,6 +95,8 @@ pub(crate) enum Purpose {
     /// Another record for a share, besides these.
     ShareRecord(Vec<Id>),
     AutoLock,
+    ColorTheme,
+    ColorMode,
     Sync {
         note: String,
         /// The vault is a folder, so what a sync service delivers can be merged.
@@ -174,6 +181,8 @@ enum Does {
     Shortcut(Action),
     QuickAccess,
     AutoLock(Option<u32>),
+    ColorTheme(ColorTheme),
+    ColorMode(ColorMode),
     ResetShortcuts,
     Job(Direction),
     Settle,
@@ -313,6 +322,8 @@ impl Pick {
             Purpose::Health(report) => format!("Security score {} of 100", report.score),
             Purpose::Shortcuts => "Keyboard shortcuts".into(),
             Purpose::AutoLock => AUTO_LOCK_LABEL.into(),
+            Purpose::ColorTheme => COLOR_THEME_LABEL.into(),
+            Purpose::ColorMode => COLOR_MODE_LABEL.into(),
             Purpose::Sync { .. } => "Sync".into(),
             Purpose::Look(look, _) => look.title().into(),
             Purpose::Compare(at) => format!("Changes since {}", app.version_day(*at)),
@@ -340,6 +351,8 @@ impl Pick {
             Purpose::AutoLock => {
                 return "Never keeps this vault unlocked while idle. Use Lock before stepping away.".into();
             }
+            Purpose::ColorTheme => return "Every theme has light and dark variants. Saved in this vault.".into(),
+            Purpose::ColorMode => return "System uses this client's default. Light and Dark override it.".into(),
             Purpose::Look(look, field) => {
                 let name = app.looked_at(*look, field.as_deref()).map(|(name, _)| name).unwrap_or_default();
                 return match look {
@@ -755,6 +768,24 @@ impl Pick {
             Purpose::AutoLock => auto_lock_choices(app)
                 .map(|minutes| line(auto_lock_label(minutes), "", "", Does::AutoLock(minutes)))
                 .collect(),
+            Purpose::ColorTheme => {
+                let current = session.appearance().theme;
+                COLOR_THEMES
+                    .into_iter()
+                    .map(|(theme, label)| {
+                        line(label, if theme == current { "current" } else { "" }, "", Does::ColorTheme(theme))
+                    })
+                    .collect()
+            }
+            Purpose::ColorMode => {
+                let current = session.appearance().mode;
+                COLOR_MODES
+                    .into_iter()
+                    .map(|(mode, label)| {
+                        line(label, if mode == current { "current" } else { "" }, "", Does::ColorMode(mode))
+                    })
+                    .collect()
+            }
             &Purpose::Sync { folder, git, repository, can_clone, .. } => {
                 let mut all = Vec::new();
                 if repository {
@@ -1031,6 +1062,22 @@ impl Pick {
                                 s.set_idle_lock(0);
                                 s.set_device_lock(true);
                             }
+                        },
+                        now,
+                    )
+                {
+                    app.complain(e.to_string());
+                }
+            }
+            (_, choice @ (Does::ColorTheme(_) | Does::ColorMode(_))) => {
+                let now = app.now_ms();
+                if let Some(session) = &mut app.session
+                    && let Err(e) = app.dir.save_settings(
+                        session,
+                        |settings| match choice {
+                            Does::ColorTheme(theme) => settings.theme = theme,
+                            Does::ColorMode(mode) => settings.color_mode = mode,
+                            _ => unreachable!(),
                         },
                         now,
                     )

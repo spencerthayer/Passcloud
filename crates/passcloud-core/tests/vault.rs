@@ -1,8 +1,8 @@
 use std::{fs, path::Path};
 
 use passcloud_core::{
-    Credentials, Error, FieldValue, Folder, Header, Id, Item, Keys, Memory, ProfileFile, RecoverySecret, Secret,
-    SecurityMode, Session, Settings, SiteConfig, SiteRecipe, Source, VaultStore,
+    ColorMode, ColorTheme, Credentials, Error, FieldValue, Folder, Header, Id, Item, Keys, Memory, ProfileFile,
+    RecoverySecret, Secret, SecurityMode, Session, Settings, SiteConfig, SiteRecipe, Source, VaultStore,
 };
 
 const NOW: u64 = 1_766_500_000_000;
@@ -707,6 +707,14 @@ fn settings_changes_made_apart_both_hold() {
         assert_eq!(merged.auto_lock_minutes, 0, "the independently changed timeout is preserved");
     }
     assert_eq!(here.settings(), there.settings());
+}
+
+#[test]
+fn missing_or_newer_appearance_preferences_do_not_block_old_vaults() {
+    for json in [r#"{}"#, r#"{"theme":"futureTheme","colorMode":"futureMode"}"#] {
+        let settings: Settings = serde_json::from_str(json).unwrap();
+        assert_eq!((settings.theme, settings.color_mode), (ColorTheme::Passcloud, ColorMode::System));
+    }
 }
 
 #[test]

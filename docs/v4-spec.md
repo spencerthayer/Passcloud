@@ -110,7 +110,7 @@ The large wordmark needs 80 columns and 30 rows. On touchscreens, rows are two l
 - **One grid.** One font size. Every width is a whole number of characters and every height a whole number of lines. No icons, cards or rounded panels.
 - **Type.** JetBrains Mono in the graphical UI, self-hosted; it keeps `I l 1 | O 0` distinct. The terminal app uses the user's own font.
 - **Color carries meaning.** Violet for selection, pink for the cursor and focus, green for success and new, red for errors and old, amber for kept secrets. In a shown password, digits are blue and symbols pink. Meaning is never color alone: there is always a word or sign too.
-- **Themes.** The graphical UI follows the system. The terminal app paints its own dark theme, with `--theme light`. It uses 24-bit color when the terminal reports it, 256 colors otherwise, and none when `NO_COLOR` is set.
+- **Themes.** Settings offers Passcloud (the original default), VS Code, Solarized, Gruvbox, Nord, DOS / BIOS, and Commodore 64. Every palette has light and dark variants. System follows the device in graphical clients and defaults to dark in the terminal. Palette and variant sync independently with the unlocked vault. `--theme light` and `--theme dark` override the variant for one terminal run without changing the vault. The terminal uses 24-bit color when supported, 256 colors otherwise, and none with `NO_COLOR`.
 - **Accessibility** (graphical UI). WCAG 2.2 AA, full keyboard operation, real form controls and roles. Hidden values are announced as hidden. Copying is announced through a live region. Reduced motion is honored.
 - **Distinct from Charm.** Before release, the wordmark and palette must move far enough from Crush not to look like a Charm product.
 
