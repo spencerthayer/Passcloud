@@ -362,6 +362,7 @@ pub enum DialogScreen {
     },
     Pick {
         title: String,
+        context: bool,
         note: String,
         filter: String,
         rows: Vec<PickRow>,
@@ -404,6 +405,7 @@ pub struct SwitchRow {
 #[serde(rename_all = "camelCase")]
 pub struct PickRow {
     pub label: String,
+    pub folder_context: bool,
     pub side: String,
     pub group: String,
     pub on: Option<bool>,
@@ -805,12 +807,15 @@ impl App {
             }
             Dialog::Pick(list) => DialogScreen::Pick {
                 title: list.title(self),
+                context: list.context,
                 note: list.note(self),
                 filter: list.filter.text().to_owned(),
                 rows: list
                     .lines(self)
                     .into_iter()
                     .map(|line| {
+                        let folder_context = matches!(list.purpose, Purpose::Browse | Purpose::ManageFolders(_))
+                            && line.context_folder().is_some();
                         let side = line.shortcut.map_or(line.side, |action| {
                             // Enter is the key of the first action, whatever the menu calls it.
                             if action == Action::Default && !self.touch {
@@ -821,6 +826,7 @@ impl App {
                         });
                         PickRow {
                             label: line.label,
+                            folder_context,
                             side,
                             group: line.group,
                             on: line.on,

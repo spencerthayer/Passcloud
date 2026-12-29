@@ -5,9 +5,10 @@ use std::collections::BTreeSet;
 use passcloud_core::{Finding, FindingKind, Id, RecordAction, Report, builtin, builtins, field_types};
 
 use crate::{
-    Action, App,
+    Action, App, Choice, Focus,
     builder::{FieldDraft, SchemaDraft},
     dialogs::{Confirm, Dialog},
+    did::{ContextTarget, Did, FieldOp},
     input::Input,
     key::Key,
     keymap,
@@ -63,6 +64,12 @@ pub(crate) enum Purpose {
     Collection(String),
     /// What can be done with the open record.
     Actions,
+    RecordContext,
+    FieldContext {
+        id: String,
+        label: String,
+    },
+    PasswordContext,
     /// What enter does with the open record.
     Default,
     /// The fields of the open record, to copy one.
@@ -96,6 +103,7 @@ pub struct Pick {
     pub filter: Input,
     pub pick: usize,
     pub(crate) purpose: Purpose,
+    pub(crate) context: bool,
 }
 
 pub struct PickLine {
@@ -118,6 +126,15 @@ pub struct PickLine {
     does: Does,
 }
 
+impl PickLine {
+    pub(crate) fn context_folder(&self) -> Option<&Id> {
+        match &self.does {
+            Does::FolderActions(id) | Does::Scope(Scope::Folder(id)) => Some(id),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone)]
 enum Does {
     Schema(String),
@@ -137,6 +154,7 @@ enum Does {
     SaveFile(String, String),
     /// Follows the address of a field.
     Follow(String),
+    Field(String, FieldOp),
     Scope(Scope),
     Search(&'static str),
     Act(Action),
@@ -158,6 +176,7 @@ enum Does {
     Job(Direction),
     Settle,
     Connect,
+    CreateGithub,
     Clone,
     /// A line that only says something.
     Nothing,
@@ -170,6 +189,14 @@ enum OfCollection {
     Copy,
     Export,
     Delete,
+}
+
+fn action_lines(app: &App, actions: &[(Action, &str)]) -> Vec<PickLine> {
+    actions
+        .iter()
+        .filter(|(action, _)| app.can(*action))
+        .map(|&(action, label)| line(label, "", "", Does::Act(action)))
+        .collect()
 }
 
 fn line(label: impl Into<String>, side: impl Into<String>, group: impl Into<String>, does: Does) -> PickLine {
@@ -242,7 +269,7 @@ impl Dialog {
 
 impl Pick {
     pub(crate) fn new(purpose: Purpose) -> Self {
-        Self { filter: Input::default(), pick: 0, purpose }
+        Self { filter: Input::default(), pick: 0, purpose, context: false }
     }
 
     pub fn title(&self, app: &App) -> String {
@@ -273,6 +300,9 @@ impl Pick {
                 .map(|s| s.name.clone())
                 .unwrap_or_else(|| "Collection".into()),
             Purpose::Actions => "Actions".into(),
+            Purpose::RecordContext => app.title(),
+            Purpose::FieldContext { label, .. } => label.clone(),
+            Purpose::PasswordContext => "Password".into(),
             Purpose::Default => "What enter does".into(),
             Purpose::Fields => "Copy a field".into(),
             Purpose::Vaults => "Vaults".into(),
@@ -403,13 +433,18 @@ impl Pick {
                 }
                 all
             }
-            Purpose::FolderActions(id, closed) => vec![
-                line("Open folder", "", "", Does::Scope(Scope::Folder(id.clone()))),
-                line("Rename or move folder…", "", "", Does::Act(Action::EditFolder)),
-                line("New subfolder…", "", "", Does::Act(Action::NewFolder)),
-                line("Delete folder…", "", "", Does::Act(Action::DeleteFolder)),
-                line("Back to folder manager", "", "", Does::ManageFolders(closed.clone())),
-            ],
+            Purpose::FolderActions(id, closed) => {
+                let mut all = vec![
+                    line("Open folder", "", "", Does::Scope(Scope::Folder(id.clone()))),
+                    line("Rename or move folder…", "", "", Does::Act(Action::EditFolder)),
+                    line("New subfolder…", "", "", Does::Act(Action::NewFolder)),
+                    line("Delete folder…", "", "", Does::Act(Action::DeleteFolder)),
+                ];
+                if !self.context {
+                    all.push(line("Back to folder manager", "", "", Does::ManageFolders(closed.clone())));
+                }
+                all
+            }
             Purpose::BulkRecords(ids) => {
                 let mut all = Vec::new();
                 if !ids.is_empty() {
@@ -479,6 +514,57 @@ impl Pick {
                 line("Export definition", "", "", Does::OfCollection(OfCollection::Export)),
                 line("Delete collection", "", "", Does::OfCollection(OfCollection::Delete)),
             ],
+            Purpose::RecordContext => {
+                let archived = app.item().is_some_and(|item| item.archived);
+                action_lines(
+                    app,
+                    &[
+                        (Action::OpenRecord, "Open record"),
+                        (Action::Edit, "Edit record…"),
+                        (Action::CopyPassword, "Copy password"),
+                        (Action::CopyUsername, "Copy username"),
+                        (Action::CopyCode, "Copy one-time code"),
+                        (Action::OpenSite, "Open website"),
+                        (Action::Save, "Save recipe"),
+                        (Action::Move, "Move to folder…"),
+                        (Action::Archive, if archived { "Unarchive" } else { "Archive" }),
+                        (Action::Delete, "Move to trash…"),
+                        (Action::Untrash, "Restore from trash"),
+                        (Action::Purge, "Delete forever…"),
+                        (Action::Actions, "More actions…"),
+                    ],
+                )
+            }
+            Purpose::PasswordContext => action_lines(
+                app,
+                &[
+                    (Action::CopyPassword, "Copy password"),
+                    (Action::Reveal, if app.shown { "Hide password" } else { "Show password" }),
+                    (Action::Magnify, "Show in large type"),
+                ],
+            ),
+            Purpose::FieldContext { id, .. } => {
+                let Some(field) = app.fields().into_iter().find(|field| field.id == *id) else { return Vec::new() };
+                let mut all = Vec::new();
+                let option = |label, op| line(label, "", "", Does::Field(id.clone(), op));
+                if field.copy {
+                    all.push(option("Copy field", FieldOp::Copy));
+                }
+                if let Some(shown) = field.reveal {
+                    all.push(option(if shown { "Hide field" } else { "Show field" }, FieldOp::Reveal));
+                }
+                if field.href.is_some() {
+                    all.push(option("Open link", FieldOp::Follow));
+                }
+                all.extend(field.links.into_iter().filter_map(|link| {
+                    let id = link.id.parse().ok()?;
+                    Some(line(format!("Open {}", link.title), "", "", Does::Open(id)))
+                }));
+                all.extend(field.files.into_iter().filter(|file| !file.missing).map(|file| {
+                    line(format!("Save a copy of {}", file.about), "", "", Does::SaveFile(id.clone(), file.id))
+                }));
+                all
+            }
             Purpose::Actions => {
                 let mut all: Vec<PickLine> = app
                     .record_actions()
@@ -663,6 +749,9 @@ impl Pick {
                 if git {
                     let label = if repository { "Change the repository…" } else { "Connect a git repository…" };
                     all.push(line(label, "git", "", Does::Connect));
+                    if !repository {
+                        all.push(line("Create a private GitHub repository…", "git", "", Does::CreateGithub));
+                    }
                 }
                 if can_clone {
                     all.push(line("New vault from a git repository…", "git", "", Does::Clone));
@@ -739,7 +828,7 @@ impl Pick {
                 self.pick = (self.pick + by) % count;
             }
             _ => {
-                if self.filter.key(key) {
+                if !self.context && self.filter.key(key) {
                     self.pick = 0;
                 }
             }
@@ -808,10 +897,17 @@ impl Pick {
             (Purpose::ManageFolders(closed), Does::FolderActions(id)) => {
                 app.dialog = Some(Dialog::Pick(Pick::new(Purpose::FolderActions(id, closed))));
             }
+            (Purpose::FolderActions(..), Does::Scope(scope)) if self.context => {
+                app.close_dialogs();
+                app.go_to(scope);
+            }
             (Purpose::FolderActions(id, closed), Does::Act(action)) => {
+                if self.context {
+                    app.close_dialogs();
+                }
                 app.go_to(Scope::Folder(id));
                 app.act(action);
-                if app.dialog.is_some() {
+                if !self.context && app.dialog.is_some() {
                     app.below.push(Dialog::Pick(Pick::new(Purpose::ManageFolders(closed))));
                 }
             }
@@ -829,6 +925,7 @@ impl Pick {
             (_, Does::Open(id)) => app.show_record(&id),
             (_, Does::SaveFile(field, file)) => app.save_file(&field, Some(&file)),
             (_, Does::Follow(field)) => app.follow(&field),
+            (_, Does::Field(id, op)) => app.apply(Did::Field { id, op }),
             (Purpose::Choice { key, .. }, Does::Value(value)) | (Purpose::SheetType { key }, Does::Value(value)) => {
                 sheet_picked(app, &key, &value);
             }
@@ -906,6 +1003,7 @@ impl Pick {
             (_, Does::Job(direction)) => app.queue(Job::Sync(direction)),
             (_, Does::Settle) => app.queue(Job::Settle),
             (_, Does::Connect) => app.dialog = Some(Dialog::connect()),
+            (_, Does::CreateGithub) => app.dialog = Some(Dialog::create_github()),
             (_, Does::Clone) => app.dialog = Some(Dialog::clone_vault()),
             (_, Does::View(id)) => app.open_view(&id),
             (Purpose::Collections, Does::Collection(id)) => {
@@ -946,6 +1044,50 @@ fn links(app: &App) -> Vec<PickLine> {
 }
 
 impl App {
+    pub(crate) fn open_context(&mut self, target: ContextTarget) {
+        if self.session.is_none() {
+            return;
+        }
+        let purpose = match target {
+            ContextTarget::Folder { at } => {
+                let Some(Dialog::Pick(picker)) = &self.dialog else { return };
+                if !matches!(picker.purpose, Purpose::Browse | Purpose::ManageFolders(_)) {
+                    return;
+                }
+                let Some(id) = picker.lines(self).get(at).and_then(PickLine::context_folder).cloned() else { return };
+                Purpose::FolderActions(id, BTreeSet::new())
+            }
+            _ if self.dialog.is_some() => return,
+            ContextTarget::ActiveFolder => {
+                let Some(id) = self.active_folder() else { return };
+                Purpose::FolderActions(id, BTreeSet::new())
+            }
+            ContextTarget::Row { id } => {
+                let choice = if id == "new" { Some(Choice::New) } else { id.parse().ok().map(Choice::Saved) };
+                if !self.rows().iter().any(|row| Some(&row.choice) == choice.as_ref()) {
+                    return;
+                }
+                self.select(choice);
+                self.focus = Focus::List;
+                Purpose::RecordContext
+            }
+            ContextTarget::Password if self.password().is_some() => {
+                self.line = None;
+                Purpose::PasswordContext
+            }
+            ContextTarget::Password => return,
+            ContextTarget::Field { id } => {
+                let Some(field) = self.fields().into_iter().find(|field| field.id == id) else { return };
+                Purpose::FieldContext { id, label: field.label }
+            }
+        };
+        let picker = Pick { context: true, ..Pick::new(purpose) };
+        if !picker.lines(self).is_empty() {
+            self.below.extend(self.dialog.take());
+            self.dialog = Some(Dialog::Pick(picker));
+        }
+    }
+
     /// Whether [`Action::Links`] would list anything.
     pub(crate) fn has_links(&self) -> bool {
         !self.referrers().is_empty()

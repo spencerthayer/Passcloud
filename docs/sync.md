@@ -35,7 +35,12 @@ Keep the folder available offline in the service's settings, so that files are r
 
 ## Git
 
-Make an empty **private** repository. Then, on the first computer:
+On the first computer, open **Commands → Sync**:
+
+- **Create a private GitHub repository** creates a repository and syncs the current vault after confirmation. Install [GitHub CLI](https://cli.github.com/), run `gh auth login --hostname github.com --git-protocol https --web` and `gh auth setup-git --hostname github.com`, then enter `owner/repository` in Passcloud. If creation succeeds but the first sync fails, use **Sync now**, or connect using the URL shown if the vault is not connected yet.
+- **Connect a git repository** uses an existing empty private repository or one that already holds this vault. This works with GitHub, other Git hosts, and bare repositories on disk.
+
+To connect an existing repository from the command line:
 
 ```bash
 passcloud sync init git@github.com:you/vault.git
@@ -59,7 +64,7 @@ Day to day:
 | `passcloud sync push` | Sends, if the repository has nothing new |
 | `passcloud sync status` | What is not committed, to send, or to take in. No network, no password |
 
-Nothing syncs by itself: run `passcloud sync`, or in an app open the commands and choose **Sync**, which offers to connect a repository, sync, pull, push, merge a sync service's copies, or make a new vault from a repository. Apps never ask git for a password, so set up an SSH agent or a credential helper first.
+Nothing syncs by itself: run `passcloud sync`, or in an app open the commands and choose **Sync**. Apps never ask git for a password, so set up an SSH agent or a credential helper first.
 
 **Credentials are git's own.** Use an SSH key, or git's credential helper (`gh auth setup-git` for GitHub). Passcloud stores no password or token, and refuses an HTTPS address that contains one.
 

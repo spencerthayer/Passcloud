@@ -17,6 +17,7 @@ pub(crate) enum Job {
     Sync(Direction),
     Settle,
     Connect { url: String, branch: String },
+    CreateGithub { name: String },
     Clone { url: String, vault: String },
 }
 
@@ -41,8 +42,8 @@ impl App {
         }
         match sync::status(&folder) {
             Ok(None) => format!(
-                "{at} A folder that iCloud, Dropbox or Syncthing keeps in step needs nothing more; or connect a git \
-                 repository."
+                "{at} A folder that iCloud, Dropbox or Syncthing keeps in step needs nothing more; or create or \
+                 connect a git repository."
             ),
             Ok(Some(s)) => {
                 let remote = if s.remote.is_empty() { "no repository" } else { &s.remote };
@@ -73,6 +74,25 @@ impl App {
     }
 
     pub(crate) fn run_job(&mut self, job: Job, master: Option<Master>) {
+        let (job, created) = match job {
+            Job::CreateGithub { name } => {
+                let result = self
+                    .vault_folder()
+                    .filter(|_| self.session.is_some())
+                    .ok_or_else(|| {
+                        Error::Failed("Unlock a vault kept in a folder before creating a repository.".into())
+                    })
+                    .and_then(|folder| sync::create_github_repository(&folder, &name));
+                match result {
+                    Ok(url) => (Job::Connect { url, branch: "main".into() }, true),
+                    Err(e) => {
+                        self.dialog = Some(Dialog::notice("Repository setup did not finish", e.to_string()));
+                        return;
+                    }
+                }
+            }
+            job => (job, false),
+        };
         let done = match &job {
             Job::Clone { url, vault } => self.clone_vault(url, vault),
             _ => self.run_sync(&job, master.as_ref()),
@@ -87,7 +107,16 @@ impl App {
                 });
                 self.dialog = Some(Dialog::sync_master(job, needs_secret));
             }
-            Err(e) => self.dialog = Some(Dialog::notice("Sync did not finish", e.to_string())),
+            Err(e) => {
+                let message = match job {
+                    Job::Connect { url, .. } if created => format!(
+                        "Created {url}, but the first sync did not finish. Check your Git credentials and retry from \
+                         Sync. If the vault is not connected yet, connect it using that URL.\n\n{e}"
+                    ),
+                    _ => e.to_string(),
+                };
+                self.dialog = Some(Dialog::notice("Sync did not finish", message));
+            }
         }
     }
 
@@ -106,7 +135,7 @@ impl App {
             Job::Sync(direction) => sync::sync(&self.dir, session, &folder, &access, *direction)?,
             Job::Settle => sync::settle(&self.dir, session, &folder, &access)?,
             Job::Connect { url, branch } => sync::connect(&self.dir, session, &folder, url, branch, &access)?,
-            Job::Clone { .. } => return Ok(()),
+            Job::Clone { .. } | Job::CreateGithub { .. } => unreachable!("handled by run_job"),
         };
         self.took_in(&report);
         if !report.rekeyed {

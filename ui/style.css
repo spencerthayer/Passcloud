@@ -231,6 +231,17 @@ kbd { font: inherit; color: var(--ink-2); }
 #dialog:is([data-kind="pick"], [data-kind="sheet"]) > * { flex: none; }
 #dialog:is([data-kind="pick"], [data-kind="sheet"]) > :is(.menu, .sheet) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--iron) transparent; }
 .sheet { margin-inline: -1ch; }
+#dialog[data-kind="context"] {
+	position: fixed;
+	width: max-content;
+	min-width: min(24ch, calc(100% - 8px));
+	max-width: min(48ch, calc(100% - 8px));
+	max-height: calc(100% - 8px);
+	padding: 0.25lh 1ch;
+	box-shadow: 0 0.35lh 0.8lh #0003;
+}
+#dialog[data-kind="context"] .context-title { color: var(--violet); overflow-wrap: anywhere; border-bottom: 1px solid var(--iron); margin-bottom: 0.25lh; }
+#dialog[data-kind="context"] .opt { white-space: normal; overflow-wrap: anywhere; }
 /* A setting that is on or off. Its label wraps: all of it has to be read. */
 .switch { justify-content: flex-start; gap: 1ch; white-space: normal; }
 .switch span:not(.side) { flex: 1; }

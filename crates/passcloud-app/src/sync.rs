@@ -288,6 +288,63 @@ pub fn is_git(folder: &Path) -> bool {
     git_support().is_ok() && folder.join(".git").exists()
 }
 
+/// Accepts a GitHub owner/name, never a URL or CLI option.
+pub(crate) fn github_repository(name: &str) -> Result<()> {
+    let valid = name.split_once('/').is_some_and(|(owner, repo)| {
+        !owner.is_empty()
+            && owner.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+            && !owner.starts_with('-')
+            && !repo.is_empty()
+            && !matches!(repo, "." | "..")
+            && !repo.to_ascii_lowercase().ends_with(".git")
+            && repo.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_'))
+    });
+    if valid { Ok(()) } else { Err(failed("Enter a GitHub owner and repository name, like alice/passcloud-vault.")) }
+}
+
+/// Creates an empty private repository. No local files or credentials are passed to `gh`.
+pub(crate) fn create_github_repository(folder: &Path, name: &str) -> Result<String> {
+    git_support().map_err(Error::Unavailable)?;
+    github_repository(name)?;
+    if folder.join(".git").exists() {
+        return Err(failed("This vault already has a git repository. Use Change the repository instead."));
+    }
+    let version = run(git(false).arg("--version"), None)?;
+    if !version.status.success() {
+        return Err(git_failed(&version));
+    }
+    // Finder-launched apps may not inherit the shell's Homebrew PATH.
+    let programs: &[&str] =
+        if cfg!(target_os = "macos") { &["gh", "/opt/homebrew/bin/gh", "/usr/local/bin/gh"] } else { &["gh"] };
+    for program in programs {
+        let output = Command::new(program)
+            .args(["repo", "create", name, "--private"])
+            .env("GH_HOST", "github.com")
+            .env("GH_PROMPT_DISABLED", "1")
+            .env_remove("GH_DEBUG")
+            .env_remove("GH_REPO")
+            .stdin(Stdio::null())
+            .output();
+        match output {
+            Ok(output) if output.status.success() => return Ok(format!("https://github.com/{name}.git")),
+            Ok(output) if output.status.code() == Some(4) => {
+                return Err(failed(
+                    "Sign in with `gh auth login --hostname github.com --git-protocol https --web`, then try again.",
+                ));
+            }
+            Ok(_) => {
+                return Err(failed(format!(
+                    "GitHub could not create {name}. Check `gh auth status`, the account's permissions, and whether \
+                     the name is taken. If the private repository already exists, use Connect a git repository."
+                )));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(failed(format!("Could not start GitHub CLI: {e}"))),
+        }
+    }
+    Err(failed("Install GitHub CLI from cli.github.com and sign in before creating a repository."))
+}
+
 /// Makes the vault folder a repository that syncs with `url`, and syncs. A repository that already holds a
 /// copy of this vault is merged; one that holds another vault is refused.
 pub fn connect(

@@ -15,7 +15,7 @@ import "./style.css";
 type Focus = "prompt" | "list" | "recipe";
 type TextField = "master" | "prompt" | "login" | "filter" | { form: number };
 type Lines = [label: string, value: string][];
-interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null }
+interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null; folderContext: boolean }
 interface KeyName { key: string; label: string }
 
 interface Lock {
@@ -62,7 +62,7 @@ type Dialog =
 	| { kind: "form"; title: string; note: string; fields: { label: string; hint: string; text: string; hidden: boolean }[]; at: number; problem: string | null }
 	| { kind: "settings"; note: string; rows: { label: string; on: boolean; value: string | null }[]; pick: number }
 	| { kind: "confirm"; title: string; question: string; verb: string; cancel: string }
-	| { kind: "pick"; title: string; note: string; filter: string; rows: PickRow[]; pick: number; keys: KeyName[] }
+	| { kind: "pick"; title: string; context: boolean; note: string; filter: string; rows: PickRow[]; pick: number; keys: KeyName[] }
 	| { kind: "sheet"; title: string; note: string; problem: string | null; controls: Control[]; keys: KeyName[] }
 	| { kind: "show"; title: string; note: string; characters: Character[]; code: Code | null; keys: KeyName[] };
 interface Scope { label: string; actions: Hint[] }
@@ -75,12 +75,16 @@ interface Vault {
 }
 export interface Screen { version: string; place: string; touch: boolean; palette: boolean; lock: Lock | null; vault: Vault | null }
 
+type ContextTarget = { kind: "row" | "field"; id: string } | { kind: "folder"; at: number }
+	| { kind: "password" | "activeFolder" };
+
 export type Did =
 	| { do: "look" }
 	| { do: "key"; key: string }
 	| { do: "text"; field: TextField; text: string }
 	| { do: "act"; action: string }
 	| { do: "row"; id: string }
+	| { do: "context"; target: ContextTarget }
 	| { do: "setting"; setting: string; forward: boolean | null }
 	| { do: "focus"; focus: Focus }
 	| { do: "point"; at: number }
@@ -260,6 +264,7 @@ let painting = false;
 let bound = new Set<string>();
 let pending = false;
 let dialogName = "";
+let contextPoint: { x: number; y: number } | null = null;
 let liveControl = "";
 
 function paint({ version, place, touch, lock, vault }: Screen) {
@@ -307,7 +312,9 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 
 	const open = vault?.dialog ?? null;
 	// The security dashboard's title has its score in it, which changes without it being another list.
-	const name = lock ? `lock ${lock.vault} ${lock.title} ${lock.hint}` : open ? `${open.kind} ${"title" in open ? open.title.replace(/\d+/g, "") : ""}` : "";
+	const context = open?.kind === "pick" && open.context;
+	const kind = context ? "context" : open?.kind ?? "lock";
+	const name = lock ? `lock ${lock.vault} ${lock.title} ${lock.hint}` : open ? `${kind} ${"title" in open ? open.title.replace(/\d+/g, "") : ""}` : "";
 	if (name !== dialogName) {
 		// A new dialog starts with empty fields, and secrets do not outlive theirs.
 		for (const [field, input] of inputs) {
@@ -321,9 +328,18 @@ function paint({ version, place, touch, lock, vault }: Screen) {
 		liveControl = "";
 	}
 	$("cover").hidden = !name;
-	$("dialog").dataset.kind = open?.kind ?? "lock";
-	$("dialog").ariaLabel = lock?.title ?? (!open ? null : "title" in open ? open.title : DIALOG_NAMES[open.kind]);
+	const panel = $("dialog");
+	panel.dataset.kind = kind;
+	panel.ariaLabel = lock?.title ?? (!open ? null : "title" in open ? open.title : DIALOG_NAMES[open.kind]);
 	part("dialog", lock ?? open, () => (lock ? lockScreen(lock) : open ? dialog(open) : []));
+	if (context && contextPoint) {
+		const { width, height } = panel.getBoundingClientRect();
+		panel.style.left = `${Math.max(4, Math.min(contextPoint.x, innerWidth - width - 4))}px`;
+		panel.style.top = `${Math.max(4, Math.min(contextPoint.y, innerHeight - height - 4))}px`;
+	} else {
+		panel.style.removeProperty("left");
+		panel.style.removeProperty("top");
+	}
 	const picked = $("dialog").querySelector('[aria-selected="true"], [data-live]');
 	// A sheet scrolls to its live line only when that moves, not under a finger that is scrolling.
 	const live = open?.kind === "sheet" ? (open.controls.find((c) => c.live)?.key ?? "") : "";
@@ -356,6 +372,7 @@ function actionButton({ key, label, action }: Hint) {
 }
 
 function dialogFocus(dialog: Dialog): HTMLElement | undefined {
+	if (dialog.kind === "pick" && dialog.context) return $("dialog");
 	if (dialog.kind === "commands" || dialog.kind === "pick") return inputs.get("filter");
 	if (dialog.kind === "sheet") {
 		const live = dialog.controls.find((c) => c.live);
@@ -388,7 +405,7 @@ function list({ rows, empty, columns, layout }: Vault): Child[] {
 		const cells = columns.length
 			? row.cells.map((cell, at) => h("span", {}, at === 0 && dot(row.color), cell))
 			: [h("span", {}, dot(row.color), row.title), h("span", { class: `side ${row.kind}` }, row.side)];
-		const el = h("div", { class: columns.length ? "opt cells" : "opt", role: "option", id: `row-${row.id}`, "aria-selected": String(row.selected) }, ...cells);
+		const el = h("div", { class: columns.length ? "opt cells" : "opt", role: "option", id: `row-${row.id}`, "data-row": row.id, "aria-selected": String(row.selected) }, ...cells);
 		el.addEventListener("click", () => choose(row));
 		// What a search finds is ranked, and has no groups.
 		const head = row.group !== group && !!row.group && h("div", { class: "group", role: "presentation" }, row.group);
@@ -414,7 +431,7 @@ function item({ title, favorite, origin, about, tags, password, value, problem, 
 		h("p", { class: "dim" }, origin),
 		about && h("p", { class: "dim" }, about),
 		tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
-		password && h("p", { class: "block" }, ...(problem ? [h("span", { class: "dim" }, problem)]
+		password && h("p", { class: "block", "data-context-password": true }, ...(problem ? [h("span", { class: "dim" }, problem)]
 			: value !== null ? characters(value)
 			: [h("span", { role: "img", "aria-label": "Password, hidden" }, "•".repeat(16))])),
 		...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
@@ -682,7 +699,7 @@ function lockScreen({ title, vault, hint, enter, back, note, bad, deriving, fiel
 function menu(rows: PickRow[], pick: number, none: string) {
 	let group = "";
 	return h("div", { class: "menu", role: "listbox" }, ...(rows.length ? rows.flatMap((row, at) => {
-		const el = h("div", { class: `opt ${row.tone}`, role: "option", id: `line-${at}`, "aria-selected": String(at === pick) },
+		const el = h("div", { class: `opt ${row.tone}`, role: "option", id: `line-${at}`, "data-context-folder": row.folderContext ? String(at) : null, "aria-selected": String(at === pick) },
 			h("span", {}, row.on !== null && h("i", { "aria-hidden": "true" }, row.on ? "● " : "○ "), dot(row.color), row.label),
 			h("span", { class: `side ${symbols(row.side)}` }, row.side),
 			// A finding of the dashboard can be dismissed without being opened.
@@ -715,6 +732,7 @@ function dialog(open: Dialog): Child[] {
 				keysLine(["down", "↑/↓", "choose"], ["enter", "enter", "copy password"], ["d", "d", "compare"], ["r", "r", open.shown ? "hide" : "show"], ["s", "s", "restore"], ["esc", "esc", "close"]),
 			];
 		case "pick":
+			if (open.context) return [h("h2", { class: "context-title" }, open.title), menu(open.rows, open.pick, "No actions.")];
 			return [
 				rail(open.title),
 				open.note && h("p", { class: "note" }, open.note),
@@ -880,7 +898,25 @@ export async function start(to: Host) {
 		const drags = e.target instanceof Element && e.target.closest('[draggable="true"]') && !e.target.closest("button");
 		if (!native(e) && !drags) e.preventDefault();
 	});
-	document.addEventListener("contextmenu", (e) => { if (!native(e)) e.preventDefault(); });
+	document.addEventListener("contextmenu", (e) => {
+		if (native(e) || !(e.target instanceof Element)) return;
+		e.preventDefault();
+		const folder = e.target.closest<HTMLElement>("[data-context-folder]");
+		const row = e.target.closest<HTMLElement>("#list [data-row]");
+		const field = e.target.closest<HTMLElement>("#item [data-field-id]");
+		const target: ContextTarget | null = folder ? { kind: "folder", at: Number(folder.dataset.contextFolder) }
+			: row ? { kind: "row", id: row.dataset.row! }
+			: field ? { kind: "field", id: field.dataset.fieldId! }
+			: e.target.closest("[data-context-password]") ? { kind: "password" }
+			: e.target.closest("#scope")?.querySelector('[data-act="editFolder"]') ? { kind: "activeFolder" }
+			: null;
+		if (!target) return;
+		contextPoint = { x: e.clientX, y: e.clientY };
+		send({ do: "context", target });
+	});
+	$("cover").addEventListener("click", (e) => {
+		if (e.target === $("cover") && $("dialog").dataset.kind === "context") key("esc");
+	});
 	document.querySelector(".prompt")!.addEventListener("click", () => inputs.get("prompt")?.focus());
 	matchMedia("(max-width: 46rem)").addEventListener("change", () => send({ do: "look" }));
 	for (const type of ["selectionchange", "focusin", "focusout", "input", "keyup", "scroll"]) {

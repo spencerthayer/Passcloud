@@ -65,6 +65,7 @@ enum FormDoes {
     Shortcut(Action),
     QuickAccess,
     Connect,
+    CreateGithub,
     Clone,
     /// The master password, for keys another device changed, before the sync goes on.
     SyncMaster(Option<Job>),
@@ -95,6 +96,9 @@ enum ConfirmDoes {
     /// Goes on with an export that can be read by anyone who gets it.
     InTheClear(Export),
     SaveProfile,
+    CreateGithub {
+        name: String,
+    },
     Fill,
     Nothing,
     /// The passphrase of a share just made.
@@ -435,9 +439,22 @@ impl Dialog {
     }
 
     pub(crate) fn connect() -> Self {
-        let note = "An empty repository, or one that holds this vault. git signs in with its own credentials.";
+        let note = "Use an empty private repository or one that holds this vault. Git signs in through SSH or its \
+                    credential helper. For GitHub HTTPS, run `gh auth login` and `gh auth setup-git` first.";
         let fields = vec![field("url", "git@host:me/vault.git", ""), field("branch", "main", "main")];
         Self::form("Connect a repository", note, fields, FormDoes::Connect)
+    }
+
+    pub(crate) fn create_github() -> Self {
+        let note = "Install GitHub CLI (cli.github.com), then run `gh auth login --hostname github.com \
+                    --git-protocol https --web` and `gh auth setup-git --hostname github.com`. Passcloud never \
+                    asks for your GitHub password or token.";
+        Self::form(
+            "Create a private GitHub repository",
+            note,
+            vec![field("repository", "alice/passcloud-vault", "")],
+            FormDoes::CreateGithub,
+        )
     }
 
     pub(crate) fn clone_vault() -> Self {
@@ -778,6 +795,20 @@ impl Form {
                 app.say("Syncing…");
                 Ok(())
             }
+            FormDoes::CreateGithub => {
+                let name = text(0);
+                crate::sync::github_repository(name).map_err(|e| e.to_string())?;
+                app.dialog = Some(Dialog::Confirm(Confirm {
+                    title: "Create a private GitHub repository",
+                    question: format!(
+                        "Create github.com/{name} and upload this encrypted vault? Git keeps earlier versions of synced files."
+                    ),
+                    verb: "create and sync",
+                    cancel: "cancel",
+                    does: ConfirmDoes::CreateGithub { name: name.into() },
+                }));
+                Ok(())
+            }
             FormDoes::Clone => {
                 let (url, vault) = (text(0).to_owned(), text(1).to_owned());
                 if url.is_empty() {
@@ -870,6 +901,7 @@ impl Confirm {
             ConfirmDoes::AddShared(items) => app.add_shared(items),
             ConfirmDoes::Fill => app.fill(),
             ConfirmDoes::SaveProfile => app.act(Action::ExportProfile),
+            ConfirmDoes::CreateGithub { name } => app.queue(Job::CreateGithub { name: name.clone() }),
             ConfirmDoes::Leave(action) => {
                 app.lock_now();
                 app.quit = *action == Action::Quit;

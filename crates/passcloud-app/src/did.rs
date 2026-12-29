@@ -24,6 +24,9 @@ pub enum Did {
     Row {
         id: String,
     },
+    Context {
+        target: ContextTarget,
+    },
     Setting {
         setting: Setting,
         forward: Option<bool>,
@@ -62,6 +65,16 @@ pub enum Did {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum ContextTarget {
+    Row { id: String },
+    Field { id: String },
+    Password,
+    Folder { at: usize },
+    ActiveFolder,
+}
+
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FieldOp {
     Focus,
@@ -98,6 +111,7 @@ impl App {
                     self.focus = Focus::List;
                 }
             }
+            Did::Context { target } => self.open_context(target),
             Did::Setting { setting, forward } => self.pick_setting(setting, forward),
             Did::Focus { focus: Focus::Recipe } if self.session.is_some() => self.enter_record(),
             Did::Focus { focus } => self.focus = focus,

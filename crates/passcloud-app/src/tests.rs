@@ -544,6 +544,79 @@ fn a_folder_path_creates_and_reuses_nested_folders() {
 }
 
 #[test]
+fn creating_a_private_repository_requires_a_valid_destination_and_confirmation() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.command("sync").pick("create a private");
+    for address in ["https://github.com/alice/vault", "--public/vault", "alice/../vault"] {
+        ui.typed(address).press("enter");
+        assert!(ui.shows("Enter a GitHub owner and repository name"));
+        assert!(ui.app.job.is_none());
+        ui.press("ctrl+u");
+    }
+
+    ui.typed("alice/vault").press("enter");
+    assert!(ui.shows("Create github.com/alice/vault and upload this encrypted vault?"));
+    ui.press("esc");
+    assert!(ui.app.job.is_none());
+    assert!(!tmp.path().join(".git").exists());
+
+    ui.command("sync").pick("create a private").typed("alice/vault").press("enter enter");
+    assert!(matches!(
+        ui.app.job.as_ref(),
+        Some((crate::sharing::Job::CreateGithub { name }, None)) if name == "alice/vault"
+    ));
+}
+
+#[test]
+fn record_and_field_context_actions_use_the_clicked_record() {
+    use crate::did::ContextTarget;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.keep("Alpha", "alice", "alpha-test-password");
+    ui.keep("Beta", "bob", "beta-test-password");
+    let alpha = ui.find("Alpha").id.to_string();
+    ui.app.apply(Did::Context { target: ContextTarget::Row { id: alpha } });
+    assert_eq!(ui.dialog_title(), "Alpha");
+    assert!(!ui.shows("alpha-test-password"));
+    let choose = |ui: &mut Ui, label: &str| {
+        let at = ui.lines().iter().position(|row| row.0 == label).unwrap();
+        ui.app.apply(Did::Point { at });
+        ui.press("enter");
+    };
+    choose(&mut ui, "Copy password");
+    assert_eq!(ui.copied(), "alpha-test-password");
+
+    ui.app.apply(Did::Context { target: ContextTarget::Field { id: "username".into() } });
+    choose(&mut ui, "Copy field");
+    assert_eq!(ui.copied(), "alice");
+}
+
+#[test]
+fn folder_context_cancel_returns_to_the_picker_and_delete_names_the_destination() {
+    use crate::did::ContextTarget;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.command("new folder").fill("name", "Work/Servers").press("ctrl+s");
+    ui.command("folders").typed("Servers");
+    let context = |ui: &mut Ui| ui.app.apply(Did::Context { target: ContextTarget::Folder { at: 0 } });
+    context(&mut ui);
+    assert_eq!(ui.dialog_title(), "Work/Servers");
+    ui.press("esc");
+    assert_eq!(ui.dialog_title(), "Folders");
+    assert_eq!(ui.lines()[0].0.trim(), "Servers");
+    context(&mut ui);
+    let at = ui.lines().iter().position(|row| row.0 == "Delete folder…").unwrap();
+    ui.app.apply(Did::Point { at });
+    ui.press("enter");
+    assert!(ui.shows("Its records and subfolders move to Work."));
+    ui.press("esc");
+    assert_eq!(ui.app.session.as_ref().unwrap().folders().len(), 2);
+}
+
+#[test]
 fn new_entries_inherit_the_active_folder() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());
