@@ -71,7 +71,18 @@ pub fn helper() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
     };
-    thread::sleep(clear_after());
+    let Some(delay) = clear_after() else {
+        // The Linux clipboard owner must stay alive until another app replaces its value.
+        #[cfg(target_os = "linux")]
+        loop {
+            thread::sleep(Duration::from_secs(5));
+            if !clipboard.get_text().map(Zeroizing::new).is_ok_and(|now| *now == *secret) {
+                break;
+            }
+        }
+        return Ok(());
+    };
+    thread::sleep(delay);
     // Leave anything copied since then alone.
     if clipboard.get_text().map(Zeroizing::new).is_ok_and(|now| *now == *secret) {
         clipboard.clear()?;
@@ -94,11 +105,12 @@ fn set(clipboard: &mut Clipboard, secret: &str) -> Result<(), arboard::Error> {
     set.text(secret)
 }
 
-fn clear_after() -> Duration {
+fn clear_after() -> Option<Duration> {
     #[cfg(debug_assertions)]
     if let Some(ms) = env::var("PASSCLOUD_TEST_CLEAR_MS").ok().and_then(|ms| ms.parse().ok()) {
-        return Duration::from_millis(ms);
+        return Some(Duration::from_millis(ms));
     }
     let asked = env::var(SECONDS).ok().and_then(|seconds| seconds.parse().ok());
-    Duration::from_secs(asked.map_or(CLEAR_SECONDS, |seconds: u64| seconds.min(CLEAR_SECONDS)))
+    let seconds = asked.unwrap_or(CLEAR_SECONDS);
+    (seconds != 0).then(|| Duration::from_secs(seconds.min(240)))
 }

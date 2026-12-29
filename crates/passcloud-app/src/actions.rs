@@ -78,6 +78,24 @@ impl App {
             .or_else(|| item.site.as_deref().filter(|site| is_site_like(site)).map(|site| format!("https://{site}")))
     }
 
+    pub(crate) fn flash_password(&mut self) {
+        if let Some(def) = self.field("password")
+            && (def.hidden || !def.copyable() || def.highest() >= passcloud_core::Sensitivity::Restricted)
+        {
+            self.copy_field("password");
+            return;
+        }
+        if let Some(Ok(secret)) = self.password() {
+            let what = format!("the password for {}", self.title());
+            if self.copy_text(&secret, &what) {
+                self.password_flash_until = self.now_ms().saturating_add(1000);
+                if let Some(Choice::Saved(id)) = self.selected.clone() {
+                    self.used(&id, Some("password"), Verb::Copy);
+                }
+            }
+        }
+    }
+
     pub(crate) fn copy_password(&mut self) {
         match self.password() {
             Some(Ok(secret)) => {

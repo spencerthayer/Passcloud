@@ -77,8 +77,14 @@ interface Vault {
 }
 type Theme = "passcloud" | keyof typeof palettes | { gogh: string };
 interface Appearance { theme: Theme; mode: "system" | "light" | "dark" }
-const importedPalette = (theme: Theme) => typeof theme !== "string" && Object.hasOwn(gogh, theme.gogh)
-	? gogh[theme.gogh as keyof typeof gogh] : undefined;
+const goghBySlug = new Map(gogh.map(theme => [theme.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), theme]));
+function importedPalette(theme: Theme) {
+	const source = typeof theme === "string" ? undefined : goghBySlug.get(theme.gogh);
+	if (!source) return undefined;
+	const { background, foreground, cursor } = source;
+	const colors = Array.from({ length: 16 }, (_, at) => source[`color_${String(at + 1).padStart(2, "0")}` as keyof typeof source]);
+	return { background, foreground, cursor, colors };
+}
 export interface Screen { version: string; place: string; touch: boolean; palette: boolean; appearance: Appearance; lock: Lock | null; vault: Vault | null }
 
 type ContextTarget = { kind: "row" | "field"; id: string } | { kind: "folder"; at: number }
@@ -304,7 +310,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let dialogArrival: Animation | undefined;
 let themeProperties: string[] = [];
 
-function goghColors({ background, foreground, cursor, colors }: (typeof gogh)[keyof typeof gogh]): Record<string, string> {
+function goghColors({ background, foreground, cursor, colors }: { background: string; foreground: string; cursor: string; colors: string[] }): Record<string, string> {
 	const blend = (weight: number) => `color-mix(in srgb, ${foreground} ${weight}%, ${background})`;
 	return { ground: background, ink: foreground, block: blend(10), iron: blend(37), "ink-2": blend(78), "ink-3": blend(64),
 		select: foreground, "on-select": background, "on-caret": background, pink: cursor,
@@ -533,9 +539,7 @@ function item({ title, favorite, origin, about, tags, password, value, problem, 
 		h("p", { class: "dim" }, origin),
 		about && h("p", { class: "dim" }, about),
 		tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
-		password && h("p", { class: "block", "data-context-password": true }, ...(problem ? [h("span", { class: "dim" }, problem)]
-			: value !== null ? characters(value)
-			: [h("span", { role: "img", "aria-label": "Password, hidden" }, "•".repeat(16))])),
+		password && passwordBlock(value, problem),
 		...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
 		...settings.map(setting),
 		fields.length > 0 && settings.length + Number(password) > 0 && h("p", {}, "\u00a0"),
@@ -563,6 +567,15 @@ function swatch(color: string | null) {
 
 /** Kept by content, which never changes under one ID. */
 const pictures = new Map<string, string>();
+
+function passwordBlock(value: Item["value"], problem: Item["problem"]) {
+	const button = h("button", { type: "button", class: "block password-block", "data-context-password": true,
+		"aria-label": "Copy and briefly show password", disabled: !!problem },
+		...(problem ? [h("span", { class: "dim" }, problem)] : value !== null ? characters(value)
+			: [h("span", { "aria-hidden": "true" }, "•".repeat(16))]));
+	button.addEventListener("click", () => send({ do: "act", action: "flashPassword" }));
+	return button;
+}
 
 function picture(id: string, about: string) {
 	const img = h("img", { class: "preview", alt: about, "data-preview": id });
@@ -866,7 +879,8 @@ function dialog(open: Dialog): Child[] {
 			return [
 				rail(open.title),
 				open.note && h("p", { class: "note" }, open.note),
-				h("div", { class: "line" }, h("span", { class: "gt", "aria-hidden": "true" }, ">"), text("filter", "filter", `Filter ${open.title}`, "Type to filter", open.filter, false)),
+				h("div", { class: "line" }, h("span", { class: "gt", "aria-hidden": "true" }, ">"), text("filter", "filter", `Filter ${open.title}`,
+					open.title === "Color theme" ? "Search themes or paste a Gogh URL" : "Type to filter", open.filter, false)),
 				menu(open.rows, open.pick, "Nothing matches."),
 				keysLine(...open.keys.map(shortcut)),
 			];

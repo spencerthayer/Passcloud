@@ -736,7 +736,7 @@ fn themes_preview_without_saving_and_gogh_links_persist() {
     ui.press("esc");
     assert_eq!(ui.app.preview_appearance().theme, ColorTheme::Passcloud);
     choose(&mut ui);
-    ui.typed("https://gogh.website/1984-dark/");
+    ui.typed("https://GOGH.website/1984-dark/?ref=share#palette");
     let imported = ColorTheme::Gogh { gogh: "1984-dark".into() };
     assert_eq!(ui.app.preview_appearance().theme, imported);
     ui.press("enter");
@@ -744,14 +744,49 @@ fn themes_preview_without_saving_and_gogh_links_persist() {
     let mut reopened = self::ui(tmp.path());
     assert_eq!(reopened.app.preview_appearance().theme, imported);
     choose(&mut reopened);
-    reopened.typed("https://example.com/1984-dark/").press("enter esc");
+    reopened.typed("https://gogh.website.example.com/1984-light/").press("enter esc");
     assert_eq!(reopened.app.preview_appearance().theme, imported);
     choose(&mut reopened);
-    reopened.typed("https://gogh.website/1984-light/").press("enter");
+    reopened.typed("LIGHT 1984");
+    assert_eq!(reopened.lines().iter().map(|(label, ..)| label.as_str()).collect::<Vec<_>>(), ["1984 Light"]);
+    reopened.press("enter");
     choose(&mut reopened);
     assert!(reopened.lines().iter().any(|(label, ..)| label == "1984 Dark"));
     assert!(reopened.lines().iter().any(|(label, ..)| label == "1984 Light"));
     assert_eq!(serde_json::from_str::<ColorTheme>("\"solarized\"").unwrap(), ColorTheme::Passcloud);
+}
+
+#[test]
+fn password_click_copies_with_the_saved_timeout_and_only_flashes_for_one_second() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    const SECRET: &str = "temporary-fixture-password";
+    ui.keep("Example", "", SECRET);
+    let id = ui.find("Example").id;
+    ui.app.show_record(&id);
+    for (label, seconds) in
+        [("30 seconds", 30), ("60 seconds", 60), ("120 seconds", 120), ("240 seconds", 240), ("never", 0)]
+    {
+        ui.app.act(Action::Settings);
+        let settings = ui.json();
+        let at = settings["vault"]["dialog"]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|row| row["label"] == "Clear clipboard after")
+            .unwrap();
+        ui.app.apply(Did::Point { at });
+        ui.press("enter").pick(label).press("esc");
+        let now = ui.app.now_ms();
+        ui.app.act(Action::FlashPassword);
+        assert_eq!(ui.copied(), SECRET);
+        assert_eq!(ui.cleared.lock().unwrap().last().copied(), Some(seconds));
+        ui.app.tick(now + 999, 2027);
+        assert!(ui.shows(SECRET));
+        assert!(ui.app.tick(now + 1000, 2027));
+        assert!(!ui.shows(SECRET));
+    }
+    assert_eq!(self::ui(tmp.path()).app.clipboard_seconds(), 0);
 }
 
 #[test]

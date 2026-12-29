@@ -99,6 +99,7 @@ pub(crate) enum Purpose {
     /// Another record for a share, besides these.
     ShareRecord(Vec<Id>),
     AutoLock,
+    Clipboard,
     ColorTheme,
     ColorMode,
     Sync {
@@ -195,6 +196,7 @@ enum Does {
     Shortcut(Action),
     QuickAccess,
     AutoLock(Option<u32>),
+    Clipboard(u64),
     ColorTheme(ColorTheme),
     ColorMode(ColorMode),
     ResetShortcuts,
@@ -340,6 +342,7 @@ impl Pick {
             Purpose::Health(report) => format!("Security score {} of 100", report.score),
             Purpose::Shortcuts => "Keyboard shortcuts".into(),
             Purpose::AutoLock => AUTO_LOCK_LABEL.into(),
+            Purpose::Clipboard => crate::dialogs::CLIPBOARD_LABEL.into(),
             Purpose::ColorTheme => COLOR_THEME_LABEL.into(),
             Purpose::ColorMode => COLOR_MODE_LABEL.into(),
             Purpose::Sync { .. } => "Sync".into(),
@@ -817,6 +820,10 @@ impl Pick {
                     line(&item.title, kind, "", Does::Record(item.id.clone()))
                 })
                 .collect(),
+            Purpose::Clipboard => crate::dialogs::CLIPBOARD_TIMES
+                .into_iter()
+                .map(|seconds| line(crate::dialogs::clipboard_label(seconds), "", "", Does::Clipboard(seconds)))
+                .collect(),
             Purpose::AutoLock => auto_lock_choices(app)
                 .map(|minutes| line(auto_lock_label(minutes), "", "", Does::AutoLock(minutes)))
                 .collect(),
@@ -829,12 +836,23 @@ impl Pick {
                     })
                     .collect();
                 let installed = session.settings().installed_themes;
-                let typed = self.filter.text().trim().to_ascii_lowercase();
-                let url = typed.strip_prefix("https://gogh.website/").map(|path| path.trim_end_matches('/'));
+                let input = self.filter.text().trim();
+                let typed = input.to_ascii_lowercase();
+                let url = url::Url::parse(input).ok();
                 let matching = |slug: &str, name: &str| {
-                    url.map_or_else(
-                        || name.to_lowercase().contains(&typed) || slug.contains(&typed),
-                        |path| path == slug,
+                    url.as_ref().map_or_else(
+                        || {
+                            let name = name.to_lowercase();
+                            typed.split_whitespace().all(|word| name.contains(word) || slug.contains(word))
+                        },
+                        |url| {
+                            url.scheme() == "https"
+                                && url.host_str() == Some("gogh.website")
+                                && url.username().is_empty()
+                                && url.password().is_none()
+                                && url.port().is_none()
+                                && url.path().strip_prefix('/').is_some_and(|path| path.trim_end_matches('/') == slug)
+                        },
                     )
                 };
                 for (slug, palette) in ColorTheme::gogh_catalog() {
@@ -1135,6 +1153,15 @@ impl Pick {
                 Ok(()) => app.say("The shortcuts are the usual ones again."),
                 Err(problem) => app.complain(problem),
             },
+            (_, Does::Clipboard(seconds)) => {
+                let now = app.now_ms();
+                if let Some(session) = app.session.as_mut()
+                    && let Err(error) =
+                        app.dir.save_settings(session, |settings| settings.clipboard_seconds = seconds, now)
+                {
+                    app.complain(error.to_string());
+                }
+            }
             (_, Does::AutoLock(minutes)) => {
                 let now = app.now_ms();
                 if let Some(session) = &mut app.session

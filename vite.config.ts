@@ -27,7 +27,7 @@ export default defineConfig({
 				globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2,wasm}"],
 				// The app's wasm, with every import and export format in it, is over the 2 MiB default, and
 				// offline use needs it.
-				maximumFileSizeToCacheInBytes: 7 * 1024 * 1024,
+				maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
 				skipWaiting: true,
 				clientsClaim: true,
 			},

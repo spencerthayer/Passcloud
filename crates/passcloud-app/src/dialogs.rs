@@ -278,6 +278,13 @@ pub(crate) fn auto_lock_label(minutes: Option<u32>) -> String {
     }
 }
 
+pub(crate) const CLIPBOARD_LABEL: &str = "Clear clipboard after";
+pub(crate) const CLIPBOARD_TIMES: [u64; 5] = [30, 60, 120, 240, 0];
+
+pub(crate) fn clipboard_label(seconds: u64) -> String {
+    if seconds == 0 { "Never".into() } else { format!("{seconds} seconds") }
+}
+
 pub(crate) const COLOR_THEME_LABEL: &str = "Color theme";
 pub(crate) const COLOR_MODE_LABEL: &str = "Light / dark";
 pub(crate) const COLOR_THEMES: [(ColorTheme, &str); 3] =
@@ -314,6 +321,7 @@ pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
             all.push(("Sync", String::new()));
         }
     }
+    all.push((CLIPBOARD_LABEL, clipboard_label(app.clipboard_seconds())));
     all
 }
 
@@ -322,6 +330,11 @@ fn follow_setting(app: &mut App, at: usize) {
     let Some((label, _)) = setting_links(app).into_iter().nth(at) else { return };
     app.below.push(Dialog::Settings { pick: toggles(app).len() + at });
     match label {
+        CLIPBOARD_LABEL => {
+            let mut picker = Pick::new(Purpose::Clipboard);
+            picker.pick = CLIPBOARD_TIMES.iter().position(|&seconds| seconds == app.clipboard_seconds()).unwrap_or(0);
+            app.dialog = Some(Dialog::Pick(picker));
+        }
         AUTO_LOCK_LABEL => {
             let Some(session) = &app.session else { return };
             let minutes = Some(app.idle_lock_minutes(session));

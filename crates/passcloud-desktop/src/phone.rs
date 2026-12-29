@@ -46,10 +46,14 @@ fn copy(secret: &str, seconds: u64) -> Result<(), String> {
     let item = NSDictionary::<NSString, AnyObject>::from_slices(&[ns_string!("public.utf8-plain-text")], &[&*text]);
     // SAFETY: the keys and values are of the types that UIPasteboard documents.
     unsafe {
-        let options = NSDictionary::<NSString, AnyObject>::from_slices(
-            &[UIPasteboardOptionExpirationDate, UIPasteboardOptionLocalOnly],
-            &[&*until as &AnyObject, &*here],
-        );
+        let options = if seconds == 0 {
+            NSDictionary::<NSString, AnyObject>::from_slices(&[UIPasteboardOptionLocalOnly], &[&*here])
+        } else {
+            NSDictionary::<NSString, AnyObject>::from_slices(
+                &[UIPasteboardOptionExpirationDate, UIPasteboardOptionLocalOnly],
+                &[&*until as &AnyObject, &*here],
+            )
+        };
         UIPasteboard::generalPasteboard().setItems_options(&NSArray::from_retained_slice(&[item]), &options);
     }
     Ok(())

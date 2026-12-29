@@ -106,6 +106,7 @@ impl App {
         self.shown = false;
         self.line = None;
         self.revealed.clear();
+        self.password_flash_until = 0;
         self.verified = None;
         self.reauth = None;
         self.export = None;

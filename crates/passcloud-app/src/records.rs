@@ -180,6 +180,9 @@ impl App {
     }
 
     pub(crate) fn password_is_visible(&self) -> bool {
+        if self.password_flash_until > self.now_ms() && !self.in_palette() {
+            return true;
+        }
         let Some((session, item)) = self.session.as_ref().zip(self.item()) else { return self.shown };
         let def = session
             .schema(&item.schema)
@@ -320,10 +323,11 @@ impl App {
         let used = item.clone();
         let code = def.display() == Display::Otp;
         // A code is not kept past the moment it stops working.
+        let timeout = self.clipboard_seconds();
         let seconds = otp(item, &def)
             .filter(|_| code)
             .and_then(|otp| otp.code(self.now_ms() / 1000).seconds_left)
-            .map_or(CLEAR_SECONDS, |left| u64::from(left).min(CLEAR_SECONDS));
+            .map_or(timeout, |left| u64::from(left).min(if timeout == 0 { CLEAR_SECONDS } else { timeout }));
         match copy_value(&ctx, &def) {
             Ok(value) => {
                 if !self.copy_for(&value, &what, seconds) {

@@ -173,6 +173,9 @@ a.tool { line-height: inherit; }
 .rail span { min-width: 0; overflow-wrap: anywhere; }
 .rail .hatch { height: 1lh; font-weight: 400; color: transparent; background: linear-gradient(90deg, var(--violet), var(--pink)) text; }
 .block { margin-block: 1lh; padding: 1lh 2ch; background: var(--block); overflow-wrap: anywhere; min-height: 3lh; white-space: pre-wrap; }
+.password-block { display: block; width: 100%; }
+.password-block:not(:disabled) { cursor: pointer; }
+.password-block:not(:disabled):is(:hover, :focus-visible) { outline: 1px solid var(--violet); }
 .block .digit { color: var(--blue); }
 .block .symbol { color: var(--pink); }
 

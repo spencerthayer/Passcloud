@@ -10,6 +10,7 @@ const POLICY: &str = "policy";
 const EXCEPTION: &str = "exception:";
 const AUTO_LOCK: &str = "autoLockMinutes";
 const THEME: &str = "theme";
+const CLIPBOARD: &str = "clipboardSeconds";
 const COLOR_MODE: &str = "colorMode";
 pub(crate) const DEFAULT_AUTO_LOCK_MINUTES: u32 = 15;
 
@@ -41,6 +42,7 @@ impl<'de> Deserialize<'de> for ColorTheme {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(from = "GoghSource")]
 pub struct GoghPalette {
     pub name: String,
     pub background: String,
@@ -49,10 +51,63 @@ pub struct GoghPalette {
     pub colors: [String; 16],
 }
 
+#[derive(Deserialize)]
+struct GoghSource {
+    name: String,
+    background: String,
+    foreground: String,
+    cursor: String,
+    color_01: String,
+    color_02: String,
+    color_03: String,
+    color_04: String,
+    color_05: String,
+    color_06: String,
+    color_07: String,
+    color_08: String,
+    color_09: String,
+    color_10: String,
+    color_11: String,
+    color_12: String,
+    color_13: String,
+    color_14: String,
+    color_15: String,
+    color_16: String,
+}
+
+impl From<GoghSource> for GoghPalette {
+    fn from(s: GoghSource) -> Self {
+        Self {
+            name: s.name,
+            background: s.background,
+            foreground: s.foreground,
+            cursor: s.cursor,
+            colors: [
+                s.color_01, s.color_02, s.color_03, s.color_04, s.color_05, s.color_06, s.color_07, s.color_08,
+                s.color_09, s.color_10, s.color_11, s.color_12, s.color_13, s.color_14, s.color_15, s.color_16,
+            ],
+        }
+    }
+}
+
 impl ColorTheme {
     pub fn gogh_catalog() -> &'static BTreeMap<String, GoghPalette> {
         static CATALOG: std::sync::LazyLock<BTreeMap<String, GoghPalette>> = std::sync::LazyLock::new(|| {
-            serde_json::from_str(include_str!("../../../ui/gogh.json")).expect("invalid bundled Gogh palettes")
+            let source: Vec<GoghPalette> =
+                serde_json::from_str(include_str!("../../../ui/gogh.json")).expect("invalid bundled Gogh palettes");
+            source
+                .into_iter()
+                .map(|palette| {
+                    let slug = palette
+                        .name
+                        .split(|c: char| !c.is_ascii_alphanumeric())
+                        .filter(|word| !word.is_empty())
+                        .collect::<Vec<_>>()
+                        .join("-")
+                        .to_ascii_lowercase();
+                    (slug, palette)
+                })
+                .collect()
         });
         &CATALOG
     }
@@ -104,6 +159,7 @@ pub struct Settings {
     #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub installed_themes: std::collections::BTreeSet<String>,
     pub color_mode: ColorMode,
+    pub clipboard_seconds: u64,
     /// The health thresholds the user chose, without exceptions. `None` is the default policy.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub policy: Option<Policy>,
@@ -131,6 +187,7 @@ impl Default for Settings {
             theme: ColorTheme::default(),
             installed_themes: Default::default(),
             color_mode: ColorMode::default(),
+            clipboard_seconds: 30,
             policy: None,
             exceptions: BTreeMap::new(),
             changed: BTreeMap::new(),
@@ -140,6 +197,13 @@ impl Default for Settings {
 }
 
 impl Settings {
+    pub fn clipboard_seconds(&self) -> u64 {
+        match self.clipboard_seconds {
+            seconds @ (0 | 30 | 60 | 120 | 240) => seconds,
+            _ => 30,
+        }
+    }
+
     pub fn set_idle_lock(&mut self, minutes: u32) {
         self.normalize_system_only();
         self.auto_lock_minutes = minutes;
@@ -183,6 +247,9 @@ impl Settings {
         if (self.auto_lock_minutes, self.auto_lock_on_system) != (before.auto_lock_minutes, before.auto_lock_on_system)
         {
             self.changed.insert(AUTO_LOCK.into(), at.clone());
+        }
+        if self.clipboard_seconds != before.clipboard_seconds {
+            self.changed.insert(CLIPBOARD.into(), at.clone());
         }
         if self.theme != before.theme {
             self.changed.insert(THEME.into(), at.clone());
@@ -237,6 +304,9 @@ impl Settings {
             (self.auto_lock_minutes, self.auto_lock_on_system) = (older.auto_lock_minutes, older.auto_lock_on_system);
         }
         self.installed_themes.extend(older.installed_themes);
+        if later(CLIPBOARD.into()) {
+            self.clipboard_seconds = older.clipboard_seconds;
+        }
         if later(THEME.into()) {
             self.theme = older.theme;
         }

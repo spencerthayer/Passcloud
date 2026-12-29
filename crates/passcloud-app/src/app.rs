@@ -149,6 +149,7 @@ pub struct App {
     /// When the vault folder last changed, as far as this app has read it.
     pub(crate) read_at: Stamp,
     now_ms: u64,
+    pub(crate) password_flash_until: u64,
     pub(crate) last_key_ms: u64,
     pub this_year: i32,
 }
@@ -217,6 +218,7 @@ pub enum Action {
     /// What Enter does with the open record.
     Default,
     CopyPassword,
+    FlashPassword,
     CopyUsername,
     CopyCode,
     OpenSite,
@@ -344,6 +346,7 @@ impl App {
             quit: false,
             read_at: Stamp::default(),
             now_ms: 0,
+            password_flash_until: 0,
             last_key_ms: 0,
             this_year: 0,
         }
@@ -359,6 +362,10 @@ impl App {
     pub fn tick_with_device_idle(&mut self, now_ms: u64, this_year: i32, device_idle_ms: Option<u64>) -> bool {
         let before = (self.status().is_some(), self.this_year);
         self.now_ms = now_ms;
+        let flash_ended = self.password_flash_until != 0 && now_ms >= self.password_flash_until;
+        if flash_ended {
+            self.password_flash_until = 0;
+        }
         self.this_year = this_year;
         if self.last_key_ms == 0 {
             self.last_key_ms = now_ms;
@@ -387,7 +394,12 @@ impl App {
         let counting = second != self.second && self.shows_code();
         self.second = second;
         let auth_changed = self.poll_github_login();
-        counting || read || restarted || auth_changed || before != (self.status().is_some(), self.this_year)
+        flash_ended
+            || counting
+            || read
+            || restarted
+            || auth_changed
+            || before != (self.status().is_some(), self.this_year)
     }
 
     /// Takes in what another program saved to this vault. Unsaved changes here stay.
@@ -481,6 +493,7 @@ impl App {
     /// Drops temporary permission to see secrets, without discarding edits or saved visibility.
     pub fn conceal_on_background(&mut self) {
         self.shown = false;
+        self.password_flash_until = 0;
         self.revealed.retain(|_, shown| !*shown);
         self.verified = None;
         if matches!(&self.dialog, Some(Dialog::Pick(Pick { purpose: Purpose::Look(..) | Purpose::Compare(_), .. }))) {
@@ -508,6 +521,7 @@ impl App {
         self.view = None;
         self.line = None;
         self.revealed.clear();
+        self.password_flash_until = 0;
         self.verified = None;
         self.reauth = None;
         self.export = None;
@@ -818,6 +832,7 @@ impl App {
             self.setting = Setting::Type;
             self.line = None;
             self.revealed.clear();
+            self.password_flash_until = 0;
             self.verified = None;
         }
         // A record of another unlocked vault takes its vault with it.
@@ -957,7 +972,11 @@ impl App {
 
     /// Says whether it was copied.
     pub fn copy_text(&mut self, secret: &str, what: &str) -> bool {
-        self.copy_for(secret, what, CLEAR_SECONDS)
+        self.copy_for(secret, what, self.clipboard_seconds())
+    }
+
+    pub(crate) fn clipboard_seconds(&self) -> u64 {
+        self.session.as_ref().map_or(CLEAR_SECONDS, |session| session.settings().clipboard_seconds())
     }
 
     pub(crate) fn copy_for(&mut self, secret: &str, what: &str, seconds: u64) -> bool {
@@ -965,7 +984,11 @@ impl App {
             Ok(()) => {
                 self.retrieved = true;
                 let open = if self.clears_while_open { " while Passcloud stays open" } else { "" };
-                self.say(format!("Copied {what}. It clears in {seconds} seconds{open}."));
+                if seconds == 0 {
+                    self.say(format!("Copied {what}. Automatic clearing is off."));
+                } else {
+                    self.say(format!("Copied {what}. It clears in {seconds} seconds{open}."));
+                }
                 true
             }
             Err(e) => {
@@ -1033,6 +1056,7 @@ impl App {
             A::AnotherLogin => saved && item.is_some_and(|item| item.recipe().is_some()),
             A::Default => self.selected.is_some(),
             A::CopyPassword => self.selected.is_some() && self.password_field().is_some(),
+            A::FlashPassword => self.has_password_block(),
             A::CopyUsername => self.username_field().is_some(),
             A::CopyCode => self.code_field().is_some(),
             A::OpenSite => self.site_address().is_some(),
@@ -1077,6 +1101,7 @@ impl App {
             },
             Action::Default => self.run_enter(),
             Action::CopyPassword => self.copy_password(),
+            Action::FlashPassword => self.flash_password(),
             Action::CopyUsername => self.copy_username(),
             Action::CopyCode => self.copy_code(),
             Action::OpenSite => self.open_site(),

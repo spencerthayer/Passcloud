@@ -87,6 +87,7 @@ export async function browserHost(front?: Front): Promise<Host> {
 		}
 		due = false;
 		clearTimeout(clearing);
+		if (seconds === 0) return;
 		clearing = window.setTimeout(() => {
 			due = true;
 			clear();
