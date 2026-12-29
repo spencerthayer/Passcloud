@@ -295,7 +295,7 @@ kbd { font: inherit; }
 	#dialog .menu .opt { white-space: normal; gap: 1ch; }
 	#dialog .menu .opt > :first-child { min-width: 0; }
 	#dialog .menu .opt > .side { max-width: 36%; min-width: 0; white-space: nowrap; }
-	#dialog:is([data-kind="pick"], [data-kind="sheet"]) { width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; padding: calc(env(safe-area-inset-top) + 0.5lh) max(2ch, env(safe-area-inset-right)) max(0.5lh, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left)); }
+	#dialog:is([data-kind="pick"], [data-kind="sheet"]) { width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; padding: 0.5lh 2ch; }
 	/* A label takes its own line, so that its value has the width. */
 	.sheet .f:not(.choice) { flex-wrap: wrap; }
 	.sheet .f:not(.choice) > .k { flex-basis: 100%; }
@@ -313,6 +313,15 @@ kbd { font: inherit; }
 [data-touch] { font-size: 16px; line-height: 22px; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: none; }
 [data-touch] .term { padding: calc(env(safe-area-inset-top) + 0.5lh) max(2ch, env(safe-area-inset-right)) max(0.5lh, env(safe-area-inset-bottom)) max(2ch, env(safe-area-inset-left)); row-gap: 0.5lh; }
 [data-touch][data-keyboard] .term { padding-bottom: 0; }
+[data-touch] #cover {
+	--safe-bottom: env(safe-area-inset-bottom);
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left);
+}
+[data-touch][data-keyboard] #cover { --safe-bottom: 0px; }
+[data-touch] #dialog[data-kind="context"] {
+	max-width: min(48ch, calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px));
+	max-height: calc(var(--height, 100dvh) - env(safe-area-inset-top) - var(--safe-bottom) - 8px);
+}
 [data-touch] :is(.opt, .f, .line, .prompt) { min-height: 2lh; align-items: center; }
 [data-touch] .in input { height: 2lh; }
 [data-touch] :is(.tool, .button, .radios button, .box, .choice, .control .group) { min-height: 2lh; display: inline-flex; align-items: center; }
@@ -338,7 +347,7 @@ kbd { font: inherit; }
 [data-touch] .value + .step { margin-inline-start: 0; }
 [data-touch] :is(.dots, kbd, [data-key="down"]) { display: none; }
 [data-touch] .action { min-height: 2lh; }
-[data-touch] #status { padding-block: 0.5lh; pointer-events: none; }
+[data-touch] #status { position: static; padding-block: 0.5lh; }
 
 /* Landscape windows and the visible space above a software keyboard. */
 [data-short] .term { row-gap: 0; padding-block: max(0.25lh, env(safe-area-inset-top)) max(0.25lh, env(safe-area-inset-bottom)); }

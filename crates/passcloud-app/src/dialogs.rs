@@ -1070,6 +1070,9 @@ impl App {
     /// Restores, imports or exports with a file the user picked in a panel. The panel has asked about
     /// replacing.
     pub fn use_file(&mut self, action: Action, path: &Path) {
+        if self.session.is_none() && action != Action::Restore {
+            return;
+        }
         self.active();
         let done = match action {
             Action::Restore => {
@@ -1116,6 +1119,11 @@ fn import_schema(app: &mut App, path: &Path) -> Result<(), String> {
 }
 
 fn import(app: &mut App, path: &Path) -> Result<(), String> {
+    // Native backups include attachments and have their own, larger read limit.
+    if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("passcloud")) {
+        let text = read_backup(path).map_err(|e| e.to_string())?;
+        return import_text(app, text, None);
+    }
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     app.import_bytes(&name, read_bytes(path)?)
 }

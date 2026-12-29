@@ -51,7 +51,7 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Shared(Mutex::new(app)))
-        .invoke_handler(tauri::generate_handler![handle, derive, preview])
+        .invoke_handler(tauri::generate_handler![handle, derive, preview, frame_painted])
         .setup(|tauri| {
             system::opened(&main_window(tauri.handle()).ok_or("The window is missing.")?)?;
             let handle = tauri.handle().clone();
@@ -83,8 +83,10 @@ fn locked(handle: &AppHandle) -> MutexGuard<'_, App> {
     handle.state::<Shared>().inner().0.lock().expect("no crash while holding the app")
 }
 
+type Frame = (Screen, Option<u64>);
+
 #[tauri::command]
-fn handle(app: AppHandle, window: WebviewWindow, did: Did) -> Screen {
+fn handle(app: AppHandle, window: WebviewWindow, did: Did) -> Frame {
     // A phone has the one window and no palette.
     #[cfg(mobile)]
     let _ = window;
@@ -114,7 +116,7 @@ fn preview(app: AppHandle, id: String) -> Option<String> {
 
 /// The slow part of unlocking, away from the main thread so that the window keeps painting.
 #[tauri::command(async)]
-fn derive(app: AppHandle) -> Screen {
+fn derive(app: AppHandle) -> Frame {
     {
         let mut app = locked(&app);
         if app.is_deriving() {
@@ -126,13 +128,17 @@ fn derive(app: AppHandle) -> Screen {
 
 /// Does what the app asked for: quit, open a link, show a file panel, put the palette away, or gray out menu
 /// items.
-fn settle(handle: &AppHandle) -> Screen {
-    let (screen, quit, wants_file, wants_open, leave, shortcut, can) = {
+fn settle(handle: &AppHandle) -> Frame {
+    let (frame, quit, wants_file, wants_open, leave, shortcut, can) = {
         let mut app = locked(handle);
         let wants = (app.wants_file.take(), app.wants_open.take());
         let shortcut = std::mem::take(&mut app.wants_shortcut).then(|| app.shortcut.clone());
         let leave: Option<Leave> = app.take_leave();
-        (app.screen(system::shortcut), app.quit, wants.0, wants.1, leave, shortcut, system::available(&app))
+        #[cfg(target_os = "ios")]
+        let resume = phone::foreground_frame();
+        #[cfg(not(target_os = "ios"))]
+        let resume = None;
+        ((app.screen(system::shortcut), resume), app.quit, wants.0, wants.1, leave, shortcut, system::available(&app))
     };
     // These wait for the main thread, which may itself be waiting for the app, so it has to be free by now.
     if quit {
@@ -156,7 +162,15 @@ fn settle(handle: &AppHandle) -> Screen {
     if let Some(action) = wants_file {
         system::ask_for_file(handle, action);
     }
-    screen
+    frame
+}
+
+#[tauri::command]
+fn frame_painted(app: AppHandle, epoch: u64) {
+    #[cfg(target_os = "ios")]
+    phone::frame_painted(&app, epoch);
+    #[cfg(not(target_os = "ios"))]
+    let _ = (app, epoch);
 }
 
 /// Runs an action that did not come from a window's page.

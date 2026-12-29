@@ -32,6 +32,13 @@ fn setup() -> ProfileFile {
 
 /// Unlocked, with keys given rather than derived.
 fn ui(dir: &Path) -> Ui {
+    let mut ui = ui_before_backup(dir);
+    ui.app.exported();
+    ui.app.dialog = None;
+    ui
+}
+
+fn ui_before_backup(dir: &Path) -> Ui {
     let setup = setup();
     let keys = || Keys::from_bytes(setup.profile.profile_id.clone(), [7; 64], [7; 32]);
     let dir = VaultStore::folder(dir);
@@ -49,8 +56,6 @@ fn ui(dir: &Path) -> Ui {
     let mut app = App::new(dir, Box::new(copy), Box::new(Nowhere));
     app.tick(NOW, 2027);
     app.unlock(keys());
-    app.exported();
-    app.dialog = None;
     Ui { app, copied, cleared }
 }
 
@@ -637,6 +642,78 @@ fn record_and_field_context_actions_use_the_clicked_record() {
     ui.app.apply(Did::Context { target: ContextTarget::Field { id: "username".into() } });
     choose(&mut ui, "Copy field");
     assert_eq!(ui.copied(), "alice");
+}
+
+#[test]
+fn a_phone_conceals_temporary_results_and_editor_values_without_discarding_edits() {
+    const PASSWORD: &str = "mobile-password-fixture";
+    const TOKEN: &str = "mobile-secondary-fixture";
+    const CHANGED: &str = "edited-secondary-fixture";
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.app.touch = true;
+    ui.keep("Phone fixture", "", PASSWORD);
+    let mut record = ui.find("Phone fixture");
+    record.custom.push(FieldDef::new("secondary", "Secondary", "password"));
+    record.set_value("secondary", Some(FieldValue::stored(TOKEN)));
+    let id = ui.put(record);
+    ui.app.show_record(&id);
+
+    ui.app.apply(Did::Field { id: "secondary".into(), op: crate::FieldOp::Focus });
+    ui.app.act(Action::Reveal);
+    assert!(ui.shows(PASSWORD) && !ui.shows(TOKEN), "the password button targets the login password");
+    ui.app.reveal_field("secondary");
+    assert!(ui.shows(TOKEN));
+    ui.app.act(Action::Magnify);
+    assert_eq!(ui.json()["vault"]["dialog"]["kind"], "show");
+    ui.app.conceal_on_background();
+    assert!(ui.json()["vault"]["dialog"].is_null());
+    assert!(ui.app.session.is_some() && !ui.shows(PASSWORD) && !ui.shows(TOKEN));
+
+    ui.app.act(Action::Actions);
+    ui.pick("field visibility").pick("password").pick("always show");
+    ui.app.conceal_on_background();
+    assert!(ui.shows(PASSWORD));
+    ui.app.act(Action::Reveal);
+    ui.app.conceal_on_background();
+    assert!(!ui.shows(PASSWORD), "an explicit Hide survives resuming");
+
+    ui.app.act(Action::Edit);
+    ui.go("f/secondary").press("ctrl+o").fill("f/secondary", CHANGED);
+    let rev = ui.control("f/secondary").rev;
+    assert_eq!(ui.control("f/secondary").value, CHANGED);
+    ui.app.conceal_on_background();
+    let concealed = ui.control("f/secondary");
+    assert!(concealed.value.is_empty() && concealed.rev > rev);
+    ui.press("ctrl+s");
+    assert_eq!(ui.value("Phone fixture", "secondary"), json!(CHANGED));
+}
+
+#[test]
+fn a_file_picker_result_is_ignored_after_the_vault_locks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let file = tmp.path().join("accounts.csv");
+    std::fs::write(&file, "title,password\nFixture,synthetic\n").unwrap();
+
+    ui.app.lock_now();
+    ui.app.use_file(Action::Import, &file);
+    assert!(ui.app.dialog.is_none());
+    assert!(ui.app.session.is_none());
+}
+
+#[test]
+fn a_finished_share_marks_only_its_own_vault_as_backed_up() {
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let mut a = ui_before_backup(first.path());
+    let mut b = ui_before_backup(second.path());
+    let owner = a.app.take_export_vault().unwrap();
+    b.app.backup_saved(&owner);
+    assert!(!b.app.session.as_ref().unwrap().settings().profile_saved);
+    a.app.backup_saved(&owner);
+    assert!(a.app.session.as_ref().unwrap().settings().profile_saved);
 }
 
 #[test]

@@ -168,7 +168,7 @@ An iPhone only runs apps signed by an Apple developer team, so the build stops i
 
 - **Your accounts.** Nothing syncs yet. Export a backup on your Mac, get the file to your phone with AirDrop or iCloud Drive, and on the phone's first screen choose *I already use Passcloud*: that gives the phone your profile, so it makes the same passwords. Later, *commands → Import a backup* merges a newer one, and *Export a backup* goes the other way. A phone set up with *I'm new to Passcloud* instead has a different profile and cannot take in your Mac's backups.
 - **Clipboard.** iOS clears a copied password after 30 seconds, and doesn't share it with your other devices.
-- **Leaving the app.** Passcloud hides its screen in the app switcher and hides a password you had on show. It locks after five minutes without use, counting time spent in other apps.
+- **Leaving the app.** Passcloud covers its screen in the app switcher and hides temporarily revealed values when you return. Saved **Always show** settings still apply when the record is open and the vault is unlocked. The idle timer counts time spent in other apps. Choose how long to stay unlocked in Settings; the default is 15 minutes.
 
 ## Command Line
 

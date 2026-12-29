@@ -674,8 +674,11 @@ impl App {
         }
         all.push((Action::New, "new"));
         all.extend([(Action::Fill, "fill"), (Action::Copy, "copy")]);
-        let shown = if self.has_password_block() { self.password_is_visible() } else { self.shown };
-        all.push((Action::Reveal, if shown { "hide" } else { "show" }));
+        let has_password = self.has_password_block();
+        let shown = if has_password { self.password_is_visible() } else { self.shown };
+        if !self.touch || has_password {
+            all.push((Action::Reveal, if shown { "hide" } else { "show" }));
+        }
         all.extend([(Action::Save, "save"), (Action::CopyOld, "copy old"), (Action::Undo, "undo")]);
         if self.all_hints {
             all.extend([(Action::NewVersion, "new version"), (Action::Focus, "change focus"), (Action::Lock, "lock")]);

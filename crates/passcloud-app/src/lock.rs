@@ -32,7 +32,7 @@ pub struct Lock {
     /// Set once a new vault has had its password twice. Unlocking never turns into making one.
     making: bool,
     /// The profile file or backup to restore from.
-    restore: Option<String>,
+    restore: Option<Restore>,
     /// The recovery secret this device kept, on its way into the key.
     kept: Option<RecoverySecret>,
     /// Ask for the recovery secret although one is kept.
@@ -43,6 +43,12 @@ pub struct Lock {
     pub problem: Option<String>,
     /// The copy `vault.json` can be put back from, when it is missing or damaged. Looked for once per screen.
     copy: OnceCell<Option<Header>>,
+}
+
+struct Restore {
+    text: String,
+    setup: ProfileFile,
+    profile_only: bool,
 }
 
 /// What the lock screen is asking for.
@@ -267,7 +273,11 @@ impl App {
 
     pub(crate) fn restore_text(&mut self, text: String) {
         match Source::parse(&text) {
-            Ok(_) => self.lock = Lock { step: Step::Master, restore: Some(text), ..Lock::default() },
+            Ok(source) => {
+                let restore =
+                    Restore { text, setup: source.setup(), profile_only: matches!(source, Source::Profile(_)) };
+                self.lock = Lock { step: Step::Master, restore: Some(restore), ..Lock::default() };
+            }
             Err(e) => self.lock.problem = Some(e.to_string()),
         }
     }
@@ -275,7 +285,7 @@ impl App {
     /// The profile and security mode of the vault being opened, restored or recovered.
     fn setup(&self) -> Result<ProfileFile, Error> {
         Ok(match &self.lock.restore {
-            Some(text) => Source::parse(text)?.setup(),
+            Some(restore) => restore.setup.clone(),
             None => match self.header_copy() {
                 Some(copy) => copy.setup(),
                 None => match self.dir.header()? {
@@ -314,7 +324,7 @@ impl App {
                 // A profile file holds nothing to check the password against, and neither does a new vault.
                 let unchecked = match (flow, &self.lock.restore) {
                     (Flow::New, _) => true,
-                    (_, Some(text)) => matches!(Source::parse(text), Ok(Source::Profile(_))),
+                    (_, Some(restore)) => restore.profile_only,
                     _ => false,
                 };
                 if unchecked { self.lock.step = Step::Again } else { self.ask_secret_or_derive() }
@@ -443,8 +453,9 @@ impl App {
             _ => self.lock.kept.take(),
         };
         let master = master.text();
-        match (self.lock.restore.clone(), self.lock.making, self.flow()) {
-            (Some(text), ..) => self.restore_now(&text, master, secret),
+        let flow = self.flow();
+        match (self.lock.restore.take(), self.lock.making, flow) {
+            (Some(restore), ..) => self.restore_now(restore, master, secret),
             (None, true, _) => self.make_vault(master, secret),
             (None, false, flow) => {
                 if flow == Flow::Open && self.header_copy().is_some() {
@@ -468,9 +479,9 @@ impl App {
         self.last_key_ms = 0;
     }
 
-    fn restore_now(&mut self, text: &str, master: &str, secret: Option<RecoverySecret>) {
-        let restored = Source::parse(text).and_then(|source| {
-            let keys = Keys::derive(master, secret.as_ref(), &source.setup())?;
+    fn restore_now(&mut self, restore: Restore, master: &str, secret: Option<RecoverySecret>) {
+        let restored = Keys::derive(master, secret.as_ref(), &restore.setup).and_then(|keys| {
+            let source = Source::parse(&restore.text)?;
             let mut session = Session::restore(source, keys)?;
             // They have the file, so there is nothing to remind them of.
             let settings = Settings { profile_saved: true, ..session.settings() };
@@ -480,7 +491,10 @@ impl App {
         });
         match restored {
             Ok(session) => self.opened(session, "Restored", secret),
-            Err(e) => self.fail(e.to_string()),
+            Err(e) => {
+                self.lock.restore = Some(restore);
+                self.fail(e.to_string());
+            }
         }
     }
 

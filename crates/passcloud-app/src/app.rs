@@ -478,6 +478,21 @@ impl App {
         true
     }
 
+    /// Drops temporary permission to see secrets, without discarding edits or saved visibility.
+    pub fn conceal_on_background(&mut self) {
+        self.shown = false;
+        self.revealed.retain(|_, shown| !*shown);
+        self.verified = None;
+        if matches!(&self.dialog, Some(Dialog::Pick(Pick { purpose: Purpose::Look(..) | Purpose::Compare(_), .. }))) {
+            self.dialog = self.below.pop();
+        }
+        for dialog in self.dialog.iter_mut().chain(&mut self.below) {
+            if let Dialog::Sheet(sheet) = dialog {
+                sheet.conceal();
+            }
+        }
+    }
+
     /// Forgets the keys of every vault and everything that came from them.
     pub fn lock_now(&mut self) {
         self.session = None;
@@ -1084,7 +1099,9 @@ impl App {
                 }
             }
             Action::Reveal => match &self.line {
-                Some(line) if self.focus == Focus::Recipe => self.reveal_field(&line.clone()),
+                Some(line) if self.focus == Focus::Recipe && !(self.touch && self.has_password_block()) => {
+                    self.reveal_field(&line.clone());
+                }
                 _ if self.item().is_some() && self.has_password_block() => self.reveal_field("password"),
                 _ => self.shown ^= true,
             },
@@ -1247,12 +1264,28 @@ impl App {
 
     /// Notes that a profile file or backup was saved somewhere, so that the reminder stops.
     pub fn exported(&mut self) {
-        // Only a backup or the profile brings a lost vault back.
-        if !matches!(self.export.take(), None | Some(Export::Backup | Export::Profile)) {
-            return;
+        if let Some(vault) = self.take_export_vault() {
+            self.backup_saved(&vault);
         }
+    }
+
+    /// Takes the export request. Only a backup or a profile can bring a lost vault back.
+    pub fn take_export_vault(&mut self) -> Option<Id> {
+        if !matches!(self.export.take(), None | Some(Export::Backup | Export::Profile)) {
+            return None;
+        }
+        self.session.as_ref().map(|session| session.header().vault_id.clone())
+    }
+
+    pub fn backup_saved(&mut self, vault: &Id) {
         let now = self.now_ms;
-        let Some(session) = self.session.as_mut().filter(|session| !session.settings().profile_saved) else { return };
+        let Some(session) = self
+            .session
+            .as_mut()
+            .filter(|session| &session.header().vault_id == vault && !session.settings().profile_saved)
+        else {
+            return;
+        };
         if let Err(e) = self.dir.save_settings(session, |settings| settings.profile_saved = true, now) {
             self.complain(e.to_string());
         }

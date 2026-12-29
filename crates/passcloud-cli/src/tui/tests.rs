@@ -220,9 +220,9 @@ fn a_new_computer_restores_from_a_profile_or_a_backup() {
         ui
     };
     // A backup can tell a wrong password.
-    let ui = restore(&backup, "wrong<enter>");
+    let mut ui = restore(&backup, "wrong<enter>");
     assert!(ui.app.session.is_none() && !ui.app.dir.exists() && ui.sees("Wrong master password"));
-    let mut ui = restore(&backup, &format!("{MASTER}<enter>"));
+    ui.press(&format!("{MASTER}<enter>"));
     assert!(ui.status().starts_with("Restored."), "{}", ui.status());
     ui.press("git<enter>");
     assert_eq!(ui.copied(), VECTOR);

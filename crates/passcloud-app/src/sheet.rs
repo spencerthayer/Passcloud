@@ -356,6 +356,12 @@ impl Sheet {
         self.bump(app, key);
     }
 
+    pub(crate) fn conceal(&mut self) {
+        for key in std::mem::take(&mut self.revealed) {
+            *self.revs.entry(key).or_default() += 1;
+        }
+    }
+
     pub(crate) fn show(&mut self, app: &App, key: &str) {
         self.revealed.insert(key.to_owned());
         self.bump(app, key);

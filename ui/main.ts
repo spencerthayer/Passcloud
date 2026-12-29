@@ -110,6 +110,8 @@ export interface Host {
 	preview(id: string): Promise<string | null>;
 	/** Set in the quick-access palette's own window. */
 	palette?: boolean;
+	/** Lets the native host uncover a freshly drawn foreground frame. */
+	painted?(screen: Screen): void;
 }
 
 // ── Talking to Rust ─────────────────────────────────────────────────────────────────────
@@ -142,7 +144,10 @@ const key = (name: string) => send({ do: "key", key: name });
 /** The palette's window paints only the palette, and the full window leaves it alone. */
 function show(screen: Screen) {
 	if (host.palette) document.body.toggleAttribute("data-away", !screen.palette);
-	if (screen.palette === !!host.palette) paint(screen);
+	if (screen.palette === !!host.palette) {
+		paint(screen);
+		host.painted?.(screen);
+	}
 }
 
 // ── Building elements ───────────────────────────────────────────────────────────────────
@@ -436,9 +441,10 @@ function positionContext() {
 	const panel = $("dialog");
 	if (panel.dataset.kind !== "context" || !contextPoint) return;
 	const { offsetWidth: width, offsetHeight: height } = panel;
+	const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle($("cover"));
 	const viewportHeight = document.body.clientHeight;
-	panel.style.left = `${Math.max(4, Math.min(contextPoint.x, innerWidth - width - 4))}px`;
-	panel.style.top = `${Math.max(4, Math.min(contextPoint.y, viewportHeight - height - 4))}px`;
+	panel.style.left = `${Math.max(parseFloat(paddingLeft) + 4, Math.min(contextPoint.x, innerWidth - parseFloat(paddingRight) - width - 4))}px`;
+	panel.style.top = `${Math.max(parseFloat(paddingTop) + 4, Math.min(contextPoint.y, viewportHeight - parseFloat(paddingBottom) - height - 4))}px`;
 }
 
 function vaultFocus(vault: Vault | null): HTMLElement | undefined {
@@ -966,11 +972,23 @@ function fit() {
 	// Pinch zoom is not an on-screen keyboard; don't resize the document under a zoom gesture.
 	if (visualViewport && visualViewport.scale !== 1) return;
 	const height = visualViewport?.height ?? innerHeight;
+	const keyboard = height < innerHeight - 100;
 	document.documentElement.style.setProperty("--height", `${height}px`);
-	document.body.toggleAttribute("data-keyboard", height < innerHeight - 100);
+	document.body.toggleAttribute("data-keyboard", keyboard);
 	document.body.toggleAttribute("data-short", height <= 360);
 	positionContext();
 	scrollTo(0, 0);
+	// Resizing in place doesn't change which row is selected. Bring the focused input back into
+	// the scrollable pane rather than letting iOS pan the whole app behind the keyboard.
+	const input = document.activeElement;
+	if (!keyboard || !isText(input)) return;
+	const pane = input.closest(".dialog-body, #item");
+	if (pane) {
+		const { top, bottom } = input.getBoundingClientRect();
+		const bounds = pane.getBoundingClientRect();
+		if (top < bounds.top) pane.scrollTop += top - bounds.top;
+		else if (bottom > bounds.bottom) pane.scrollTop += Math.min(top - bounds.top, bottom - bounds.bottom);
+	}
 }
 /** Puts the app into the page and shows what the host says. */
 export async function start(to: Host) {
