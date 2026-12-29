@@ -521,8 +521,8 @@ impl Dialog {
     }
 
     pub(crate) fn quick_access(now: &str) -> Self {
-        let note = "Summons the palette from any program. Such as Alt+Shift+Space. Empty turns it off.";
-        let typed = field("keys", "Alt+Shift+Space", now);
+        let note = "Summons the palette from any program. MEH means Ctrl+Alt+Shift. Empty turns it off.";
+        let typed = field("keys", "MEH+Space", now);
         Self::form("Quick access", note, vec![typed], FormDoes::QuickAccess)
     }
 

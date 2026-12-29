@@ -42,7 +42,7 @@ pub fn watch(handle: &AppHandle, shortcut: &str) {
 
 pub fn build(handle: &AppHandle, ground: Color) -> tauri::Result<()> {
     // Made at start and kept hidden, so that it appears at once.
-    WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::App("index.html".into()))
+    let builder = WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::App("index.html".into()))
         .title("Passcloud Quick Access")
         .inner_size(660.0, 440.0)
         .center()
@@ -54,8 +54,29 @@ pub fn build(handle: &AppHandle, ground: Color) -> tauri::Result<()> {
         .background_color(ground)
         .disable_drag_drop_handler()
         .visible(false)
-        .focused(false)
-        .build()?;
+        .focused(false);
+    #[cfg(target_os = "macos")]
+    {
+        let palette = builder.build()?;
+        join_fullscreen_spaces(&palette)?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    builder.build()?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code, reason = "Tauri exposes the AppKit window as a native pointer")]
+fn join_fullscreen_spaces(palette: &WebviewWindow) -> tauri::Result<()> {
+    use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior as Behavior};
+
+    // SAFETY: setup runs on the main thread and the live Tauri window owns this NSWindow.
+    let window = unsafe { &*palette.ns_window()?.cast::<NSWindow>() };
+    // Tauri's all-workspaces option alone only joins ordinary Spaces. The palette is an overlay,
+    // not a document window, and should join other applications' fullscreen Spaces too.
+    window.setCollectionBehavior(
+        Behavior::CanJoinAllSpaces | Behavior::CanJoinAllApplications | Behavior::FullScreenAuxiliary,
+    );
     Ok(())
 }
 

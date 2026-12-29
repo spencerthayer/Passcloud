@@ -24,7 +24,7 @@ pub(crate) const BINDINGS: [(Action, &str, Key); 14] = [
 ];
 
 /// What the palette is summoned with until changed.
-pub const QUICK_ACCESS: &str = "Alt+Shift+Space";
+pub const QUICK_ACCESS: &str = "Ctrl+Alt+Shift+Space";
 
 /// What the keys typed so far are.
 #[derive(Debug, PartialEq, Eq)]
@@ -144,6 +144,10 @@ pub(crate) fn accelerator(typed: &str) -> Result<String, String> {
     let Some((key, modifiers)) = parts.split_last() else { return Ok(String::new()) };
     let mut out = Vec::new();
     for modifier in modifiers {
+        if modifier.eq_ignore_ascii_case("meh") {
+            out.extend(["Ctrl", "Alt", "Shift"]);
+            continue;
+        }
         out.push(match modifier.to_ascii_lowercase().as_str() {
             "cmd" | "command" | "super" | "meta" => "Cmd",
             "ctrl" | "control" => "Ctrl",
@@ -221,6 +225,7 @@ mod tests {
     #[test]
     fn an_accelerator_is_checked_and_tidied() {
         assert_eq!(accelerator("option + shift+space").unwrap(), "Alt+Shift+Space");
+        assert_eq!(accelerator("MEH+space").unwrap(), QUICK_ACCESS);
         assert_eq!(accelerator("cmdorctrl+k").unwrap(), "CmdOrCtrl+K");
         assert_eq!(accelerator("ctrl+f5").unwrap(), "Ctrl+F5");
         assert_eq!(accelerator(" ").unwrap(), "");
