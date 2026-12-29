@@ -238,6 +238,19 @@ kbd { font: inherit; }
 .menu { min-height: 1lh; margin-inline: -1ch; }
 .menu .group { padding-inline: 1ch; margin-block-start: 1lh; }
 .menu .opt + .group { margin-top: 1lh; }
+.menu .theme-card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.25lh 1ch;
+	margin-block: 0.5lh;
+	padding: 0.5lh 1ch;
+	border: 1px solid var(--iron);
+	border-radius: 4px;
+}
+.theme-sample { grid-column: 1 / -1; overflow: hidden; border-radius: 3px; }
+.theme-swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.theme-swatches i { height: 0.4lh; }
+.theme-prompt { padding: 0.5lh 1ch; }
 /* A list or a sheet keeps its title and commands visible while its body scrolls. */
 #dialog:is([data-kind="pick"], [data-kind="sheet"]) { width: min(76ch, 100% - 4ch); }
 #dialog[data-kind="pick"] { height: min(30lh, 100% - 2lh); }

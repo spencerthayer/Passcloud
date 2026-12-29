@@ -139,6 +139,13 @@ pub struct PickLine {
 }
 
 impl PickLine {
+    pub(crate) fn theme(&self) -> Option<ColorTheme> {
+        match &self.does {
+            Does::ColorTheme(theme) => Some(theme.clone()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn context_folder(&self) -> Option<&Id> {
         match &self.does {
             Does::FolderActions(id) | Does::Scope(Scope::Folder(id)) => Some(id),
@@ -365,7 +372,7 @@ impl Pick {
             Purpose::AutoLock => {
                 return "Never keeps this vault unlocked while idle. Use Lock before stepping away.".into();
             }
-            Purpose::ColorTheme => return "Every theme has light and dark variants. Saved in this vault.".into(),
+            Purpose::ColorTheme => return "Preview with ↑/↓ or hover. Press Enter to save. Search Gogh themes by name or paste a https://gogh.website/ URL.".into(),
             Purpose::ColorMode => return "System uses this client's default. Light and Dark override it.".into(),
             Purpose::Look(look, field) => {
                 let name = app.looked_at(*look, field.as_deref()).map(|(name, _)| name).unwrap_or_default();
@@ -815,12 +822,36 @@ impl Pick {
                 .collect(),
             Purpose::ColorTheme => {
                 let current = session.appearance().theme;
-                COLOR_THEMES
+                let mut themes: Vec<_> = COLOR_THEMES
                     .into_iter()
                     .map(|(theme, label)| {
                         line(label, if theme == current { "current" } else { "" }, "", Does::ColorTheme(theme))
                     })
-                    .collect()
+                    .collect();
+                let installed = session.settings().installed_themes;
+                let typed = self.filter.text().trim().to_ascii_lowercase();
+                let url = typed.strip_prefix("https://gogh.website/").map(|path| path.trim_end_matches('/'));
+                let matching = |slug: &str, name: &str| {
+                    url.map_or_else(
+                        || name.to_lowercase().contains(&typed) || slug.contains(&typed),
+                        |path| path == slug,
+                    )
+                };
+                for (slug, palette) in ColorTheme::gogh_catalog() {
+                    let active = matches!(&current, ColorTheme::Gogh { gogh } if gogh == slug);
+                    if (typed.is_empty() && (active || installed.contains(slug)))
+                        || (!typed.is_empty() && matching(slug, &palette.name))
+                    {
+                        let theme = ColorTheme::Gogh { gogh: slug.clone() };
+                        themes.push(line(
+                            &palette.name,
+                            if active { "current" } else { "" },
+                            "Gogh",
+                            Does::ColorTheme(theme),
+                        ));
+                    }
+                }
+                themes
             }
             Purpose::ColorMode => {
                 let current = session.appearance().mode;
@@ -868,7 +899,7 @@ impl Pick {
         let mut all = self.all(app);
         if !filter.is_empty() {
             all.retain(|l| {
-                matches!(l.does, Does::BulkDestination)
+                matches!(l.does, Does::BulkDestination | Does::ColorTheme(ColorTheme::Gogh { .. }))
                     || l.label.to_lowercase().contains(&filter)
                     || l.group.to_lowercase().contains(&filter)
             });
@@ -1128,7 +1159,12 @@ impl Pick {
                     && let Err(e) = app.dir.save_settings(
                         session,
                         |settings| match choice {
-                            Does::ColorTheme(theme) => settings.theme = theme,
+                            Does::ColorTheme(theme) => {
+                                if let ColorTheme::Gogh { gogh } = &theme {
+                                    settings.installed_themes.insert(gogh.clone());
+                                }
+                                settings.theme = theme;
+                            }
                             Does::ColorMode(mode) => settings.color_mode = mode,
                             _ => unreachable!(),
                         },

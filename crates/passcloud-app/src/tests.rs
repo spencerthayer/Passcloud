@@ -717,6 +717,44 @@ fn a_finished_share_marks_only_its_own_vault_as_backed_up() {
 }
 
 #[test]
+fn themes_preview_without_saving_and_gogh_links_persist() {
+    use passcloud_core::ColorTheme;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let choose = |ui: &mut Ui| {
+        ui.app.act(Action::Settings);
+        let settings = ui.json();
+        let rows = settings["vault"]["dialog"]["rows"].as_array().unwrap();
+        let at = rows.iter().position(|row| row["label"] == "Color theme").unwrap();
+        ui.app.apply(Did::Point { at });
+        ui.press("enter");
+    };
+    choose(&mut ui);
+    ui.press("down");
+    assert_eq!(ui.app.preview_appearance().theme, ColorTheme::DosBios);
+    ui.press("esc");
+    assert_eq!(ui.app.preview_appearance().theme, ColorTheme::Passcloud);
+    choose(&mut ui);
+    ui.typed("https://gogh.website/1984-dark/");
+    let imported = ColorTheme::Gogh { gogh: "1984-dark".into() };
+    assert_eq!(ui.app.preview_appearance().theme, imported);
+    ui.press("enter");
+    assert_eq!(ui.app.session.as_ref().unwrap().appearance().theme, imported);
+    let mut reopened = self::ui(tmp.path());
+    assert_eq!(reopened.app.preview_appearance().theme, imported);
+    choose(&mut reopened);
+    reopened.typed("https://example.com/1984-dark/").press("enter esc");
+    assert_eq!(reopened.app.preview_appearance().theme, imported);
+    choose(&mut reopened);
+    reopened.typed("https://gogh.website/1984-light/").press("enter");
+    choose(&mut reopened);
+    assert!(reopened.lines().iter().any(|(label, ..)| label == "1984 Dark"));
+    assert!(reopened.lines().iter().any(|(label, ..)| label == "1984 Light"));
+    assert_eq!(serde_json::from_str::<ColorTheme>("\"solarized\"").unwrap(), ColorTheme::Passcloud);
+}
+
+#[test]
 fn a_login_password_can_stay_visible_and_be_hidden_without_changing_the_setting() {
     use crate::did::ContextTarget;
 

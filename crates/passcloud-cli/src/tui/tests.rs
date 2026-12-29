@@ -249,7 +249,8 @@ fn settings_are_switched_and_saved_in_the_vault() {
     ui.command("settings");
     ui.press("<down><down><down><enter>commodore<enter><down><enter>light<enter>");
     let saved = ui.on_disk().appearance();
-    assert_eq!((saved.theme, saved.mode), (passcloud_core::ColorTheme::C64, passcloud_core::ColorMode::Light));
+    assert_eq!(saved.theme, passcloud_core::ColorTheme::C64);
+    assert_eq!(saved.mode, passcloud_core::ColorMode::Light);
     let theme = Theme::new(saved.mode.into(), Depth::Full, saved.theme);
     assert_eq!(theme.ground, ratatui::style::Color::Rgb(196, 192, 255));
     ui.press("<esc>");

@@ -76,14 +76,27 @@ impl Theme {
 
     pub fn new(mode: Mode, depth: Depth, theme: ColorTheme) -> Self {
         let at = usize::from(mode == Mode::Dark);
-        let palette = (theme != ColorTheme::Passcloud).then(|| &PALETTES[&theme]);
+        let palette = PALETTES.get(&theme);
+        let gogh = theme.gogh_palette();
         let rgb = |name: &str, light, dark| {
-            palette.and_then(|p| p.get(name)).map_or([light, dark][at], |choices| {
-                u32::from_str_radix(&choices[at][1..], 16).expect("invalid bundled color")
-            })
+            let imported = gogh.and_then(|p| {
+                Some(match name {
+                    "ground" | "on-select" => &p.background,
+                    "ink" | "ink-2" | "ink-3" | "select" => &p.foreground,
+                    "iron" => &p.colors[8],
+                    "violet" | "pink" => &p.colors[5],
+                    "green" => &p.colors[2],
+                    "blue" => &p.colors[4],
+                    "amber" => &p.colors[3],
+                    _ => return None,
+                })
+            });
+            imported
+                .or_else(|| palette.and_then(|p| p.get(name)).map(|colors| &colors[at]))
+                .map_or([light, dark][at], |hex| u32::from_str_radix(&hex[1..], 16).expect("invalid bundled color"))
         };
         let c = |name, light, dark| color(rgb(name, light, dark), depth);
-        let indexed_default = depth == Depth::Indexed && palette.is_none();
+        let indexed_default = depth == Depth::Indexed && palette.is_none() && gogh.is_none();
         let pink = rgb("pink", 0xb3209a, 0xff60ff);
         let violet = rgb("violet", 0x5b40ec, 0x8b75ff);
         let select = rgb("select", 0x5b40ec, 0x6b50ff);

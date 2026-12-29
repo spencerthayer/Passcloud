@@ -415,6 +415,8 @@ pub struct PickRow {
     /// `add` or `del`, for a line of a comparison.
     pub tone: &'static str,
     pub color: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme: Option<passcloud_core::ColorTheme>,
 }
 
 #[derive(Serialize)]
@@ -440,6 +442,17 @@ fn choice_id(choice: &Choice) -> String {
 }
 
 impl App {
+    pub fn preview_appearance(&self) -> passcloud_core::Appearance {
+        let mut appearance = self.session.as_ref().map(Session::appearance).unwrap_or_default();
+        if let Some(Dialog::Pick(picker)) = &self.dialog
+            && matches!(picker.purpose, Purpose::ColorTheme)
+            && let Some(theme) = picker.lines(self).get(picker.pick).and_then(crate::PickLine::theme)
+        {
+            appearance.theme = theme;
+        }
+        appearance
+    }
+
     /// `keys` names the shortcut for an action, in the way of the system the app runs on.
     pub fn screen(&self, keys: fn(Action) -> &'static str) -> Screen {
         Screen {
@@ -448,7 +461,7 @@ impl App {
             touch: self.touch,
             palette: self.in_palette(),
             lock: self.session.is_none().then(|| self.lock_screen()),
-            appearance: self.session.as_ref().map(Session::appearance).unwrap_or_default(),
+            appearance: self.preview_appearance(),
             vault: self.vault_screen(keys),
         }
     }
@@ -822,6 +835,7 @@ impl App {
                     .map(|line| {
                         let folder_context = matches!(list.purpose, Purpose::Browse | Purpose::ManageFolders(_))
                             && line.context_folder().is_some();
+                        let theme = line.theme();
                         let side = line.shortcut.map_or(line.side, |action| {
                             // Enter is the key of the first action, whatever the menu calls it.
                             if action == Action::Default && !self.touch {
@@ -831,6 +845,7 @@ impl App {
                             }
                         });
                         PickRow {
+                            theme,
                             label: line.label,
                             folder_context,
                             side,

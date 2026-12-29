@@ -280,15 +280,8 @@ pub(crate) fn auto_lock_label(minutes: Option<u32>) -> String {
 
 pub(crate) const COLOR_THEME_LABEL: &str = "Color theme";
 pub(crate) const COLOR_MODE_LABEL: &str = "Light / dark";
-pub(crate) const COLOR_THEMES: [(ColorTheme, &str); 7] = [
-    (ColorTheme::Passcloud, "Passcloud"),
-    (ColorTheme::VsCode, "VS Code"),
-    (ColorTheme::Solarized, "Solarized"),
-    (ColorTheme::Gruvbox, "Gruvbox"),
-    (ColorTheme::Nord, "Nord"),
-    (ColorTheme::DosBios, "DOS / BIOS"),
-    (ColorTheme::C64, "Commodore 64"),
-];
+pub(crate) const COLOR_THEMES: [(ColorTheme, &str); 3] =
+    [(ColorTheme::Passcloud, "Passcloud"), (ColorTheme::DosBios, "DOS / BIOS"), (ColorTheme::C64, "Commodore 64")];
 pub(crate) const COLOR_MODES: [(ColorMode, &str); 3] =
     [(ColorMode::System, "System"), (ColorMode::Light, "Light"), (ColorMode::Dark, "Dark")];
 
@@ -296,7 +289,12 @@ pub(crate) const COLOR_MODES: [(ColorMode, &str); 3] =
 pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
     let Some(session) = &app.session else { return Vec::new() };
     let appearance = session.appearance();
-    let theme = COLOR_THEMES.iter().find(|(theme, _)| *theme == appearance.theme).unwrap().1;
+    let theme = appearance
+        .theme
+        .gogh_palette()
+        .map(|palette| palette.name.as_str())
+        .or_else(|| COLOR_THEMES.iter().find(|(theme, _)| *theme == appearance.theme).map(|(_, label)| *label))
+        .unwrap_or("Passcloud");
     let mode = COLOR_MODES.iter().find(|(mode, _)| *mode == appearance.mode).unwrap().1;
     let mut all = vec![
         (AUTO_LOCK_LABEL, auto_lock_label(Some(app.idle_lock_minutes(session)))),
@@ -335,7 +333,11 @@ fn follow_setting(app: &mut App, at: usize) {
             let Some(session) = &app.session else { return };
             let appearance = session.appearance();
             let (purpose, pick) = if label == COLOR_THEME_LABEL {
-                (Purpose::ColorTheme, COLOR_THEMES.iter().position(|(theme, _)| *theme == appearance.theme))
+                let at = Pick::new(Purpose::ColorTheme)
+                    .lines(app)
+                    .iter()
+                    .position(|line| line.theme().as_ref() == Some(&appearance.theme));
+                (Purpose::ColorTheme, at)
             } else {
                 (Purpose::ColorMode, COLOR_MODES.iter().position(|(mode, _)| *mode == appearance.mode))
             };

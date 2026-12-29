@@ -9,6 +9,7 @@ import { type Chart, type Character, type Code, type Meter, characters as largeT
 import { type Actions, type Layout, type Row, layout as drawLayout } from "./layouts";
 import shell from "./shell.html?raw";
 import palettes from "./palettes.json";
+import gogh from "./gogh.json";
 import "./style.css";
 
 // ── What Rust sends and gets: crates/passcloud-app/src/screen.rs ────────────────────────
@@ -16,7 +17,7 @@ import "./style.css";
 type Focus = "prompt" | "list" | "recipe";
 type TextField = "master" | "prompt" | "login" | "filter" | { form: number };
 type Lines = [label: string, value: string][];
-interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null; folderContext: boolean }
+interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null; folderContext: boolean; theme?: Theme }
 interface KeyName { key: string; label: string }
 
 interface Lock {
@@ -74,7 +75,10 @@ interface Vault {
 	/** The first keys of shortcuts the user changed, and whether one of several keys is half typed. */
 	shortcuts: string[]; pending: boolean;
 }
-interface Appearance { theme: "passcloud" | keyof typeof palettes; mode: "system" | "light" | "dark" }
+type Theme = "passcloud" | keyof typeof palettes | { gogh: string };
+interface Appearance { theme: Theme; mode: "system" | "light" | "dark" }
+const importedPalette = (theme: Theme) => typeof theme !== "string" && Object.hasOwn(gogh, theme.gogh)
+	? gogh[theme.gogh as keyof typeof gogh] : undefined;
 export interface Screen { version: string; place: string; touch: boolean; palette: boolean; appearance: Appearance; lock: Lock | null; vault: Vault | null }
 
 type ContextTarget = { kind: "row" | "field"; id: string } | { kind: "folder"; at: number }
@@ -298,6 +302,14 @@ let listSelection = "";
 let itemSelection: string | undefined;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let dialogArrival: Animation | undefined;
+let themeProperties: string[] = [];
+
+function goghColors({ background, foreground, cursor, colors }: (typeof gogh)[keyof typeof gogh]): Record<string, string> {
+	const blend = (weight: number) => `color-mix(in srgb, ${foreground} ${weight}%, ${background})`;
+	return { ground: background, ink: foreground, block: blend(10), iron: blend(37), "ink-2": blend(78), "ink-3": blend(64),
+		select: foreground, "on-select": background, "on-caret": background, pink: cursor,
+		violet: colors[5]!, green: colors[2]!, blue: colors[4]!, amber: colors[3]!, "bad-text": colors[1]! };
+}
 
 function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 	painting = true;
@@ -305,17 +317,18 @@ function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 	const cursor = isText(before) ? ([before.selectionStart, before.selectionEnd] as const) : null;
 
 	const root = document.documentElement;
-	if (root.dataset.theme !== appearance.theme) {
-		const previous = root.dataset.theme as keyof typeof palettes | undefined;
-		if (previous && palettes[previous]) {
-			for (const name of Object.keys(palettes[previous])) root.style.removeProperty(`--${name}`);
-		}
-		if (appearance.theme !== "passcloud") {
-			for (const [name, [light, dark]] of Object.entries(palettes[appearance.theme])) {
-				root.style.setProperty(`--${name}`, `light-dark(${light}, ${dark})`);
-			}
-		}
-		root.dataset.theme = appearance.theme;
+	const theme = appearance.theme;
+	const themeName = typeof theme === "string" ? theme : `gogh:${theme.gogh}`;
+	if (root.dataset.theme !== themeName) {
+		for (const name of themeProperties) root.style.removeProperty(`--${name}`);
+		const imported = importedPalette(theme);
+		const builtIn = typeof theme === "string" && theme !== "passcloud" ? palettes[theme] : null;
+		const colors = imported ? goghColors(imported) : builtIn && Object.fromEntries(
+			Object.entries(builtIn).map(([name, [light, dark]]) => [name, `light-dark(${light}, ${dark})`]),
+		);
+		themeProperties = Object.keys(colors || {});
+		for (const [name, value] of Object.entries(colors || {})) root.style.setProperty(`--${name}`, value);
+		root.dataset.theme = themeName;
 	}
 	if (root.dataset.colorMode !== appearance.mode) root.dataset.colorMode = appearance.mode;
 	document.body.toggleAttribute("data-touch", touch);
@@ -786,6 +799,26 @@ function lockScreen({ title, vault, hint, enter, back, note, bad, deriving, fiel
 	];
 }
 
+function themeSample(theme: Theme) {
+	const palette = importedPalette(theme);
+	const builtIn = typeof theme === "string" && theme !== "passcloud" ? palettes[theme] : null;
+	const swatches = palette?.colors ?? (builtIn
+		? [builtIn.ground, builtIn.ink, builtIn.green, builtIn.blue, builtIn.violet, builtIn.pink, builtIn.amber, builtIn.iron]
+			.flatMap(([light, dark]) => [light, dark])
+		: ["#201f26", "#ff577d", "#12c78f", "#ffb587", "#4fbefe", "#8b75ff", "#ff60ff", "#ecebf0",
+			"#4d4c57", "#b8123c", "#087a57", "#8a5300", "#0068a8", "#5b40ec", "#b3209a", "#f7f6fb"]);
+	const sample = h("div", { class: "theme-sample", "aria-hidden": "true" },
+		h("div", { class: "theme-swatches" }, ...swatches.map(color => {
+			const tile = h("i", {});
+			tile.style.backgroundColor = color ?? "";
+			return tile;
+		})),
+		h("div", { class: "theme-prompt" }, "$ ", h("b", {}, "passcloud"), " › vault ▉"));
+	sample.style.backgroundColor = palette?.background ?? builtIn?.ground[1] ?? "#201f26";
+	sample.style.color = palette?.foreground ?? builtIn?.ink[1] ?? "#ecebf0";
+	return sample;
+}
+
 function menu(rows: PickRow[], pick: number, none: string) {
 	let group = "";
 	return h("div", { class: "menu", role: "listbox" }, ...(rows.length ? rows.flatMap((row, at) => {
@@ -795,6 +828,13 @@ function menu(rows: PickRow[], pick: number, none: string) {
 			// A finding of the dashboard can be dismissed without being opened.
 			row.tool !== null && tool(row.tool, () => { send({ do: "point", at }); key("ctrl+d"); }, `${row.tool} ${row.label}`));
 		if (row.on !== null) el.setAttribute("aria-checked", String(row.on));
+		if (row.theme) {
+			el.classList.add("theme-card");
+			el.append(themeSample(row.theme));
+			el.addEventListener("pointermove", (event) => {
+				if (event.pointerType === "mouse" && el.getAttribute("aria-selected") !== "true") send({ do: "point", at });
+			});
+		}
 		el.addEventListener("click", () => { send({ do: "point", at }); key("enter"); });
 		const head = row.group !== group && row.group && h("div", { class: "group", role: "presentation" }, row.group);
 		group = row.group;

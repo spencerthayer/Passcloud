@@ -13,18 +13,56 @@ const THEME: &str = "theme";
 const COLOR_MODE: &str = "colorMode";
 pub(crate) const DEFAULT_AUTO_LOCK_MINUTES: u32 = 15;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ColorTheme {
-    VsCode,
-    Solarized,
-    Gruvbox,
-    Nord,
     DosBios,
     C64,
     #[default]
-    #[serde(other)]
     Passcloud,
+    #[serde(untagged)]
+    Gogh {
+        gogh: String,
+    },
+}
+
+impl<'de> Deserialize<'de> for ColorTheme {
+    fn deserialize<D: serde::Deserializer<'de>>(source: D) -> Result<Self, D::Error> {
+        Ok(match Value::deserialize(source)? {
+            Value::String(name) if name == "dosBios" => Self::DosBios,
+            Value::String(name) if name == "c64" => Self::C64,
+            Value::Object(mut data) => match data.remove("gogh") {
+                Some(Value::String(gogh)) if Self::gogh_catalog().contains_key(&gogh) => Self::Gogh { gogh },
+                _ => Self::Passcloud,
+            },
+            _ => Self::Passcloud,
+        })
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GoghPalette {
+    pub name: String,
+    pub background: String,
+    pub foreground: String,
+    pub cursor: String,
+    pub colors: [String; 16],
+}
+
+impl ColorTheme {
+    pub fn gogh_catalog() -> &'static BTreeMap<String, GoghPalette> {
+        static CATALOG: std::sync::LazyLock<BTreeMap<String, GoghPalette>> = std::sync::LazyLock::new(|| {
+            serde_json::from_str(include_str!("../../../ui/gogh.json")).expect("invalid bundled Gogh palettes")
+        });
+        &CATALOG
+    }
+
+    pub fn gogh_palette(&self) -> Option<&'static GoghPalette> {
+        match self {
+            Self::Gogh { gogh } => Self::gogh_catalog().get(gogh),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,7 +75,7 @@ pub enum ColorMode {
     System,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Appearance {
     pub theme: ColorTheme,
     pub mode: ColorMode,
@@ -63,6 +101,8 @@ pub struct Settings {
     pub profile_saved: bool,
     /// The color palette, independently of its light or dark variant.
     pub theme: ColorTheme,
+    #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub installed_themes: std::collections::BTreeSet<String>,
     pub color_mode: ColorMode,
     /// The health thresholds the user chose, without exceptions. `None` is the default policy.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -89,6 +129,7 @@ impl Default for Settings {
             lock_on_device_events: false,
             profile_saved: false,
             theme: ColorTheme::default(),
+            installed_themes: Default::default(),
             color_mode: ColorMode::default(),
             policy: None,
             exceptions: BTreeMap::new(),
@@ -195,6 +236,7 @@ impl Settings {
         if later(AUTO_LOCK.into()) {
             (self.auto_lock_minutes, self.auto_lock_on_system) = (older.auto_lock_minutes, older.auto_lock_on_system);
         }
+        self.installed_themes.extend(older.installed_themes);
         if later(THEME.into()) {
             self.theme = older.theme;
         }

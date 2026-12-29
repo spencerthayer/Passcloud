@@ -16,7 +16,7 @@ use std::{
 };
 
 use passcloud_app::{App, Folders, Key, clipboard, now_ms, system_keeper, this_year};
-use passcloud_core::{Session, VaultStore};
+use passcloud_core::VaultStore;
 use ratatui::{
     DefaultTerminal,
     crossterm::{
@@ -63,15 +63,15 @@ impl Drop for Restore {
 fn event_loop(terminal: &mut DefaultTerminal, app: &mut App, override_mode: Option<Mode>) -> Outcome {
     app.tick(now_ms(), this_year());
     let depth = Theme::detect_depth();
-    let mut appearance = app.session.as_ref().map(Session::appearance).unwrap_or_default();
-    let mut theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme);
+    let mut appearance = app.preview_appearance();
+    let mut theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme.clone());
     let mut stale = true;
     while !app.quit {
         if stale {
-            let next = app.session.as_ref().map(Session::appearance).unwrap_or_default();
+            let next = app.preview_appearance();
             if next != appearance {
                 appearance = next;
-                theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme);
+                theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme.clone());
             }
             terminal.draw(|frame| draw::draw(app, &theme, frame))?;
         }
