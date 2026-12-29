@@ -1072,7 +1072,8 @@ impl App {
             A::CardBack | A::CardNext => item.is_some() && self.layout_kind() == "kanban",
             A::ExportSchema => matches!(self.export, Some(Export::Schema(_))),
             A::Back => {
-                !self.prompt.text().is_empty()
+                self.in_palette()
+                    || !self.prompt.text().is_empty()
                     || self.focus != Focus::Prompt
                     || self.scope != Scope::All
                     || self.view.is_some()
@@ -1088,6 +1089,7 @@ impl App {
         if self.palette.is_some() {
             match action {
                 Action::New => return self.new_record("login"),
+                Action::Back => return self.palette_back(),
                 // Editing takes the window, unless something is being edited there already.
                 Action::Edit | Action::AddField if !self.leave_palette(Leave::Show) => return,
                 _ => {}

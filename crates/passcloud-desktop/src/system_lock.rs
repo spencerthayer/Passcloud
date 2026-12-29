@@ -31,7 +31,7 @@ pub(crate) fn watch(handle: &AppHandle) {
             let changed = locked(&handle).lock_on_system_event();
             if changed {
                 let on_main = handle.clone();
-                let _ = handle.run_on_main_thread(move || palette::dismiss(&on_main, false));
+                let _ = handle.run_on_main_thread(move || palette::dismiss(&on_main));
             }
         }
     };

@@ -492,8 +492,7 @@ function dialogFocus(dialog: Dialog): HTMLElement | undefined {
 /** A click or tap on a record of the list. */
 function choose(row: Row) {
 	send({ do: "row", id: row.id });
-	// The palette is for running: a click does what enter does.
-	if (host.palette) return key("enter");
+	if (host.palette) return;
 	// Where only one pane is on screen, a tap opens the record.
 	if (document.body.hasAttribute("data-wide") || matchMedia("(max-width: 46rem)").matches) send({ do: "focus", focus: "recipe" });
 }
@@ -973,7 +972,9 @@ function pressed(e: KeyboardEvent) {
 	const shortcut = !master && (bound.has(name) || pending);
 	const step = field?.hasAttribute("data-range-value") && !e.shiftKey && !e.altKey && !e.ctrlKey
 		&& (name === "left" || name === "right");
-	const handed = step || FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick || shortcut;
+	const browse = host.palette && name === "right" && field && field === inputs.get("prompt")
+		&& !e.shiftKey && !e.altKey && !e.ctrlKey && field.selectionStart === field.value.length;
+	const handed = browse || step || FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick || shortcut;
 	if (field && !handed && !(name === "/" && field === inputs.get("prompt") && !field.value)) return;
 	// A browser keeps its own shortcuts, such as reload, where the app has none.
 	if (typed && e.ctrlKey && !handed && !FROM_MASTER[name]) return;

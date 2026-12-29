@@ -101,7 +101,7 @@ fn handle(app: AppHandle, window: WebviewWindow, did: Did) -> Frame {
             return settle(&app);
         }
         if open {
-            palette::dismiss(&app, false);
+            palette::dismiss(&app);
         }
     }
     locked(&app).apply(did);

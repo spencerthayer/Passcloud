@@ -158,6 +158,15 @@ impl App {
         }
     }
 
+    pub(crate) fn palette_back(&mut self) {
+        if let Scope::Folder(id) = &self.scope {
+            let parent = self.session.as_ref().and_then(|s| s.entry(id)).and_then(|f| f.folder.clone());
+            self.go_to(parent.map_or(Scope::All, Scope::Folder));
+        } else {
+            self.leave_palette(Leave::Hide);
+        }
+    }
+
     /// Keys that mean something else in the palette. Says whether this was one.
     pub(crate) fn palette_key(&mut self, key: Key) -> bool {
         if self.palette.is_none() {
@@ -168,11 +177,10 @@ impl App {
             Key::Esc if self.session.is_none() && !self.lock_goes_back() => {
                 self.leave_palette(Leave::Hide);
             }
-            Key::Esc if self.session.is_some() && self.dialog.is_none() => {
-                self.leave_palette(Leave::Hide);
-            }
-            Key::Tab if self.session.is_some() && self.dialog.is_none() => self.act(crate::Action::Actions),
-            Key::BackTab if self.session.is_some() && self.dialog.is_none() => {}
+            Key::Esc if self.session.is_some() => self.palette_back(),
+            Key::Tab if self.session.is_some() => self.act(crate::Action::Actions),
+            Key::BackTab if self.session.is_some() => self.act(crate::Action::Folders),
+            Key::Right if self.item().is_some() => self.act(crate::Action::SelectField),
             Key::Ctrl('c') => {}
             _ => return false,
         }

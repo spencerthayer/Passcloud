@@ -23,7 +23,6 @@ pub fn main() -> Result<(), Box<dyn Error>> {
 pub fn configure(builder: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
     builder
         .plugin(palette::plugin())
-        .manage(palette::Before::default())
         .menu(menu::build)
         .on_menu_event(|handle, event| menu::chosen(handle, event.id().as_ref()))
         .on_window_event(window_event)
@@ -43,7 +42,7 @@ pub fn opened(window: &WebviewWindow) -> tauri::Result<()> {
 
 pub fn leave(handle: &AppHandle, how: Leave) {
     match how {
-        Leave::Hide => palette::hide(handle, true),
+        Leave::Hide => palette::hide(handle),
         Leave::Show => palette::show_main(handle),
     }
 }
@@ -51,10 +50,11 @@ pub fn leave(handle: &AppHandle, how: Leave) {
 fn window_event(window: &Window, event: &WindowEvent) {
     match event {
         // Clicking elsewhere puts the palette away, unless something in it is half typed.
+        #[cfg(not(target_os = "macos"))]
         WindowEvent::Focused(false) if window.label() == palette::LABEL => palette::blurred(window.app_handle()),
         WindowEvent::CloseRequested { api, .. } if window.label() != MAIN => {
             api.prevent_close();
-            palette::dismiss(window.app_handle(), true);
+            palette::dismiss(window.app_handle());
         }
         // Closing the window quits, and asks first if something is not saved.
         WindowEvent::CloseRequested { api, .. } => {

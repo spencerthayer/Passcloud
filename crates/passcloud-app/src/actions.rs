@@ -199,8 +199,12 @@ impl App {
     /// Copies the field picked from the list of fields.
     pub(crate) fn copy_listed(&mut self, id: &str) {
         match id {
-            "password" if self.password().is_some() => self.copy_password(),
-            "username" => self.copy_username(),
+            "password"
+                if self.has_password_block()
+                    && self.field(id).is_some_and(|def| def.highest() < passcloud_core::Sensitivity::Restricted) =>
+            {
+                self.copy_password()
+            }
             _ => self.copy_field(id),
         }
     }

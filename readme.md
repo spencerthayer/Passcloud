@@ -93,7 +93,11 @@ File fields take files from your computer's file panel, the browser or the iPhon
 
 ### Quick access
 
-On the Mac, `⌥⇧Space` in any program opens a small window on top of it while Passcloud is running. Type, move with the arrows, and press Enter to do what that record is for (usually copy its password), or Tab to see everything else. It goes away when done, and Esc closes it. It asks you to unlock if the vault is locked, ranks records that belong to the program in front first, and `⌘N` makes a new login right there. Change or turn off the key under *Settings → Quick access from any app*. The other shortcuts (copy username, copy code, open the website and so on) can be changed under *Settings → Keyboard shortcuts*, to several keys in turn if you like, such as `ctrl+k p`. Both are kept on this device. The palette also builds for Windows and Linux, where it does not know which program is in front.
+On the Mac, `⌃⌥⇧Space` (MEH + Space) opens Quick Access over the current app while Passcloud is running. Unlock if asked. Type to search, move with ↑/↓ and press Enter for the default action (usually copy password). Tab lists other actions.
+
+Click a record or press → at the end of the search box to browse its fields. Type a field name or use ↑/↓, then press Enter to copy and dismiss Quick Access. Shift+Tab opens the folder list. Search by name or path, then press Enter to search within that folder and its subfolders. Esc backs out of a list, goes up one folder or closes Quick Access at the root.
+
+Records for the app in front rank first. `⌘N` makes a new login right there. Change or turn off the global shortcut under *Settings → Quick access from any app*. Change record shortcuts under *Settings → Keyboard shortcuts*, including sequences such as `ctrl+k p`. Both are kept on this device. The palette also builds for Windows and Linux, where it does not know which program is in front.
 
 ### Several vaults
 

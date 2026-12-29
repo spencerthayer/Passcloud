@@ -336,6 +336,7 @@ impl Pick {
                 app.field(id).map_or_else(|| "Field visibility".into(), |def| format!("Visibility · {}", def.label))
             }
             Purpose::Default => "What enter does".into(),
+            Purpose::Fields if app.in_palette() => format!("{} · Copy a field", app.title()),
             Purpose::Fields => "Copy a field".into(),
             Purpose::Vaults => "Vaults".into(),
             Purpose::Export => "Export".into(),
@@ -513,6 +514,14 @@ impl Pick {
                 all
             }
             Purpose::BulkDestination(_) => folders(app, None),
+            Purpose::Browse if app.in_palette() => {
+                let mut all = vec![line("All records", "", "", Does::Scope(Scope::All))];
+                all.extend(folder_tree(session).into_iter().map(|(_, folder)| {
+                    let path = crate::organize::folder_label(session, &folder.id);
+                    line(path, "", "Folders", Does::Scope(Scope::Folder(folder.id.clone())))
+                }));
+                all
+            }
             Purpose::Browse => {
                 let records = session.items();
                 let archived = records.iter().filter(|i| i.archived).count();
@@ -691,11 +700,13 @@ impl Pick {
             }
             Purpose::Fields => {
                 let mut all = Vec::new();
-                if app.password().is_some() {
+                if app.has_password_block() && app.field("password").is_some_and(|def| !def.hidden && def.copyable()) {
                     all.push(line("Password", "", "", Does::CopyField("password".into())));
-                    if app.username_field().is_some() && app.recipe().is_some() {
-                        all.push(line("Login", "", "", Does::CopyField("username".into())));
-                    }
+                }
+                if app.recipe().is_some_and(|r| !r.config.login.is_empty())
+                    && app.field("username").is_some_and(|def| !def.hidden && def.copyable())
+                {
+                    all.push(line("Login", "", "", Does::CopyField("username".into())));
                 }
                 all.extend(
                     app.fields()
@@ -920,6 +931,7 @@ impl Pick {
                 matches!(l.does, Does::BulkDestination | Does::ColorTheme(ColorTheme::Gogh { .. }))
                     || l.label.to_lowercase().contains(&filter)
                     || l.group.to_lowercase().contains(&filter)
+                    || matches!(self.purpose, Purpose::Fields) && l.side.to_lowercase().contains(&filter)
             });
             // Names that start with what was typed come first.
             all.sort_by_key(|l| !l.label.trim_start().to_lowercase().starts_with(&filter));
@@ -931,12 +943,20 @@ impl Pick {
         let health = matches!(self.purpose, Purpose::Health(_));
         let enter = if self.many() {
             "select"
-        } else if health {
+        } else if matches!(self.purpose, Purpose::Fields) {
+            "copy"
+        } else if health || matches!(self.purpose, Purpose::Browse) {
             "open"
         } else {
             "pick"
         };
-        let esc = if self.many() { "done" } else { "close" };
+        let esc = if self.many() {
+            "done"
+        } else if app.in_palette() {
+            "back"
+        } else {
+            "close"
+        };
         let mut all = vec![("↑/↓", "choose"), ("enter", enter)];
         // A closer look and a comparison are only read.
         if matches!(self.purpose, Purpose::Look(..) | Purpose::Compare(_)) {

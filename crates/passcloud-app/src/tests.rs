@@ -1592,6 +1592,65 @@ fn site(ui: &mut Ui, title: &str, url: &str) {
 }
 
 #[test]
+fn the_palette_browses_fields_without_copying_until_enter() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    site(&mut ui, "Atlas", "https://atlas.test");
+    ui.command("add a field").pick("pin");
+    ui.fill("label", "Door").press("ctrl+s").fill("f/door", "4711").press("ctrl+s");
+    ui.keep("Other", "elsewhere", "another-password");
+    ui.app.open_palette(None);
+    let id = ui.find("Atlas").id.to_string();
+    ui.app.apply(Did::Row { id });
+    assert!(ui.dialog_title().contains("Atlas"));
+    assert!(!ui.shows("4711") && !ui.shows("Atlas-password-long"));
+    ui.typed("no match").press("enter esc");
+    assert!(ui.copied.lock().unwrap().is_empty());
+    assert_eq!(ui.app.focus, Focus::Prompt);
+    ui.typed("atlas").press("right").pick("door");
+    assert_eq!(ui.copied(), "4711");
+    assert_eq!(ui.app.take_leave(), Some(Leave::Hide));
+    ui.app.open_palette(None);
+    ui.typed("atlas").press("right").pick("password");
+    assert_eq!(ui.copied(), "Atlas-password-long");
+    assert!(!ui.app.in_palette());
+}
+
+#[test]
+fn palette_folders_filter_search_and_back_tracks_the_parent_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.keep("Outside", "elsewhere", "outside-password");
+    ui.command("new folder").fill("name", "Work/Servers").press("ctrl+s");
+    ui.keep("Atlas", "atlas-user", "atlas-password");
+    ui.command("folders").pick("all records");
+    ui.command("new folder").fill("name", "Home/Servers").press("ctrl+s");
+    ui.keep("Home server", "home-user", "home-password");
+    ui.search("home");
+    ui.app.open_palette(None);
+    ui.press("backtab").typed("servers");
+    assert_eq!(ui.lines().iter().map(|row| row.0.as_str()).collect::<Vec<_>>(), ["Home/Servers", "Work/Servers"]);
+    ui.press("down enter");
+    assert_eq!(ui.titles(), ["Atlas"]);
+    assert_eq!(ui.app.focus, Focus::Prompt);
+    ui.typed("at").press("right esc");
+    assert_eq!(ui.app.prompt.text(), "at");
+    assert_eq!(ui.json()["vault"]["scope"]["label"], "Folder: Work/Servers");
+    ui.press("esc");
+    assert_eq!(ui.json()["vault"]["scope"]["label"], "Folder: Work");
+    assert_eq!(ui.titles(), ["Atlas"]);
+    ui.app.apply(Did::Act { action: Action::Back });
+    assert_eq!(ui.app.scope, Scope::All);
+    assert!(ui.titles().contains(&"Outside".into()));
+    ui.app.apply(Did::Act { action: Action::Folders });
+    ui.pick("work/servers").press("right").pick("username");
+    assert_eq!(ui.copied(), "atlas-user");
+    assert_eq!(ui.app.take_leave(), Some(Leave::Hide));
+    assert_eq!(ui.app.prompt.text(), "home");
+    assert_eq!(ui.json()["vault"]["scope"]["label"], "Folder: Home/Servers");
+}
+
+#[test]
 fn the_palette_finds_runs_and_puts_back_what_the_window_showed() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());

@@ -579,6 +579,9 @@ impl App {
             (None, Scope::All) => return None,
             (None, Scope::Archive) => ("Archive".into(), &[(Action::Back, "close")]),
             (None, Scope::Trash) => ("Trash".into(), &[(Action::Back, "close")]),
+            (None, Scope::Folder(id)) if self.in_palette() => {
+                (format!("Folder: {}", folder_label(session, id)), &[(Action::Back, "up")])
+            }
             (None, Scope::Folder(id)) => (
                 format!("Folder: {}", folder_label(session, id)),
                 &[
@@ -734,6 +737,10 @@ impl App {
         if self.selected.is_some() {
             all.push(hint("enter", enter, Action::Default));
         }
+        if self.can(Action::SelectField) {
+            all.push(hint("→", "fields".into(), Action::SelectField));
+        }
+        all.push(hint("shift+tab", "folders".into(), Action::Folders));
         if self.can(Action::Actions) {
             all.push(hint("tab", "actions".into(), Action::Actions));
             let key = self.key_label(keys, Action::OpenRecord);
@@ -741,7 +748,8 @@ impl App {
         }
         let key = self.key_label(keys, Action::New);
         all.push(Hint { key, label: "new".into(), action: Action::New });
-        all.push(hint("esc", "close".into(), Action::Back));
+        let back = if matches!(self.scope, Scope::Folder(_)) { "up" } else { "close" };
+        all.push(hint("esc", back.into(), Action::Back));
         all
     }
 

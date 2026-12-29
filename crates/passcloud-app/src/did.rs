@@ -108,7 +108,12 @@ impl App {
                 let choice = if id == "new" { Some(Choice::New) } else { id.parse().ok().map(Choice::Saved) };
                 if self.rows().iter().any(|row| Some(&row.choice) == choice.as_ref()) {
                     self.select(choice);
-                    self.focus = Focus::List;
+                    if self.in_palette() {
+                        self.focus = Focus::Prompt;
+                        self.act(if id == "new" { Action::Default } else { Action::SelectField });
+                    } else {
+                        self.focus = Focus::List;
+                    }
                 }
             }
             Did::Context { target } => self.open_context(target),

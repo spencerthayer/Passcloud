@@ -380,7 +380,7 @@ impl App {
         self.scope = scope;
         self.view = None;
         self.prompt.clear();
-        self.focus = crate::Focus::List;
+        self.focus = if self.in_palette() { crate::Focus::Prompt } else { crate::Focus::List };
         self.search_changed();
         let first = self.rows().into_iter().next().map(|row| row.choice);
         self.select(first);
