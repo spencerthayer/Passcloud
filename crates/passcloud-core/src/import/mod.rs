@@ -80,6 +80,7 @@ macro_rules! formats {
 
 formats! {
     OnePux => "1Password 1PUX",
+    OnePasswordJson => "1Password item JSON",
     OnePasswordCsv => "1Password CSV",
     LastPass => "LastPass CSV",
     Codebook => "Codebook CSV",
@@ -143,6 +144,7 @@ pub fn import(format: Format, bytes: &[u8], options: &Options) -> Result<Importe
     let mut out = Builder::default();
     match format {
         Format::OnePux => onepux::read(&mut out, bytes)?,
+        Format::OnePasswordJson => onepux::read_item(&mut out, bytes)?,
         Format::Kdbx => kee::kdbx(&mut out, bytes, options)?,
         Format::KeepassXml => kee::xml(&mut out, bytes)?,
         Format::Bitwarden => json::bitwarden(&mut out, bytes)?,

@@ -1,9 +1,9 @@
-//! 1Password 1PUX: a ZIP with `export.data` (JSON) and attached files under `files/`.
+//! 1Password item JSON, standalone or inside a 1PUX archive.
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use super::record::Record;
-use super::{Builder, Result, Zip, invalid};
+use super::{Builder, Result, Zip, invalid, json};
 use crate::date::civil;
 
 fn schema(category: &str) -> &'static str {
@@ -54,11 +54,28 @@ pub(super) fn read(out: &mut Builder, bytes: &[u8]) -> Result<()> {
             for item in all(&vault["items"]) {
                 // Some versions wrap each entry.
                 let item = item.get("item").unwrap_or(item);
-                one(out, &mut zip, &files, vault_name, item)?;
+                one(out, vault_name, item, |out, record, value| attachment(out, &mut zip, &files, record, value))?;
             }
         }
     }
     Ok(())
+}
+
+pub(super) fn is_item(item: &Value) -> bool {
+    (item["templateUuid"].is_string() || item["categoryUuid"].is_string())
+        && item["overview"].is_object()
+        && item["details"].is_object()
+}
+
+pub(super) fn read_item(out: &mut Builder, bytes: &[u8]) -> Result<()> {
+    let item = json::parse(bytes)?;
+    if !is_item(&item) {
+        return Err(invalid("Paste one 1Password item with its overview, details, and template ID."));
+    }
+    one(out, "", &item, |out, _, _| {
+        out.warn("Standalone item JSON does not include attachment files. Use a 1PUX export to import them.");
+        Ok(())
+    })
 }
 
 fn attachment(out: &mut Builder, zip: &mut Zip, files: &[String], record: &mut Record, value: &Value) -> Result<()> {
@@ -72,30 +89,40 @@ fn attachment(out: &mut Builder, zip: &mut Zip, files: &[String], record: &mut R
     Ok(())
 }
 
-fn one(out: &mut Builder, zip: &mut Zip, files: &[String], vault: &str, item: &Value) -> Result<()> {
+fn one(
+    out: &mut Builder,
+    vault: &str,
+    item: &Value,
+    mut attach: impl FnMut(&mut Builder, &mut Record, &Value) -> Result<()>,
+) -> Result<()> {
     let overview = &item["overview"];
     let details = &item["details"];
-    let category = text(&item["categoryUuid"]);
+    let category = item["categoryUuid"].as_str().unwrap_or_else(|| text(&item["templateUuid"]));
     let mut r = Record::new(schema(category), text(&overview["title"]));
     r.item.folder = out.folder([vault])?;
-    r.item.favorite = item["favIndex"].as_u64().is_some_and(|n| n > 0);
-    r.item.archived = matches!(text(&item["state"]), "archived" | "deleted");
+    r.item.favorite = item["favIndex"].as_u64().or_else(|| item["faveIndex"].as_u64()).is_some_and(|n| n > 0);
+    r.item.archived = matches!(text(&item["state"]), "archived" | "deleted") || item["trashed"] == "Y";
     for tag in all(&overview["tags"]) {
         r.tags(text(tag));
     }
 
-    for field in all(&details["loginFields"]) {
+    for field in all(&details["loginFields"]).iter().chain(all(&details["fields"])) {
         let value = text(&field["value"]);
+        let name = text(&field["name"]);
+        let kind = field["fieldType"].as_str().unwrap_or_else(|| text(&field["type"]));
         match text(&field["designation"]) {
             "username" => r.put("username", value),
             "password" => r.put("password", value),
             // Other form fields of the saved page, buttons and checkboxes among them.
-            _ if !matches!(text(&field["fieldType"]), "B" | "I" | "C") => r.hidden(text(&field["name"]), value),
+            _ if !matches!(kind, "B" | "I" | "C") => r.hidden(name, value),
             _ => {}
         }
     }
     r.put("password", text(&details["password"]));
-    let urls = all(&overview["urls"]).iter().map(|u| text(&u["url"]));
+    let urls = all(&overview["urls"])
+        .iter()
+        .map(|u| text(&u["url"]))
+        .chain(all(&overview["URLs"]).iter().map(|u| text(&u["u"])));
     for url in std::iter::once(text(&overview["url"])).chain(urls) {
         if !url.is_empty() {
             r.put("url", url);
@@ -106,20 +133,27 @@ fn one(out: &mut Builder, zip: &mut Zip, files: &[String], vault: &str, item: &V
     for section in all(&details["sections"]) {
         let heading = text(&section["title"]);
         for field in all(&section["fields"]) {
-            let (id, title) = (text(&field["id"]), text(&field["title"]));
+            let id = field["id"].as_str().unwrap_or_else(|| text(&field["n"]));
+            let title = field["title"].as_str().unwrap_or_else(|| text(&field["t"]));
             let label = match (heading.is_empty(), title.is_empty()) {
                 (true, true) => id.to_owned(),
                 (true, false) => title.to_owned(),
                 (false, true) => format!("{heading}: {id}"),
                 (false, false) => format!("{heading}: {title}"),
             };
-            let Some((kind, value)) = field["value"].as_object().and_then(|o: &Map<_, _>| o.iter().next()) else {
+            let (kind, value) = if let Some((kind, value)) = field["value"].as_object().and_then(|o| o.iter().next()) {
+                (kind.as_str(), value)
+            } else if let Some(kind) = field["k"].as_str() {
+                (kind, &field["v"])
+            } else {
                 continue;
             };
             // 1Password gives its own fields fixed IDs; a user's have random ones and only a title.
             let names = [id, title, label.as_str()];
-            match kind.as_str() {
-                "totp" => r.put_named(&["totp", id, title, label.as_str()], text(value)),
+            match kind {
+                "totp" => r.put_secret(&["totp", &label], text(value)),
+                "concealed" if id.starts_with("TOTP_") => r.put_secret(&["totp", &label], text(value)),
+                "concealed" => r.put_secret(&names, text(value)),
                 "email" => r.put_named(&names, value["email_address"].as_str().unwrap_or(text(value))),
                 "date" => {
                     if let Some(seconds) = value.as_i64() {
@@ -138,7 +172,7 @@ fn one(out: &mut Builder, zip: &mut Zip, files: &[String], vault: &str, item: &V
                         r.json(&label, value);
                     }
                 }
-                "file" => attachment(out, zip, files, &mut r, value)?,
+                "file" => attach(out, &mut r, value)?,
                 "sshKey" => {
                     r.put("private-key", text(&value["privateKey"]));
                     r.put("public-key", text(&value["metadata"]["publicKey"]));
@@ -153,7 +187,7 @@ fn one(out: &mut Builder, zip: &mut Zip, files: &[String], vault: &str, item: &V
         }
     }
     if details["documentAttributes"].is_object() {
-        attachment(out, zip, files, &mut r, &details["documentAttributes"])?;
+        attach(out, &mut r, &details["documentAttributes"])?;
     }
     let history: Vec<&str> = all(&details["passwordHistory"]).iter().map(|h| text(&h["value"])).collect();
     r.old_passwords(&history);

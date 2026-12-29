@@ -708,10 +708,10 @@ impl Confirm {
         }
     }
 
-    pub(crate) fn delete_folder(folder: &Item) -> Self {
+    pub(crate) fn delete_folder(folder: &Item, destination: &str) -> Self {
         Self {
             title: "Delete folder",
-            question: format!("Delete the folder {}? What is in it moves up a level.", folder.title),
+            question: format!("Delete {}? Its records and subfolders move to {destination}.", folder.title),
             verb: "delete",
             cancel: "cancel",
             does: ConfirmDoes::DeleteFolder(folder.id.clone()),
@@ -751,7 +751,9 @@ impl Form {
                 if value.is_empty() {
                     return Err("Type the secret to keep.".into());
                 }
-                Self::store(app, Item::kept(title, text(1), Secret::new(value)))
+                let mut item = Item::kept(title, text(1), Secret::new(value));
+                item.folder = app.active_folder();
+                Self::store(app, item)
             }
             FormDoes::Import => {
                 let path = expand_home(text(0))?;

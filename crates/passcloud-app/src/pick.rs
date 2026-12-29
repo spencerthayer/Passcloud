@@ -53,6 +53,10 @@ pub(crate) enum Purpose {
         chosen: Vec<String>,
     },
     MoveTo(Id),
+    ManageFolders(BTreeSet<Id>),
+    FolderActions(Id, BTreeSet<Id>),
+    BulkRecords(BTreeSet<Id>),
+    BulkDestination(BTreeSet<Id>),
     Browse,
     Views,
     Collections,
@@ -117,6 +121,13 @@ pub struct PickLine {
 #[derive(Clone)]
 enum Does {
     Schema(String),
+    PasteOnePassword,
+    ManageFolders(BTreeSet<Id>),
+    FolderActions(Id),
+    ToggleFolder(Id),
+    BulkRecords,
+    BulkToggle(Id),
+    BulkDestination,
     Value(String),
     Folder(Option<Id>),
     Record(Id),
@@ -246,6 +257,13 @@ impl Pick {
             Purpose::Targets { .. } => "Records of".into(),
             Purpose::MoveTo(_) => "Move to folder".into(),
             Purpose::Browse => "Folders".into(),
+            Purpose::ManageFolders(_) => "Manage folders".into(),
+            Purpose::FolderActions(id, _) => app
+                .session
+                .as_ref()
+                .map_or_else(|| "Folder".into(), |session| crate::organize::folder_label(session, id)),
+            Purpose::BulkRecords(ids) => format!("Move records ({} selected)", ids.len()),
+            Purpose::BulkDestination(ids) => format!("Move {} records to", ids.len()),
             Purpose::Views => "Saved views".into(),
             Purpose::Collections => "Collections".into(),
             Purpose::Collection(id) => app
@@ -308,6 +326,7 @@ impl Pick {
             Purpose::NewRecord => {
                 let mut all: Vec<PickLine> =
                     builtin("login").iter().map(|s| line(&s.name, "", "Common", Does::Schema(s.id.clone()))).collect();
+                all.push(line("Import 1Password JSON…", "paste one item", "Common", Does::PasteOnePassword));
                 for schema in session.custom_schemas() {
                     let group = if schema.group.is_empty() { "Your collections" } else { &schema.group };
                     all.push(line(&schema.name, "yours", group, Does::Schema(schema.id.clone())));
@@ -356,6 +375,56 @@ impl Pick {
                 all.push(line("New folder…", "", "", Does::Act(Action::NewFolder)));
                 all
             }
+            Purpose::ManageFolders(closed) => {
+                let mut all = vec![
+                    line("New folder…", "", "", Does::Act(Action::NewFolder)),
+                    line("Move multiple records…", "", "", Does::BulkRecords),
+                ];
+                let tree = folder_tree(session);
+                let records = session.items();
+                for (index, (depth, folder)) in tree.iter().enumerate() {
+                    if self.filter.text().trim().is_empty()
+                        && session
+                            .folder_path(&folder.id)
+                            .iter()
+                            .any(|part| part.id != folder.id && closed.contains(&part.id))
+                    {
+                        continue;
+                    }
+                    let label = crate::organize::folder_label(session, &folder.id);
+                    let count = records.iter().filter(|item| item.folder.as_ref() == Some(&folder.id)).count();
+                    let group = "Folders";
+                    all.push(line(label, format!("{count} records"), group, Does::FolderActions(folder.id.clone())));
+                    if tree.get(index + 1).is_some_and(|(next, _)| next > depth) {
+                        let verb = if closed.contains(&folder.id) { "Expand" } else { "Collapse" };
+                        let path = crate::organize::folder_label(session, &folder.id);
+                        all.push(line(format!("{verb} {path}"), "", group, Does::ToggleFolder(folder.id.clone())));
+                    }
+                }
+                all
+            }
+            Purpose::FolderActions(id, closed) => vec![
+                line("Open folder", "", "", Does::Scope(Scope::Folder(id.clone()))),
+                line("Rename or move folder…", "", "", Does::Act(Action::EditFolder)),
+                line("New subfolder…", "", "", Does::Act(Action::NewFolder)),
+                line("Delete folder…", "", "", Does::Act(Action::DeleteFolder)),
+                line("Back to folder manager", "", "", Does::ManageFolders(closed.clone())),
+            ],
+            Purpose::BulkRecords(ids) => {
+                let mut all = Vec::new();
+                if !ids.is_empty() {
+                    all.push(line("Choose destination…", format!("{} selected", ids.len()), "", Does::BulkDestination));
+                }
+                for item in session.items() {
+                    let path = item.folder.as_ref().map(|id| crate::organize::folder_label(session, id));
+                    let mut row =
+                        line(&item.title, path.unwrap_or_default(), "Records", Does::BulkToggle(item.id.clone()));
+                    row.on = Some(ids.contains(&item.id));
+                    all.push(row);
+                }
+                all
+            }
+            Purpose::BulkDestination(_) => folders(app, None),
             Purpose::Browse => {
                 let records = session.items();
                 let archived = records.iter().filter(|i| i.archived).count();
@@ -373,6 +442,7 @@ impl Pick {
                     all.push(line(label, count.to_string(), "Folders", Does::Scope(Scope::Folder(folder.id.clone()))));
                 }
                 all.push(line("New folder…", "", "Folders", Does::Act(Action::NewFolder)));
+                all.push(line("Manage folders…", "", "", Does::ManageFolders(BTreeSet::new())));
                 // A smart folder is a saved view: a filter that keeps itself up to date.
                 for view in session.views() {
                     let layout = view.view.as_ref().map_or("list", |v| &v.layout);
@@ -612,7 +682,11 @@ impl Pick {
         let filter = self.filter.text().trim().to_lowercase();
         let mut all = self.all(app);
         if !filter.is_empty() {
-            all.retain(|l| l.label.to_lowercase().contains(&filter) || l.group.to_lowercase().contains(&filter));
+            all.retain(|l| {
+                matches!(l.does, Does::BulkDestination)
+                    || l.label.to_lowercase().contains(&filter)
+                    || l.group.to_lowercase().contains(&filter)
+            });
             // Names that start with what was typed come first.
             all.sort_by_key(|l| !l.label.trim_start().to_lowercase().starts_with(&filter));
         }
@@ -678,6 +752,29 @@ impl Pick {
             app.dialog = Some(Dialog::Pick(self));
             return;
         };
+        match (&mut self.purpose, &chosen.does) {
+            (Purpose::BulkRecords(ids), Does::BulkToggle(id))
+            | (Purpose::ManageFolders(ids), Does::ToggleFolder(id)) => {
+                if !ids.remove(id) {
+                    ids.insert(id.clone());
+                }
+                if matches!(chosen.does, Does::ToggleFolder(_)) {
+                    self.filter.clear();
+                }
+                self.pick =
+                    self.lines(app)
+                        .iter()
+                        .position(|row| match (&row.does, &chosen.does) {
+                            (Does::BulkToggle(a), Does::BulkToggle(b))
+                            | (Does::ToggleFolder(a), Does::ToggleFolder(b)) => a == b,
+                            _ => false,
+                        })
+                        .unwrap_or(0);
+                app.dialog = Some(Dialog::Pick(self));
+                return;
+            }
+            _ => {}
+        }
         // Several at once: the list stays, and the sheet underneath follows.
         if self.many() {
             let (key, value) = match (&mut self.purpose, chosen.does) {
@@ -705,6 +802,30 @@ impl Pick {
         }
         app.dialog = app.below.pop();
         match (self.purpose, chosen.does) {
+            (_, Does::ManageFolders(closed)) => {
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::ManageFolders(closed))));
+            }
+            (Purpose::ManageFolders(closed), Does::FolderActions(id)) => {
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::FolderActions(id, closed))));
+            }
+            (Purpose::FolderActions(id, closed), Does::Act(action)) => {
+                app.go_to(Scope::Folder(id));
+                app.act(action);
+                if app.dialog.is_some() {
+                    app.below.push(Dialog::Pick(Pick::new(Purpose::ManageFolders(closed))));
+                }
+            }
+            (_, Does::BulkRecords) => {
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::BulkRecords(BTreeSet::new()))));
+            }
+            (Purpose::BulkRecords(ids), Does::BulkDestination) => {
+                app.below.push(Dialog::Pick(Pick::new(Purpose::BulkRecords(ids.clone()))));
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::BulkDestination(ids))));
+            }
+            (Purpose::BulkDestination(ids), Does::Folder(folder)) => {
+                app.close_dialogs();
+                app.move_records(&ids, folder);
+            }
             (_, Does::Open(id)) => app.show_record(&id),
             (_, Does::SaveFile(field, file)) => app.save_file(&field, Some(&file)),
             (_, Does::Follow(field)) => app.follow(&field),
@@ -740,6 +861,9 @@ impl Pick {
                 app.open_sheet(Body::Folder(draft));
             }
             (_, Does::Schema(id)) => app.new_record(&id),
+            (_, Does::PasteOnePassword) => {
+                app.open_sheet(Body::Import(Box::new(crate::transfer::ImportDraft::pasted())))
+            }
             (_, Does::CopyTemplate(id)) => {
                 if let Some(schema) = builtin(&id) {
                     app.open_sheet(Body::Collection(Box::new(SchemaDraft::copy(schema))));

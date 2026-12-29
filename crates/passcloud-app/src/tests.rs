@@ -165,6 +165,44 @@ impl Ui {
 }
 
 #[test]
+fn a_pasted_onepassword_item_is_concealed_and_only_saved_after_preview() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let item = r#"{
+        "templateUuid": "001",
+        "overview": {"title": "Imported login", "url": "https://example.test"},
+        "details": {"fields": [{"designation": "password", "type": "P", "value": "fake-import-password"}]}
+    }"#;
+    let paste = |ui: &mut Ui, text: &str| {
+        ui.app.apply(Did::Control { key: "json".into(), op: Op::Text(text.into()) });
+    };
+    ui.command("new folder").fill("name", "Work/Logins").press("ctrl+s");
+    let Scope::Folder(folder) = ui.app.scope.clone() else { panic!("expected folder") };
+    ui.press("ctrl+n").pick("import 1password");
+    ui.app.paste(item);
+    assert!(ui.control("json").value.is_empty());
+    assert!(!ui.shows("fake-import-password"));
+    ui.go("preview-item").press("enter");
+    assert!(ui.shows("Imported login"));
+    assert!(ui.titles().is_empty());
+
+    paste(&mut ui, r#"{"fake-import-password":"#);
+    ui.press("ctrl+s");
+    assert!(ui.titles().is_empty());
+    assert!(ui.shows("Preview the record first"));
+    ui.go("preview-item").press("enter");
+    assert!(ui.shows("Not valid JSON"));
+    assert!(!ui.shows("fake-import-password"));
+    assert!(ui.titles().is_empty());
+
+    paste(&mut ui, item);
+    ui.go("preview-item").press("enter").go("save").press("enter");
+    assert_eq!(ui.status(), "Imported 1 record.");
+    assert_eq!(ui.value("Imported login", "password"), json!("fake-import-password"));
+    assert_eq!(ui.find("Imported login").folder, Some(folder));
+}
+
+#[test]
 fn a_server_record_is_made_read_and_edited_by_keys() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());
@@ -485,6 +523,63 @@ fn a_collection_is_built_used_exported_and_imported() {
 }
 
 #[test]
+fn a_folder_path_creates_and_reuses_nested_folders() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut app = ui(tmp.path());
+    app.command("new folder").fill("name", "GRAYBOX//Foodland").press("ctrl+s");
+    assert!(app.shows("cannot contain empty"));
+    assert!(app.app.session.as_ref().unwrap().folders().is_empty());
+    app.fill("name", "GRAYBOX/Foodland").press("ctrl+s");
+    assert_eq!(app.json()["vault"]["scope"]["label"], "Folder: GRAYBOX/Foodland");
+    app.command("folders").pick("all records");
+    app.command("new folder").fill("name", "GRAYBOX/Other").press("ctrl+s");
+
+    let reopened = ui(tmp.path());
+    let session = reopened.app.session.as_ref().unwrap();
+    assert_eq!(session.folders().len(), 3);
+    for name in ["Foodland", "Other"] {
+        let leaf = session.folders().into_iter().find(|f| f.title == name).unwrap();
+        assert_eq!(crate::organize::folder_label(session, &leaf.id), format!("GRAYBOX/{name}"));
+    }
+}
+
+#[test]
+fn new_entries_inherit_the_active_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.command("new folder").fill("name", "Work/Logins").press("ctrl+s");
+    let Scope::Folder(folder) = ui.app.scope.clone() else { panic!("expected folder") };
+    ui.app.type_text(TextField::Prompt, "example.com");
+    ui.press("ctrl+s");
+    assert_eq!(ui.find("example.com").folder.as_ref(), Some(&folder));
+    ui.keep("Saved login", "me", "example-only-password");
+    assert_eq!(ui.find("Saved login").folder.as_ref(), Some(&folder));
+    ui.make("server", &[("f/hostname", "host.example.test")]);
+    assert_eq!(ui.find("host.example.test").folder.as_ref(), Some(&folder));
+}
+
+#[test]
+fn folder_manager_moves_two_records_into_a_subfolder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.make("server", &[("f/hostname", "alpha.example.test")]);
+    ui.make("server", &[("f/hostname", "beta.example.test")]);
+    ui.command("new folder").fill("name", "Work/Servers").press("ctrl+s");
+    ui.command("folders").pick("manage folders").pick("collapse work");
+    let Some(Dialog::Pick(picker)) = &ui.app.dialog else { panic!("folder manager closed") };
+    assert!(!picker.lines(&ui.app).iter().any(|line| line.label == "Work/Servers"));
+    ui.press("ctrl+u").pick("expand work");
+    ui.press("ctrl+u").pick("move multiple records");
+    ui.pick("alpha").press("ctrl+u").pick("beta").press("ctrl+u").pick("choose destination").pick("servers");
+    assert_eq!(ui.status(), "Moved 2 records.");
+    let a = ui.find("alpha.example.test");
+    let b = ui.find("beta.example.test");
+    assert_eq!(a.folder, b.folder);
+    let session = ui.app.session.as_ref().unwrap();
+    assert_eq!(crate::organize::folder_label(session, &a.folder.unwrap()), "Work/Servers");
+}
+
+#[test]
 fn folders_hold_records_and_give_them_back() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());
@@ -493,10 +588,10 @@ fn folders_hold_records_and_give_them_back() {
     assert_eq!(ui.json()["vault"]["scope"]["label"], "Folder: Work");
     assert!(ui.titles().is_empty());
     ui.command("new folder").fill("name", "Servers").press("ctrl+s");
-    assert_eq!(ui.json()["vault"]["scope"]["label"], "Folder: Work / Servers");
+    assert_eq!(ui.json()["vault"]["scope"]["label"], "Folder: Work/Servers");
     ui.command("folders").pick("all records");
     ui.command("move to folder").pick("servers");
-    assert!(ui.status().contains("to Work / Servers"), "{}", ui.status());
+    assert!(ui.status().contains("to Work/Servers"), "{}", ui.status());
     // A folder lists what its folders hold.
     ui.command("folders").pick("work");
     assert_eq!(ui.titles(), ["a.example.com"]);
@@ -813,6 +908,19 @@ fn the_generator_makes_what_is_chosen() {
     ui.go("f/password").press("ctrl+g");
     assert_eq!(ui.dialog_title(), "Generator");
     assert_eq!(ui.control("made").value.chars().count(), 20);
+    ui.fill("length", "37");
+    assert_eq!(ui.control("made").value.chars().count(), 37);
+    for invalid in ["24.5", "-24", "twenty", "2e1"] {
+        ui.app.apply(Did::Control { key: "length".into(), op: Op::Text(invalid.into()) });
+        assert_eq!(ui.control("length").value, "37");
+    }
+    ui.fill("length", "129").press("ctrl+s");
+    assert!(ui.control("made").value.is_empty());
+    assert_eq!(ui.control("length").error.as_deref(), Some("Enter a whole number from 8 to 128."));
+    ui.fill("length", "");
+    assert!(ui.control("made").value.is_empty());
+    ui.app.apply(Did::Control { key: "length".into(), op: Op::Set("24".into()) });
+    assert_eq!(ui.control("made").value.chars().count(), 24);
     ui.go("sort").press("right");
     ui.fill("separator", ".").go("words").press("right");
     let made = ui.control("made").value;
@@ -1465,7 +1573,7 @@ fn a_tree_and_a_timeline_and_smart_folders() {
     ui.put(deep.clone());
     ui.put(Item::record("server", "loose"));
     ui.view("", "tree");
-    assert_eq!(ui.column("group"), ["Work / Servers", "No folder"]);
+    assert_eq!(ui.column("group"), ["Work/Servers", "No folder"]);
     assert_eq!(ui.rows()[0]["depth"], 2);
     let folders = ui.layout()["folders"].clone();
     let names: Vec<(&str, u64)> = folders

@@ -20,9 +20,9 @@ pub enum Scope {
     Folder(Id),
 }
 
-/// `Work / Servers`.
+/// `Work/Servers`.
 pub(crate) fn folder_label(session: &Session, folder: &Id) -> String {
-    session.folder_path(folder).iter().map(|f| f.title.as_str()).collect::<Vec<_>>().join(" / ")
+    session.folder_path(folder).iter().map(|f| f.title.as_str()).collect::<Vec<_>>().join("/")
 }
 
 /// Every folder under its parent, with how deep it is.
@@ -68,7 +68,11 @@ impl FolderDraft {
     }
 
     pub(crate) fn controls(&self, app: &App) -> Vec<Control> {
-        let name = Control::new("name", Kind::Text, "Name").value(&*self.name);
+        let mut name = Control::new("name", Kind::Text, "Name").value(&*self.name);
+        if self.item.is_none() {
+            name.hint = "e.g. Work/Projects".into();
+            name.help = "Use / to create subfolders relative to Inside.".into();
+        }
         let parent = app.session.as_ref().and_then(|s| self.parent.as_ref().map(|p| folder_label(s, p)));
         let mut inside = Control::new("parent", Kind::Open, "Inside").value(parent.unwrap_or_default());
         inside.hint = "no folder".into();
@@ -109,16 +113,44 @@ impl FolderDraft {
         {
             return Err("A folder can't be inside itself.".into());
         }
-        let mut folder = match &self.item {
-            Some(id) => session.entry(id).ok_or("That folder is gone.")?.clone(),
-            None => Item::of_kind(ItemKind::Folder, ""),
+        let failure = |app: &App| Failed::from(app.status().map(|s| s.text.clone()).unwrap_or_default());
+        let id = if let Some(own) = &self.item {
+            let mut folder = session.entry(own).ok_or("That folder is gone.")?.clone();
+            if name.contains('/') && name != folder.title {
+                return Err("Use Inside to move an existing folder, and enter just its name.".into());
+            }
+            folder.title = name.into();
+            folder.folder.clone_from(&self.parent);
+            if !app.store(folder) {
+                return Err(failure(app));
+            }
+            own.clone()
+        } else {
+            let parts = name.split('/').map(str::trim);
+            if parts.clone().any(|part| matches!(part, "" | "." | "..")) {
+                return Err("A folder path cannot contain empty, . or .. segments.".into());
+            }
+            let mut parent = self.parent.clone();
+            for part in parts {
+                // Persist each path component as a folder linked to its parent. Renaming a parent
+                // then changes every descendant path without rewriting records or their links.
+                let existing = app.session.as_ref().and_then(|s| {
+                    s.folders().into_iter().find(|f| f.folder == parent && f.title == part).map(|f| f.id.clone())
+                });
+                parent = if let Some(id) = existing {
+                    Some(id)
+                } else {
+                    let mut folder = Item::of_kind(ItemKind::Folder, part);
+                    folder.folder = parent;
+                    let id = folder.id.clone();
+                    if !app.store(folder) {
+                        return Err(failure(app));
+                    }
+                    Some(id)
+                };
+            }
+            parent.expect("a nonempty folder path has a leaf")
         };
-        folder.title = name.into();
-        folder.folder.clone_from(&self.parent);
-        let id = folder.id.clone();
-        if !app.store(folder) {
-            return Err(app.status().map(|s| s.text.clone()).unwrap_or_default().into());
-        }
         match &self.then {
             Some(record) => app.move_to(record, Some(id)),
             None if self.item.is_none() => {
@@ -364,6 +396,13 @@ impl App {
         self.select(first);
     }
 
+    pub(crate) fn active_folder(&self) -> Option<Id> {
+        match &self.scope {
+            Scope::Folder(id) => Some(id.clone()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn move_to(&mut self, record: &Id, folder: Option<Id>) {
         let Some(mut item) = self.session.as_ref().and_then(|s| s.get(record)).cloned() else { return };
         let name = match (&self.session, &folder) {
@@ -378,6 +417,26 @@ impl App {
         }
     }
 
+    pub(crate) fn move_records(&mut self, ids: &std::collections::BTreeSet<Id>, folder: Option<Id>) {
+        let mut moved = 0;
+        for id in ids {
+            let Some(mut item) = self.session.as_ref().and_then(|s| s.get(id)).cloned() else { continue };
+            if item.folder == folder {
+                continue;
+            }
+            item.folder.clone_from(&folder);
+            if !self.store(item) {
+                let problem = self.status().map_or("", |s| s.text.as_str());
+                self.complain(format!("Moved {moved} records before stopping. {problem}"));
+                self.keep_selection();
+                return;
+            }
+            moved += 1;
+        }
+        self.keep_selection();
+        self.say(format!("Moved {moved} records."));
+    }
+
     pub(crate) fn edit_folder(&mut self) {
         let Scope::Folder(id) = &self.scope else { return };
         if let Some(folder) = self.session.as_ref().and_then(|s| s.entry(id)) {
@@ -388,8 +447,12 @@ impl App {
 
     pub(crate) fn ask_delete_folder(&mut self) {
         let Scope::Folder(id) = &self.scope else { return };
-        if let Some(folder) = self.session.as_ref().and_then(|s| s.entry(id)) {
-            self.dialog = Some(Dialog::Confirm(Confirm::delete_folder(folder)));
+        if let Some(session) = &self.session
+            && let Some(folder) = session.entry(id)
+        {
+            let destination =
+                folder.folder.as_ref().map_or_else(|| "the vault root".into(), |id| folder_label(session, id));
+            self.dialog = Some(Dialog::Confirm(Confirm::delete_folder(folder, &destination)));
         }
     }
 
@@ -412,9 +475,10 @@ impl App {
                 return;
             }
         }
-        self.remove_entry(id);
-        self.go_to(parent.map_or(Scope::All, Scope::Folder));
-        self.say(format!("Deleted the folder {name}."));
+        if self.remove_entry(id) {
+            self.go_to(parent.map_or(Scope::All, Scope::Folder));
+            self.say(format!("Deleted the folder {name}."));
+        }
     }
 
     /// Deletes a folder, view or collection for good.

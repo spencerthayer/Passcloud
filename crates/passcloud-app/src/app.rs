@@ -718,11 +718,17 @@ impl App {
         let exact =
             found.iter().find(|item| item.site.as_ref() == Some(&site)).or_else(|| found.iter().find(loose)).copied();
         let close = found.iter().find(|item| words.start(item)).copied();
-        let everywhere = self.scope == Scope::All && self.view.is_none();
         let plain = !query.filters.iter().any(|f| !matches!(f, Filter::Vault(_)));
         // `github otp` asks for a field of what it finds, not for a new account.
         let asks_nothing_known = found.is_empty() && (query.hint.is_none() || !any);
-        let offer = everywhere && plain && exact.is_none() && (is_site_like(&text) || asks_nothing_known);
+        let offer = self.view.is_none()
+            && plain
+            && exact.is_none()
+            && match self.scope {
+                Scope::All => is_site_like(&text) || asks_nothing_known,
+                Scope::Folder(_) => is_site_like(&text),
+                _ => false,
+            };
         let fresh = (offer && !site.is_empty()).then(|| session.recipe(SiteConfig::new(&*text, "")));
 
         let exact = exact.map(|item| item.id.clone());
@@ -852,7 +858,11 @@ impl App {
             return self.complain(e.to_string());
         }
         let item = match self.item() {
-            None => Item::derived(recipe),
+            None => {
+                let mut item = Item::derived(recipe);
+                item.folder = self.active_folder();
+                item
+            }
             Some(item) => {
                 let mut item = item.clone();
                 item.set_recipe(recipe);

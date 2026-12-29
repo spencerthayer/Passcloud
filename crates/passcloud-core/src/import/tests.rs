@@ -118,6 +118,52 @@ fn onepux() {
 }
 
 #[test]
+fn onepassword_item_json() {
+    let bytes = br#"{
+        "templateUuid": "001",
+        "overview": {
+            "title": "Test login",
+            "url": "https://example.test/login",
+            "URLs": [
+                {"u": "https://example.test/login", "l": "Primary", "m": "default"},
+                {"u": "https://alt.example.test/login", "l": "Alternate"}
+            ]
+        },
+        "details": {
+            "fields": [
+                {"designation":"password", "type":"P", "value":"fixture-password"},
+                {"designation":"username", "type":"T", "value":"me@example.test"}
+            ],
+            "sections": [{"fields": [
+                {"t":"one-time password", "n":"TOTP_test", "k":"concealed",
+                 "v":"otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP&period=60"},
+                {"t":"Project ID", "n":"random-id", "k":"string", "v":"test-project"},
+                {"t":"Username", "n":"random-user", "k":"string", "v":"other-login"},
+                {"t":"Backup Codes", "n":"random-codes", "k":"string", "v":"unused-code"},
+                {"t":"Notes", "n":"random-secret", "k":"concealed", "v":"private-note"},
+                {"t":"Missing file", "n":"random-file", "k":"file", "v":{"documentId":"id","fileName":"file.txt"}}
+            ]}],
+            "notesPlain": "ordinary note"
+        }
+    }"#;
+    let out = read(Format::OnePasswordJson, bytes, "item.json");
+    assert_eq!(out.items.len(), 1);
+    let item = find(&out, "Test login");
+    assert_eq!(item.schema, "login");
+    assert_eq!(value(item, "password"), json!("fixture-password"));
+    assert_eq!(value(item, "username"), json!("me@example.test"));
+    assert_eq!(value(item, "websites"), json!(["https://example.test/login", "https://alt.example.test/login"]));
+    assert_eq!(value(item, "notes"), json!("ordinary note"));
+    let totp = value(item, "totp");
+    assert_eq!(Otp::parse_uri(totp.as_str().unwrap()).unwrap().factor(), crate::Factor::Totp { period: 60 });
+    assert_eq!(own(item, "Project ID"), (json!("test-project"), true));
+    assert_eq!(own(item, "Username"), (json!("other-login"), true));
+    assert_eq!(own(item, "Backup Codes"), (json!("unused-code"), true));
+    assert_eq!(own(item, "Notes"), (json!("private-note"), true));
+    assert!(out.warnings.iter().any(|w| w.contains("does not include attachment files")));
+}
+
+#[test]
 fn onepassword_csv() {
     let csv = "Title,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes,Security Answer\n\
                Mail,https://mail.example.com,me,pw,,true,false,a;b,\"two\nlines\",Rex\n";

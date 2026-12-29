@@ -217,9 +217,10 @@ const BY_NAME: &str = "match by name";
 /// Where a column can go besides a field of the template.
 const PLACES: [&str; 4] = ["title", "folder", "tags", "notes"];
 
-/// A file from another program, being looked over before it is saved.
+/// A file or pasted item from another program, being looked over before it is saved.
 pub(crate) struct ImportDraft {
     name: String,
+    pasted: bool,
     bytes: Zeroizing<Vec<u8>>,
     format: Option<Format>,
     password: Zeroizing<String>,
@@ -247,8 +248,21 @@ impl ImportDraft {
     fn new(name: &str, bytes: Zeroizing<Vec<u8>>) -> Self {
         let name = name.rsplit(['/', '\\']).next().unwrap_or(name).to_owned();
         let format = import::detect(&bytes, &name);
-        let mut draft = Self {
+        let mut draft = Self::source(name, bytes, format, false);
+        if !locked(format) {
+            draft.read();
+        }
+        draft
+    }
+
+    pub(crate) fn pasted() -> Self {
+        Self::source(String::new(), Zeroizing::default(), Some(Format::OnePasswordJson), true)
+    }
+
+    fn source(name: String, bytes: Zeroizing<Vec<u8>>, format: Option<Format>, pasted: bool) -> Self {
+        Self {
             name,
+            pasted,
             bytes,
             format,
             password: Zeroizing::default(),
@@ -257,11 +271,7 @@ impl ImportDraft {
             mapping: Mapping { schema: "login".into(), ..Mapping::default() },
             columns: Vec::new(),
             read: None,
-        };
-        if !locked(format) {
-            draft.read();
         }
-        draft
     }
 
     fn read(&mut self) {
@@ -282,7 +292,7 @@ impl ImportDraft {
     }
 
     pub(crate) fn heading(&self) -> String {
-        "Import".into()
+        if self.pasted { "Import 1Password JSON" } else { "Import" }.into()
     }
 
     /// The fields a column can go to: what it is called here, and its ID.
@@ -299,12 +309,20 @@ impl ImportDraft {
             c.options = options;
             c
         };
-        let format = self.format.map_or("", Format::label);
-        let formats = Format::ALL.iter().map(|f| f.label().to_owned()).collect();
-        let mut all = vec![
-            Control::new("file", Kind::Readonly, "File").value(&*self.name),
-            choose("format", "Kind of file", format, formats),
-        ];
+        let mut all = if self.pasted {
+            let mut json = Control::new("json", Kind::Area, "1Password item JSON")
+                .value(std::str::from_utf8(&self.bytes).expect("pasted text is UTF-8"));
+            json.secret = true;
+            json.hint = "Paste one 1Password item here".into();
+            vec![json, Control::new("preview-item", Kind::Button, "Preview record")]
+        } else {
+            let format = self.format.map_or("", Format::label);
+            let formats = Format::ALL.iter().map(|f| f.label().to_owned()).collect();
+            vec![
+                Control::new("file", Kind::Readonly, "File").value(&*self.name),
+                choose("format", "Kind of file", format, formats),
+            ]
+        };
         if locked(self.format) {
             let mut password = Control::new("password", Kind::Text, "Password").value(self.password.as_str());
             password.secret = true;
@@ -350,14 +368,15 @@ impl ImportDraft {
         let note = |at: usize, text: String| Control::new(format!("note/{at}"), Kind::Note, text);
         match &self.read {
             None => {}
-            Some(Err(problem)) => {
-                let mut c = note(0, String::new());
-                c.error = Some(problem.clone());
-                all.push(c);
-            }
+            Some(Err(problem)) => all.push(note(0, problem.clone())),
             Some(Ok(found)) => {
                 all.push(Control::new("preview", Kind::Heading, "What it holds"));
                 all.push(note(0, summary(found)));
+                if self.pasted
+                    && let Some(item) = found.items.first()
+                {
+                    all.push(Control::new("record-title", Kind::Note, &item.title));
+                }
                 all.extend(found.warnings.iter().take(10).enumerate().map(|(at, w)| note(at + 1, w.clone())));
                 if found.warnings.len() > 10 {
                     all.push(note(11, format!("And {} more warnings.", found.warnings.len() - 10)));
@@ -373,6 +392,11 @@ impl ImportDraft {
 
     pub(crate) fn set(&mut self, key: &str, value: &str) {
         match key {
+            "json" if self.pasted => {
+                self.bytes = Zeroizing::new(value.as_bytes().to_vec());
+                self.read = None;
+                return;
+            }
             "format" => {
                 self.format = Format::ALL.iter().copied().find(|f| f.label() == value);
                 self.mapping.fields.clear();
@@ -420,6 +444,7 @@ impl ImportDraft {
 
     pub(crate) fn press(&mut self, app: &mut App, key: &str) {
         match key {
+            "preview-item" => self.read(),
             "keyfile" => app.wants_file = Some(Action::ImportKeyfile),
             "open" => {
                 if !app.file_panels && !self.keyfile_path.trim().is_empty() {
@@ -439,7 +464,9 @@ impl ImportDraft {
     }
 
     pub(crate) fn save(&mut self, app: &mut App) -> Result<(), Failed> {
-        let Some(Ok(found)) = &self.read else { return Err("Open the file first.".into()) };
+        let Some(Ok(found)) = &self.read else {
+            return Err(if self.pasted { "Preview the record first." } else { "Open the file first." }.into());
+        };
         if found.items.is_empty() {
             return Err("There is nothing in this file to import.".into());
         }
@@ -455,7 +482,11 @@ impl ImportDraft {
             }
         }
         for (saved, item) in found.items.iter().enumerate() {
-            if !app.store(item.clone()) {
+            let mut item = item.clone();
+            if self.pasted {
+                item.folder = app.active_folder();
+            }
+            if !app.store(item) {
                 return Err(failed(app, saved).into());
             }
         }

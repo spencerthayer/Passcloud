@@ -329,11 +329,7 @@ impl App {
 
     pub fn new_record(&mut self, schema: &str) {
         let Some(schema) = self.session.as_ref().and_then(|s| s.schema(schema)).cloned() else { return };
-        let folder = match &self.scope {
-            Scope::Folder(id) => Some(id.clone()),
-            _ => None,
-        };
-        let mut draft = RecordDraft::blank(&schema, folder);
+        let mut draft = RecordDraft::blank(&schema, self.active_folder());
         let typed = self.prompt.text().trim();
         if passcloud_core::is_site_like(typed) {
             draft.prefill(&site_name(typed, true));

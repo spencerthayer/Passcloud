@@ -967,6 +967,61 @@ mod tests {
 
     const MASTER: &str = "correct horse battery staple";
 
+    #[test]
+    fn unlocking_with_a_saved_recovery_secret_does_not_write_it_back() {
+        struct ReadOnly(RecoverySecret);
+        impl Keeper for ReadOnly {
+            fn load(&self, _: &Id) -> Option<RecoverySecret> {
+                RecoverySecret::parse(&self.0.reveal()).ok()
+            }
+            fn save(&self, _: &Id, _: &RecoverySecret) -> Result<(), String> {
+                panic!("rewrote an existing recovery secret")
+            }
+            fn forget(&self, _: &Id) {
+                panic!("deleted a recovery secret")
+            }
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = VaultStore::folder(tmp.path());
+        let setup = ProfileFile::new(SecurityMode::HighSecurity, Memory::Mib64);
+        let secret = RecoverySecret::generate();
+        dir.create(&mut Session::create(MASTER, Some(&secret), &setup).unwrap()).unwrap();
+        let mut app = App::new(dir, Box::new(|_, _| Ok(())), Box::new(ReadOnly(secret)));
+        enter(&mut app, MASTER);
+        assert!(app.session.is_some());
+    }
+
+    #[test]
+    fn manual_unlock_never_touches_the_keychain() {
+        struct Unavailable;
+        impl Keeper for Unavailable {
+            fn load(&self, _: &Id) -> Option<RecoverySecret> {
+                panic!("unexpected Keychain read")
+            }
+            fn save(&self, _: &Id, _: &RecoverySecret) -> Result<(), String> {
+                panic!("unexpected Keychain write")
+            }
+            fn forget(&self, _: &Id) {
+                panic!("unexpected Keychain delete")
+            }
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = VaultStore::folder(tmp.path());
+        let setup = ProfileFile::new(SecurityMode::HighSecurity, Memory::Mib64);
+        let secret = RecoverySecret::generate();
+        let mut session = Session::create(MASTER, Some(&secret), &setup).unwrap();
+        dir.create(&mut session).unwrap();
+        let mut app = App::new(dir, Box::new(|_, _| Ok(())), Box::new(Unavailable));
+        assert!(json(&app).contains("type the recovery secret"));
+        press(&mut app, &["ctrl+t"]);
+        enter(&mut app, MASTER);
+        assert_eq!(app.lock_step(), Step::Secret);
+        enter(&mut app, &secret.reveal());
+        assert!(app.session.is_some());
+    }
+
     /// A new High Security vault asks what it must, keeps the secret, and reminds about the profile until
     /// one is saved. The next unlock asks only for the master password.
     #[test]
@@ -1120,7 +1175,8 @@ mod tests {
         enter(&mut app, &secret);
         let profile = app.session.as_ref().unwrap().header().profile.profile_id.clone();
         app.lock_now();
-        keeper.save(&profile, &RecoverySecret::generate()).unwrap();
+        let stale = RecoverySecret::generate();
+        keeper.save(&profile, &stale).unwrap();
 
         std::fs::remove_dir_all(tmp.path().join("vault")).unwrap();
         let mut app = open();
@@ -1131,7 +1187,7 @@ mod tests {
         enter(&mut app, MASTER);
         enter(&mut app, &secret);
         assert!(app.session.is_some(), "{:?}", app.lock.problem);
-        assert_eq!(keeper.load(&profile).unwrap().reveal(), secret);
+        assert_eq!(keeper.load(&profile).unwrap().reveal(), stale.reveal(), "manual mode leaves the store alone");
 
         app.lock_now();
         app.can_discard = true;

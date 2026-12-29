@@ -81,6 +81,8 @@ A password or field can be shown in large type with the place of each character,
 
 ### Import and export
 
+*New record → Import 1Password JSON* lets you paste one 1Password item. Preview it, then choose *Import 1 record* to save it. For attachments, use a 1PUX file instead.
+
 *commands → Import* reads files from 1Password, LastPass, Bitwarden, KeePass, Apple, Chrome, Firefox, Dashlane, Proton Pass, Enpass, `pass`, other CSV and JSON files, SSH keys and certificates, and shows what it found before saving anything. *Export a backup* writes everything, encrypted. *Export as…* writes a KeePass file, JSON, CSV, an SSH config and others, after warning you when the file is not encrypted.
 
 ### Attachments

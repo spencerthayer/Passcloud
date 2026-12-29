@@ -168,12 +168,15 @@ impl Record {
     /// A value the source kept hidden. It goes to a field that keeps it so, or to a secret one of its own,
     /// whatever its name suggests.
     pub fn put_secret(&mut self, names: &[&str], value: &str) {
-        if names.iter().any(|name| self.target(name).is_some_and(|def| def.is_secret())) {
-            self.put_named(names, value);
-        } else {
-            let label = names.iter().rev().find(|n| !n.is_empty()).copied().unwrap_or("Value");
-            self.hidden(label, value);
+        if value.is_empty() {
+            return;
         }
+        let target = names.iter().filter_map(|name| self.target(name)).find(|def| def.is_secret());
+        if target.is_some_and(|def| self.fill(def, value)) {
+            return;
+        }
+        let label = names.iter().rev().find(|n| !n.is_empty()).copied().unwrap_or("Value");
+        self.hidden(label, value);
     }
 
     /// Whether the value fits the field and was taken.

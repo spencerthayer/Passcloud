@@ -110,6 +110,10 @@ impl Control {
         }
     }
 
+    fn whole_number(&self) -> bool {
+        self.kind == Kind::Number && self.range.is_some()
+    }
+
     /// Whether letters go into it.
     pub fn types(&self) -> bool {
         match self.kind {
@@ -230,7 +234,9 @@ impl Sheet {
         let mut all = self.body.controls(app);
         for control in &mut all {
             control.rev = self.revs.get(&control.key).copied().unwrap_or(0);
-            control.error = self.errors.get(&control.key).cloned();
+            if let Some(error) = self.errors.get(&control.key) {
+                control.error = Some(error.clone());
+            }
             control.live = control.key == self.at;
             control.filled = !control.value.is_empty();
             control.revealed = control.secret && self.revealed.contains(&control.key);
@@ -289,6 +295,10 @@ impl Sheet {
 
     /// Takes in typed text.
     fn typed(&mut self, app: &mut App, control: &Control, text: &str) {
+        if control.whole_number() && !text.bytes().all(|b| b.is_ascii_digit()) {
+            self.bump(app, &control.key);
+            return;
+        }
         let keep = control.secret && !self.revealed.contains(&control.key) && text.is_empty();
         let was = keep.then(|| self.body.original(&control.key)).flatten();
         self.body.set(app, &control.key, was.as_deref().unwrap_or(text));
@@ -318,12 +328,16 @@ impl Sheet {
                 };
                 control.options[next].clone()
             }
-            Kind::Slider => {
+            Kind::Slider | Kind::Number if control.range.is_some() => {
                 let [min, max, step] = control.range.unwrap_or([0.0, 100.0, 1.0]);
                 let now = control.value.parse::<f64>().ok();
                 let next = now.map_or(min, |n| if forward { n + step } else { n - step });
                 // Off the low end it says nothing again.
-                if !forward && now.is_some_and(|n| n <= min) { String::new() } else { next.clamp(min, max).to_string() }
+                if !control.whole_number() && !forward && now.is_some_and(|n| n <= min) {
+                    String::new()
+                } else {
+                    next.clamp(min, max).to_string()
+                }
             }
             _ => return,
         };
@@ -559,7 +573,7 @@ impl Sheet {
                 self.activate(app, &c)
             }
             (Key::Left | Key::Right, Some(c))
-                if matches!(c.kind, Kind::Toggle | Kind::Radio | Kind::Select | Kind::Slider) =>
+                if c.whole_number() || matches!(c.kind, Kind::Toggle | Kind::Radio | Kind::Select | Kind::Slider) =>
             {
                 self.step(app, &c, key == Key::Right);
                 Next::Stay
@@ -606,6 +620,9 @@ impl Sheet {
             Op::Set(value) => {
                 match control.kind {
                     Kind::Toggle | Kind::Radio | Kind::Select | Kind::Slider => self.set(app, key, &value),
+                    Kind::Number if control.whole_number() && value.bytes().all(|b| b.is_ascii_digit()) => {
+                        self.set(app, key, &value);
+                    }
                     _ => {}
                 }
                 Next::Stay
@@ -659,6 +676,7 @@ impl Sheet {
                 Kind::Area => all.push(("enter", "new line")),
                 Kind::File => all.extend([("enter", "save a copy"), ("ctrl+e", "replace")]),
                 Kind::Toggle | Kind::Radio | Kind::Slider => all.push(("←/→", "change")),
+                Kind::Number if c.whole_number() => all.push(("←/→", "step")),
                 Kind::Check => all.push(("ctrl+k", "done or not")),
                 _ => {}
             }

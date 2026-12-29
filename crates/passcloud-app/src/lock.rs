@@ -41,9 +41,6 @@ pub struct Lock {
     pub pick: usize,
     deriving: bool,
     pub problem: Option<String>,
-    /// Whether this device kept a recovery secret for the vault, asked once per screen: the system's secret
-    /// store is not to be read on every repaint.
-    has_kept: OnceCell<bool>,
     /// The copy `vault.json` can be put back from, when it is missing or damaged. Looked for once per screen.
     copy: OnceCell<Option<Header>>,
 }
@@ -173,12 +170,13 @@ impl App {
             all.push(("ctrl+o", format!("vault {} · go to the next", self.vault)));
         }
         let flow = self.flow();
-        let kept = || {
-            let secret = |setup: ProfileFile| self.keeper.load(&setup.profile.profile_id);
-            self.setup().ok().and_then(secret).is_some()
-        };
-        if flow != Flow::New && !self.lock.type_secret && *self.lock.has_kept.get_or_init(kept) {
-            all.push(("ctrl+t", "type the recovery secret".into()));
+        // Reading the Keychain can show a system prompt. Offer manual entry without touching it.
+        if flow != Flow::New
+            && self.setup().is_ok_and(|setup| setup.profile.security_mode == SecurityMode::HighSecurity)
+        {
+            let label =
+                if self.lock.type_secret { "use the saved recovery secret" } else { "type the recovery secret" };
+            all.push(("ctrl+t", label.into()));
         }
         match flow {
             Flow::New => {
@@ -228,7 +226,7 @@ impl App {
                     }
                 }
             }
-            Key::Ctrl('t') if offers("ctrl+t") => self.lock.type_secret = true,
+            Key::Ctrl('t') if offers("ctrl+t") => self.lock.type_secret ^= true,
             Key::Ctrl('d') if offers("ctrl+d") => {
                 self.lock = Lock { step: Step::Discard, ..Lock::default() };
             }
@@ -387,13 +385,11 @@ impl App {
     fn ask_secret_or_derive(&mut self) {
         match self.setup().map(|setup| setup.profile) {
             Ok(profile) if profile.security_mode == SecurityMode::Standard => self.lock.deriving = true,
-            Ok(profile) => {
-                let kept = self.keeper.load(&profile.profile_id).filter(|_| !self.lock.type_secret);
-                match kept {
-                    Some(secret) => (self.lock.kept, self.lock.deriving) = (Some(secret), true),
-                    None => self.lock.step = Step::Secret,
-                }
-            }
+            Ok(_) if self.lock.type_secret => self.lock.step = Step::Secret,
+            Ok(profile) => match self.keeper.load(&profile.profile_id) {
+                Some(secret) => (self.lock.kept, self.lock.deriving) = (Some(secret), true),
+                None => self.lock.step = Step::Secret,
+            },
             Err(e) => self.fail(e.to_string()),
         }
     }
@@ -530,6 +526,9 @@ impl App {
         let (damaged, words) = (session.unreadable().len(), session.fingerprint());
         let (profile, settings) = (session.header().profile.profile_id.clone(), session.settings());
         let healed = session.take_restored() > 0;
+        let manual = self.lock.type_secret;
+        // Only a newly entered secret needs saving. A secret read from the store is already there.
+        let entered = matches!(self.lock.step, Step::Secret | Step::Record);
         self.lock = Lock::default();
         self.session = Some(session);
         self.load_usage();
@@ -545,12 +544,15 @@ impl App {
         } else {
             self.say(format!("{how}. Your fingerprint is {words}."));
         }
-        if settings.ask_for_secret {
-            self.keeper.forget(&profile);
-        } else if let Some(secret) = secret
-            && let Err(problem) = self.keeper.save(&profile, &secret)
-        {
-            self.complain(problem);
+        if !manual {
+            if settings.ask_for_secret {
+                self.keeper.forget(&profile);
+            } else if entered
+                && let Some(secret) = secret
+                && let Err(problem) = self.keeper.save(&profile, &secret)
+            {
+                self.complain(problem);
+            }
         }
         if healed {
             self.dialog = Some(Dialog::healed());

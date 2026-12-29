@@ -121,8 +121,22 @@ a.tool { line-height: inherit; }
 .box[aria-checked="true"] { color: var(--green); }
 .f[data-live] .box { color: var(--on-select); }
 .control .choice { padding-inline-start: 19ch; }
-.f input[type="range"] { flex: 1; min-width: 0; margin-inline-end: 1ch; accent-color: var(--violet); height: 1lh; }
-.f[data-live] input[type="range"] { accent-color: var(--on-select); }
+.range-field { display: flex; align-items: center; flex: 1; gap: 1ch; min-width: 0; }
+.range-field > :is(.in, .value) { flex: 0 0 6ch; }
+.range-meter { position: relative; display: grid; align-items: center; flex: 1; min-width: 0; min-height: 1lh; color: var(--violet); }
+.range-track {
+	height: 0.7lh;
+	background: linear-gradient(to right, currentColor var(--range-fill), transparent 0),
+		repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px);
+	mask-image: repeating-linear-gradient(to right, black 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+	pointer-events: none;
+}
+.range-meter input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.range-meter:has(input:focus-visible) { outline: 1px solid currentColor; outline-offset: 2px; }
+.f[data-live] .range-meter { color: var(--on-select); }
+@media (max-width: 46rem), (pointer: coarse) {
+	.range-meter { min-height: 44px; }
+}
 .in textarea { display: block; width: 100%; font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0; background: var(--block); outline: none; resize: vertical; user-select: text; -webkit-user-select: text; }
 .in textarea::placeholder { color: var(--ink-3); }
 .f[data-live] textarea { background: transparent; }
@@ -258,7 +272,7 @@ kbd { font: inherit; color: var(--ink-2); }
 	/* A label takes its own line, so that its value has the width. */
 	.sheet .f:not(.choice) { flex-wrap: wrap; }
 	.sheet .f:not(.choice) > .k { flex-basis: 100%; }
-	.sheet .f:not(.choice) > :is(.in, .value, .radios, input[type="range"]) { flex: 1 1 60%; }
+	.sheet .f:not(.choice) > :is(.in, .value, .radios, .range-field) { flex: 1 1 60%; }
 	.sheet .f.select > .value { flex: 0 1 auto; }
 	.control > :is(.problem, .help) { padding-inline: 1ch; }
 	.control .choice { padding-inline-start: 1ch; }

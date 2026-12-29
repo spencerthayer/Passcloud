@@ -9,34 +9,62 @@ use crate::{
     sheet::{Control, Failed, Kind},
 };
 
+#[derive(Clone)]
+struct Size {
+    text: String,
+    min: usize,
+    max: usize,
+}
+
+impl Size {
+    fn new(value: usize, min: usize, max: usize) -> Self {
+        Self { text: value.to_string(), min, max }
+    }
+
+    fn value(&self) -> Result<usize, String> {
+        self.text
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (self.min..=self.max).contains(n))
+            .ok_or_else(|| format!("Enter a whole number from {} to {}.", self.min, self.max))
+    }
+
+    fn control(&self, key: &str, label: &str) -> Control {
+        let mut control = Control::new(key, Kind::Number, label).value(&self.text);
+        control.range = Some([self.min as f64, self.max as f64, 1.0]);
+        control.error = self.value().err();
+        control
+    }
+}
+
 /// How the generator is set. One sheet's choices are where the next one starts.
 #[derive(Clone)]
 pub(crate) struct Generator {
-    length: usize,
+    length: Size,
     characters: Characters,
-    words: usize,
+    words: Size,
     separator: String,
     capitalize: bool,
-    pin: usize,
+    pin: Size,
     bits: usize,
     encoding: Encoding,
-    codes: usize,
-    code_length: usize,
+    codes: Size,
+    code_length: Size,
 }
 
 impl Default for Generator {
     fn default() -> Self {
         Self {
-            length: 20,
+            length: Size::new(20, 8, 128),
             characters: Characters::default(),
-            words: 5,
+            words: Size::new(5, 3, 12),
             separator: "-".into(),
             capitalize: false,
-            pin: 6,
+            pin: Size::new(6, 3, 32),
             bits: 256,
             encoding: Encoding::Base64Url,
-            codes: 10,
-            code_length: 10,
+            codes: Size::new(10, 1, 30),
+            code_length: Size::new(10, 8, 32),
         }
     }
 }
@@ -92,26 +120,24 @@ impl GeneratorDraft {
 
     pub(crate) fn make(&mut self) {
         let o = &self.options;
-        let made = match self.sort {
-            Sort::Password => password(o.length, &o.characters).map(|made| vec![made]),
-            Sort::Passphrase => passphrase(o.words, &o.separator, o.capitalize).map(|made| vec![made]),
-            Sort::Pin => pin(o.pin).map(|made| vec![made]),
-            Sort::Token => token(o.bits, o.encoding).map(|made| vec![made]),
-            Sort::Codes => recovery_codes(o.codes, o.code_length),
+        let make = || -> Result<_, String> {
+            let made = match self.sort {
+                Sort::Password => password(o.length.value()?, &o.characters).map(|made| vec![made]),
+                Sort::Passphrase => passphrase(o.words.value()?, &o.separator, o.capitalize).map(|made| vec![made]),
+                Sort::Pin => pin(o.pin.value()?).map(|made| vec![made]),
+                Sort::Token => token(o.bits, o.encoding).map(|made| vec![made]),
+                Sort::Codes => recovery_codes(o.codes.value()?, o.code_length.value()?),
+            };
+            made.map_err(|e| e.to_string())
         };
-        (self.made, self.problem) = match made {
+        (self.made, self.problem) = match make() {
             Ok(made) => (made, None),
-            Err(e) => (Vec::new(), Some(e.to_string())),
+            Err(e) => (Vec::new(), Some(e)),
         };
     }
 
     pub(crate) fn controls(&self) -> Vec<Control> {
         let o = &self.options;
-        let slider = |key: &str, label: &str, value: usize, min: usize, max: usize| {
-            let mut c = Control::new(key, Kind::Slider, label).value(value.to_string());
-            c.range = Some([min as f64, max as f64, 1.0]);
-            c
-        };
         let toggle = |key: &str, label: &str, on: bool| {
             let mut c = Control::new(key, Kind::Toggle, label).value(if on { "yes" } else { "no" });
             c.on = Some(on);
@@ -137,7 +163,7 @@ impl GeneratorDraft {
                 let mut exclude = Control::new("exclude", Kind::Text, "Leave out").value(&*o.characters.exclude);
                 exclude.hint = "Il1O0".into();
                 all.extend([
-                    slider("length", "Length", o.length, 8, 128),
+                    o.length.control("length", "Length"),
                     toggle("lowercase", "a-z", o.characters.lowercase),
                     toggle("uppercase", "A-Z", o.characters.uppercase),
                     toggle("digits", "0-9", o.characters.digits),
@@ -146,11 +172,11 @@ impl GeneratorDraft {
                 ]);
             }
             Sort::Passphrase => all.extend([
-                slider("words", "Words", o.words, 3, 12),
+                o.words.control("words", "Words"),
                 Control::new("separator", Kind::Text, "Between").value(&*o.separator),
                 toggle("capitalize", "Capitals", o.capitalize),
             ]),
-            Sort::Pin => all.push(slider("pin", "Digits", o.pin, 3, 32)),
+            Sort::Pin => all.push(o.pin.control("pin", "Digits")),
             Sort::Token => {
                 let bits = ["128", "192", "256", "384", "512"];
                 let encoding = ENCODINGS.iter().find(|(e, _)| *e == o.encoding).map_or("", |(_, name)| name);
@@ -159,18 +185,15 @@ impl GeneratorDraft {
                     radio("encoding", "Written as", encoding, &ENCODINGS.map(|(_, name)| name)),
                 ]);
             }
-            Sort::Codes => all.extend([
-                slider("codes", "How many", o.codes, 1, 30),
-                slider("codeLength", "Length", o.code_length, 8, 32),
-            ]),
+            Sort::Codes => {
+                all.extend([o.codes.control("codes", "How many"), o.code_length.control("codeLength", "Length")])
+            }
         }
         all.extend([Control::new("again", Kind::Button, "Make another"), Control::new("save", Kind::Button, "Use it")]);
         all
     }
 
     pub(crate) fn set(&mut self, key: &str, value: &str) {
-        // A slider reports `12` or `12.0`.
-        let number = |old: usize| value.parse::<f64>().map_or(old, |n| n.max(0.0) as usize);
         let on = value == "true";
         let o = &mut self.options;
         match key {
@@ -179,24 +202,28 @@ impl GeneratorDraft {
                     self.sort = *sort;
                 }
             }
-            "length" => o.length = number(o.length),
+            "length" => o.length.text = value.into(),
             "lowercase" => o.characters.lowercase = on,
             "uppercase" => o.characters.uppercase = on,
             "digits" => o.characters.digits = on,
             "symbols" => o.characters.symbols = on,
             "exclude" => o.characters.exclude = value.into(),
-            "words" => o.words = number(o.words),
+            "words" => o.words.text = value.into(),
             "separator" => o.separator = value.into(),
             "capitalize" => o.capitalize = on,
-            "pin" => o.pin = number(o.pin),
-            "bits" => o.bits = number(o.bits),
+            "pin" => o.pin.text = value.into(),
+            "bits" => {
+                if let Ok(bits) = value.parse() {
+                    o.bits = bits;
+                }
+            }
             "encoding" => {
                 if let Some((encoding, _)) = ENCODINGS.iter().find(|(_, name)| *name == value) {
                     o.encoding = *encoding;
                 }
             }
-            "codes" => o.codes = number(o.codes),
-            "codeLength" => o.code_length = number(o.code_length),
+            "codes" => o.codes.text = value.into(),
+            "codeLength" => o.code_length.text = value.into(),
             _ => return,
         }
         self.make();

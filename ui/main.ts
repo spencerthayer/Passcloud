@@ -553,16 +553,38 @@ function control(c: Control): Node {
 	const concealed = c.secret && !c.revealed && c.filled;
 	const concealedHint = concealed ? "•••••••• type to replace" : c.hint;
 	const value = concealed ? "••••••••" : c.value;
+	const slider = (preview: (value: string) => void) => {
+		const [min, max, step] = c.range ?? [0, 100, 1];
+		const range = h("input", { type: "range", min: String(min), max: String(max), step: String(step), "aria-label": `${c.label} slider`, tabindex: "-1" });
+		range.value = c.value || String(min);
+		const meter = h("span", { class: "range-track", "aria-hidden": "true" });
+		const draw = () => {
+			const filled = max > min ? Math.round((range.valueAsNumber - min) / (max - min) * 10) : 0;
+			meter.style.setProperty("--range-fill", `${filled * 10}%`);
+		};
+		draw();
+		// Repainting the sheet mid-drag would replace the native input and interrupt the drag.
+		range.addEventListener("input", () => {
+			draw();
+			preview(range.value);
+		});
+		range.addEventListener("change", () => op({ set: range.value }));
+		range.addEventListener("click", (event) => event.stopPropagation());
+		return h("span", { class: "range-meter" }, meter, range);
+	};
 	switch (c.kind) {
 		case "text":
 		case "number": {
 			const input = field(concealedHint, false);
 			const made = inputs.get(`control:${c.key}`) as HTMLInputElement;
-			made.inputMode = c.kind === "number" ? "decimal" : "text";
+			const sized = c.kind === "number" && c.range !== null;
+			made.inputMode = sized ? "numeric" : c.kind === "number" ? "decimal" : "text";
+			made.toggleAttribute("data-range-value", sized);
 			const list = c.options.length ? `list-${c.key}` : null;
 			if (list) made.setAttribute("list", list);
 			else made.removeAttribute("list");
-			shown = [swatch(c.swatch), input, list && h("datalist", { id: list }, ...c.options.map((value) => h("option", { value })))];
+			shown = [swatch(c.swatch), sized ? h("span", { class: "range-field" }, slider((next) => { made.value = next; }), input) : input,
+				list && h("datalist", { id: list }, ...c.options.map((value) => h("option", { value })))];
 			break;
 		}
 		case "date":
@@ -575,11 +597,8 @@ function control(c: Control): Node {
 			shown = [field(concealedHint, true)];
 			break;
 		case "slider": {
-			const [min, max, step] = c.range ?? [0, 100, 1];
-			const range = h("input", { type: "range", min: String(min), max: String(max), step: String(step), "aria-label": c.label, tabindex: "-1" });
-			range.value = c.value || String(min);
-			range.addEventListener("change", () => op({ set: range.value }));
-			shown = [range, h("span", { class: "value" }, value || "none")];
+			const readout = h("span", { class: "value" }, value || "none");
+			shown = [h("span", { class: "range-field" }, slider((next) => { readout.textContent = next; }), readout)];
 			break;
 		}
 		case "toggle":
@@ -773,6 +792,8 @@ function shortcutName(e: KeyboardEvent) {
 function pressed(e: KeyboardEvent) {
 	// Shortcuts with the command key belong to the menu bar or the browser.
 	if (e.metaKey || e.isComposing) return;
+	if (e.target instanceof HTMLInputElement && e.target.type === "range"
+		&& /^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/.test(e.key)) return;
 	const typed = e.key.length === 1;
 	const name = shortcutName(e) ?? (e.key === "Tab" ? (e.shiftKey ? "backtab" : "tab") : e.key === "Enter" && e.shiftKey ? "shift+enter"
 		: typed && e.ctrlKey ? `ctrl+${e.key}` : typed ? e.key : NAMED[e.key]);
@@ -787,7 +808,9 @@ function pressed(e: KeyboardEvent) {
 	const inPick = name === "ctrl+d" && $("dialog").dataset.kind === "pick";
 	// A changed shortcut, or the next key of one that is half typed.
 	const shortcut = !master && (bound.has(name) || pending);
-	const handed = FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick || shortcut;
+	const step = field?.hasAttribute("data-range-value") && !e.shiftKey && !e.altKey && !e.ctrlKey
+		&& (name === "left" || name === "right");
+	const handed = step || FROM_FIELDS[name] || (master && FROM_MASTER[name]) || (inSheet && FROM_SHEET[name]) || inPick || shortcut;
 	if (field && !handed && !(name === "/" && field === inputs.get("prompt") && !field.value)) return;
 	// A browser keeps its own shortcuts, such as reload, where the app has none.
 	if (typed && e.ctrlKey && !handed && !FROM_MASTER[name]) return;

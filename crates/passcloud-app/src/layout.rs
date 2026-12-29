@@ -80,7 +80,7 @@ pub struct Layout {
 
 #[derive(Serialize)]
 pub struct TreeFolder {
-    /// The group of the rows in it: `Work / Servers`.
+    /// The group of the rows in it: `Work/Servers`.
     pub path: String,
     pub name: String,
     pub depth: usize,

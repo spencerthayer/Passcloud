@@ -11,7 +11,7 @@ const MAX_KEYS: usize = 1000;
 
 type Object = Map<String, Value>;
 
-fn parse(bytes: &[u8]) -> Result<Value> {
+pub(super) fn parse(bytes: &[u8]) -> Result<Value> {
     let bytes = bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(bytes);
     // serde_json's own message can quote a value, so only the place is reported.
     serde_json::from_slice(bytes).map_err(|e| invalid(format!("Not valid JSON, at line {}.", e.line())))
@@ -54,7 +54,9 @@ pub(super) fn detect(text: &str) -> Format {
     let Ok(value) = serde_json::from_str::<Value>(text) else { return Format::Json };
     let first = |key: &str| value.get(key).and_then(Value::as_array).and_then(|a| a.first());
     let item = first("items");
-    if value.get("encrypted").is_some() && value.get("vaults").is_some_and(Value::is_object) {
+    if super::onepux::is_item(&value) {
+        Format::OnePasswordJson
+    } else if value.get("encrypted").is_some() && value.get("vaults").is_some_and(Value::is_object) {
         Format::ProtonJson
     } else if value.get("encrypted").is_some() || item.is_some_and(|i| i["type"].is_u64() && i.get("name").is_some()) {
         Format::Bitwarden
