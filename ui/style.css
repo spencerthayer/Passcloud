@@ -71,7 +71,7 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 #list { flex: 1; min-height: 0; }
 #workspace, .records-title { display: none; }
 .pane-title { color: var(--violet); border-bottom: 1px solid var(--iron); padding-block: .25lh; margin-block-end: .5lh; }
-.record-overview > .dim { overflow-wrap: anywhere; }
+.record-main > .dim { overflow-wrap: anywhere; }
 .record-details:not(:empty) { margin-block-start: .5lh; }
 /* What the list is narrowed to, and what can be done with that. */
 #scope { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; color: var(--violet); margin-block-end: 1lh; }
@@ -630,8 +630,6 @@ body[data-palette] #dialog:not([data-kind="confirm"]) { width: 100%; height: 100
 		gap: .5lh 0;
 		padding: .5lh 2ch;
 	}
-	body:not([data-palette]) .big { display: none; }
-	body:not([data-palette]) .slim { display: grid; }
 	body:not([data-palette]) main {
 		grid-template-columns: 22ch minmax(32ch, 1fr) minmax(0, 2fr);
 		gap: 0;
@@ -650,24 +648,20 @@ body[data-palette] #dialog:not([data-kind="confirm"]) { width: 100%; height: 100
 	body:not([data-palette]) #item { max-width: none; padding: .5lh 1ch; }
 	body:not([data-wide], [data-palette]) #item { border-inline-start: 1px solid var(--iron); }
 	body:not([data-palette]) #hints :is([data-act="new"], [data-act="folders"], [data-act="commands"]) { display: none; }
-	body:not([data-palette]) .prompt { background: var(--block); padding-block: .5lh; }
-	body:not([data-palette]) .prompt .dots { display: none; }
+	body:not([data-palette]) .prompt { background: var(--block); }
 }
 
-@container record (min-width: 92ch) {
-	.record-layout:has(.record-recipe) {
+/* The password and its recipe stay together; spare width carries the fields and actions. */
+.record-recipe > .pane-title { border-bottom: 0; margin: .5lh 0 0; padding: 0; }
+@container record (min-width: 104ch) {
+	.record-layout {
 		display: grid;
-		grid-template-columns: minmax(0, 3fr) minmax(38ch, 2fr);
-		grid-template-rows: auto 1fr;
-		column-gap: 2ch;
+		grid-template-columns: minmax(0, 72ch) minmax(30ch, 1fr);
+		column-gap: 3ch;
+		align-items: start;
 	}
 	.record-layout > * { min-width: 0; }
-	.record-recipe {
-		grid-area: 1 / 2 / span 2;
-		border-inline-start: 1px solid var(--iron);
-		padding-inline-start: 2ch;
-	}
-	.record-overview, .record-details { grid-column: 1; }
+	.record-details { border-inline-start: 1px solid var(--iron); padding-inline-start: 2ch; margin-block-start: 0; }
 }
 
 @media (max-width: 46rem) {
@@ -683,7 +677,8 @@ body[data-palette] #dialog:not([data-kind="confirm"]) { width: 100%; height: 100
 	body[data-touch]:not([data-palette]) .term > main { grid-row: 4; }
 	body[data-touch]:not([data-palette]) .meta { gap: 0 2ch; }
 	[data-touch] .records #list .opt:not(.cells) { border-bottom: 1px solid color-mix(in srgb, var(--iron) 60%, transparent); }
-	[data-touch] .record-overview > .block { margin-block: .5lh; }
+	[data-touch] .record-main > .block { margin-block: .5lh; }
+	[data-touch] .record-recipe:not(.draft) > .pane-title { display: none; }
 	[data-touch] .record-recipe .note { margin-block: .5lh; }
 	body[data-touch]:not([data-palette]) footer { border-top: 1px solid var(--iron); padding-block-start: .25lh; }
 	body[data-touch]:not([data-palette], [data-short]) #hints {

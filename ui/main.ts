@@ -540,16 +540,16 @@ function item({ title, favorite, origin, about, tags, password, value, problem, 
 		all.map(([label, now]) => h("p", { class: `change ${kind}` }, h("span", {}, sign), h("span", {}, label), h("span", {}, now)));
 	let section = "";
 	return [h("div", { class: "record-layout" },
-		h("div", { class: "record-overview" },
+		h("div", { class: "record-main" },
 			rail(favorite ? `${title} ★` : title),
 			h("p", { class: "dim" }, origin),
 			about && h("p", { class: "dim" }, about),
 			tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
-			password && passwordBlock(value, problem)),
-		(settings.length > 0 || !!changes) && h("section", { class: "record-recipe", "aria-label": "Derivation recipe" },
-			h("h2", { class: "pane-title" }, changes ? "Recipe draft" : "Recipe"),
-			...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
-			...settings.map(setting)),
+			password && passwordBlock(value, problem),
+			(settings.length > 0 || !!changes) && h("section", { class: changes ? "record-recipe draft" : "record-recipe", "aria-label": "Derivation recipe" },
+				h("h2", { class: "pane-title" }, changes ? "Recipe draft" : "Recipe"),
+				...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
+				...settings.map(setting))),
 		h("div", { class: "record-details" },
 			...fields.flatMap((field) => {
 				const head = field.section !== section && h("div", { class: "group" }, field.section);
