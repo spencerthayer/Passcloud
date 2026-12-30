@@ -1057,6 +1057,7 @@ function fit() {
 /** Puts the app into the page and shows what the host says. */
 export async function start(to: Host) {
 	host = to;
+	if (!host.palette) document.body.dataset.header = "logo";
 	document.body.insertAdjacentHTML("afterbegin", shell);
 	logo();
 	for (const el of document.querySelectorAll(".hatch")) el.textContent = Array(el.closest(".big") ? 4 : 1).fill(HATCH).join("\n");
