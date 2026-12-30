@@ -1,0 +1,45 @@
+{
+  "project": "",
+  "customerId": "",
+  "caseTask": "",
+  "timezone": "America/Los_Angeles",
+  "branch": "master",
+  "enteredInNetSuite": false,
+  "notes": [
+    "Minutes are the clock span from start to end in timezone. A pause with no work is a new entry. Work that starts and ends in the same minute is 1 minute.",
+    "hours is minutes divided by 60, rounded to two decimals. The minute count is the source of truth.",
+    "suggestedTimesheet rounds the session total to the nearest 15 minutes. Do not round each line.",
+    "A bookkeeping commit that only saves this file and the plan does not record its own hash.",
+    "Work with no product commit still gets an entry. commits is an empty array.",
+    "Do not invent times, commits, or project ids.",
+    "No workspace time-tracking rule found; project, customerId and caseTask are empty.",
+    "Plan: .agents/plans/2026-12-29_233854-passcloud-release-assurance.plan.md"
+  ],
+  "entries": [
+    {
+      "date": "2026-12-29",
+      "start": "23:38",
+      "end": "23:43",
+      "minutes": 5,
+      "hours": 0.08,
+      "caseTask": "",
+      "taskIds": [
+        "planning"
+      ],
+      "title": "Plan Passcloud release assurance",
+      "actions": [
+        "planning: Inspected the review, fuzzing, and build baseline and wrote the adaptive release assurance plan and sibling time log."
+      ],
+      "commits": []
+    }
+  ],
+  "totals": {
+    "session": {
+      "label": "passcloud-release-assurance",
+      "minutes": 5,
+      "hours": 0.08,
+      "clock": "0h 5m",
+      "suggestedTimesheet": "0:00"
+    }
+  }
+}
