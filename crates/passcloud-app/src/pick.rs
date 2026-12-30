@@ -101,6 +101,8 @@ pub(crate) enum Purpose {
     AutoLock,
     Clipboard,
     ColorTheme,
+    GoghCatalog,
+    Header,
     ColorMode,
     Sync {
         note: String,
@@ -198,6 +200,9 @@ enum Does {
     AutoLock(Option<u32>),
     Clipboard(u64),
     ColorTheme(ColorTheme),
+    GoghCatalog,
+    NewTheme,
+    Header(passcloud_core::HeaderStyle),
     ColorMode(ColorMode),
     ResetShortcuts,
     Job(Direction),
@@ -345,6 +350,8 @@ impl Pick {
             Purpose::AutoLock => AUTO_LOCK_LABEL.into(),
             Purpose::Clipboard => crate::dialogs::CLIPBOARD_LABEL.into(),
             Purpose::ColorTheme => COLOR_THEME_LABEL.into(),
+            Purpose::GoghCatalog => "Gogh themes".into(),
+            Purpose::Header => crate::dialogs::HEADER_LABEL.into(),
             Purpose::ColorMode => COLOR_MODE_LABEL.into(),
             Purpose::Sync { .. } => "Sync".into(),
             Purpose::Look(look, _) => look.title().into(),
@@ -376,7 +383,9 @@ impl Pick {
             Purpose::AutoLock => {
                 return "Never keeps this vault unlocked while idle. Use Lock before stepping away.".into();
             }
-            Purpose::ColorTheme => return "Preview with ↑/↓ or hover. Press Enter to save. Search Gogh themes by name or paste a https://gogh.website/ URL.".into(),
+            Purpose::ColorTheme => return "Preview with ↑/↓ or hover. Enter saves. d removes a Gogh or custom theme. Pre-installed themes stay.".into(),
+            Purpose::GoghCatalog => return "Every Gogh theme. Search by name, or paste a https://gogh.website/ URL. Enter installs and saves.".into(),
+            Purpose::Header => return "Logo is the big mark. One line keeps the header short.".into(),
             Purpose::ColorMode => return "System uses this client's default. Light and Dark override it.".into(),
             Purpose::Look(look, field) => {
                 let name = app.looked_at(*look, field.as_deref()).map(|(name, _)| name).unwrap_or_default();
@@ -840,23 +849,31 @@ impl Pick {
                 .map(|minutes| line(auto_lock_label(minutes), "", "", Does::AutoLock(minutes)))
                 .collect(),
             Purpose::ColorTheme => {
-                let current = session.appearance().theme;
+                let settings = session.settings();
+                let current = settings.theme;
                 let mut themes: Vec<_> = COLOR_THEMES
                     .into_iter()
                     .map(|(theme, label)| {
                         line(label, if theme == current { "current" } else { "" }, "", Does::ColorTheme(theme))
                     })
                     .collect();
-                let installed = session.settings().installed_themes;
+                for (id, palette) in &settings.custom_themes {
+                    let theme = ColorTheme::Custom { custom: id.clone() };
+                    themes.push(line(
+                        &palette.name,
+                        if theme == current { "current" } else { "" },
+                        "Custom",
+                        Does::ColorTheme(theme),
+                    ));
+                }
                 let input = self.filter.text().trim();
                 let typed = input.to_ascii_lowercase();
                 let url = url::Url::parse(input).ok();
-                let matching = |slug: &str, name: &str| {
-                    url.as_ref().map_or_else(
-                        || {
-                            let name = name.to_lowercase();
-                            typed.split_whitespace().all(|word| name.contains(word) || slug.contains(word))
-                        },
+                for (slug, palette) in ColorTheme::gogh_catalog() {
+                    let installed = settings.installed_themes.contains(slug);
+                    let name = palette.name.to_lowercase();
+                    let matches = url.as_ref().map_or_else(
+                        || typed.split_whitespace().all(|word| name.contains(word) || slug.contains(word)),
                         |url| {
                             url.scheme() == "https"
                                 && url.host_str() == Some("gogh.website")
@@ -865,23 +882,70 @@ impl Pick {
                                 && url.port().is_none()
                                 && url.path().strip_prefix('/').is_some_and(|path| path.trim_end_matches('/') == slug)
                         },
-                    )
-                };
-                for (slug, palette) in ColorTheme::gogh_catalog() {
-                    let active = matches!(&current, ColorTheme::Gogh { gogh } if gogh == slug);
-                    if (typed.is_empty() && (active || installed.contains(slug)))
-                        || (!typed.is_empty() && matching(slug, &palette.name))
-                    {
+                    );
+                    if (typed.is_empty() && installed) || (!typed.is_empty() && matches) {
                         let theme = ColorTheme::Gogh { gogh: slug.clone() };
                         themes.push(line(
                             &palette.name,
-                            if active { "current" } else { "" },
+                            if theme == current { "current" } else { "" },
                             "Gogh",
                             Does::ColorTheme(theme),
                         ));
                     }
                 }
+                if typed.is_empty() {
+                    themes.push(line("Browse Gogh themes", "all", "", Does::GoghCatalog));
+                    themes.push(line("New theme", "custom colors", "", Does::NewTheme));
+                }
                 themes
+            }
+            Purpose::GoghCatalog => {
+                let current = session.appearance().theme;
+                let input = self.filter.text().trim();
+                let typed = input.to_ascii_lowercase();
+                let url = url::Url::parse(input).ok();
+                ColorTheme::gogh_catalog()
+                    .iter()
+                    .filter(|(slug, palette)| {
+                        url.as_ref().map_or_else(
+                            || {
+                                typed.is_empty()
+                                    || typed
+                                        .split_whitespace()
+                                        .all(|word| palette.name.to_lowercase().contains(word) || slug.contains(word))
+                            },
+                            |url| {
+                                url.scheme() == "https"
+                                    && url.host_str() == Some("gogh.website")
+                                    && url.username().is_empty()
+                                    && url.password().is_none()
+                                    && url.port().is_none()
+                                    && url
+                                        .path()
+                                        .strip_prefix('/')
+                                        .is_some_and(|path| path.trim_end_matches('/') == slug.as_str())
+                            },
+                        )
+                    })
+                    .map(|(slug, palette)| {
+                        let theme = ColorTheme::Gogh { gogh: slug.clone() };
+                        line(
+                            &palette.name,
+                            if theme == current { "current" } else { "" },
+                            "Gogh",
+                            Does::ColorTheme(theme),
+                        )
+                    })
+                    .collect()
+            }
+            Purpose::Header => {
+                let current = session.appearance().header;
+                [(passcloud_core::HeaderStyle::Logo, "Logo"), (passcloud_core::HeaderStyle::Compact, "One line")]
+                    .into_iter()
+                    .map(|(header, label)| {
+                        line(label, if header == current { "current" } else { "" }, "", Does::Header(header))
+                    })
+                    .collect()
             }
             Purpose::ColorMode => {
                 let current = session.appearance().mode;
@@ -966,8 +1030,54 @@ impl Pick {
         if health && let Some(tool) = self.lines(app).get(self.pick).and_then(|line| line.tool) {
             all.push(("ctrl+d", tool));
         }
+        if matches!(self.purpose, Purpose::ColorTheme) {
+            all.push(("d", "remove"));
+        }
         all.push(("esc", esc));
         all
+    }
+
+    fn remove_theme(mut self, app: &mut App) {
+        let theme = self.lines(app).get(self.pick).and_then(PickLine::theme);
+        let now = app.now_ms();
+        let Some(session) = &mut app.session else {
+            app.dialog = Some(Dialog::Pick(self));
+            return;
+        };
+        let saved = match theme {
+            Some(ColorTheme::Gogh { gogh }) if session.settings().installed_themes.contains(&gogh) => {
+                app.dir.save_settings(
+                    session,
+                    |settings| {
+                        settings.installed_themes.remove(&gogh);
+                        if settings.theme == (ColorTheme::Gogh { gogh: gogh.clone() }) {
+                            settings.theme = ColorTheme::Passcloud;
+                        }
+                    },
+                    now,
+                )
+            }
+            Some(ColorTheme::Custom { custom }) => app.dir.save_settings(
+                session,
+                |settings| {
+                    settings.custom_themes.remove(&custom);
+                    if settings.theme == (ColorTheme::Custom { custom: custom.clone() }) {
+                        settings.theme = ColorTheme::Passcloud;
+                    }
+                },
+                now,
+            ),
+            _ => {
+                app.complain("Pre-installed themes stay.".to_owned());
+                app.dialog = Some(Dialog::Pick(self));
+                return;
+            }
+        };
+        if let Err(e) = saved {
+            app.complain(e.to_string());
+        }
+        self.pick = self.pick.min(self.lines(app).len().saturating_sub(1));
+        app.dialog = Some(Dialog::Pick(self));
     }
 
     pub(crate) fn key(mut self, app: &mut App, key: Key) {
@@ -977,6 +1087,10 @@ impl Pick {
                 return;
             }
             Key::Enter => return self.choose(app),
+            Key::Char('d') if matches!(self.purpose, Purpose::ColorTheme) && self.filter.text().is_empty() => {
+                self.remove_theme(app);
+                return;
+            }
             Key::Ctrl('d') if matches!(self.purpose, Purpose::Health(_)) => {
                 if let Some(Does::Finding(finding, dismissed)) =
                     self.lines(app).into_iter().nth(self.pick).map(|line| line.does)
@@ -1197,6 +1311,24 @@ impl Pick {
                         },
                         now,
                     )
+                {
+                    app.complain(e.to_string());
+                }
+            }
+            (_, Does::GoghCatalog) => {
+                app.below.extend(app.dialog.take());
+                app.below.push(Dialog::Pick(Pick::new(Purpose::ColorTheme)));
+                app.dialog = Some(Dialog::Pick(Pick::new(Purpose::GoghCatalog)));
+            }
+            (_, Does::NewTheme) => {
+                app.below.extend(app.dialog.take());
+                app.below.push(Dialog::Pick(Pick::new(Purpose::ColorTheme)));
+                app.dialog = Some(Dialog::new_theme());
+            }
+            (_, Does::Header(header)) => {
+                let now = app.now_ms();
+                if let Some(session) = &mut app.session
+                    && let Err(e) = app.dir.save_settings(session, |settings| settings.header = header, now)
                 {
                     app.complain(e.to_string());
                 }

@@ -445,9 +445,11 @@ impl App {
     pub fn preview_appearance(&self) -> passcloud_core::Appearance {
         let mut appearance = self.session.as_ref().map(Session::appearance).unwrap_or_default();
         if let Some(Dialog::Pick(picker)) = &self.dialog
-            && matches!(picker.purpose, Purpose::ColorTheme)
+            && matches!(picker.purpose, Purpose::ColorTheme | Purpose::GoghCatalog)
             && let Some(theme) = picker.lines(self).get(picker.pick).and_then(crate::PickLine::theme)
         {
+            appearance.palette =
+                self.session.as_ref().and_then(|session| theme.palette(&session.settings().custom_themes));
             appearance.theme = theme;
         }
         appearance

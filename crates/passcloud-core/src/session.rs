@@ -180,7 +180,12 @@ impl Session {
 
     pub fn appearance(&self) -> crate::Appearance {
         self.saved_settings()
-            .map(|s| crate::Appearance { theme: s.theme.clone(), mode: s.color_mode })
+            .map(|s| crate::Appearance {
+                palette: s.theme.palette(&s.custom_themes),
+                theme: s.theme.clone(),
+                mode: s.color_mode,
+                header: s.header,
+            })
             .unwrap_or_default()
     }
 

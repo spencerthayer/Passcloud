@@ -12,6 +12,9 @@ const AUTO_LOCK: &str = "autoLockMinutes";
 const THEME: &str = "theme";
 const CLIPBOARD: &str = "clipboardSeconds";
 const COLOR_MODE: &str = "colorMode";
+const HEADER: &str = "header";
+const INSTALLED: &str = "installed:";
+const CUSTOM: &str = "custom:";
 pub(crate) const DEFAULT_AUTO_LOCK_MINUTES: u32 = 15;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -25,6 +28,10 @@ pub enum ColorTheme {
     Gogh {
         gogh: String,
     },
+    #[serde(untagged)]
+    Custom {
+        custom: String,
+    },
 }
 
 impl<'de> Deserialize<'de> for ColorTheme {
@@ -32,8 +39,9 @@ impl<'de> Deserialize<'de> for ColorTheme {
         Ok(match Value::deserialize(source)? {
             Value::String(name) if name == "dosBios" => Self::DosBios,
             Value::String(name) if name == "c64" => Self::C64,
-            Value::Object(mut data) => match data.remove("gogh") {
-                Some(Value::String(gogh)) if Self::gogh_catalog().contains_key(&gogh) => Self::Gogh { gogh },
+            Value::Object(mut data) => match (data.remove("gogh"), data.remove("custom")) {
+                (Some(Value::String(gogh)), _) if Self::gogh_catalog().contains_key(&gogh) => Self::Gogh { gogh },
+                (_, Some(Value::String(custom))) if !custom.is_empty() => Self::Custom { custom },
                 _ => Self::Passcloud,
             },
             _ => Self::Passcloud,
@@ -118,6 +126,58 @@ impl ColorTheme {
             _ => None,
         }
     }
+
+    pub fn palette(&self, custom: &BTreeMap<String, ThemePalette>) -> Option<ThemePalette> {
+        match self {
+            Self::Gogh { gogh } => Self::gogh_catalog().get(gogh).map(ThemePalette::from),
+            Self::Custom { custom: id } => custom.get(id).cloned(),
+            _ => None,
+        }
+    }
+}
+
+/// Colors a custom theme or a Gogh theme paints with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemePalette {
+    pub name: String,
+    pub background: String,
+    pub foreground: String,
+    pub cursor: String,
+    pub colors: [String; 16],
+}
+
+impl ThemePalette {
+    pub fn valid(&self) -> bool {
+        let hex = |value: &str| {
+            value.len() == 7 && value.starts_with('#') && value[1..].bytes().all(|b| b.is_ascii_hexdigit())
+        };
+        !self.name.trim().is_empty()
+            && hex(&self.background)
+            && hex(&self.foreground)
+            && hex(&self.cursor)
+            && self.colors.iter().all(|color| hex(color))
+    }
+}
+
+impl From<&GoghPalette> for ThemePalette {
+    fn from(palette: &GoghPalette) -> Self {
+        Self {
+            name: palette.name.clone(),
+            background: palette.background.clone(),
+            foreground: palette.foreground.clone(),
+            cursor: palette.cursor.clone(),
+            colors: palette.colors.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HeaderStyle {
+    #[default]
+    Logo,
+    Compact,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -134,6 +194,9 @@ pub enum ColorMode {
 pub struct Appearance {
     pub theme: ColorTheme,
     pub mode: ColorMode,
+    pub header: HeaderStyle,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub palette: Option<ThemePalette>,
 }
 
 /// The user's choices. They live in the vault, so they reach every device the vault does.
@@ -158,7 +221,12 @@ pub struct Settings {
     pub theme: ColorTheme,
     #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub installed_themes: std::collections::BTreeSet<String>,
+    /// Themes the user made. The key is the id stored in [`ColorTheme::Custom`].
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub custom_themes: BTreeMap<String, ThemePalette>,
     pub color_mode: ColorMode,
+    /// Big logo, or the one-line header.
+    pub header: HeaderStyle,
     pub clipboard_seconds: u64,
     /// The health thresholds the user chose, without exceptions. `None` is the default policy.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,7 +254,9 @@ impl Default for Settings {
             profile_saved: false,
             theme: ColorTheme::default(),
             installed_themes: Default::default(),
+            custom_themes: BTreeMap::new(),
             color_mode: ColorMode::default(),
+            header: HeaderStyle::default(),
             clipboard_seconds: 30,
             policy: None,
             exceptions: BTreeMap::new(),
@@ -257,6 +327,19 @@ impl Settings {
         if self.color_mode != before.color_mode {
             self.changed.insert(COLOR_MODE.into(), at.clone());
         }
+        if self.header != before.header {
+            self.changed.insert(HEADER.into(), at.clone());
+        }
+        for slug in self.installed_themes.iter().chain(before.installed_themes.iter()) {
+            if self.installed_themes.contains(slug) != before.installed_themes.contains(slug) {
+                self.changed.insert(format!("{INSTALLED}{slug}"), at.clone());
+            }
+        }
+        for id in self.custom_themes.keys().chain(before.custom_themes.keys()) {
+            if self.custom_themes.get(id) != before.custom_themes.get(id) {
+                self.changed.insert(format!("{CUSTOM}{id}"), at.clone());
+            }
+        }
         if self.policy != before.policy {
             self.changed.insert(POLICY.to_owned(), at.clone());
         }
@@ -291,6 +374,7 @@ impl Settings {
                 changed.insert(name.to_owned(), at.clone());
             }
         }
+        let stamped: std::collections::BTreeSet<String> = changed.keys().cloned().collect();
         // Whether `older` made the choice called `name` later than this one did.
         let mut later = |name: String| {
             let Some(at) = older_changed.get(&name).filter(|at| changed.get(&name).is_none_or(|ours| *at > ours))
@@ -303,7 +387,49 @@ impl Settings {
         if later(AUTO_LOCK.into()) {
             (self.auto_lock_minutes, self.auto_lock_on_system) = (older.auto_lock_minutes, older.auto_lock_on_system);
         }
-        self.installed_themes.extend(older.installed_themes);
+        let mut slugs: std::collections::BTreeSet<String> =
+            self.installed_themes.iter().chain(older.installed_themes.iter()).cloned().collect();
+        slugs.extend(
+            older_changed
+                .keys()
+                .chain(stamped.iter())
+                .filter_map(|name| name.strip_prefix(INSTALLED).map(str::to_owned)),
+        );
+        for slug in slugs {
+            let key = format!("{INSTALLED}{slug}");
+            let ours = stamped.contains(&key);
+            if later(key) {
+                if older.installed_themes.contains(&slug) {
+                    self.installed_themes.insert(slug);
+                } else {
+                    self.installed_themes.remove(&slug);
+                }
+            } else if !ours && older.installed_themes.contains(&slug) {
+                // Older vaults listed a theme without recording when it was added.
+                self.installed_themes.insert(slug);
+            }
+        }
+        let mut ids: std::collections::BTreeSet<String> =
+            self.custom_themes.keys().chain(older.custom_themes.keys()).cloned().collect();
+        ids.extend(
+            older_changed.keys().chain(stamped.iter()).filter_map(|name| name.strip_prefix(CUSTOM).map(str::to_owned)),
+        );
+        for id in ids {
+            let key = format!("{CUSTOM}{id}");
+            let ours = stamped.contains(&key);
+            if later(key) {
+                match older.custom_themes.get(&id) {
+                    Some(theme) => {
+                        self.custom_themes.insert(id, theme.clone());
+                    }
+                    None => {
+                        self.custom_themes.remove(&id);
+                    }
+                }
+            } else if !ours && let Some(theme) = older.custom_themes.get(&id) {
+                self.custom_themes.entry(id).or_insert_with(|| theme.clone());
+            }
+        }
         if later(CLIPBOARD.into()) {
             self.clipboard_seconds = older.clipboard_seconds;
         }
@@ -312,6 +438,9 @@ impl Settings {
         }
         if later(COLOR_MODE.into()) {
             self.color_mode = older.color_mode;
+        }
+        if later(HEADER.into()) {
+            self.header = older.header;
         }
         if later(POLICY.to_owned()) {
             self.policy = older.policy.take();
@@ -345,5 +474,22 @@ impl Session {
             .filter_map(|(key, _)| serde_json::from_str(key).ok())
             .collect();
         policy
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_removed_theme_does_not_come_back_from_an_older_copy() {
+        let mut kept = Settings::default();
+        kept.installed_themes.insert("1984-dark".into());
+        kept.stamp(Settings::default(), &"1:0:00000001".parse().unwrap());
+        let mut removed = kept.clone();
+        removed.installed_themes.remove("1984-dark");
+        removed.stamp(kept.clone(), &"2:0:00000001".parse().unwrap());
+        let merged = removed.merge(kept);
+        assert!(!merged.installed_themes.contains("1984-dark"));
     }
 }

@@ -74,29 +74,43 @@ impl Theme {
         }
     }
 
-    pub fn new(mode: Mode, depth: Depth, theme: ColorTheme) -> Self {
+    pub fn paint(mode: Mode, depth: Depth, theme: ColorTheme, custom: Option<&passcloud_core::ThemePalette>) -> Self {
         let at = usize::from(mode == Mode::Dark);
         let palette = PALETTES.get(&theme);
         let gogh = theme.gogh_palette();
         let rgb = |name: &str, light, dark| {
-            let imported = gogh.and_then(|p| {
-                Some(match name {
-                    "ground" | "on-select" => &p.background,
-                    "ink" | "ink-2" | "ink-3" | "select" => &p.foreground,
-                    "iron" => &p.colors[8],
-                    "violet" | "pink" => &p.colors[5],
-                    "green" => &p.colors[2],
-                    "blue" => &p.colors[4],
-                    "amber" => &p.colors[3],
-                    _ => return None,
+            let imported = custom
+                .map(|p| match name {
+                    "ground" | "on-select" => p.background.as_str(),
+                    "ink" | "ink-2" | "ink-3" | "select" => p.foreground.as_str(),
+                    "iron" => p.colors[8].as_str(),
+                    "violet" | "pink" => p.colors[5].as_str(),
+                    "green" => p.colors[2].as_str(),
+                    "blue" => p.colors[4].as_str(),
+                    "amber" => p.colors[3].as_str(),
+                    _ => "",
                 })
-            });
+                .filter(|hex| !hex.is_empty())
+                .or_else(|| {
+                    gogh.and_then(|p| {
+                        Some(match name {
+                            "ground" | "on-select" => p.background.as_str(),
+                            "ink" | "ink-2" | "ink-3" | "select" => p.foreground.as_str(),
+                            "iron" => p.colors[8].as_str(),
+                            "violet" | "pink" => p.colors[5].as_str(),
+                            "green" => p.colors[2].as_str(),
+                            "blue" => p.colors[4].as_str(),
+                            "amber" => p.colors[3].as_str(),
+                            _ => return None,
+                        })
+                    })
+                });
             imported
-                .or_else(|| palette.and_then(|p| p.get(name)).map(|colors| &colors[at]))
+                .or_else(|| palette.and_then(|p| p.get(name)).map(|colors| colors[at].as_str()))
                 .map_or([light, dark][at], |hex| u32::from_str_radix(&hex[1..], 16).expect("invalid bundled color"))
         };
         let c = |name, light, dark| color(rgb(name, light, dark), depth);
-        let indexed_default = depth == Depth::Indexed && palette.is_none() && gogh.is_none();
+        let indexed_default = depth == Depth::Indexed && palette.is_none() && gogh.is_none() && custom.is_none();
         let pink = rgb("pink", 0xb3209a, 0xff60ff);
         let violet = rgb("violet", 0x5b40ec, 0x8b75ff);
         let select = rgb("select", 0x5b40ec, 0x6b50ff);

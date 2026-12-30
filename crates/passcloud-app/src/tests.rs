@@ -757,6 +757,63 @@ fn themes_preview_without_saving_and_gogh_links_persist() {
 }
 
 #[test]
+fn header_and_themes_save_and_removed_themes_stay_gone() {
+    use passcloud_core::{ColorTheme, HeaderStyle};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.app.act(Action::Settings);
+    let rows = ui.json()["vault"]["dialog"]["rows"].as_array().unwrap().clone();
+    let at = rows.iter().position(|row| row["label"] == "Header").unwrap();
+    ui.app.apply(Did::Point { at });
+    ui.press("enter down enter");
+    assert_eq!(ui.app.session.as_ref().unwrap().appearance().header, HeaderStyle::Compact);
+    let reopened = self::ui(tmp.path());
+    assert_eq!(reopened.app.preview_appearance().header, HeaderStyle::Compact);
+
+    ui.app.act(Action::Settings);
+    let rows = ui.json()["vault"]["dialog"]["rows"].as_array().unwrap().clone();
+    let at = rows.iter().position(|row| row["label"] == "Color theme").unwrap();
+    ui.app.apply(Did::Point { at });
+    ui.press("enter");
+    ui.typed("https://gogh.website/1984-dark/");
+    ui.press("enter");
+    assert!(ui.app.session.as_ref().unwrap().settings().installed_themes.contains("1984-dark"));
+    ui.app.act(Action::Settings);
+    let rows = ui.json()["vault"]["dialog"]["rows"].as_array().unwrap().clone();
+    let at = rows.iter().position(|row| row["label"] == "Color theme").unwrap();
+    ui.app.apply(Did::Point { at });
+    ui.press("enter");
+    let lines = ui.lines();
+    let theme_at = lines.iter().position(|(label, ..)| label == "1984 Dark").unwrap();
+    if let Some(Dialog::Pick(picker)) = &mut ui.app.dialog {
+        picker.pick = theme_at;
+    }
+    ui.press("d");
+    let settings = ui.app.session.as_ref().unwrap().settings();
+    assert!(!settings.installed_themes.contains("1984-dark"));
+    assert_eq!(settings.theme, ColorTheme::Passcloud);
+
+    ui.app.act(Action::Settings);
+    let rows = ui.json()["vault"]["dialog"]["rows"].as_array().unwrap().clone();
+    let at = rows.iter().position(|row| row["label"] == "Color theme").unwrap();
+    ui.app.apply(Did::Point { at });
+    ui.press("enter");
+    let lines = ui.lines();
+    let theme_at = lines.iter().position(|(label, ..)| label == "New theme").unwrap();
+    if let Some(Dialog::Pick(picker)) = &mut ui.app.dialog {
+        picker.pick = theme_at;
+    }
+    ui.press("enter");
+    for value in ["Night", "#101010", "#f0f0f0", "#ff00ff"].into_iter().chain(std::iter::repeat_n("#336699", 16)) {
+        ui.typed(value).press("enter");
+    }
+    let settings = ui.app.session.as_ref().unwrap().settings();
+    assert_eq!(settings.theme, ColorTheme::Custom { custom: "night".into() });
+    assert_eq!(settings.custom_themes["night"].background, "#101010");
+}
+
+#[test]
 fn password_click_copies_with_the_saved_timeout_and_only_flashes_for_one_second() {
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());

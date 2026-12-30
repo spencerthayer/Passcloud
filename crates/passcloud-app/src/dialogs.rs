@@ -71,6 +71,7 @@ enum FormDoes {
     SyncMaster(Option<Job>),
     /// The passphrase of a share, with its text.
     OpenShare(String),
+    NewTheme,
 }
 
 pub struct Confirm {
@@ -287,6 +288,7 @@ pub(crate) fn clipboard_label(seconds: u64) -> String {
 
 pub(crate) const COLOR_THEME_LABEL: &str = "Color theme";
 pub(crate) const COLOR_MODE_LABEL: &str = "Light / dark";
+pub(crate) const HEADER_LABEL: &str = "Header";
 pub(crate) const COLOR_THEMES: [(ColorTheme, &str); 3] =
     [(ColorTheme::Passcloud, "Passcloud"), (ColorTheme::DosBios, "DOS / BIOS"), (ColorTheme::C64, "Commodore 64")];
 pub(crate) const COLOR_MODES: [(ColorMode, &str); 3] =
@@ -300,6 +302,7 @@ pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
         .theme
         .gogh_palette()
         .map(|palette| palette.name.as_str())
+        .or_else(|| appearance.palette.as_ref().map(|palette| palette.name.as_str()))
         .or_else(|| COLOR_THEMES.iter().find(|(theme, _)| *theme == appearance.theme).map(|(_, label)| *label))
         .unwrap_or("Passcloud");
     let mode = COLOR_MODES.iter().find(|(mode, _)| *mode == appearance.mode).unwrap().1;
@@ -307,6 +310,10 @@ pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
         (AUTO_LOCK_LABEL, auto_lock_label(Some(app.idle_lock_minutes(session)))),
         (COLOR_THEME_LABEL, theme.into()),
         (COLOR_MODE_LABEL, mode.into()),
+        (
+            HEADER_LABEL,
+            if appearance.header == passcloud_core::HeaderStyle::Compact { "One line".into() } else { "Logo".into() },
+        ),
     ];
     // Where the app paints the settings itself; the terminal has these as commands.
     if app.file_panels {
@@ -340,6 +347,12 @@ fn follow_setting(app: &mut App, at: usize) {
             let minutes = Some(app.idle_lock_minutes(session));
             let mut picker = Pick::new(Purpose::AutoLock);
             picker.pick = auto_lock_choices(app).position(|choice| choice == minutes).unwrap_or(0);
+            app.dialog = Some(Dialog::Pick(picker));
+        }
+        HEADER_LABEL => {
+            let Some(session) = &app.session else { return };
+            let mut picker = Pick::new(Purpose::Header);
+            picker.pick = usize::from(session.appearance().header == passcloud_core::HeaderStyle::Compact);
             app.dialog = Some(Dialog::Pick(picker));
         }
         COLOR_THEME_LABEL | COLOR_MODE_LABEL => {
@@ -400,6 +413,11 @@ fn toggle(app: &mut App, at: usize) {
     // An unsaved account is made by the rules that are on now.
     app.search_changed();
 }
+
+const THEME_COLORS: [&str; 16] = [
+    "color 1", "color 2", "color 3", "color 4", "color 5", "color 6", "color 7", "color 8", "color 9", "color 10",
+    "color 11", "color 12", "color 13", "color 14", "color 15", "color 16",
+];
 
 fn field(label: &'static str, hint: &'static str, text: &str) -> FormField {
     FormField { label, hint, input: Input::new(text), hidden: false }
@@ -594,6 +612,17 @@ impl Dialog {
         let passphrase = FormField { label: "phrase", hint: "", input: Input::default(), hidden: true };
         let note = "A share of chosen fields. Type the passphrase it was sent with.";
         Self::form("Open a share", note, vec![passphrase], FormDoes::OpenShare(text))
+    }
+
+    pub fn new_theme() -> Self {
+        let mut fields = vec![
+            field("name", "Night", ""),
+            field("background", "#201f26", ""),
+            field("foreground", "#ecebf0", ""),
+            field("cursor", "#ff60ff", ""),
+        ];
+        fields.extend((1..=16).map(|n| field(THEME_COLORS[n - 1], "#888888", "")));
+        Self::form("New theme", "Use # and six hex digits for each color.", fields, FormDoes::NewTheme)
     }
 
     pub(crate) fn add_shared(question: String, items: Vec<Item>) -> Self {
@@ -955,6 +984,43 @@ impl Form {
                     return Err("Those two don't match.".into());
                 }
                 app.confirmed_export(Export::Kdbx(Zeroizing::new(password.to_owned())));
+                Ok(())
+            }
+            FormDoes::NewTheme => {
+                let colors: [String; 16] = std::array::from_fn(|at| text(at + 4).to_owned());
+                let palette = passcloud_core::ThemePalette {
+                    name: text(0).to_owned(),
+                    background: text(1).to_owned(),
+                    foreground: text(2).to_owned(),
+                    cursor: text(3).to_owned(),
+                    colors,
+                };
+                if !palette.valid() {
+                    return Err("Each color needs # and six hex digits.".into());
+                }
+                let id = palette
+                    .name
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .filter(|word| !word.is_empty())
+                    .collect::<Vec<_>>()
+                    .join("-")
+                    .to_ascii_lowercase();
+                if id.is_empty() {
+                    return Err("Give the theme a name.".into());
+                }
+                let now = app.now_ms();
+                let Some(session) = &mut app.session else { return Err("Locked.".into()) };
+                app.dir
+                    .save_settings(
+                        session,
+                        |settings| {
+                            settings.custom_themes.insert(id.clone(), palette);
+                            settings.theme = ColorTheme::Custom { custom: id };
+                        },
+                        now,
+                    )
+                    .map_err(|e| e.to_string())?;
+                app.below.clear();
                 Ok(())
             }
             FormDoes::OpenShare(text) => {

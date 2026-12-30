@@ -107,7 +107,7 @@ impl Ui {
 
     fn screen(&self, width: u16, height: u16) -> String {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        let theme = Theme::new(Mode::Dark, Depth::Full, Default::default());
+        let theme = Theme::paint(Mode::Dark, Depth::Full, Default::default(), None);
         terminal.draw(|frame| draw(&self.app, &theme, frame)).unwrap();
         terminal.backend().to_string()
     }
@@ -251,7 +251,7 @@ fn settings_are_switched_and_saved_in_the_vault() {
     let saved = ui.on_disk().appearance();
     assert_eq!(saved.theme, passcloud_core::ColorTheme::C64);
     assert_eq!(saved.mode, passcloud_core::ColorMode::Light);
-    let theme = Theme::new(saved.mode.into(), Depth::Full, saved.theme);
+    let theme = Theme::paint(saved.mode.into(), Depth::Full, saved.theme, saved.palette.as_ref());
     assert_eq!(theme.ground, ratatui::style::Color::Rgb(196, 192, 255));
     ui.press("<esc>");
     // Now www. names a site of its own.
@@ -885,7 +885,9 @@ fn works_without_color() {
     let mut ui = Ui::new();
     ui.press("git<tab><tab>v");
     let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
-    terminal.draw(|frame| draw(&ui.app, &Theme::new(Mode::Light, Depth::None, Default::default()), frame)).unwrap();
+    terminal
+        .draw(|frame| draw(&ui.app, &Theme::paint(Mode::Light, Depth::None, Default::default(), None), frame))
+        .unwrap();
     use ratatui::style::{Color, Modifier};
     let cells = &terminal.backend().buffer().content;
     assert!(cells.iter().all(|cell| cell.fg == Color::Reset && cell.bg == Color::Reset));
@@ -896,7 +898,7 @@ fn works_without_color() {
 fn old_and_new_look_different_with_256_colors() {
     use ratatui::style::Color;
     for mode in [Mode::Dark, Mode::Light] {
-        let theme = Theme::new(mode, Depth::Indexed, Default::default());
+        let theme = Theme::paint(mode, Depth::Indexed, Default::default(), None);
         let seen = [theme.del, theme.add, theme.ground, theme.block];
         for (i, a) in seen.iter().enumerate() {
             assert!(matches!(a, Color::Indexed(_)) && !seen[..i].contains(a));

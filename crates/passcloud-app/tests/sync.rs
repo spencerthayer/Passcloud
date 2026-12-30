@@ -154,11 +154,25 @@ fn appearance_syncs_across_two_clones() {
     assert_eq!(a.session.appearance(), Appearance::default());
 
     a.store.save_settings(&mut a.session, |s| s.theme = ColorTheme::C64, NOW + 1).unwrap();
-    b.store.save_settings(&mut b.session, |s| s.color_mode = ColorMode::Light, NOW + 2).unwrap();
+    b.store
+        .save_settings(
+            &mut b.session,
+            |s| {
+                s.color_mode = ColorMode::Light;
+                s.header = passcloud_core::HeaderStyle::Compact;
+            },
+            NOW + 2,
+        )
+        .unwrap();
     a.sync();
     b.sync();
     a.sync();
-    let chosen = Appearance { theme: ColorTheme::C64, mode: ColorMode::Light };
+    let chosen = Appearance {
+        theme: ColorTheme::C64,
+        mode: ColorMode::Light,
+        header: passcloud_core::HeaderStyle::Compact,
+        ..Default::default()
+    };
     assert_eq!(a.session.appearance(), chosen);
     assert_eq!(open(&b.folder).session.appearance(), chosen);
 

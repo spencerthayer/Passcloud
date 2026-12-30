@@ -64,14 +64,24 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App, override_mode: Opti
     app.tick(now_ms(), this_year());
     let depth = Theme::detect_depth();
     let mut appearance = app.preview_appearance();
-    let mut theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme.clone());
+    let mut theme = Theme::paint(
+        override_mode.unwrap_or(appearance.mode.into()),
+        depth,
+        appearance.theme.clone(),
+        appearance.palette.as_ref(),
+    );
     let mut stale = true;
     while !app.quit {
         if stale {
             let next = app.preview_appearance();
             if next != appearance {
                 appearance = next;
-                theme = Theme::new(override_mode.unwrap_or(appearance.mode.into()), depth, appearance.theme.clone());
+                theme = Theme::paint(
+                    override_mode.unwrap_or(appearance.mode.into()),
+                    depth,
+                    appearance.theme.clone(),
+                    appearance.palette.as_ref(),
+                );
             }
             terminal.draw(|frame| draw::draw(app, &theme, frame))?;
         }

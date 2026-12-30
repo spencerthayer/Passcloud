@@ -76,11 +76,13 @@ interface Vault {
 	/** The first keys of shortcuts the user changed, and whether one of several keys is half typed. */
 	shortcuts: string[]; pending: boolean;
 }
-type Theme = "passcloud" | keyof typeof palettes | { gogh: string };
-interface Appearance { theme: Theme; mode: "system" | "light" | "dark" }
+type Theme = "passcloud" | keyof typeof palettes | { gogh: string } | { custom: string };
+interface ThemePalette { name: string; background: string; foreground: string; cursor: string; colors: string[] }
+interface Appearance { theme: Theme; mode: "system" | "light" | "dark"; header?: "logo" | "compact"; palette?: ThemePalette | null }
 const goghBySlug = new Map(gogh.map(theme => [theme.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), theme]));
-function importedPalette(theme: Theme) {
-	const source = typeof theme === "string" ? undefined : goghBySlug.get(theme.gogh);
+function importedPalette(theme: Theme, palette?: ThemePalette | null) {
+	if (palette) return palette;
+	const source = typeof theme === "string" || !("gogh" in theme) ? undefined : goghBySlug.get(theme.gogh);
 	if (!source) return undefined;
 	const { background, foreground, cursor } = source;
 	const colors = Array.from({ length: 16 }, (_, at) => source[`color_${String(at + 1).padStart(2, "0")}` as keyof typeof source]);
@@ -325,10 +327,10 @@ function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 
 	const root = document.documentElement;
 	const theme = appearance.theme;
-	const themeName = typeof theme === "string" ? theme : `gogh:${theme.gogh}`;
+	const themeName = typeof theme === "string" ? theme : "gogh" in theme ? `gogh:${theme.gogh}` : `custom:${theme.custom}`;
 	if (root.dataset.theme !== themeName) {
 		for (const name of themeProperties) root.style.removeProperty(`--${name}`);
-		const imported = importedPalette(theme);
+		const imported = importedPalette(theme, appearance.palette);
 		const builtIn = typeof theme === "string" && theme !== "passcloud" ? palettes[theme] : null;
 		const colors = imported ? goghColors(imported) : builtIn && Object.fromEntries(
 			Object.entries(builtIn).map(([name, [light, dark]]) => [name, `light-dark(${light}, ${dark})`]),
@@ -338,6 +340,7 @@ function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 		root.dataset.theme = themeName;
 	}
 	if (root.dataset.colorMode !== appearance.mode) root.dataset.colorMode = appearance.mode;
+	if (!host.palette) document.body.dataset.header = appearance.header === "compact" ? "compact" : "logo";
 	document.body.toggleAttribute("data-touch", touch);
 	bound = new Set(vault?.shortcuts);
 	pending = !!vault?.pending;
