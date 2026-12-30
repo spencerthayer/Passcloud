@@ -21,6 +21,7 @@
 //! The terminal app paints the same [`Screen`], reading its fields instead of its JSON.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use passcloud_core::{Appearance, Item, Session, SiteRecipe};
 use serde::{Deserialize, Serialize};
@@ -223,6 +224,8 @@ pub struct VaultScreen {
     pub focus: Focus,
     /// What the list is narrowed to, other than by the search.
     pub scope: Option<ScopeScreen>,
+    /// Ways to narrow the list, each a search that can be typed. None where there is nothing to narrow by.
+    pub filters: Vec<FilterScreen>,
     /// The headings of a table. None for a list.
     pub columns: Vec<String>,
     /// What goes around the rows of a gallery, a board, a calendar and the other layouts.
@@ -242,6 +245,13 @@ pub struct VaultScreen {
 }
 
 #[derive(Serialize)]
+pub struct FilterScreen {
+    pub query: String,
+    pub label: String,
+    pub count: usize,
+}
+
+#[derive(Serialize)]
 pub struct ScopeScreen {
     pub label: String,
     pub actions: Vec<Hint>,
@@ -256,6 +266,9 @@ pub struct RowScreen {
     pub side: String,
     /// `login`, `kept`, `edited` or `record`.
     pub kind: &'static str,
+    /// The username of a kept login, whose `side` says only that it is kept.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub login: String,
     pub selected: bool,
     /// One for each column of a table.
     pub cells: Vec<String>,
@@ -496,6 +509,39 @@ impl App {
         }
     }
 
+    /// Counts what each filter would leave of the whole list. A folder or a view is already narrowed.
+    fn filters(&self, items: &[&Item]) -> Vec<FilterScreen> {
+        if self.in_palette() || self.view.is_some() || self.scope != Scope::All {
+            return Vec::new();
+        }
+        let (mut all, mut favorites, mut kept, mut tags) = (0, 0, 0, BTreeMap::<String, usize>::new());
+        for item in items.iter().filter(|item| !item.archived) {
+            all += 1;
+            favorites += usize::from(item.favorite);
+            kept += usize::from(item.is_kept());
+            for tag in &item.tags {
+                *tags.entry(tag.to_lowercase()).or_default() += 1;
+            }
+        }
+        if favorites == 0 && kept == 0 && tags.is_empty() {
+            return Vec::new();
+        }
+        let chip = |query: String, label: String, count| FilterScreen { query, label, count };
+        let mut filters = vec![chip(String::new(), "all".into(), all)];
+        if favorites > 0 {
+            filters.push(chip("is:favorite".into(), "favorites".into(), favorites));
+        }
+        if kept > 0 {
+            filters.push(chip("is:kept".into(), "kept".into(), kept));
+        }
+        // A tag with a quote in it can't be typed as a search.
+        filters.extend(tags.into_iter().filter(|(tag, _)| !tag.contains('"')).map(|(tag, count)| {
+            let query = if tag.contains(char::is_whitespace) { format!("tag:\"{tag}\"") } else { format!("#{tag}") };
+            chip(query, format!("#{tag}"), count)
+        }));
+        filters
+    }
+
     fn vault_screen(&self, keys: fn(Action) -> &'static str) -> Option<VaultScreen> {
         let session = self.session.as_ref()?;
         let items = session.items();
@@ -505,6 +551,12 @@ impl App {
         let all = self.rows();
         let layout = self.layout_screen(&all);
         let rows = all.into_iter().map(|row| {
+            let login = match (&row.side, &row.choice) {
+                (Side::Kept, Choice::Saved(id)) => {
+                    session.get(id).map(|item| item.login().to_owned()).unwrap_or_default()
+                }
+                _ => String::new(),
+            };
             let (side, kind) = match row.side {
                 Side::Login(login) => (login, "login"),
                 Side::Kept => ("kept".into(), "kept"),
@@ -527,6 +579,7 @@ impl App {
                 title: row.title,
                 side,
                 kind,
+                login,
                 selected,
                 cells,
                 card,
@@ -541,6 +594,7 @@ impl App {
             prompt: self.prompt.text().to_owned(),
             focus: self.focus,
             scope: self.scope_screen(keys),
+            filters: self.filters(&items),
             columns: columns.into_iter().map(|(_, label)| label).collect(),
             layout,
             rows,

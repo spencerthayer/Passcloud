@@ -378,6 +378,11 @@ impl App {
 
     /// Toggles the open result for now, without changing its saved visibility.
     pub fn reveal_field(&mut self, id: &str) {
+        // A password not saved yet has no record to ask.
+        if id == "password" && self.selected == Some(Choice::New) {
+            self.shown ^= true;
+            return;
+        }
         let Some((item, def)) = self.item().zip(self.field(id)) else { return };
         let show_all = self.shown && (id == "password" || !self.has_password_block());
         if self.result_revealed(&def, result_visibility(item, &def), show_all) {

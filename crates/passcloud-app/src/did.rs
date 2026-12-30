@@ -135,12 +135,13 @@ impl App {
                 other => self.dialog = other,
             },
             Did::Field { id, op } => {
-                // The login of a recipe is not a field line of its own.
-                let listed = self.fields().iter().any(|f| f.id == id) || id == "username";
-                if !listed || self.dialog.is_some() {
+                // The login and the password block of a recipe are not field lines of their own.
+                let listed = self.fields().iter().any(|f| f.id == id);
+                let apart = !listed && (id == "username" || id == "password" && self.has_password_block());
+                if !(listed || apart) || self.dialog.is_some() {
                     return;
                 }
-                if id != "username" {
+                if !apart && id != "username" {
                     (self.focus, self.line) = (Focus::Recipe, Some(id.clone()));
                 }
                 match op {

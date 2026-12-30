@@ -12,7 +12,7 @@ export interface Card {
 	depth: number;
 	color: string | null;
 }
-export interface Row extends Card { id: string; group: string; title: string; side: string; kind: string; selected: boolean; cells: string[] }
+export interface Row extends Card { id: string; group: string; title: string; side: string; kind: string; login?: string; selected: boolean; cells: string[] }
 export interface Layout {
 	kind: "gallery" | "kanban" | "calendar" | "tree" | "timeline" | "graph" | "map";
 	note: string;

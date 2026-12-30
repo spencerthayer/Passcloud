@@ -392,6 +392,39 @@ fn a_secret_stays_in_the_app_until_it_is_shown() {
 }
 
 #[test]
+fn the_password_block_shows_and_the_filters_count_saved_or_not() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    let reveal = || Did::Field { id: "password".into(), op: crate::FieldOp::Reveal };
+    // Not saved yet.
+    ui.typed("example.com");
+    let secret = ui.app.password().unwrap().unwrap().to_string();
+    let quoted = serde_json::to_string(&secret).unwrap();
+    assert!(!ui.shows(&quoted));
+    ui.app.apply(reveal());
+    assert!(ui.shows(&quoted));
+    ui.app.apply(reveal());
+    assert!(!ui.shows(&quoted));
+    // Saved.
+    ui.press("ctrl+s esc");
+    ui.app.apply(reveal());
+    assert!(ui.shows(&quoted));
+    ui.app.apply(reveal());
+    assert!(!ui.shows(&quoted));
+
+    // Nothing to narrow by until a record stands out from the rest.
+    assert_eq!(ui.json()["vault"]["filters"], json!([]));
+    ui.app.act(Action::Favorite);
+    assert_eq!(
+        ui.json()["vault"]["filters"],
+        json!([
+            {"query": "", "label": "all", "count": 1},
+            {"query": "is:favorite", "label": "favorites", "count": 1},
+        ])
+    );
+}
+
+#[test]
 fn a_restricted_value_asks_for_the_master_password_again() {
     const MASTER: &str = "correct horse battery staple";
     let tmp = tempfile::tempdir().unwrap();

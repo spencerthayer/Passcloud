@@ -81,6 +81,14 @@ main { display: grid; grid-template-columns: 44ch minmax(0, 1fr); gap: 4ch; min-
 #item { max-width: 72ch; container: record / inline-size; }
 .records { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #list { flex: 1; min-height: 0; }
+/* One line that scrolls sideways, however many tags there are. */
+#filters { display: flex; flex: none; gap: 1ch; overflow-x: auto; scrollbar-width: none; margin-block-end: .5lh; }
+#filters:empty, body[data-palette] #filters, [data-short] #filters { display: none; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 1ch; padding-inline: 1ch; border: 1px solid var(--iron); background: none; color: var(--ink-2); font: inherit; white-space: nowrap; cursor: pointer; }
+.chip span { color: var(--ink-3); }
+.chip[aria-pressed="true"] { background: var(--select); border-color: var(--select); color: var(--on-select); }
+.chip[aria-pressed="true"] span { color: var(--on-select); }
+[data-touch] .chip { min-height: 44px; min-width: 44px; justify-content: center; }
 #workspace, .records-title { display: none; }
 .pane-title { color: var(--violet); border-bottom: 1px solid var(--iron); padding-block: .25lh; margin-block-end: .5lh; }
 body:not([data-palette]) .record-main > .dim { overflow-wrap: anywhere; }
@@ -179,6 +187,9 @@ a.tool { line-height: inherit; }
 .opt > .tool { flex: none; }
 .opt > .tool:not(:first-child) { margin-inline-start: 0; }
 .opt .side { margin-inline-start: auto; }
+/* A kept login names its user as well, and gives up room for it before the title does. */
+.opt .side.login { flex: 1 1 0; min-width: 6ch; }
+.opt .side.login + .side { margin-inline-start: 0; flex: none; min-width: 0; }
 .opt[aria-selected="true"] { background: var(--select); color: var(--on-select); }
 .opt[aria-selected="true"] :is(.side, .tool) { color: var(--on-select); }
 /* The bar goes quiet while the recipe has focus, so only one thing on screen looks live. */
@@ -192,6 +203,7 @@ a.tool { line-height: inherit; }
 .password-block { display: block; width: 100%; }
 .password-block:not(:disabled) { cursor: pointer; }
 .password-block:not(:disabled):is(:hover, :focus-visible) { outline: 1px solid var(--violet); }
+.password-tools { display: flex; justify-content: flex-end; gap: 2ch; margin: -.5lh 0 .5lh; padding-inline: 1ch; }
 .block .digit { color: var(--blue); }
 .block .symbol { color: var(--pink); }
 
@@ -678,6 +690,15 @@ body[data-palette] #dialog:not([data-kind="confirm"]) { width: 100%; height: 100
 
 /* The password and its recipe stay together; spare width carries the fields and actions. */
 body:not([data-palette]) .record-recipe > .pane-title { border-bottom: 0; margin: .5lh 0 0; padding: 0; }
+/* In a narrow column a field puts its value under its name, rather than squeezing it beside. */
+body:not([data-palette]) .record-layout > * { container: record-column / inline-size; min-width: 0; }
+@container record-column (max-width: 56ch) {
+	body:not([data-palette]) .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+	body:not([data-palette]) .field .k { grid-area: 1 / 1; }
+	body:not([data-palette]) .field .tools { grid-area: 1 / 2; justify-content: flex-end; }
+	body:not([data-palette]) .field .v { grid-area: 2 / 1 / 3 / -1; }
+}
+
 @container record (min-width: 104ch) {
 	body:not([data-palette]) .record-layout:has(.record-details:not(:empty)) {
 		display: grid;
@@ -685,7 +706,6 @@ body:not([data-palette]) .record-recipe > .pane-title { border-bottom: 0; margin
 		column-gap: 3ch;
 		align-items: start;
 	}
-	body:not([data-palette]) .record-layout > * { min-width: 0; }
 	body:not([data-palette]) .record-details:not(:empty) { border-inline-start: 1px solid var(--iron); padding-inline-start: 2ch; margin-block-start: 0; }
 }
 
@@ -705,7 +725,9 @@ body:not([data-palette]) .record-recipe > .pane-title { border-bottom: 0; margin
 	body[data-touch]:not([data-palette]) .record-main > .block { margin-block: .5lh; }
 	body[data-touch]:not([data-palette]) .record-recipe:not(.draft) > .pane-title { display: none; }
 	body[data-touch]:not([data-palette]) .record-recipe .note { margin-block: .5lh; }
-	body[data-touch]:not([data-palette]) .record-recipe .k { flex-basis: 10ch; }
+	body[data-touch]:not([data-palette]) .record-recipe .k { flex-basis: 12ch; }
+	body[data-touch]:not([data-palette]) #item .field { padding-block: .25lh; }
+	body[data-touch]:not([data-palette]) .password-tools { margin-block: -.5lh 0; }
 	body[data-touch]:not([data-palette]) .record-recipe .step {
 		display: inline-grid;
 		place-items: center;

@@ -72,6 +72,7 @@ interface Scope { label: string; actions: Hint[] }
 interface Vault {
 	fingerprint: string; made: number; kept: number; other: number; prompt: string; focus: Focus; scope: Scope | null;
 	columns: string[]; layout: Layout | null; rows: Row[]; empty: string; deriving: boolean;
+	filters: { query: string; label: string; count: number }[];
 	item: Item | null; hints: Hint[]; status: { text: string; bad: boolean } | null; dialog: Dialog | null;
 	/** The first keys of shortcuts the user changed, and whether one of several keys is half typed. */
 	shortcuts: string[]; pending: boolean;
@@ -371,6 +372,12 @@ function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 	listSelection = selection;
 	if (selected) $("list").setAttribute("aria-activedescendant", selected.id);
 	else $("list").removeAttribute("aria-activedescendant");
+	part("filters", vault && [vault.filters, vault.prompt], () => (vault?.filters ?? []).map(({ query, label, count }) => {
+		const on = vault!.prompt.trim() === query;
+		const chip = h("button", { type: "button", class: "chip", "aria-pressed": String(on), tabindex: "-1" }, label, h("span", {}, String(count)));
+		chip.addEventListener("click", () => send({ do: "text", field: "prompt", text: on ? "" : query }));
+		return chip;
+	}));
 	part("item", vault?.item, () => (vault?.item ? item(vault.item) : []));
 	const itemPane = $("item");
 	const liveField = itemPane.querySelector<HTMLElement>("[data-live]");
@@ -521,7 +528,9 @@ function list({ rows, empty, columns, layout }: Vault): Child[] {
 	const all = rows.flatMap((row) => {
 		const cells = columns.length
 			? row.cells.map((cell, at) => h("span", {}, at === 0 && dot(row.color), cell))
-			: [h("span", {}, dot(row.color), row.title), h("span", { class: `side ${row.kind}` }, row.side)];
+			: [h("span", {}, dot(row.color), row.title),
+				...(row.login ? [h("span", { class: "side login" }, row.login)] : []),
+				h("span", { class: `side ${row.kind}` }, row.side)];
 		const el = h("div", { class: columns.length ? "opt cells" : "opt", role: "option", id: `row-${row.id}`, "data-row": row.id, "aria-selected": String(row.selected) }, ...cells);
 		el.addEventListener("click", () => choose(row));
 		// What a search finds is ranked, and has no groups.
@@ -550,6 +559,9 @@ function item({ title, favorite, origin, about, tags, password, value, problem, 
 			about && h("p", { class: "dim" }, about),
 			tags.length > 0 && h("p", { class: "tags" }, ...tags.map((tag) => h("span", { class: "tag" }, dot(tag.color), tag.name))),
 			password && passwordBlock(value, problem),
+			password && !problem && h("p", { class: "password-tools" },
+				tool("copy", () => send({ do: "act", action: "copyPassword" }), "Copy password"),
+				tool(value === null ? "show" : "hide", () => send({ do: "field", id: "password", op: "reveal" }), value === null ? "Show password" : "Hide password")),
 			(settings.length > 0 || !!changes) && h("section", { class: changes ? "record-recipe draft" : "record-recipe", "aria-label": "Derivation recipe" },
 				h("h2", { class: "pane-title" }, changes ? "Recipe draft" : "Recipe"),
 				...(changes ? [...lines("-", "del", changes.old), ...lines("+", "add", changes.new), h("p", { class: "note" }, changes.note)] : []),
@@ -828,8 +840,9 @@ function lockScreen({ title, vault, hint, enter, back, note, bad, deriving, fiel
 		reveal && h("p", { class: "secret" }, reveal),
 		answer,
 		note && h("p", { class: bad ? "problem" : "dim", role: bad ? "alert" : null }, note),
-		...keys.map(({ key, label }) => keysLine([key, key, label])),
+		// What carries on comes before the other ways, one of which deletes.
 		keysLine(...goes),
+		...keys.map(({ key, label }) => keysLine([key, key, label])),
 	];
 }
 
