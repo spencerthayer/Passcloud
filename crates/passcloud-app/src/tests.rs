@@ -884,21 +884,29 @@ fn folder_context_cancel_returns_to_the_picker_and_delete_names_the_destination(
 
     let tmp = tempfile::tempdir().unwrap();
     let mut ui = ui(tmp.path());
-    ui.command("new folder").fill("name", "Work/Servers").press("ctrl+s");
-    ui.command("folders").typed("Servers");
+    ui.command("new folder").fill("name", "Work/Servers/Production").press("ctrl+s");
+    ui.command("folders");
+    let rows = ui.lines();
+    let tree: Vec<_> = rows.iter().filter(|row| row.2 == "Folders").take(3).map(|row| row.0.as_str()).collect();
+    assert_eq!(tree, ["Work", "\u{a0}\u{a0}↳ Servers", "\u{a0}\u{a0}\u{a0}\u{a0}↳ Production"]);
+    ui.typed("Work/Servers");
+    assert_eq!(
+        ui.lines().iter().map(|row| row.0.clone()).collect::<Vec<_>>(),
+        ["Work/Servers", "Work/Servers/Production"]
+    );
     let context = |ui: &mut Ui| ui.app.apply(Did::Context { target: ContextTarget::Folder { at: 0 } });
     context(&mut ui);
     assert_eq!(ui.dialog_title(), "Work/Servers");
     ui.press("esc");
     assert_eq!(ui.dialog_title(), "Folders");
-    assert_eq!(ui.lines()[0].0.trim(), "Servers");
+    assert_eq!(ui.lines()[0].0, "Work/Servers");
     context(&mut ui);
     let at = ui.lines().iter().position(|row| row.0 == "Delete folder…").unwrap();
     ui.app.apply(Did::Point { at });
     ui.press("enter");
     assert!(ui.shows("Its records and subfolders move to Work."));
     ui.press("esc");
-    assert_eq!(ui.app.session.as_ref().unwrap().folders().len(), 2);
+    assert_eq!(ui.app.session.as_ref().unwrap().folders().len(), 3);
 }
 
 #[test]
@@ -1304,6 +1312,25 @@ fn the_generator_makes_what_is_chosen() {
     let login = ui.app.item().unwrap();
     let Some(passcloud_core::FieldValue::Stored { value }) = login.value("recovery-codes") else { panic!("no codes") };
     assert_eq!(value.reveal().as_array().unwrap().len(), 8);
+    let original = value.reveal().clone();
+    let item = login.id.clone();
+    let field = "recovery-codes";
+    let check = |ui: &mut Ui, done| {
+        ui.app.apply(Did::Field { id: field.into(), op: crate::did::FieldOp::Check { at: 0, done } });
+    };
+    check(&mut ui, true);
+    assert_eq!(crate::present::stored(ui.app.item().unwrap(), field), Some(&original));
+    ui.app.reveal_field(field);
+    check(&mut ui, true);
+    ui.app.copy_field(field);
+    assert_eq!(ui.copied().lines().count(), 7);
+    let mut reopened = self::ui(tmp.path());
+    reopened.app.show_record(&item);
+    reopened.app.reveal_field(field);
+    assert!(reopened.app.fields().iter().find(|f| f.id == field).unwrap().checks[0]);
+    check(&mut reopened, false);
+    reopened.app.copy_field(field);
+    assert_eq!(reopened.copied().lines().count(), 8);
 }
 
 #[test]

@@ -305,6 +305,20 @@ impl App {
         }
     }
 
+    pub(crate) fn check_entry(&mut self, id: &str, at: usize, done: bool) {
+        let Some(item) = self.item().filter(|item| item.trashed.is_none()) else { return };
+        let Some(def) = self.field(id).filter(|def| shape::shape(def) == Shape::Checklist) else { return };
+        if !self.fields().iter().any(|field| field.id == id && field.checks.get(at) == Some(&!done)) {
+            return;
+        }
+        let Some(value) = stored(item, id) else { return };
+        let mut draft = shape::to_draft(&Shape::Checklist, value);
+        draft[at]["done"] = Value::Bool(done);
+        let mut item = item.clone();
+        item.set_value(id, Some(FieldValue::stored(shape::from_draft(&Shape::Checklist, &def, &draft))));
+        self.store(item);
+    }
+
     pub fn copy_field(&mut self, id: &str) {
         let (Some(def), Some(session), Some(item)) = (self.field(id), &self.session, self.item()) else { return };
         // A file is saved, not copied.

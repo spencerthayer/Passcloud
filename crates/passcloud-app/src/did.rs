@@ -82,6 +82,10 @@ pub enum FieldOp {
     Reveal,
     /// Follows its link.
     Follow,
+    Check {
+        at: usize,
+        done: bool,
+    },
 }
 
 impl App {
@@ -144,6 +148,7 @@ impl App {
                     FieldOp::Copy => self.copy_field(&id),
                     FieldOp::Reveal => self.reveal_field(&id),
                     FieldOp::Follow => self.follow(&id),
+                    FieldOp::Check { at, done } => self.check_entry(&id, at, done),
                 }
             }
             Did::Card { id, lane } => {

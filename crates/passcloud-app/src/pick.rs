@@ -405,6 +405,7 @@ impl Pick {
 
     fn all(&self, app: &App) -> Vec<PickLine> {
         let Some(session) = &app.session else { return Vec::new() };
+        let paths = !self.filter.text().trim().is_empty();
         match &self.purpose {
             Purpose::Links => links(app),
             Purpose::NewRecord => {
@@ -433,7 +434,7 @@ impl Pick {
                 .iter()
                 .map(|o| line(if o.is_empty() { "none" } else { o }, "", "", Does::Value(o.clone())))
                 .collect(),
-            Purpose::SheetFolder { .. } => folders(app, None),
+            Purpose::SheetFolder { .. } => folders(session, paths),
             Purpose::Link { schemas, chosen, own, many, .. } => session
                 .items()
                 .into_iter()
@@ -455,7 +456,7 @@ impl Pick {
                 })
                 .collect(),
             Purpose::MoveTo(_) => {
-                let mut all = folders(app, None);
+                let mut all = folders(session, paths);
                 all.push(line("New folder…", "", "", Does::Act(Action::NewFolder)));
                 all
             }
@@ -513,7 +514,7 @@ impl Pick {
                 }
                 all
             }
-            Purpose::BulkDestination(_) => folders(app, None),
+            Purpose::BulkDestination(_) => folders(session, paths),
             Purpose::Browse if app.in_palette() => {
                 let mut all = vec![line("All records", "", "", Does::Scope(Scope::All))];
                 all.extend(folder_tree(session).into_iter().map(|(_, folder)| {
@@ -535,7 +536,7 @@ impl Pick {
                 ];
                 for (depth, folder) in folder_tree(session) {
                     let count = records.iter().filter(|i| i.folder.as_ref() == Some(&folder.id)).count();
-                    let label = format!("{}{}", "  ".repeat(depth), folder.title);
+                    let label = folder_pick_label(session, depth, folder, paths);
                     all.push(line(label, count.to_string(), "Folders", Does::Scope(Scope::Folder(folder.id.clone()))));
                 }
                 all.push(line("New folder…", "", "Folders", Does::Act(Action::NewFolder)));
@@ -1320,15 +1321,28 @@ impl App {
     }
 }
 
-fn folders(app: &App, except: Option<&Id>) -> Vec<PickLine> {
-    let Some(session) = &app.session else { return Vec::new() };
-    let mut all = vec![line("No folder", "", "", Does::Folder(None))];
-    for (depth, folder) in folder_tree(session) {
-        if Some(&folder.id) != except {
-            let label = format!("{}{}", "  ".repeat(depth), folder.title);
-            all.push(line(label, "", "Folders", Does::Folder(Some(folder.id.clone()))));
-        }
+fn folder_pick_label(
+    session: &passcloud_core::Session,
+    depth: usize,
+    folder: &passcloud_core::Item,
+    paths: bool,
+) -> String {
+    if depth == 0 {
+        folder.title.clone()
+    } else if paths {
+        crate::organize::folder_label(session, &folder.id)
+    } else {
+        // Nonbreaking spaces keep each indentation level in both HTML and terminal pickers.
+        format!("{}↳ {}", "\u{a0}\u{a0}".repeat(depth), folder.title)
     }
+}
+
+fn folders(session: &passcloud_core::Session, paths: bool) -> Vec<PickLine> {
+    let mut all = vec![line("No folder", "", "", Does::Folder(None))];
+    all.extend(folder_tree(session).into_iter().map(|(depth, folder)| {
+        let label = folder_pick_label(session, depth, folder, paths);
+        line(label, "", "Folders", Does::Folder(Some(folder.id.clone())))
+    }));
     all
 }
 

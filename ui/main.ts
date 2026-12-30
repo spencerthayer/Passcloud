@@ -43,6 +43,7 @@ interface FieldView {
 	id: string; label: string; section: string; lines: string[]; tone: string; block: boolean; swatch: string | null;
 	href: string | null; links: Linked[]; copy: boolean; reveal: boolean | null; problem: string | null; live: boolean;
 	files: FileView[]; code: Code | null; chart: Chart | null; meter: Meter | null; large: boolean;
+	checks: boolean[];
 }
 interface Item {
 	tags: { name: string; color: string }[];
@@ -101,7 +102,7 @@ export type Did =
 	| { do: "focus"; focus: Focus }
 	| { do: "point"; at: number }
 	| { do: "control"; key: string; op: Op }
-	| { do: "field"; id: string; op: "focus" | "copy" | "reveal" | "follow" }
+	| { do: "field"; id: string; op: "focus" | "copy" | "reveal" | "follow" | { check: { at: number; done: boolean } } }
 	| { do: "open"; id: string }
 	| { do: "card"; id: string; lane: string }
 	| { do: "saveFile"; field: string; file: string };
@@ -605,13 +606,22 @@ function file(field: string, { id, about, missing, image }: FileView) {
 		image && picture(id, about));
 }
 
-function fieldRow({ id, label, lines, tone, block, swatch: color, href, links, copy, reveal, problem, live, files, code, chart, meter, large }: FieldView) {
+function fieldRow({ id, label, lines, checks, tone, block, swatch: color, href, links, copy, reveal, problem, live, files, code, chart, meter, large }: FieldView) {
 	const go = (op: "focus" | "copy" | "reveal" | "follow") => send({ do: "field", id, op });
 	// What is drawn stands in for its lines of block characters. A meter comes after the value's own.
 	const written = code || chart ? [] : meter ? lines.slice(0, -1) : lines;
 	const shown: Child[] = files.length ? files.map((one) => file(id, one)) : links.length
 		? links.map((linked) => h("div", {}, linked.id ? recordLink(linked) : linked.title, linked.side && h("span", { class: "dim" }, ` ${linked.side}`)))
-		: written.map((line) => h("div", {}, ...(reveal ? characters(line) : [line || "\u00a0"])));
+		: written.map((line, at) => {
+			if (checks[at] === undefined) return h("div", {}, ...(reveal ? characters(line) : [line || "\u00a0"]));
+			const done = checks[at];
+			const check = h("button", { class: "tool", type: "button", "aria-pressed": String(done), "aria-label": `${label} ${at + 1} used` }, ...characters(line));
+			check.addEventListener("click", (event) => {
+				event.stopPropagation();
+				send({ do: "field", id, op: { check: { at, done: !done } } });
+			});
+			return h("div", {}, check);
+		});
 	let open: Node | false = false;
 	if (href && host.opensLinks) open = tool("open", () => go("follow"), `Open ${label}`);
 	else if (href) open = h("a", { class: "tool", href, target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-label": `Open ${label}` }, "open");

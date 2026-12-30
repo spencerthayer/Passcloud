@@ -28,6 +28,8 @@ pub struct FieldView {
     /// The heading it is under, empty for none.
     pub section: String,
     pub lines: Vec<String>,
+    /// Checked state for each visible checklist line.
+    pub checks: Vec<bool>,
     /// ``, `dim`, `badge`, `ok`, `warn` or `bad`.
     pub tone: &'static str,
     /// Keeps line breaks and spacing: code, certificates, notes.
@@ -657,6 +659,7 @@ pub(crate) fn field_view(ctx: &Ctx, def: &FieldDef, revealed: bool, force_mask: 
                                 .flatten()
                                 .map(|entry| {
                                     let done = entry["done"].as_bool().unwrap_or(false);
+                                    view.checks.push(done);
                                     format!("{} {}", if done { "☒" } else { "☐" }, plain(&entry["text"]))
                                 })
                                 .collect();
