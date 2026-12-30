@@ -49,6 +49,7 @@ struct Restore {
     text: String,
     setup: ProfileFile,
     profile_only: bool,
+    paired_secret: Option<RecoverySecret>,
 }
 
 /// What the lock screen is asking for.
@@ -117,6 +118,11 @@ impl App {
     /// The lines to pick from, on the steps that have them.
     pub fn lock_options(&self) -> &'static [Choice] {
         match self.lock_step() {
+            Step::Welcome if self.pair_receive => &[
+                ("I'm new to Passcloud", "Make a new vault"),
+                ("Pair with a Mac", "Scan the code shown on the Mac"),
+                ("I already use Passcloud", "Restore from your recovery profile or a backup"),
+            ],
             Step::Welcome => &[
                 ("I'm new to Passcloud", "Make a new vault"),
                 ("I already use Passcloud", "Restore from your recovery profile or a backup"),
@@ -274,12 +280,43 @@ impl App {
     pub(crate) fn restore_text(&mut self, text: String) {
         match Source::parse(&text) {
             Ok(source) => {
-                let restore =
-                    Restore { text, setup: source.setup(), profile_only: matches!(source, Source::Profile(_)) };
+                let restore = Restore {
+                    text,
+                    setup: source.setup(),
+                    profile_only: matches!(source, Source::Profile(_)),
+                    paired_secret: None,
+                };
                 self.lock = Lock { step: Step::Master, restore: Some(restore), ..Lock::default() };
             }
             Err(e) => self.lock.problem = Some(e.to_string()),
         }
+    }
+
+    /// Only first-run onboarding can receive a paired vault. Never replaces an existing vault.
+    pub fn can_pair_from_mac(&self) -> bool {
+        self.session.is_none() && self.flow() == Flow::New && self.lock_step() == Step::Welcome
+    }
+
+    /// Uses the same restore flow as a backup file, with the optional second factor supplied in memory.
+    pub fn receive_pairing(
+        &mut self,
+        backup: String,
+        secret: Option<RecoverySecret>,
+    ) -> std::result::Result<(), String> {
+        if !self.can_pair_from_mac() {
+            return Err("Return to first-run setup to pair with a Mac.".into());
+        }
+        let source = Source::parse(&backup).map_err(|e| e.to_string())?;
+        if !matches!(source, Source::Backup(_)) {
+            return Err("The Mac did not send a vault backup.".into());
+        }
+        let setup = source.setup();
+        if (setup.profile.security_mode == SecurityMode::HighSecurity) != secret.is_some() {
+            return Err("The transfer is missing the recovery secret or does not match this vault.".into());
+        }
+        let restore = Restore { text: backup, setup, profile_only: false, paired_secret: secret };
+        self.lock = Lock { step: Step::Master, restore: Some(restore), ..Lock::default() };
+        Ok(())
     }
 
     /// The profile and security mode of the vault being opened, restored or recovered.
@@ -304,6 +341,7 @@ impl App {
         }
         match step {
             Step::Welcome if self.lock.pick == 0 => self.lock = Lock { step: Step::Security, ..Lock::default() },
+            Step::Welcome if self.pair_receive && self.lock.pick == 1 => self.wants_pair = true,
             Step::Welcome if self.file_panels => self.wants_file = Some(Action::Restore),
             Step::Welcome => self.lock = Lock { step: Step::File, ..Lock::default() },
             Step::Security => {
@@ -393,6 +431,10 @@ impl App {
     }
 
     fn ask_secret_or_derive(&mut self) {
+        if self.lock.restore.as_ref().is_some_and(|r| r.paired_secret.is_some()) {
+            self.lock.deriving = true;
+            return;
+        }
         match self.setup().map(|setup| setup.profile) {
             Ok(profile) if profile.security_mode == SecurityMode::Standard => self.lock.deriving = true,
             Ok(_) if self.lock.type_secret => self.lock.step = Step::Secret,
@@ -480,17 +522,23 @@ impl App {
     }
 
     fn restore_now(&mut self, restore: Restore, master: &str, secret: Option<RecoverySecret>) {
-        let restored = Keys::derive(master, secret.as_ref(), &restore.setup).and_then(|keys| {
-            let source = Source::parse(&restore.text)?;
-            let mut session = Session::restore(source, keys)?;
-            // They have the file, so there is nothing to remind them of.
-            let settings = Settings { profile_saved: true, ..session.settings() };
-            session.set_settings(settings, self.now_ms())?;
-            self.dir.create(&mut session)?;
-            Ok(session)
-        });
+        let restored = Keys::derive(master, restore.paired_secret.as_ref().or(secret.as_ref()), &restore.setup)
+            .and_then(|keys| {
+                let source = Source::parse(&restore.text)?;
+                let mut session = Session::restore(source, keys)?;
+                // They have the file, so there is nothing to remind them of.
+                let settings = Settings { profile_saved: true, ..session.settings() };
+                session.set_settings(settings, self.now_ms())?;
+                self.dir.create(&mut session)?;
+                Ok(session)
+            });
         match restored {
-            Ok(session) => self.opened(session, "Restored", secret),
+            Ok(session) => {
+                if restore.paired_secret.is_some() {
+                    self.lock.step = Step::Secret; // Treat a transferred secret like one entered during restore.
+                }
+                self.opened(session, "Restored", restore.paired_secret.or(secret));
+            }
             Err(e) => {
                 self.lock.restore = Some(restore);
                 self.fail(e.to_string());

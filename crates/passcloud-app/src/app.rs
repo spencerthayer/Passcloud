@@ -107,6 +107,12 @@ pub struct App {
     pub wants_file: Option<Action>,
     /// Set on a phone, which has no keys to hint at and no way to quit.
     pub touch: bool,
+    /// Set on an iPhone or iPad that can scan a pairing code from a Mac.
+    pub pair_receive: bool,
+    /// Set on a Mac that can show a pairing code.
+    pub pair_send: bool,
+    /// The host takes this and opens pairing.
+    pub wants_pair: bool,
     /// Set in a browser, where the page is closed rather than quit.
     pub no_quit: bool,
     /// Set where the app offers no other way to start over, such as in a browser.
@@ -253,6 +259,8 @@ pub enum Action {
     ExportProfile,
     /// Set up a vault from a file, on the lock screen.
     Restore,
+    /// Shows a pairing code, or scans one.
+    Pair,
     /// Asks the host for the key file of the file being imported.
     ImportKeyfile,
     Settings,
@@ -342,6 +350,9 @@ impl App {
             file_panels: false,
             wants_file: None,
             touch: false,
+            pair_receive: false,
+            pair_send: false,
+            wants_pair: false,
             status: None,
             quit: false,
             read_at: Stamp::default(),
@@ -1070,6 +1081,7 @@ impl App {
             A::Share => saved,
             A::TagColors => self.session.as_ref().is_some_and(|s| s.items().iter().any(|i| !i.tags.is_empty())),
             A::CardBack | A::CardNext => item.is_some() && self.layout_kind() == "kanban",
+            A::Pair => self.pair_send,
             A::ExportSchema => matches!(self.export, Some(Export::Schema(_))),
             A::Back => {
                 self.in_palette()
@@ -1262,6 +1274,7 @@ impl App {
             Action::TagColors => self.dialog = Some(Dialog::Pick(Pick::new(Purpose::TagColors))),
             Action::CardBack => self.shift_card(false),
             Action::CardNext => self.shift_card(true),
+            Action::Pair => self.wants_pair = true,
             Action::Restore | Action::ImportKeyfile | Action::Attach => {}
         }
     }

@@ -18,6 +18,13 @@ passcloud-app.workspace = true
 tauri = { version = "2.11", features = [] }
 tauri-plugin-dialog = "2.7"
 tauri-plugin-opener = "2"
+serde.workspace = true
+
+[target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
+passcloud-core.workspace = true
+base64.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
+zeroize.workspace = true
 
 # The key that summons the quick-access palette from any program.
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
@@ -27,12 +34,14 @@ tauri-plugin-global-shortcut = "2"
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
+getrandom.workspace = true
+rcgen = { version = "=0.14.3", default-features = false, features = ["ring", "zeroize"] }
+subtle = "2.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSEvent", "NSGraphics", "NSPanel", "NSResponder", "NSRunningApplication", "NSScreen", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGEventSource", "CGEventTypes"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSDistributedNotificationCenter", "NSEnumerator", "NSGeometry", "NSNotification", "NSOperation", "NSString"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
-passcloud-core.workspace = true
 block2 = "0.6"
 objc2 = "0.6"
 objc2-foundation = "0.3"

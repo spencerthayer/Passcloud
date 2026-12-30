@@ -119,6 +119,39 @@ impl App {
         self.keeper.load(&profile.profile_id)
     }
 
+    /// Identifies the unlocked vault and whether pairing needs to transfer a second factor.
+    pub fn pairing_vault(&self) -> Option<(Id, bool)> {
+        let profile = &self.session.as_ref()?.header().profile;
+        Some((profile.profile_id.clone(), profile.security_mode == passcloud_core::SecurityMode::HighSecurity))
+    }
+
+    /// Snapshots the vault after the user approves pairing. Nothing changes on this device.
+    pub fn pairing_export(
+        &mut self,
+        profile: &Id,
+        typed: &str,
+    ) -> Result<(String, Option<passcloud_core::RecoverySecret>), String> {
+        let (current, high) = self.pairing_vault().ok_or("Unlock the vault before pairing.")?;
+        if &current != profile {
+            return Err("The vault changed. Start pairing again.".into());
+        }
+        let session = self.session.as_mut().ok_or("Locked.")?;
+        self.dir.reload(session).map_err(|e| e.to_string())?;
+        let supplied = if high && !typed.is_empty() {
+            Some(passcloud_core::RecoverySecret::parse(typed).map_err(|e| e.to_string())?)
+        } else {
+            None
+        };
+        let secret = if high {
+            let kept = if session.settings().ask_for_secret { None } else { self.kept_secret() };
+            Some(supplied.or(kept).ok_or("Enter the recovery secret on this Mac to approve pairing.")?)
+        } else {
+            None
+        };
+        let session = self.session.as_ref().ok_or("Locked.")?;
+        Ok((session.export(), secret))
+    }
+
     /// The name a file of the export under way is given.
     pub fn export_name(&self) -> String {
         match self.export.as_ref().unwrap_or(&Export::Backup) {

@@ -177,6 +177,7 @@ const COMMANDS: &[(Action, &str, &str)] = &[
     (Action::Settings, "Settings", ""),
     (Action::Shortcuts, "Keyboard shortcuts", ""),
     (Action::Sync, "Sync", ""),
+    (Action::Pair, "Pair an iPhone or iPad", ""),
     (Action::Share, "Share fields of records", ""),
     (Action::Magnify, "Show in large type", ""),
     (Action::ShowQr, "Show as QR code", ""),

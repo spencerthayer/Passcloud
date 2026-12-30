@@ -235,6 +235,15 @@ body:not([data-palette], [data-touch]) #status { position: static; order: -1; }
 #status b { display: inline-block; padding-inline: 1ch; margin-inline-end: 1ch; background: var(--okay-tag); }
 #status[data-bad], #status[data-bad] b { background: var(--bad); }
 
+dialog.pairing { width: min(66ch, 100% - 4ch); max-height: calc(100% - 2lh); padding: 1lh 2ch; border: 1px solid var(--violet); border-radius: 4px; background: var(--ground); color: var(--ink); }
+dialog.pairing::backdrop { background: color-mix(in srgb, var(--ground) 75%, transparent); }
+dialog.pairing h2 { margin-bottom: 0.5lh; }
+dialog.pairing .pairing-body { display: flex; flex-direction: column; gap: 0.5lh; margin-block: 0.5lh; }
+dialog.pairing .code-mark { width: min(42ch, 100%); height: auto; align-self: center; }
+dialog.pairing video { width: 100%; max-height: 50vh; background: #000; }
+dialog.pairing input { width: 100%; min-height: 44px; padding-inline: 1ch; border: 1px solid var(--iron); background: var(--block); color: var(--ink); font: inherit; }
+dialog.pairing .action { min-height: 44px; }
+
 /* Dialogs */
 #cover { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--ground) 75%, transparent); }
 #dialog { width: min(66ch, 100% - 4ch); max-height: calc(100% - 2lh); display: flex; flex-direction: column; padding: 1lh 2ch; border: 1px solid var(--violet); border-radius: 4px; background: var(--ground); outline: none; overflow: hidden; overflow-wrap: anywhere; }

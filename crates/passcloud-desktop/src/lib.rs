@@ -7,6 +7,8 @@
 pub mod desktop;
 #[cfg(desktop)]
 mod menu;
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+mod pair;
 #[cfg(desktop)]
 mod palette;
 #[cfg(target_os = "ios")]
@@ -44,14 +46,42 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
     app.set_device(Box::new(Folders::new(folder)));
     app.file_panels = true;
     app.touch = cfg!(mobile);
+    app.pair_receive = cfg!(target_os = "ios");
+    app.pair_send = cfg!(target_os = "macos");
     app.palette_available = cfg!(desktop);
     app.tick(now_ms(), this_year());
 
-    system::configure(tauri::Builder::default())
+    let builder = system::configure(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(Shared(Mutex::new(app)))
-        .invoke_handler(tauri::generate_handler![handle, derive, preview, frame_painted])
+        .manage(Shared(Mutex::new(app)));
+    #[cfg(target_os = "macos")]
+    use pair::desktop::{approve_pairing, cancel_pairing, pairing_status, start_pairing};
+    #[cfg(target_os = "macos")]
+    let builder = builder.manage(pair::desktop::Pairing::default()).invoke_handler(tauri::generate_handler![
+        handle,
+        derive,
+        preview,
+        frame_painted,
+        start_pairing,
+        pairing_status,
+        approve_pairing,
+        cancel_pairing
+    ]);
+    #[cfg(target_os = "ios")]
+    use pair::{cancel_receive_pairing, receive_pairing};
+    #[cfg(target_os = "ios")]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        handle,
+        derive,
+        preview,
+        frame_painted,
+        receive_pairing,
+        cancel_receive_pairing
+    ]);
+    #[cfg(not(any(target_os = "ios", target_os = "macos")))]
+    let builder = builder.invoke_handler(tauri::generate_handler![handle, derive, preview, frame_painted]);
+    builder
         .setup(|tauri| {
             system::opened(&main_window(tauri.handle()).ok_or("The window is missing.")?)?;
             let handle = tauri.handle().clone();
@@ -129,16 +159,25 @@ fn derive(app: AppHandle) -> Frame {
 /// Does what the app asked for: quit, open a link, show a file panel, put the palette away, or gray out menu
 /// items.
 fn settle(handle: &AppHandle) -> Frame {
-    let (frame, quit, wants_file, wants_open, leave, shortcut, can) = {
+    let (frame, quit, wants_file, wants_open, wants_pair, leave, shortcut, can) = {
         let mut app = locked(handle);
-        let wants = (app.wants_file.take(), app.wants_open.take());
+        let wants = (app.wants_file.take(), app.wants_open.take(), std::mem::take(&mut app.wants_pair));
         let shortcut = std::mem::take(&mut app.wants_shortcut).then(|| app.shortcut.clone());
         let leave: Option<Leave> = app.take_leave();
         #[cfg(target_os = "ios")]
         let resume = phone::foreground_frame();
         #[cfg(not(target_os = "ios"))]
         let resume = None;
-        ((app.screen(system::shortcut), resume), app.quit, wants.0, wants.1, leave, shortcut, system::available(&app))
+        (
+            (app.screen(system::shortcut), resume),
+            app.quit,
+            wants.0,
+            wants.1,
+            wants.2,
+            leave,
+            shortcut,
+            system::available(&app),
+        )
     };
     // These wait for the main thread, which may itself be waiting for the app, so it has to be free by now.
     if quit {
@@ -161,6 +200,9 @@ fn settle(handle: &AppHandle) -> Frame {
     }
     if let Some(action) = wants_file {
         system::ask_for_file(handle, action);
+    }
+    if wants_pair {
+        let _ = handle.emit("pair", ());
     }
     frame
 }

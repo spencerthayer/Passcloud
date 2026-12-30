@@ -45,6 +45,8 @@ targets:
       path: passcloud-desktop_iOS/Info.plist
       properties:
         LSRequiresIPhoneOS: true
+        NSCameraUsageDescription: Scan a Passcloud pairing code shown on your Mac.
+        NSLocalNetworkUsageDescription: Receive your encrypted vault directly from Passcloud on your Mac.
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]
         UISupportedInterfaceOrientations:
