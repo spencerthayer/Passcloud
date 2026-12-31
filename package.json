@@ -39,5 +39,10 @@
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1",
     "wrangler": "^4.170.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "^8.23.4"
+    }
   }
 }
