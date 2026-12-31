@@ -1,10 +1,7 @@
 //! A vault in a temporary folder, driven through the real program.
 #![allow(dead_code)]
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::PathBuf};
 
 use assert_cmd::Command;
 
@@ -97,7 +94,7 @@ pub fn finish(command: &mut Command) -> Ran {
 
 /// A script that stands in for another program.
 #[cfg(unix)]
-pub fn script(path: &Path, body: &str) {
+pub fn script(path: &std::path::Path, body: &str) {
     use std::os::unix::fs::PermissionsExt;
     fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
