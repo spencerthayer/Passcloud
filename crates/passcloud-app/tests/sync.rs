@@ -530,16 +530,19 @@ fn files_added_to_the_repository_cannot_replace_the_vault() {
     let header = std::fs::read(a.folder.join("vault.json")).unwrap();
     let item = std::fs::read(a.item_file(&id)).unwrap();
 
-    std::fs::write(b.folder.join("*"), "evil").unwrap();
+    // Windows has no file named `*`; `[v]ault.json` is read by git as a pattern for `vault.json` there too.
+    let pattern = if cfg!(windows) { "[v]ault.json" } else { "*" };
+    let literal = format!(":(literal){pattern}");
+    std::fs::write(b.folder.join(pattern), "evil").unwrap();
     std::fs::write(b.folder.join("Vault.JSON.bak"), "note").unwrap();
-    git(&b.folder, &["add", "-f", "--", ":(literal)*", "Vault.JSON.bak"]);
+    git(&b.folder, &["add", "-f", "--", &literal, "Vault.JSON.bak"]);
     git(&b.folder, &["commit", "-q", "-m", "plant"]);
     git(&b.folder, &["push", "-q", "origin", "HEAD"]);
     a.sync();
     assert_eq!(std::fs::read(a.folder.join("vault.json")).unwrap(), header);
     assert_eq!(std::fs::read(a.item_file(&id)).unwrap(), item);
 
-    git(&b.folder, &["rm", "-q", "--", ":(literal)*"]);
+    git(&b.folder, &["rm", "-q", "--", &literal]);
     git(&b.folder, &["commit", "-q", "-m", "unplant"]);
     git(&b.folder, &["push", "-q", "origin", "HEAD"]);
     a.sync();
