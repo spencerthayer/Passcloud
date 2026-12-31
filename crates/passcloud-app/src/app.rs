@@ -103,6 +103,8 @@ pub struct App {
     second: u64,
     /// Set by an app that has its own panels for choosing a file, instead of typing a path.
     pub file_panels: bool,
+    /// Set where there is an icon to choose: not in a terminal.
+    pub has_icon: bool,
     /// Import or export, once it needs such a panel. The app takes it and shows one.
     pub wants_file: Option<Action>,
     /// Set on a phone, which has no keys to hint at and no way to quit.
@@ -348,6 +350,7 @@ impl App {
             wants_open: None,
             second: 0,
             file_panels: false,
+            has_icon: false,
             wants_file: None,
             touch: false,
             pair_receive: false,

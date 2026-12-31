@@ -68,6 +68,8 @@ targets:
         RUST_LOG: info
     settings:
       base:
+        # The alternate icons the app can switch to (scripts/make-icons.py).
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: true
         ENABLE_BITCODE: false
         ARCHS: [arm64]
         VALID_ARCHS: arm64 

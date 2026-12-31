@@ -185,6 +185,7 @@ impl Session {
                 theme: s.theme.clone(),
                 mode: s.color_mode,
                 header: s.header,
+                icon: s.app_icon,
             })
             .unwrap_or_default()
     }

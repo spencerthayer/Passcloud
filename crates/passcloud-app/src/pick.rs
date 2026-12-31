@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use passcloud_core::{
-    ColorMode, ColorTheme, FieldVisibility, Finding, FindingKind, Id, RecordAction, Report, builtin, builtins,
+    AppIcon, ColorMode, ColorTheme, FieldVisibility, Finding, FindingKind, Id, RecordAction, Report, builtin, builtins,
     field_types,
 };
 
@@ -103,6 +103,7 @@ pub(crate) enum Purpose {
     ColorTheme,
     GoghCatalog,
     Header,
+    AppIcon,
     ColorMode,
     Sync {
         note: String,
@@ -145,6 +146,13 @@ impl PickLine {
     pub(crate) fn theme(&self) -> Option<ColorTheme> {
         match &self.does {
             Does::ColorTheme(theme) => Some(theme.clone()),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn icon(&self) -> Option<AppIcon> {
+        match self.does {
+            Does::AppIcon(icon) => Some(icon),
             _ => None,
         }
     }
@@ -203,6 +211,7 @@ enum Does {
     GoghCatalog,
     NewTheme,
     Header(passcloud_core::HeaderStyle),
+    AppIcon(AppIcon),
     ColorMode(ColorMode),
     ResetShortcuts,
     Job(Direction),
@@ -352,6 +361,7 @@ impl Pick {
             Purpose::ColorTheme => COLOR_THEME_LABEL.into(),
             Purpose::GoghCatalog => "Gogh themes".into(),
             Purpose::Header => crate::dialogs::HEADER_LABEL.into(),
+            Purpose::AppIcon => crate::dialogs::ICON_LABEL.into(),
             Purpose::ColorMode => COLOR_MODE_LABEL.into(),
             Purpose::Sync { .. } => "Sync".into(),
             Purpose::Look(look, _) => look.title().into(),
@@ -386,6 +396,7 @@ impl Pick {
             Purpose::ColorTheme => return "Preview with ↑/↓ or hover. Enter saves. d removes a Gogh or custom theme. Pre-installed themes stay.".into(),
             Purpose::GoghCatalog => return "Every Gogh theme. Search by name, or paste a https://gogh.website/ URL. Enter installs and saves.".into(),
             Purpose::Header => return "Logo is the big mark. One line keeps the header short.".into(),
+            Purpose::AppIcon => return "An installed web app and the Finder keep the first icon.".into(),
             Purpose::ColorMode => return "System uses this client's default. Light and Dark override it.".into(),
             Purpose::Look(look, field) => {
                 let name = app.looked_at(*look, field.as_deref()).map(|(name, _)| name).unwrap_or_default();
@@ -947,6 +958,15 @@ impl Pick {
                     })
                     .collect()
             }
+            Purpose::AppIcon => {
+                let current = session.appearance().icon;
+                AppIcon::ALL
+                    .into_iter()
+                    .map(|(icon, label)| {
+                        line(label, if icon == current { "current" } else { "" }, "", Does::AppIcon(icon))
+                    })
+                    .collect()
+            }
             Purpose::ColorMode => {
                 let current = session.appearance().mode;
                 COLOR_MODES
@@ -1329,6 +1349,14 @@ impl Pick {
                 let now = app.now_ms();
                 if let Some(session) = &mut app.session
                     && let Err(e) = app.dir.save_settings(session, |settings| settings.header = header, now)
+                {
+                    app.complain(e.to_string());
+                }
+            }
+            (_, Does::AppIcon(icon)) => {
+                let now = app.now_ms();
+                if let Some(session) = &mut app.session
+                    && let Err(e) = app.dir.save_settings(session, |settings| settings.app_icon = icon, now)
                 {
                     app.complain(e.to_string());
                 }

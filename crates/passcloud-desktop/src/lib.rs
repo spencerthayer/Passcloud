@@ -5,6 +5,8 @@
 
 #[cfg(desktop)]
 pub mod desktop;
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+mod icon;
 #[cfg(desktop)]
 mod menu;
 #[cfg(any(target_os = "ios", target_os = "macos"))]
@@ -45,6 +47,7 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
     let mut app = App::new(vault_at(&folder), Box::new(copy), system_keeper());
     app.set_device(Box::new(Folders::new(folder)));
     app.file_panels = true;
+    app.has_icon = true;
     app.touch = cfg!(mobile);
     app.pair_receive = cfg!(target_os = "ios");
     app.pair_send = cfg!(target_os = "macos");
@@ -55,6 +58,8 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Shared(Mutex::new(app)));
+    #[cfg(any(target_os = "ios", target_os = "macos"))]
+    use icon::wear_icon;
     #[cfg(target_os = "macos")]
     use pair::desktop::{approve_pairing, cancel_pairing, pairing_status, start_pairing};
     #[cfg(target_os = "macos")]
@@ -63,6 +68,7 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
         derive,
         preview,
         frame_painted,
+        wear_icon,
         start_pairing,
         pairing_status,
         approve_pairing,
@@ -76,6 +82,7 @@ fn run(folder: Option<PathBuf>, copy: fn(&str, u64) -> Result<(), String>) -> Re
         derive,
         preview,
         frame_painted,
+        wear_icon,
         receive_pairing,
         cancel_receive_pairing
     ]);

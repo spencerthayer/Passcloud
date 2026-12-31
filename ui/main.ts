@@ -7,6 +7,7 @@
 import { type Child, dot, h, tool } from "./dom";
 import { type Chart, type Character, type Code, type Meter, characters as largeType, chart as drawChart, code as drawCode, meter as drawMeter } from "./draw";
 import { type Actions, type Layout, type Row, layout as drawLayout } from "./layouts";
+import { lastWorn, picture as iconArt, wear } from "./wear";
 import shell from "./shell.html?raw";
 import palettes from "./palettes.json";
 import gogh from "./gogh.json";
@@ -17,7 +18,7 @@ import "./style.css";
 type Focus = "prompt" | "list" | "recipe";
 type TextField = "master" | "prompt" | "login" | "filter" | { form: number };
 type Lines = [label: string, value: string][];
-interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null; folderContext: boolean; theme?: Theme }
+interface PickRow { label: string; side: string; group: string; on: boolean | null; tool: string | null; tone: string; color: string | null; folderContext: boolean; theme?: Theme; icon?: string }
 interface KeyName { key: string; label: string }
 
 interface Lock {
@@ -79,7 +80,7 @@ interface Vault {
 }
 type Theme = "passcloud" | keyof typeof palettes | { gogh: string } | { custom: string };
 interface ThemePalette { name: string; background: string; foreground: string; cursor: string; colors: string[] }
-interface Appearance { theme: Theme; mode: "system" | "light" | "dark"; header?: "logo" | "compact"; palette?: ThemePalette | null }
+interface Appearance { theme: Theme; mode: "system" | "light" | "dark"; header?: "logo" | "compact"; icon?: string; palette?: ThemePalette | null }
 const goghBySlug = new Map(gogh.map(theme => [theme.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), theme]));
 function importedPalette(theme: Theme, palette?: ThemePalette | null) {
 	if (palette) return palette;
@@ -126,6 +127,8 @@ export interface Host {
 	palette?: boolean;
 	/** Lets the native host uncover a freshly drawn foreground frame. */
 	painted?(screen: Screen): void;
+	/** Dresses what is around the page in the chosen icon: a toolbar button, a Dock or a home screen. */
+	wear?(icon: string, art: string): void;
 }
 
 // ── Talking to Rust ─────────────────────────────────────────────────────────────────────
@@ -342,6 +345,8 @@ function paint({ version, place, touch, appearance, lock, vault }: Screen) {
 	}
 	if (root.dataset.colorMode !== appearance.mode) root.dataset.colorMode = appearance.mode;
 	if (!host.palette) document.body.dataset.header = appearance.header === "compact" ? "compact" : "logo";
+	// A locked vault has no choice to give, so the last one stays.
+	if (!host.palette && !lock) wear(appearance.icon ?? "cloudLock", host.wear);
 	document.body.toggleAttribute("data-touch", touch);
 	bound = new Set(vault?.shortcuts);
 	pending = !!vault?.pending;
@@ -875,6 +880,7 @@ function menu(rows: PickRow[], pick: number, none: string) {
 			// A finding of the dashboard can be dismissed without being opened.
 			row.tool !== null && tool(row.tool, () => { send({ do: "point", at }); key("ctrl+d"); }, `${row.tool} ${row.label}`));
 		if (row.on !== null) el.setAttribute("aria-checked", String(row.on));
+		if (row.icon) el.firstElementChild!.prepend(h("img", { class: "icon-sample", src: iconArt(row.icon), alt: "" }));
 		if (row.theme) {
 			el.classList.add("theme-card");
 			el.append(themeSample(row.theme));
@@ -1084,6 +1090,8 @@ function fit() {
 export async function start(to: Host) {
 	host = to;
 	if (!host.palette) document.body.dataset.header = "logo";
+	const kept = !host.palette && lastWorn();
+	if (kept) wear(kept, host.wear);
 	document.body.insertAdjacentHTML("afterbegin", shell);
 	logo();
 	for (const el of document.querySelectorAll(".hatch")) el.textContent = Array(el.closest(".big") ? 4 : 1).fill(HATCH).join("\n");

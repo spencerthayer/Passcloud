@@ -291,6 +291,8 @@ dialog.pairing .action { min-height: 44px; }
 	border: 1px solid var(--iron);
 	border-radius: 4px;
 }
+.icon-sample { width: 2lh; height: 2lh; margin-inline-end: 1ch; vertical-align: middle; image-rendering: pixelated; }
+.menu .opt:has(.icon-sample) { align-items: center; padding-block: .2lh; }
 .theme-sample { grid-column: 1 / -1; overflow: hidden; border-radius: 3px; }
 .theme-swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .theme-swatches i { height: 0.4lh; }

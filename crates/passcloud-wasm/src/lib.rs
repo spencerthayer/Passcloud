@@ -68,6 +68,7 @@ impl Passcloud {
         app.set_device(Box::new(storage::Browser));
         app.touch = touch;
         app.file_panels = true;
+        app.has_icon = true;
         app.no_quit = true;
         app.can_discard = true;
         app.clears_while_open = true;

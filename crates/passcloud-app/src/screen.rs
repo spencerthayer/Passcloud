@@ -430,6 +430,8 @@ pub struct PickRow {
     pub color: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<passcloud_core::ColorTheme>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<passcloud_core::AppIcon>,
 }
 
 #[derive(Serialize)]
@@ -899,7 +901,7 @@ impl App {
                     .map(|line| {
                         let folder_context = matches!(list.purpose, Purpose::Browse | Purpose::ManageFolders(_))
                             && line.context_folder().is_some();
-                        let theme = line.theme();
+                        let (theme, icon) = (line.theme(), line.icon());
                         let side = line.shortcut.map_or(line.side, |action| {
                             // Enter is the key of the first action, whatever the menu calls it.
                             if action == Action::Default && !self.touch {
@@ -909,6 +911,7 @@ impl App {
                             }
                         });
                         PickRow {
+                            icon,
                             theme,
                             label: line.label,
                             folder_context,

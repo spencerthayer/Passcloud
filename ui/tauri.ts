@@ -1,6 +1,7 @@
 /** The desktop and iPhone apps: the Rust app is in the program around this page (crates/passcloud-desktop). */
 import { type Screen, start } from "./main";
 import { pairing } from "./pairing";
+import { tile } from "./wear";
 
 declare global {
 	interface Window {
@@ -31,6 +32,10 @@ void start({
 	preview: (id) => core.invoke<string | null>("preview", { id }),
 	handle: (did) => frame("handle", { did }),
 	derive: () => frame("derive"),
+	// The Dock takes the picture drawn here, with its margin and corners; an iPhone takes the name of one it has.
+	wear: (icon, art) => void tile(art, 1024, 100, 184)
+		.then((png) => core.invoke("wear_icon", { icon, png: png.slice(png.indexOf(",") + 1) }))
+		.catch(console.error),
 	onChanged: (changed) => {
 		void event.listen("pair", () => openPair(touch));
 		return event.listen("changed", changed);

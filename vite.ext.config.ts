@@ -16,7 +16,8 @@ const extensionFiles: Plugin = {
 			description: pkg.description,
 			action: { default_popup: "popup.html", default_title: "Passcloud", default_icon: { 128: ICONS[0] } },
 			icons: { 128: ICONS[0], 192: ICONS[1] },
-			permissions: ["activeTab", "scripting"],
+			background: { service_worker: "background.js", type: "module" },
+			permissions: ["activeTab", "scripting", "storage"],
 			content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
 		};
 		this.emitFile({ type: "asset", fileName: "manifest.json", source: JSON.stringify(manifest, null, "\t") });
@@ -33,6 +34,10 @@ export default defineConfig({
 		target: "es2022",
 		outDir: resolve("dist-ext"),
 		emptyOutDir: true,
-		rolldownOptions: { input: resolve("src/ext/popup.html") },
+		rolldownOptions: {
+			input: { popup: resolve("src/ext/popup.html"), background: resolve("src/ext/background.ts") },
+			// The manifest names the service worker, so its file keeps its name.
+			output: { entryFileNames: (chunk) => (chunk.name === "background" ? "background.js" : "assets/[name]-[hash].js") },
+		},
 	},
 });

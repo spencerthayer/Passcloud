@@ -13,6 +13,7 @@ const THEME: &str = "theme";
 const CLIPBOARD: &str = "clipboardSeconds";
 const COLOR_MODE: &str = "colorMode";
 const HEADER: &str = "header";
+const APP_ICON: &str = "appIcon";
 const INSTALLED: &str = "installed:";
 const CUSTOM: &str = "custom:";
 pub(crate) const DEFAULT_AUTO_LOCK_MINUTES: u32 = 15;
@@ -180,6 +181,47 @@ pub enum HeaderStyle {
     Compact,
 }
 
+/// The picture the app wears. `scripts/make-icons.py` draws each of them, under the same names.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AppIcon {
+    BlockP,
+    PixelCloud,
+    Prompt,
+    Masked,
+    DitherCloud,
+    BoxLock,
+    Keyhole,
+    Window,
+    Monogram,
+    Key,
+    Brackets,
+    ScanLock,
+    /// The default, and what an icon from a newer version reads as.
+    #[default]
+    #[serde(other)]
+    CloudLock,
+}
+
+impl AppIcon {
+    /// Every icon with its name, in the order they are offered.
+    pub const ALL: [(Self, &str); 13] = [
+        (Self::CloudLock, "Cloud lock"),
+        (Self::BlockP, "Block P"),
+        (Self::PixelCloud, "Pixel cloud"),
+        (Self::Prompt, "Prompt"),
+        (Self::Masked, "Masked input"),
+        (Self::DitherCloud, "Dither cloud"),
+        (Self::BoxLock, "Box-drawn lock"),
+        (Self::Keyhole, "Dithered keyhole"),
+        (Self::Window, "Terminal window"),
+        (Self::Monogram, "PC monogram"),
+        (Self::Key, "Pixel key"),
+        (Self::Brackets, "Brackets"),
+        (Self::ScanLock, "Scanline lock"),
+    ];
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ColorMode {
@@ -195,6 +237,7 @@ pub struct Appearance {
     pub theme: ColorTheme,
     pub mode: ColorMode,
     pub header: HeaderStyle,
+    pub icon: AppIcon,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub palette: Option<ThemePalette>,
 }
@@ -227,6 +270,7 @@ pub struct Settings {
     pub color_mode: ColorMode,
     /// Big logo, or the one-line header.
     pub header: HeaderStyle,
+    pub app_icon: AppIcon,
     pub clipboard_seconds: u64,
     /// The health thresholds the user chose, without exceptions. `None` is the default policy.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -257,6 +301,7 @@ impl Default for Settings {
             custom_themes: BTreeMap::new(),
             color_mode: ColorMode::default(),
             header: HeaderStyle::default(),
+            app_icon: AppIcon::default(),
             clipboard_seconds: 30,
             policy: None,
             exceptions: BTreeMap::new(),
@@ -329,6 +374,9 @@ impl Settings {
         }
         if self.header != before.header {
             self.changed.insert(HEADER.into(), at.clone());
+        }
+        if self.app_icon != before.app_icon {
+            self.changed.insert(APP_ICON.into(), at.clone());
         }
         for slug in self.installed_themes.iter().chain(before.installed_themes.iter()) {
             if self.installed_themes.contains(slug) != before.installed_themes.contains(slug) {
@@ -441,6 +489,9 @@ impl Settings {
         }
         if later(HEADER.into()) {
             self.header = older.header;
+        }
+        if later(APP_ICON.into()) {
+            self.app_icon = older.app_icon;
         }
         if later(POLICY.to_owned()) {
             self.policy = older.policy.take();

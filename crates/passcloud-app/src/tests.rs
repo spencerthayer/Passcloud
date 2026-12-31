@@ -425,6 +425,31 @@ fn the_password_block_shows_and_the_filters_count_saved_or_not() {
 }
 
 #[test]
+fn the_app_icon_is_picked_in_settings_where_there_is_one() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ui = ui(tmp.path());
+    ui.command("settings");
+    assert!(!ui.shows("App icon"), "a terminal has no icon");
+    ui.press("esc");
+
+    ui.app.has_icon = true;
+    ui.command("settings");
+    let rows = ui.json()["vault"]["dialog"]["rows"].clone();
+    let at = rows.as_array().unwrap().iter().position(|row| row["label"] == "App icon").unwrap();
+    for _ in 0..at {
+        ui.press("down");
+    }
+    ui.press("enter");
+    let offered = ui.json()["vault"]["dialog"]["rows"].clone();
+    assert_eq!(offered.as_array().unwrap().len(), 13);
+    assert_eq!((offered[0]["icon"].as_str(), offered[0]["side"].as_str()), (Some("cloudLock"), Some("current")));
+    ui.press("down enter");
+    assert_eq!(ui.json()["appearance"]["icon"], "blockP");
+    // It is in the vault, for the next time and the other devices.
+    assert_eq!(ui_before_backup(tmp.path()).json()["appearance"]["icon"], "blockP");
+}
+
+#[test]
 fn a_restricted_value_asks_for_the_master_password_again() {
     const MASTER: &str = "correct horse battery staple";
     let tmp = tempfile::tempdir().unwrap();

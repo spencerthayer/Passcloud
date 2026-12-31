@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use passcloud_core::{
-    ColorMode, ColorTheme, Credentials, Error, FieldValue, Id, Item, RecoverySecret, Secret, SecurityMode, Settings,
-    read_backup, write_private,
+    AppIcon, ColorMode, ColorTheme, Credentials, Error, FieldValue, Id, Item, RecoverySecret, Secret, SecurityMode,
+    Settings, read_backup, write_private,
 };
 use zeroize::Zeroizing;
 
@@ -290,6 +290,10 @@ pub(crate) fn clipboard_label(seconds: u64) -> String {
 pub(crate) const COLOR_THEME_LABEL: &str = "Color theme";
 pub(crate) const COLOR_MODE_LABEL: &str = "Light / dark";
 pub(crate) const HEADER_LABEL: &str = "Header";
+pub(crate) const ICON_LABEL: &str = "App icon";
+pub(crate) fn icon_label(icon: AppIcon) -> &'static str {
+    AppIcon::ALL.iter().find(|(each, _)| *each == icon).map_or("", |(_, label)| label)
+}
 pub(crate) const COLOR_THEMES: [(ColorTheme, &str); 3] =
     [(ColorTheme::Passcloud, "Passcloud"), (ColorTheme::DosBios, "DOS / BIOS"), (ColorTheme::C64, "Commodore 64")];
 pub(crate) const COLOR_MODES: [(ColorMode, &str); 3] =
@@ -316,6 +320,9 @@ pub(crate) fn setting_links(app: &App) -> Vec<(&'static str, String)> {
             if appearance.header == passcloud_core::HeaderStyle::Compact { "One line".into() } else { "Logo".into() },
         ),
     ];
+    if app.has_icon {
+        all.push((ICON_LABEL, icon_label(appearance.icon).into()));
+    }
     // Where the app paints the settings itself; the terminal has these as commands.
     if app.file_panels {
         if app.palette_available {
@@ -354,6 +361,13 @@ fn follow_setting(app: &mut App, at: usize) {
             let Some(session) = &app.session else { return };
             let mut picker = Pick::new(Purpose::Header);
             picker.pick = usize::from(session.appearance().header == passcloud_core::HeaderStyle::Compact);
+            app.dialog = Some(Dialog::Pick(picker));
+        }
+        ICON_LABEL => {
+            let Some(session) = &app.session else { return };
+            let icon = session.appearance().icon;
+            let mut picker = Pick::new(Purpose::AppIcon);
+            picker.pick = AppIcon::ALL.iter().position(|(each, _)| *each == icon).unwrap_or(0);
             app.dialog = Some(Dialog::Pick(picker));
         }
         COLOR_THEME_LABEL | COLOR_MODE_LABEL => {
