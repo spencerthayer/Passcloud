@@ -1,2 +1,2 @@
-# Test data has to be the same bytes on every system.
-crates/** text=auto eol=lf
+# Test data has to be the same bytes on every system. Tests read files outside crates/ too.
+* text=auto eol=lf
